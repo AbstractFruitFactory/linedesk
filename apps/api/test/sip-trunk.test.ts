@@ -100,6 +100,10 @@ function fakeLivekit() {
       )
       return Response.json({})
     }
+    if (method === 'CreateSIPDispatchRule') {
+      rules.push({ sip_dispatch_rule_id: `SDR_made${next++}`, name: body.name, trunk_ids: body.trunkIds, ...body })
+      return Response.json(rules.at(-1))
+    }
     if (method === 'UpdateSIPDispatchRule') {
       const rule = rules.find(r => r.sip_dispatch_rule_id === body.sipDispatchRuleId)!
       rule.trunk_ids = body.update.trunkIds.set
@@ -513,6 +517,28 @@ describe('sipTrunk.testCall', () => {
       ok: false,
       reason: 'unreachable',
     })
+  })
+})
+
+describe('an install without a carrier', () => {
+  test('gets its dispatch rule from the API, as setup-sip makes it, for the own trunks', async () => {
+    // Never ran setup-sip: no install trunk and no dispatch rule.
+    livekit.trunks.splice(0)
+    livekit.rules.splice(0)
+    const e164 = number()
+    expect((await act(b.owner, 'sipTrunk.connectNumber', { e164 })).status).toBe(200)
+    const own = livekit.own(b.id)!
+    expect(own.numbers).toEqual([e164])
+    expect(livekit.rules).toHaveLength(1)
+    expect(livekit.rules[0]).toMatchObject({
+      name: INBOUND_TRUNK_NAME,
+      trunk_ids: [own.sip_trunk_id],
+      rule: { dispatchRuleIndividual: { roomPrefix: 'call-' } },
+      roomConfig: { agents: [{ agentName: 'linedesk' }] },
+    })
+    // Made once: the next sync leaves it.
+    await syncInboundTrunk({ env, fetch: livekit.fetch })
+    expect(livekit.rules).toHaveLength(1)
   })
 })
 

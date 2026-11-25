@@ -18,6 +18,8 @@ import { LivekitError, livekitSip, type TrunkInfo } from './transfer-trunk.ts'
 
 /** The trunk's name, as in apps/agent/src/sip-trunks.ts (INBOUND_TRUNK_NAME). */
 export const INBOUND_TRUNK_NAME = 'linedesk-inbound'
+/** The voice agent's name in a dispatch rule, as AGENT_NAME in apps/agent/src/env.ts. */
+const AGENT_NAME = 'linedesk'
 export const SYNC_EVERY_MS = 5 * 60_000
 /** Waits before the next tries after a failed write; then the periodic sync. */
 export const RETRY_MS = [15_000, 60_000]
@@ -26,7 +28,7 @@ type Env = Record<string, string | undefined>
 export type InboundSyncDeps = { env?: Env; fetch?: typeof fetch }
 
 export type InboundSyncResult =
-  | { status: 'off' | 'missing' | 'no-numbers' | 'unchanged' }
+  | { status: 'off' | 'none' | 'missing' | 'no-numbers' | 'unchanged' }
   | { status: 'updated'; added: string[]; removed: string[] }
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every(n => b.includes(n))
@@ -73,6 +75,8 @@ type Sip = NonNullable<ReturnType<typeof livekitSip>>
 
 /** The install's trunk: exactly `numbers`. Never written empty (LiveKit would keep the list, or take every number). */
 async function writeInstallTrunk(sip: Sip, trunks: TrunkInfo[], numbers: string[]): Promise<InboundSyncResult> {
+  // No carrier number and no trunk: an install that takes calls only from workspaces' own phone systems. Nothing to say.
+  if (!trunks.length && !numbers.length) return { status: 'none' }
   if (!trunks.length) return { status: 'missing' }
   if (!numbers.length) return { status: 'no-numbers' }
   const added = new Set<string>()
@@ -156,17 +160,19 @@ async function writeOwnTrunks(sip: Sip, tx: Tx, kept: Map<string, TrunkInfo>, ow
 
 /**
  * The install's dispatch rule (made by setup-sip, bound to the install's trunk) takes calls from the own trunks too.
- * Only a rule that is bound to trunks is written: one bound to none takes every trunk's calls already. Without the
- * rule there is nothing to bind (setup-sip makes it), and the own trunks' calls find no assistant until then.
+ * Only a rule that is bound to trunks is written: one bound to none takes every trunk's calls already. Without a
+ * rule (an install that has no carrier and never ran setup-sip) it is made here, bound to the trunks there are.
  */
 async function bindDispatchRule(sip: Sip, installIds: string[], ownIds: string[], deleted: string[]) {
   // Asked only when there is an own trunk to bind or to take off: an install without one never reads its rules.
   if (!ownIds.length && !deleted.length) return
   const rules = (await sip.dispatchRules()).filter(rule => rule.name === INBOUND_TRUNK_NAME)
-  if (!rules.length && ownIds.length)
-    console.warn(
-      `WARNING inbound trunk: LiveKit has no "${INBOUND_TRUNK_NAME}" dispatch rule, so calls from a workspace's own phone system reach no assistant; run setup-sip once`,
-    )
+  // An install without a carrier never ran setup-sip, so it has no rule: made here, for the own trunks, exactly as
+  // setup-sip makes it (which replaces it, own trunks included, once the operator adds a carrier).
+  if (!rules.length && ownIds.length) {
+    await sip.createDispatchRule(INBOUND_TRUNK_NAME, [...installIds, ...ownIds], AGENT_NAME)
+    console.log(`dispatch rule "${INBOUND_TRUNK_NAME}" made for ${ownIds.length} own phone system trunk(s)`)
+  }
   for (const rule of rules) {
     if (!rule.trunkIds.length) continue
     // Other trunks the rule names stay (an operator's own addition); only the own trunks just deleted go.

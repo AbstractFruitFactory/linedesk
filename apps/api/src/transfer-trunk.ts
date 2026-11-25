@@ -217,6 +217,21 @@ export function livekitSip(env: Env = process.env, doFetch: typeof fetch = fetch
         }
       })
     },
+    /**
+     * A dispatch rule as setup-sip makes it (apps/agent/src/setup-sip.ts): one room per call (`call-…`) with the
+     * voice agent dispatched into it, for calls from these trunks only. Never without a trunk: a rule bound to none
+     * takes calls that match no trunk at all.
+     */
+    async createDispatchRule(name: string, trunkIds: string[], agentName: string) {
+      // i18n-ignore: an internal error for the API's log, never shown in the web app
+      if (!trunkIds.length) throw new Error('a dispatch rule needs a trunk')
+      await call('CreateSIPDispatchRule', {
+        name,
+        trunkIds,
+        rule: { dispatchRuleIndividual: { roomPrefix: 'call-' } },
+        roomConfig: { agents: [{ agentName }] },
+      })
+    },
     /** Sets the trunks a dispatch rule takes calls from; nothing else of the rule changes. Never sent empty (`set` would change nothing). */
     async setDispatchRuleTrunks(sipDispatchRuleId: string, trunkIds: string[]) {
       if (!trunkIds.length) return
