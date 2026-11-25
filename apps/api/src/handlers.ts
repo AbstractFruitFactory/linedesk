@@ -97,6 +97,8 @@ import { requestInboundTrunkSync } from './inbound-trunk.ts'
 import {
   allowSipConnect,
   allowSipOutboundChange,
+  runSipTestCall,
+  sipNumbersOf,
   ensureSipCredentials,
   requestSipOutboundRefresh,
   setSipOutbound,
@@ -2220,6 +2222,22 @@ const handlers: Record<string, Handler> = {
     await setSipOutbound(tx, workspaceId, input.outbound, actor.actorId, now)
     onCommit?.(async () => void (await requestSipOutboundRefresh(workspaceId)))
     return { rows: {}, data: await sipTrunkStatus(tx, workspaceId) }
+  },
+
+  // Rings one phone through the business's phone system, to see that calls can be put through (sip-trunk.ts).
+  // The same rules as a transfer from such a number: the route's countries, never one of the workspace's own numbers.
+  // Read-only for the action runner (it writes no rows), so it holds no transaction and no lock while the phone
+  // rings; one at a time per workspace, so a retry of the request never rings twice.
+  'sipTrunk.testCall': async ({ tx, actor }, input) => {
+    if (!actor.workspaceId) throw Reject.t('server.api.noWorkspace')
+    const workspaceId = actor.workspaceId
+    const numbers = await sipNumbersOf(tx, workspaceId)
+    const from = numbers[0]
+    if (!from) throw Reject.t('server.api.sipTestNotSetUp')
+    const refusal = await outboundRefusal(tx, workspaceId, input.to, 'transfer', { strict: true, route: 'sip' })
+    if (refusal) throw new Reject(refusal)
+    if (numbers.includes(input.to)) throw Reject.t('server.api.sipTestOwnNumber')
+    return { rows: {}, data: await runSipTestCall(workspaceId, from, input.to) }
   },
 
   // The old password stops working when LiveKit has the new trunk, right after this commits.

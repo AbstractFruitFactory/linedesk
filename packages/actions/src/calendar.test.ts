@@ -118,6 +118,7 @@ describe('calendar.findSlots', () => {
       'signup.getSelfServe',
       'signupAccess.get',
       'sipTrunk.get',
+      'sipTrunk.testCall',
       'systemPrompt.get',
       'team.getMember',
       'team.list',

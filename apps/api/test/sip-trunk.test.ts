@@ -12,7 +12,7 @@ import { INBOUND_TRUNK_NAME, syncInboundTrunk } from '../src/inbound-trunk.ts'
 import { actions } from '@linedesk/actions'
 import { mayRunWhileImpersonating } from '../src/impersonation-guard.ts'
 import { installDestinations, workspaceOutboundCountries } from '../src/outbound-policy.ts'
-import { SIP_NUMBERS_MAX, sipHostProblem, sipTrunkName } from '../src/sip-trunk.ts'
+import { SIP_NUMBERS_MAX, sipHostProblem, sipTestFailure, sipTrunkName } from '../src/sip-trunk.ts'
 import { act, addMember, agent, createWorkspace, type User, type Workspace } from './helpers.ts'
 
 const env = {
@@ -39,6 +39,9 @@ function fakeLivekit() {
   const trunks: Trunk[] = [{ sip_trunk_id: 'ST_install', name: INBOUND_TRUNK_NAME, numbers: ['+15035550100'] }]
   const rules: Rule[] = [{ sip_dispatch_rule_id: 'SDR_1', name: INBOUND_TRUNK_NAME, trunk_ids: ['ST_install'] }]
   const outbound: Record<string, any>[] = []
+  const dials: Record<string, any>[] = []
+  /** What the next dial answers: nothing (answered), or LiveKit's refusal text. */
+  const dial: { fail: string | null } = { fail: null }
   const requests: { method: string; body: Record<string, any> }[] = []
   let next = 1
   const conflict = (id: string, numbers: string[]) =>
@@ -61,6 +64,10 @@ function fakeLivekit() {
     if (method === 'ListSIPInboundTrunk') return Response.json({ items: trunks })
     if (method === 'ListSIPDispatchRule') return Response.json({ items: rules })
     if (method === 'ListSIPOutboundTrunk') return Response.json({ items: outbound })
+    if (method === 'CreateSIPParticipant') {
+      dials.push(body)
+      return dial.fail ? Response.json({ code: 'unavailable', msg: dial.fail }, { status: 503 }) : Response.json({})
+    }
     if (method === 'CreateSIPOutboundTrunk') {
       outbound.push({ sip_trunk_id: `ST_out${next++}`, ...body.trunk })
       return Response.json(outbound.at(-1))
@@ -101,7 +108,7 @@ function fakeLivekit() {
     return Response.json({ code: 'bad_route', msg: 'no fake' }, { status: 404 })
   }) as unknown as typeof globalThis.fetch
   const own = (workspaceId: string) => trunks.find(t => t.name === sipTrunkName(workspaceId))
-  return { fetch, requests, trunks, rules, outbound, own, install: () => trunks[0]! }
+  return { fetch, requests, trunks, rules, outbound, dials, dial, own, install: () => trunks[0]! }
 }
 
 const inWs = (who: User, ws: Workspace) => ({ headers: { ...who.headers, 'x-workspace-id': ws.id } })
@@ -113,6 +120,7 @@ let b: Workspace
 // Their own workspaces: a workspace connects only a few numbers an hour (SIP_CONNECTS_PER_HOUR).
 let c: Workspace
 let d: Workspace
+let e: Workspace
 let member: User
 let livekit: ReturnType<typeof fakeLivekit>
 
@@ -121,6 +129,7 @@ beforeAll(async () => {
   b = await createWorkspace('Rosewood Dental')
   c = await createWorkspace('Cedar Hill Electric')
   d = await createWorkspace('Maple Street Bakery')
+  e = await createWorkspace('Juniper Veterinary')
   member = await addMember(a.id, 'member')
 })
 beforeEach(() => {
@@ -453,6 +462,57 @@ describe('putting calls through (sipTrunk.setOutbound)', () => {
     expect(await sipHostProblem('10.0.0.5', { SIP_ALLOW_PRIVATE_HOSTS: 'true' })).toBeNull()
     expect(await sipHostProblem('169.254.169.254', { SIP_ALLOW_PRIVATE_HOSTS: 'true' })).toBe('private')
     expect(await sipHostProblem('127.0.0.1', { SIP_ALLOW_PRIVATE_HOSTS: 'true' })).toBe('private')
+  })
+})
+
+describe('sipTrunk.testCall', () => {
+  test('rings one phone through the phone system and says what happened', async () => {
+    const e164 = number()
+    const mobile = '+4915112345678'
+    // Nothing set up yet: refused before anything is dialled.
+    expect((await act(e.owner, 'sipTrunk.testCall', { to: mobile })).status).toBe(409)
+    await act(e.owner, 'sipTrunk.connectNumber', { e164 })
+    expect((await act(e.owner, 'sipTrunk.testCall', { to: mobile })).status).toBe(409)
+    await act(e.owner, 'sipTrunk.setOutbound', {
+      outbound: { host: '8.8.4.4', transport: 'tcp', username: 'linedesk', password: 'pbx-secret-pbx-secret' },
+    })
+
+    const ok = await act(e.owner, 'sipTrunk.testCall', { to: mobile })
+    expect(ok.body.data).toEqual({ ok: true })
+    expect(livekit.dials).toHaveLength(1)
+    expect(livekit.dials[0]).toMatchObject({
+      sipTrunkId: livekit.outbound[0]!.sip_trunk_id,
+      sipCallTo: mobile,
+      sipNumber: e164,
+      waitUntilAnswered: true,
+    })
+
+    // The phone system refuses the sign-in: said as that, with its status.
+    livekit.dial.fail = 'max auth retry attempts reached for SIP invite (last response 401: Unauthorized)'
+    expect((await act(e.owner, 'sipTrunk.testCall', { to: mobile })).body.data).toEqual({
+      ok: false,
+      reason: 'sign_in',
+    })
+
+    // The same rules as a transfer: only the countries of the phone system's numbers, never one of the workspace's own numbers.
+    livekit.dial.fail = null
+    const before = livekit.dials.length
+    expect((await act(e.owner, 'sipTrunk.testCall', { to: '+15035550199' })).status).toBe(409)
+    expect((await act(e.owner, 'sipTrunk.testCall', { to: e164 })).status).toBe(409)
+    expect((await act(inWs(member, a), 'sipTrunk.testCall', { to: mobile })).status).toBe(403)
+    expect(livekit.dials).toHaveLength(before)
+  })
+
+  test('what a failed call says of the setup', () => {
+    expect(sipTestFailure(407, '', false).reason).toBe('sign_in')
+    expect(sipTestFailure(403, '', false).reason).toBe('refused')
+    expect(sipTestFailure(486, '', false).reason).toBe('busy')
+    expect(sipTestFailure(480, '', false).reason).toBe('no_answer')
+    expect(sipTestFailure(null, 'no answer (timed out)', true).reason).toBe('no_answer')
+    expect(sipTestFailure(null, 'dial tcp: connection refused', false)).toEqual({
+      ok: false,
+      reason: 'unreachable',
+    })
   })
 })
 

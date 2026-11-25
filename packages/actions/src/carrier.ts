@@ -252,3 +252,27 @@ export const sipTrunkSetOutbound = defineAction({
   // The whole of `outbound` is kept as `[redacted]` in the command log (a record field is redacted key by key).
   sensitive: ['outbound'],
 })
+
+/** `data` of sipTrunk.testCall: whether the phone system took the call and the phone was answered, else why not. */
+export type SipTestCallData =
+  | { ok: true }
+  | {
+      ok: false
+      /**
+       * `sign_in`: the phone system refused the user name or password. `refused`: it refused the call (the user may
+       * not call out, or not this number). `no_answer`: the phone rang but nobody answered in time. `busy`: the line
+       * was busy. `unreachable`: the phone system did not answer at that host and port.
+       */
+      reason: 'sign_in' | 'refused' | 'no_answer' | 'busy' | 'unreachable'
+    }
+
+export const sipTrunkTestCall = defineAction({
+  name: 'sipTrunk.testCall',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    "Check how calls are put through from the workspace's own phone system: rings `to` once through that phone system, with the stored settings, and hangs up when it is answered. A real call on the business's own lines. The answer says whether it was answered, else why not.",
+  input: z.object({ to: e164 }).strict(),
+  permission: 'settings:write',
+  // Writes no rows: the runner holds no transaction while the phone rings.
+  readOnly: true,
+})

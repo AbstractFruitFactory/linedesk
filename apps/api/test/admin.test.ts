@@ -2685,6 +2685,7 @@ describe('impersonation', () => {
       'sipTrunk.connectNumber',
       'sipTrunk.newPassword',
       'sipTrunk.setOutbound',
+      'sipTrunk.testCall',
       'team.invite',
     ])
   })

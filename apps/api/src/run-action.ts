@@ -130,6 +130,8 @@ export const NEEDS_CONFIRMED_EMAIL: ReadonlySet<string> = new Set([
   'sipTrunk.newPassword',
   // Where the assistant's transfers are dialled, with a password of the business's phone system.
   'sipTrunk.setOutbound',
+  // A real call on the business's lines.
+  'sipTrunk.testCall',
   // Where calls go: forwarding a number, bookings with callers' details into a calendar.
   'phoneNumber.update',
   // A real call to the business's phone, at the install's cost.

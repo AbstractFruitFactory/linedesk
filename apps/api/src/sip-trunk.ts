@@ -6,7 +6,7 @@
 // The credentials are provider_settings rows of the workspace (provider `sip`), encrypted like its carrier
 // credentials (workspace-carrier.ts); the password leaves the server once, in the answer that made it.
 // The trunks are written with the other inbound numbers (inbound-trunk.ts); nothing here asks a carrier.
-import type { SipOutboundData, SipTrunkData } from '@linedesk/actions'
+import type { SipOutboundData, SipTestCallData, SipTrunkData } from '@linedesk/actions'
 import { CALL_MAX_MINUTES } from '@linedesk/actions'
 import { phone_numbers, provider_settings, type Tx } from '@linedesk/db'
 import { sipTlsFromEnv, srtpRequiredFromEnv } from '@linedesk/telephony'
@@ -19,6 +19,7 @@ import { Reject } from './handler-context.ts'
 import { isLinkLocalAddress, isPrivateAddress } from './ip-address.ts'
 import { createRateLimiter } from './rate-limit.ts'
 import { decryptSecret, encryptSecret, hasSecretsKey, signWithSecretsKey } from './secrets.ts'
+import { livekitDialer } from './forwarding-check.ts'
 import { livekitSip } from './transfer-trunk.ts'
 import { carrierSlot } from './workspace-carrier.ts'
 
@@ -385,4 +386,80 @@ export async function requestSipOutboundRefresh(workspaceId: string, deps: Deps 
     )
     return null
   }
+}
+
+/**
+ * A test call rings a real phone on the business's lines: a few per workspace, one at a time, and few on the server.
+ * Counted in this process (several API processes each count their own).
+ */
+export const allowSipTestCall = createRateLimiter({ max: 5, windowMs: 10 * 60_000 })
+export const allowSipTestCallOnInstall = createRateLimiter({ max: 30, windowMs: 10 * 60_000 })
+export const SIP_TEST_RING_SECONDS = 20
+const testing = new Set<string>()
+
+/**
+ * Rings `to` through the workspace's phone system and hangs up when it is answered. Holds no database transaction
+ * while it rings. The phone system's refusal of the sign-in is not tried a second time.
+ */
+export async function runSipTestCall(
+  workspaceId: string,
+  from: string,
+  to: string,
+  deps: Deps = {},
+): Promise<SipTestCallData> {
+  if (testing.has(workspaceId) || allowSipTestCall.full(workspaceId) || allowSipTestCallOnInstall.full('install'))
+    throw Reject.t('server.api.sipTestTooOften')
+  testing.add(workspaceId)
+  try {
+    allowSipTestCall(workspaceId)
+    allowSipTestCallOnInstall('install')
+    const trunkId = await db.transaction(tx => refreshSipOutboundTrunk(tx, workspaceId, deps))
+    if (!trunkId) throw Reject.t('server.api.sipTestNotSetUp')
+    const room = `sip-test-${crypto.randomUUID().replaceAll('-', '').slice(0, 20)}`
+    const refusedSignIn = new Error('last response 401')
+    const dialer = livekitDialer(
+      async () => trunkId,
+      async () => {
+        throw refusedSignIn
+      },
+      deps.env ?? process.env,
+      deps.fetch,
+    )
+    const started = Date.now()
+    try {
+      const outcome = await dialer.dial({ to, from, room, linedeskNumber: from, ringSeconds: SIP_TEST_RING_SECONDS })
+      if (outcome.kind === 'answered') return { ok: true }
+      return sipTestFailure(outcome.sipStatus, outcome.message, Date.now() - started >= SIP_TEST_RING_SECONDS * 1000)
+    } catch (e) {
+      if (e === refusedSignIn) return { ok: false, reason: 'sign_in' }
+      throw e
+    } finally {
+      await dialer.hangUp(room)
+    }
+  } finally {
+    testing.delete(workspaceId)
+  }
+}
+
+/** What a failed test call says of the setup, from the SIP status the phone system answered with (null: it did not answer). */
+export function sipTestFailure(
+  status: number | null,
+  message: string,
+  timedOut: boolean,
+): Extract<SipTestCallData, { ok: false }> {
+  // LiveKit names the phone system's last answer in its message when it gives no status ("last response 401: Unauthorized").
+  const named = /last response (\d{3})/i.exec(message)
+  const sipStatus = status ?? (named ? Number(named[1]) : null)
+  const reason =
+    sipStatus === 401 || sipStatus === 407
+      ? 'sign_in'
+      : sipStatus === 486 || sipStatus === 600
+        ? 'busy'
+        : sipStatus === 408 || sipStatus === 480 || sipStatus === 487 || (sipStatus === null && timedOut)
+          ? 'no_answer'
+          : sipStatus === null || sipStatus === 503
+            ? 'unreachable'
+            : 'refused'
+  // Only the kind of failure: the phone system's exact answer would let a workspace probe other servers and numbers.
+  return { ok: false, reason }
 }

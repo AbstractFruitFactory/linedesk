@@ -1853,6 +1853,18 @@ a.k-btn {
   flex: 1;
   color: var(--ink-muted);
 }
+.pn-sip-guide {
+  display: grid;
+  gap: 8px;
+}
+.pn-sip-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 19px;
+}
 .pn-sip-actions {
   display: flex;
   gap: 8px;

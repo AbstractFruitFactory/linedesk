@@ -2,8 +2,8 @@
 // number straight to this server (a SIP trunk). Owners and admins only. The page shows where to send the calls and
 // the user name; the password is shown once, when the first number is connected or a new one is made, and goes
 // straight from the server's answer to the screen: never through the outbox, never kept in the browser.
-import type { SipOutboundData, SipTrunkData, SipTrunkSecretData } from '@linedesk/actions'
-import { useT } from '@linedesk/i18n/react'
+import type { SipOutboundData, SipTestCallData, SipTrunkData, SipTrunkSecretData } from '@linedesk/actions'
+import { useFormat, useT } from '@linedesk/i18n/react'
 import { type FormEvent, useState } from 'react'
 import { brandName } from '../brand.ts'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
@@ -67,6 +67,7 @@ function OwnPhoneSystemDialog({ onClose }: { onClose: () => void }) {
   /** The password of the answer that made it; gone when the dialog closes. */
   const [password, setPassword] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
+  const [guide, setGuide] = useState<GuideId>('other')
 
   const took = (data: SipTrunkSecretData) => {
     const { password: made, ...status } = data
@@ -169,8 +170,17 @@ function OwnPhoneSystemDialog({ onClose }: { onClose: () => void }) {
                 {t('settings.sip.password.warning')}
               </p>
             )}
-            {numbers.length > 0 && <Note tone="info">{t('settings.sip.howTo', { brand: brandName() })}</Note>}
-            {numbers.length > 0 && <PutThrough outbound={trunk.outbound} />}
+            {numbers.length > 0 && trunk.username && (
+              <SetupGuide
+                guide={guide}
+                onGuide={setGuide}
+                trunk={trunk}
+                username={trunk.username}
+                number={numbers[0]!.e164}
+              />
+            )}
+            {numbers.length > 0 && <Arrivals numbers={numbers.map(n => n.e164)} />}
+            {numbers.length > 0 && <PutThrough outbound={trunk.outbound} guide={guide} />}
             <form onSubmit={e => void connect(e)} className="pn-sip-add">
               <Field
                 id="sip-number"
@@ -231,7 +241,7 @@ const TRANSPORTS = ['udp', 'tcp', 'tls'] as const
  * How the assistant puts a call through to a person from a number of the phone system: through that phone system,
  * with a host, user name and password the business made there. Without it the assistant takes a message.
  */
-function PutThrough({ outbound }: { outbound: SipOutboundData | null }) {
+function PutThrough({ outbound, guide }: { outbound: SipOutboundData | null; guide: GuideId }) {
   const t = useT()
   const [editing, setEditing] = useState(false)
   const [host, setHost] = useState(outbound?.host ?? '')
@@ -279,11 +289,14 @@ function PutThrough({ outbound }: { outbound: SipOutboundData | null }) {
             </Button>
           </dd>
         </div>
+        {outbound && <TestCall />}
       </dl>
     )
   return (
     <form onSubmit={save} className="pn-sip-add pn-sip-transfer">
-      <Note tone="info">{t('settings.sip.transfer.help')}</Note>
+      <Note tone="info">
+        {guide === 'freepbx' ? t('settings.sip.guide.freepbx.transfer') : t('settings.sip.transfer.help')}
+      </Note>
       <Field id="sip-out-host" label={t('settings.sip.transfer.host')} tip={t('settings.sip.transfer.hostTip')}>
         <TextInput id="sip-out-host" value={host} onChange={setHost} />
       </Field>
@@ -321,6 +334,152 @@ function PutThrough({ outbound }: { outbound: SipOutboundData | null }) {
             {t('settings.sip.transfer.remove')}
           </Button>
         )}
+      </div>
+    </form>
+  )
+}
+
+type GuideId = 'freepbx' | 'other'
+const GUIDES: readonly GuideId[] = ['other', 'freepbx']
+
+/**
+ * The steps in the phone system, with this workspace's values in them. FreePBX: checked on FreePBX 15 (a chan_pjsip
+ * trunk named after the user name, so the same trunk also takes the calls the assistant puts through).
+ */
+function SetupGuide({
+  guide,
+  onGuide,
+  trunk,
+  username,
+  number,
+}: {
+  guide: GuideId
+  onGuide: (guide: GuideId) => void
+  trunk: SipTrunkData
+  username: string
+  number: string
+}) {
+  const t = useT()
+  const values = {
+    host: trunk.host ?? '',
+    port: trunk.port,
+    transport: trunk.transport,
+    username,
+    number,
+    brand: brandName(),
+  }
+  const steps =
+    guide === 'freepbx'
+      ? [
+          t('settings.sip.guide.freepbx.transport', values),
+          t('settings.sip.guide.freepbx.trunk', values),
+          t('settings.sip.guide.freepbx.settings', values),
+          t('settings.sip.guide.freepbx.route', values),
+          t('settings.sip.guide.freepbx.send', values),
+        ]
+      : [
+          t('settings.sip.guide.other.trunk', { ...values, transport: trunk.transport.toUpperCase() }),
+          t('settings.sip.guide.other.signIn', values),
+          t('settings.sip.guide.other.send', values),
+          t('settings.sip.guide.other.noTrunk', values),
+        ]
+  return (
+    <div className="pn-sip-guide">
+      <Field id="sip-guide" label={t('settings.sip.guide.label')}>
+        <div>
+          <Select
+            id="sip-guide"
+            value={guide}
+            label={t('settings.sip.guide.label')}
+            // i18n-dynamic: settings.sip.guide.name.*
+            options={GUIDES.map(value => ({ value, label: t(`settings.sip.guide.name.${value}`) }))}
+            onChange={onGuide}
+          />
+        </div>
+      </Field>
+      <ol className="pn-sip-steps">
+        {steps.map(step => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+/** Whether calls arrive: the last call to one of the numbers, from the calls this device has; else what to do. */
+function Arrivals({ numbers }: { numbers: string[] }) {
+  const t = useT()
+  const format = useFormat()
+  const last = useRows('calls')
+    .filter(c => c.source === 'phone' && numbers.includes(c.to_number))
+    .sort((a, b) => b.started_at.localeCompare(a.started_at))[0]
+  return (
+    <Note tone={last ? 'success' : 'info'}>
+      {last
+        ? t('settings.sip.arrivals.last', {
+            when: format.date(new Date(last.started_at), { dateStyle: 'medium', timeStyle: 'short' }),
+          })
+        : t('settings.sip.arrivals.none')}
+    </Note>
+  )
+}
+
+/** Rings one phone through the phone system, with the stored settings, and says what happened. */
+function TestCall() {
+  const t = useT()
+  const country = useDefaultPhoneCountry()
+  const [open, setOpen] = useState(false)
+  const [to, setTo] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+
+  async function call(e: FormEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    if (busy) return
+    if (!/^\+[1-9]\d{6,14}$/.test(to)) return setResult({ ok: false, text: t('settings.sip.add.invalid') })
+    setResult(null)
+    setBusy(true)
+    try {
+      const data = await callAction<SipTestCallData>('sipTrunk.testCall', { to })
+      setResult(
+        data.ok
+          ? { ok: true, text: t('settings.sip.test.ok') }
+          : // i18n-dynamic: settings.sip.test.*
+            { ok: false, text: t(`settings.sip.test.${data.reason}`) },
+      )
+    } catch (err) {
+      setResult({ ok: false, text: err instanceof Error ? err.message : String(err) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!open)
+    return (
+      <div className="pn-sip-row">
+        <dd>
+          <span className="pn-sip-hidden">{t('settings.sip.test.offer')}</span>
+          <Button size="sm" onClick={() => setOpen(true)} title={t('settings.sip.test.tip')}>
+            {t('settings.sip.test.open')}
+          </Button>
+        </dd>
+      </div>
+    )
+  return (
+    <form onSubmit={e => void call(e)} className="pn-sip-add pn-sip-transfer">
+      <Field id="sip-test-to" label={t('settings.sip.test.to')} tip={t('settings.sip.test.toTip')}>
+        <PhoneInput id="sip-test-to" value={to} onChange={setTo} defaultCountry={country} autoComplete="tel" />
+      </Field>
+      {busy && <Note tone="info">{t('settings.sip.test.ringing')}</Note>}
+      {result && <Note tone={result.ok ? 'success' : 'danger'}>{result.text}</Note>}
+      <div className="pn-sip-actions">
+        <Button type="submit" variant="primary" busy={busy} disabled={busy || !to}>
+          {t('settings.sip.test.call')}
+        </Button>
+        <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
+          {t('common.action.close')}
+        </Button>
       </div>
     </form>
   )

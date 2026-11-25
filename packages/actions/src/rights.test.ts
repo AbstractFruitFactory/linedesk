@@ -98,6 +98,7 @@ const expectedRights: Record<Right, readonly string[]> = {
     'sipTrunk.connectNumber',
     'sipTrunk.newPassword',
     'sipTrunk.setOutbound',
+    'sipTrunk.testCall',
     'assistant.startTestCall',
     // Also the workspace country and language (LIN-258): settings like the time zone, admins and the owner only.
     'workspace.updateSettings',
