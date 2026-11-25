@@ -129,6 +129,8 @@ const IMPERSONATION_ALWAYS_REFUSED: ReadonlySet<string> = new Set([
   // Both answer with the password of the workspace's own phone system, which would outlast the support session.
   'sipTrunk.connectNumber',
   'sipTrunk.newPassword',
+  // Where the assistant's transfers are dialled: a change would outlast the support session.
+  'sipTrunk.setOutbound',
 ])
 
 /**

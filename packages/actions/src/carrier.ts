@@ -129,7 +129,8 @@ export const carrierTransferTrunk = defineAction({
   permission: 'agent',
   readOnly: true,
 })
-export type CarrierTransferTrunkData = { carrier: WorkspaceCarrier; trunkName: string | null }
+/** `sip`: the number comes from the workspace's own phone system, which also dials the transfer (sipTrunk.setOutbound). */
+export type CarrierTransferTrunkData = { carrier: WorkspaceCarrier | 'sip'; trunkName: string | null }
 
 /**
  * For the voice agent, when the workspace's trunk is missing or its carrier refused the credentials: sets
@@ -138,8 +139,9 @@ export type CarrierTransferTrunkData = { carrier: WorkspaceCarrier; trunkName: s
  */
 export const carrierProvisionTransferTrunk = defineAction({
   name: 'carrier.provisionTransferTrunk',
-  description: "Voice agent only: set up the outbound trunk of the workspace's own carrier account again.",
-  input: z.object({}).strict(),
+  description:
+    "Voice agent only: set up the outbound trunk of the workspace's own carrier account again; with `from`, a number of its own phone system, the trunk that dials through that phone system.",
+  input: z.object({ from: e164.optional() }).strict(),
   permission: 'agent',
 })
 export type CarrierProvisionData = { trunkId: string | null }
@@ -159,6 +161,16 @@ export type SipTrunkData = {
   transport: 'tcp' | 'tls'
   /** The workspace's user name; null until its first number is connected. */
   username: string | null
+  /** How calls are put through to a person: through the business's phone system, with these settings. Null: not set up. */
+  outbound: SipOutboundData | null
+}
+export const sipOutboundTransports = ['udp', 'tcp', 'tls'] as const
+/** Where Linedesk sends a call it puts through, as the business's phone system takes it. Never the password. */
+export type SipOutboundData = {
+  /** The phone system's SIP host, with a port when it is not the transport's usual one. */
+  host: string
+  transport: (typeof sipOutboundTransports)[number]
+  username: string
 }
 /** `data` of sipTrunk.connectNumber and sipTrunk.newPassword: `password` only when a new one was made, shown once. */
 export type SipTrunkSecretData = SipTrunkData & { password: string | null }
@@ -197,4 +209,46 @@ export const sipTrunkNewPassword = defineAction({
   input: z.object({}).strict(),
   permission: 'settings:write',
   secretResult: ['password'],
+})
+
+/** A public host name or address with an optional port: "pbx.brightwater.example", "pbx.brightwater.example:5070". */
+const sipHost = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(253)
+  .regex(
+    /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}(:\d{2,5})?$|^\d{1,3}(\.\d{1,3}){3}(:\d{2,5})?$/,
+    msg('server.input.sip.host'),
+  )
+
+export const sipTrunkSetOutbound = defineAction({
+  name: 'sipTrunk.setOutbound',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    "Set how the assistant puts a call through to a person from a number of the workspace's own phone system: through that phone system, at `host` with a user name and password it accepts calls from. `outbound: null` removes it (the assistant then takes a message). The password is given with every change, stored encrypted and never returned.",
+  input: z
+    .object({
+      outbound: z
+        .object({
+          host: sipHost,
+          transport: z.enum(sipOutboundTransports),
+          /** Only what a SIP user name is made of: it goes into the sign-in header as it is. */
+          username: z
+            .string()
+            .trim()
+            .regex(/^[A-Za-z0-9._@+-]{1,100}$/, msg('server.input.sip.username')),
+          /**
+           * Every time, also when only the host changes: with the stored password a new host would be sent that
+           * password's digest. No line breaks or quotes (the sign-in header).
+           */
+          password: z.string().regex(/^[^\s"\\]{1,200}$/, msg('server.input.sip.password')),
+        })
+        .strict()
+        .nullable(),
+    })
+    .strict(),
+  permission: 'settings:write',
+  // The whole of `outbound` is kept as `[redacted]` in the command log (a record field is redacted key by key).
+  sensitive: ['outbound'],
 })

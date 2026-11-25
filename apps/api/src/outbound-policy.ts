@@ -92,6 +92,8 @@ async function workspaceNumbers(tx: Tx, workspaceId: string) {
     // must not open a country for calls through the install's account.
     install: rows.filter(n => n.account === 'install').map(n => n.e164),
     workspace: rows.filter(n => n.account === 'workspace').map(n => n.e164),
+    // Its calls go out through the business's own phone system (sip-trunk.ts), to the countries of these numbers only.
+    sip: rows.filter(n => n.account === 'sip').map(n => n.e164),
   }
 }
 
@@ -104,7 +106,7 @@ export async function numberRoute(tx: Tx, workspaceId: string, e164: string): Pr
     .select({ account: phone_numbers.carrier_account })
     .from(phone_numbers)
     .where(and(eq(phone_numbers.workspace_id, workspaceId), eq(phone_numbers.e164, e164)))
-  return row?.account === 'workspace' ? 'workspace' : 'install'
+  return row?.account === 'workspace' ? 'workspace' : row?.account === 'sip' ? 'sip' : 'install'
 }
 
 type CountryOptions = { strict?: boolean; env?: Env; route?: OutboundRoute }
@@ -121,7 +123,7 @@ export async function workspaceOutboundCountries(
 ): Promise<OutboundCountries> {
   const numbers = await workspaceNumbers(tx, workspaceId)
   const install = await installOutboundCountries(tx, env)
-  const none = !numbers.install.length && !numbers.workspace.length
+  const none = !numbers.install.length && !numbers.workspace.length && !numbers.sip.length
   if (none) return strict ? [] : 'any'
   return route ? routeCountries(route, numbers, install) : allowedOutboundCountries(numbers, install)
 }
@@ -137,8 +139,8 @@ export async function outboundRefusal(
   return outboundNumberProblem(e164, await workspaceOutboundCountries(tx, workspaceId, options), use)?.message ?? null
 }
 
-/** A call that went out through the install's account: its number is not one of the workspace's own-account numbers. */
-const onInstallRoute = sql`not exists (select 1 from ${phone_numbers} where ${phone_numbers.e164} = ${calls.to_number} and ${phone_numbers.workspace_id} = ${calls.workspace_id} and ${phone_numbers.carrier_account} = 'workspace')`
+/** A call that went out through the install's account: its number is neither in the workspace's own account nor of its own phone system. */
+const onInstallRoute = sql`not exists (select 1 from ${phone_numbers} where ${phone_numbers.e164} = ${calls.to_number} and ${phone_numbers.workspace_id} = ${calls.workspace_id} and ${phone_numbers.carrier_account} <> 'install')`
 
 /**
  * Minutes of transferred calls in the 24 hours before `now`, leg by leg as the carrier bills them: every leg that ended

@@ -12,7 +12,7 @@ import { INBOUND_TRUNK_NAME, syncInboundTrunk } from '../src/inbound-trunk.ts'
 import { actions } from '@linedesk/actions'
 import { mayRunWhileImpersonating } from '../src/impersonation-guard.ts'
 import { installDestinations, workspaceOutboundCountries } from '../src/outbound-policy.ts'
-import { SIP_NUMBERS_MAX, sipTrunkName } from '../src/sip-trunk.ts'
+import { SIP_NUMBERS_MAX, sipHostProblem, sipTrunkName } from '../src/sip-trunk.ts'
 import { act, addMember, agent, createWorkspace, type User, type Workspace } from './helpers.ts'
 
 const env = {
@@ -38,6 +38,7 @@ type Rule = { sip_dispatch_rule_id: string; name: string; trunk_ids: string[] }
 function fakeLivekit() {
   const trunks: Trunk[] = [{ sip_trunk_id: 'ST_install', name: INBOUND_TRUNK_NAME, numbers: ['+15035550100'] }]
   const rules: Rule[] = [{ sip_dispatch_rule_id: 'SDR_1', name: INBOUND_TRUNK_NAME, trunk_ids: ['ST_install'] }]
+  const outbound: Record<string, any>[] = []
   const requests: { method: string; body: Record<string, any> }[] = []
   let next = 1
   const conflict = (id: string, numbers: string[]) =>
@@ -59,6 +60,11 @@ function fakeLivekit() {
     requests.push({ method, body })
     if (method === 'ListSIPInboundTrunk') return Response.json({ items: trunks })
     if (method === 'ListSIPDispatchRule') return Response.json({ items: rules })
+    if (method === 'ListSIPOutboundTrunk') return Response.json({ items: outbound })
+    if (method === 'CreateSIPOutboundTrunk') {
+      outbound.push({ sip_trunk_id: `ST_out${next++}`, ...body.trunk })
+      return Response.json(outbound.at(-1))
+    }
     if (method === 'CreateSIPInboundTrunk') {
       const id = `ST_own${next++}`
       if (conflict(id, body.trunk.numbers)) return refused('Conflicting inbound SIP Trunks')
@@ -72,6 +78,13 @@ function fakeLivekit() {
       if (conflict(body.sipTrunkId, numbers)) return refused('Conflicting inbound SIP Trunks')
       trunks[index] = body.replace ? stored(body.sipTrunkId, body.replace) : { ...trunks[index]!, numbers }
       return Response.json(trunks[index])
+    }
+    if (method === 'DeleteSIPTrunk' && outbound.some(t => t.sip_trunk_id === body.sipTrunkId)) {
+      outbound.splice(
+        outbound.findIndex(t => t.sip_trunk_id === body.sipTrunkId),
+        1,
+      )
+      return Response.json({})
     }
     if (method === 'DeleteSIPTrunk') {
       trunks.splice(
@@ -88,7 +101,7 @@ function fakeLivekit() {
     return Response.json({ code: 'bad_route', msg: 'no fake' }, { status: 404 })
   }) as unknown as typeof globalThis.fetch
   const own = (workspaceId: string) => trunks.find(t => t.name === sipTrunkName(workspaceId))
-  return { fetch, requests, trunks, rules, own, install: () => trunks[0]! }
+  return { fetch, requests, trunks, rules, outbound, own, install: () => trunks[0]! }
 }
 
 const inWs = (who: User, ws: Workspace) => ({ headers: { ...who.headers, 'x-workspace-id': ws.id } })
@@ -97,12 +110,17 @@ const rowOf = async (e164: string) => (await db.select().from(phone_numbers).whe
 
 let a: Workspace
 let b: Workspace
+// Their own workspaces: a workspace connects only a few numbers an hour (SIP_CONNECTS_PER_HOUR).
+let c: Workspace
+let d: Workspace
 let member: User
 let livekit: ReturnType<typeof fakeLivekit>
 
 beforeAll(async () => {
   a = await createWorkspace('Brightwater Plumbing & Heating')
   b = await createWorkspace('Rosewood Dental')
+  c = await createWorkspace('Cedar Hill Electric')
+  d = await createWorkspace('Maple Street Bakery')
   member = await addMember(a.id, 'member')
 })
 beforeEach(() => {
@@ -144,11 +162,15 @@ describe('a number nobody proved they hold', () => {
   test('opens no country for outbound calls, for the workspace or the install', async () => {
     const before = {
       install: await db.transaction(tx => installDestinations(tx, {})),
-      workspace: await db.transaction(tx => workspaceOutboundCountries(tx, a.id, { env: {} })),
+      workspace: await db.transaction(tx =>
+        workspaceOutboundCountries(tx, a.id, { strict: true, env: {}, route: 'install' }),
+      ),
     }
     expect((await act(a.owner, 'sipTrunk.connectNumber', { e164: '+5371234567' })).status).toBe(200)
     expect(await db.transaction(tx => installDestinations(tx, {}))).toEqual(before.install)
-    expect(await db.transaction(tx => workspaceOutboundCountries(tx, a.id, { env: {} }))).toEqual(before.workspace)
+    expect(
+      await db.transaction(tx => workspaceOutboundCountries(tx, a.id, { strict: true, env: {}, route: 'install' })),
+    ).toEqual(before.workspace)
     expect(before.install).not.toContain('CU')
   })
 
@@ -221,6 +243,7 @@ describe('sipTrunk.connectNumber', () => {
       port: 5060,
       transport: 'tcp',
       username: data.username,
+      outbound: null,
     })
   })
 
@@ -317,47 +340,161 @@ describe('phoneNumber.release', () => {
   })
 })
 
+describe('putting calls through (sipTrunk.setOutbound)', () => {
+  const settings = { host: '8.8.4.4:5070', transport: 'udp', username: 'linedesk', password: 'pbx-secret-pbx-secret' }
+
+  test('stores the settings, never returns the password, and LiveKit gets a trunk through the phone system', async () => {
+    const e164 = number()
+    await act(c.owner, 'sipTrunk.connectNumber', { e164 })
+    // Before it is set up: the agent is told there is no route, so the assistant takes a message. Never the install's trunk.
+    const none = await act(agent(c.id), 'carrier.transferTrunk', { from: e164 })
+    expect(none.status).toBe(409)
+
+    const res = await act(c.owner, 'sipTrunk.setOutbound', { outbound: settings })
+    expect(res.status).toBe(200)
+    expect(res.body.data.outbound).toEqual({ host: '8.8.4.4:5070', transport: 'udp', username: 'linedesk' })
+    expect(JSON.stringify(res.body)).not.toContain(settings.password)
+    const logged = await db
+      .select()
+      .from(commands)
+      .where(and(eq(commands.workspace_id, c.id), eq(commands.action, 'sipTrunk.setOutbound')))
+    expect(JSON.stringify(logged)).not.toContain(settings.password)
+    expect(
+      JSON.stringify(await db.select().from(provider_settings).where(eq(provider_settings.workspace_id, c.id))),
+    ).not.toContain(settings.password)
+
+    expect(livekit.outbound).toHaveLength(1)
+    expect(livekit.outbound[0]).toMatchObject({
+      address: '8.8.4.4:5070',
+      transport: 'SIP_TRANSPORT_UDP',
+      numbers: [e164],
+      authUsername: 'linedesk',
+      authPassword: settings.password,
+    })
+    // The agent gets the trunk's name, never a credential; another workspace's agent gets nothing.
+    const route = await act(agent(c.id), 'carrier.transferTrunk', { from: e164 })
+    expect(route.body.data).toEqual({ carrier: 'sip', trunkName: livekit.outbound[0]!.name })
+    expect((await act(agent(b.id), 'carrier.transferTrunk', { from: e164 })).status).toBe(409)
+
+    // The country of the phone system's number is where its transfers may go; the install's list never adds to it.
+    expect(
+      await db.transaction(tx => workspaceOutboundCountries(tx, c.id, { strict: true, env: {}, route: 'sip' })),
+    ).toEqual(['DE'])
+
+    // A change without the password is refused: with the stored one a new host would be sent its digest.
+    const first = livekit.outbound[0]!.sip_trunk_id
+    const { password: _, ...withoutPassword } = settings
+    expect(
+      (await act(c.owner, 'sipTrunk.setOutbound', { outbound: { ...withoutPassword, host: '8.8.8.8' } })).status,
+    ).toBe(422)
+    expect(livekit.outbound[0]!.sip_trunk_id).toBe(first)
+    // A change with it: the trunk of the old settings goes.
+    const changed = await act(c.owner, 'sipTrunk.setOutbound', { outbound: { ...settings, username: 'maya' } })
+    expect(changed.status).toBe(200)
+    expect(livekit.outbound).toHaveLength(1)
+    expect(livekit.outbound[0]).toMatchObject({ authUsername: 'maya', authPassword: settings.password })
+    // The name carries no guessable mark of the password.
+    expect(livekit.outbound[0]!.name).toMatch(new RegExp(`^linedesk-sipout-${c.id}-[0-9a-f]{16}$`))
+    expect(livekit.outbound[0]!.sip_trunk_id).not.toBe(first)
+
+    // A trunk LiveKit lost is written again when the agent asks, for that number.
+    livekit.outbound.splice(0)
+    const again = await act(agent(c.id), 'carrier.provisionTransferTrunk', { from: e164 })
+    expect(again.body.data.trunkId).toBe(livekit.outbound[0]!.sip_trunk_id)
+
+    // Removed: no trunk, no route.
+    expect((await act(c.owner, 'sipTrunk.setOutbound', { outbound: null })).body.data.outbound).toBeNull()
+    expect(livekit.outbound).toEqual([])
+    expect((await act(agent(c.id), 'carrier.transferTrunk', { from: e164 })).status).toBe(409)
+  })
+
+  test('the trunk follows the numbers: gone with the last one', async () => {
+    const e164 = number()
+    await act(c.owner, 'sipTrunk.connectNumber', { e164 })
+    await act(c.owner, 'sipTrunk.setOutbound', { outbound: settings })
+    const second = number()
+    await act(c.owner, 'sipTrunk.connectNumber', { e164: second })
+    expect(livekit.outbound).toHaveLength(1)
+    expect([...livekit.outbound[0]!.numbers].sort()).toEqual([e164, second].sort())
+    for (const n of [e164, second])
+      await act(c.owner, 'phoneNumber.release', { phoneNumberId: (await rowOf(n))!.id, confirm: n })
+    expect(livekit.outbound).toEqual([])
+  })
+
+  test('a private, internal or unknown host is refused; members and the agent may not set it', async () => {
+    await act(c.owner, 'sipTrunk.connectNumber', { e164: number() })
+    for (const host of ['10.0.0.5', '127.0.0.1:5060', '169.254.169.254', '192.168.1.20'])
+      expect((await act(c.owner, 'sipTrunk.setOutbound', { outbound: { ...settings, host } })).status).toBe(409)
+    for (const host of ['redis', 'localhost', 'pbx', 'http://pbx.example.com', 'pbx.example.com/x'])
+      expect((await act(c.owner, 'sipTrunk.setOutbound', { outbound: { ...settings, host } })).status).toBe(422)
+    expect(livekit.outbound).toEqual([])
+    expect((await act(inWs(member, a), 'sipTrunk.setOutbound', { outbound: settings })).status).toBe(403)
+    expect((await act(agent(c.id), 'sipTrunk.setOutbound', { outbound: settings })).status).toBe(403)
+
+    // A name is refused when any of its addresses is private, or when it does not resolve.
+    const resolve = (addresses: string[]) => (async () => addresses.map(address => ({ address, family: 4 }))) as never
+    expect(await sipHostProblem('pbx.brightwater.example', {}, resolve(['8.8.4.4']))).toBeNull()
+    expect(await sipHostProblem('pbx.brightwater.example', {}, resolve(['8.8.4.4', '10.0.0.5']))).toBe('private')
+    expect(await sipHostProblem('pbx.brightwater.example', {}, resolve([]))).toBe('private')
+    expect(await sipHostProblem('db.internal', {}, resolve(['8.8.4.4']))).toBe('private')
+    // Never this server's own addresses: ports its firewall closes to the outside are open from inside.
+    expect(await sipHostProblem('8.8.4.4:6379', { LIVEKIT_NODE_IP: '8.8.4.4' })).toBe('private')
+    expect(
+      await sipHostProblem(
+        'pbx.brightwater.example',
+        { LIVEKIT_SIP_ENDPOINT: 'sip.linedesk.test' },
+        resolve(['8.8.4.4']),
+      ),
+    ).toBe('private')
+    // A user name or password that could break the sign-in header is refused.
+    for (const bad of [{ username: 'a\r\nb' }, { username: 'a"b' }, { password: 'a b' }, { password: 'a"b' }])
+      expect((await act(a.owner, 'sipTrunk.setOutbound', { outbound: { ...settings, ...bad } })).status).toBe(422)
+    // A closed network may allow private hosts, never loopback or link-local ones (cloud metadata).
+    expect(await sipHostProblem('10.0.0.5', { SIP_ALLOW_PRIVATE_HOSTS: 'true' })).toBeNull()
+    expect(await sipHostProblem('169.254.169.254', { SIP_ALLOW_PRIVATE_HOSTS: 'true' })).toBe('private')
+    expect(await sipHostProblem('127.0.0.1', { SIP_ALLOW_PRIVATE_HOSTS: 'true' })).toBe('private')
+  })
+})
+
 describe('the sync', () => {
   test('puts right a trunk LiveKit lost, a wrong password and a trunk of a workspace without numbers', async () => {
     const e164 = number()
-    const data = (await act(a.owner, 'sipTrunk.connectNumber', { e164 })).body.data
+    const data = (await act(d.owner, 'sipTrunk.connectNumber', { e164 })).body.data
     // LiveKit lost its trunks (a Redis without its volume), and has one left over from a deleted workspace.
     livekit.trunks.splice(1)
     livekit.trunks.push({ sip_trunk_id: 'ST_gone', name: sipTrunkName('ws_deleted'), numbers: ['+4930999'] })
     livekit.rules[0]!.trunk_ids = ['ST_install', 'ST_gone']
     await syncInboundTrunk({ env, fetch: livekit.fetch })
-    expect(livekit.own(a.id)).toMatchObject({
+    expect(livekit.own(d.id)).toMatchObject({
       numbers: [e164],
       auth_username: data.username,
       auth_password: data.password,
     })
     expect(livekit.own('ws_deleted')).toBeUndefined()
-    expect(livekit.rules[0]!.trunk_ids).toEqual(['ST_install', livekit.own(a.id)!.sip_trunk_id])
+    expect(livekit.rules[0]!.trunk_ids).toEqual(['ST_install', livekit.own(d.id)!.sip_trunk_id])
 
     // A password LiveKit does not have yet (the write after sipTrunk.newPassword failed): written by the next sync.
-    livekit.own(a.id)!.auth_password = 'old'
-    livekit.own(a.id)!.metadata = 'linedesk:old'
+    livekit.own(d.id)!.auth_password = 'old'
+    livekit.own(d.id)!.metadata = 'linedesk:old'
     await syncInboundTrunk({ env, fetch: livekit.fetch })
-    expect(livekit.own(a.id)!.auth_password).toBe(data.password)
+    expect(livekit.own(d.id)!.auth_password).toBe(data.password)
 
     // A trunk LiveKit refuses (b's number is still on another trunk) does not keep a's from its new password.
     const stuck = number()
-    await db
-      .insert(phone_numbers)
-      .values({
-        id: `pn_${crypto.randomUUID()}`,
-        workspace_id: b.id,
-        e164: stuck,
-        provider: 'byo_sip',
-        carrier_account: 'sip',
-      })
+    await db.insert(phone_numbers).values({
+      id: `pn_${crypto.randomUUID()}`,
+      workspace_id: b.id,
+      e164: stuck,
+      provider: 'byo_sip',
+      carrier_account: 'sip',
+    })
     livekit.trunks.push({ sip_trunk_id: 'ST_other', name: 'an-operators-own', numbers: [stuck] })
     vi.spyOn(console, 'error').mockImplementation(() => {})
     await act(b.owner, 'sipTrunk.newPassword', {})
-    livekit.own(a.id)!.metadata = 'linedesk:old'
-    livekit.own(a.id)!.auth_password = 'old'
+    livekit.own(d.id)!.metadata = 'linedesk:old'
+    livekit.own(d.id)!.auth_password = 'old'
     await expect(syncInboundTrunk({ env, fetch: livekit.fetch })).rejects.toThrow('CreateSIPInboundTrunk')
-    expect(livekit.own(a.id)!.auth_password).toBe(data.password)
+    expect(livekit.own(d.id)!.auth_password).toBe(data.password)
     expect(livekit.own(b.id)).toBeUndefined()
     livekit.trunks.splice(
       livekit.trunks.findIndex(t => t.sip_trunk_id === 'ST_other'),

@@ -19,11 +19,30 @@ import { type DialRequest, NotAnsweredError, type OnCallDialer } from './on-call
 export const transferRoute = async (api: ApiClient, call: CallScope, from: string) =>
   (await api.run(carrierTransferTrunk, { from }, call)).data as CarrierTransferTrunkData
 
-/** Asks the API to set the workspace's trunk up again; its id. */
-export async function reprovisionTrunk(api: ApiClient, call: CallScope): Promise<string> {
-  const { trunkId } = (await api.run(carrierProvisionTransferTrunk, {}, call)).data as CarrierProvisionData
+/**
+ * Asks the API to set the workspace's trunk up again; its id. With `from`, a number of the business's own phone
+ * system: the trunk that dials through that phone system.
+ */
+export async function reprovisionTrunk(api: ApiClient, call: CallScope, from?: string): Promise<string> {
+  const { trunkId } = (await api.run(carrierProvisionTransferTrunk, from ? { from } : {}, call))
+    .data as CarrierProvisionData
   if (!trunkId) throw new Error('the workspace has no trunk of its own account to dial through')
   return trunkId
+}
+
+/**
+ * The trunk through the business's own phone system, by its exact name (which carries the settings) with `from` as
+ * a caller ID, else written again by the API. Its transport is the phone system's, not LIVEKIT_SIP_TLS's.
+ */
+export async function phoneSystemTrunk(
+  api: ApiClient,
+  sip: SipClient,
+  call: CallScope,
+  trunkName: string,
+  from: string,
+): Promise<string> {
+  const trunk = (await sip.listSipOutboundTrunk()).find(t => t.name === trunkName)
+  return trunk?.numbers.includes(from) ? trunk.sipTrunkId : reprovisionTrunk(api, call, from)
 }
 
 /**
@@ -39,7 +58,8 @@ export async function ownTransferTrunk(
   secure = sipTlsFromEnv(),
 ): Promise<string> {
   const trunk = (await sip.listSipOutboundTrunk()).find(t => t.name === trunkName)
-  if (trunk?.numbers.includes(from) && (trunk.transport === SIPTransport.SIP_TRANSPORT_TLS) === secure) return trunk.sipTrunkId
+  if (trunk?.numbers.includes(from) && (trunk.transport === SIPTransport.SIP_TRANSPORT_TLS) === secure)
+    return trunk.sipTrunkId
   return reprovisionTrunk(api, call)
 }
 

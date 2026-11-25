@@ -174,6 +174,7 @@ const AUDITED_ACTION_NAMES = [
   'carrier.set',
   'carrier.provisionTransferTrunk',
   'sipTrunk.newPassword',
+  'sipTrunk.setOutbound',
   'sipTrunk.connectNumber',
   'voiceCloning.set',
   'germanNumbers.set',

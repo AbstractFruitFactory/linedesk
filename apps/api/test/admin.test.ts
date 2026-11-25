@@ -2684,6 +2684,7 @@ describe('impersonation', () => {
       // Both answer with the password of the workspace's own phone system, which would outlast the session.
       'sipTrunk.connectNumber',
       'sipTrunk.newPassword',
+      'sipTrunk.setOutbound',
       'team.invite',
     ])
   })

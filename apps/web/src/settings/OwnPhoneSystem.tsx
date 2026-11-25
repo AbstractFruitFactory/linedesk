@@ -2,7 +2,7 @@
 // number straight to this server (a SIP trunk). Owners and admins only. The page shows where to send the calls and
 // the user name; the password is shown once, when the first number is connected or a new one is made, and goes
 // straight from the server's answer to the screen: never through the outbox, never kept in the browser.
-import type { SipTrunkData, SipTrunkSecretData } from '@linedesk/actions'
+import type { SipOutboundData, SipTrunkData, SipTrunkSecretData } from '@linedesk/actions'
 import { useT } from '@linedesk/i18n/react'
 import { type FormEvent, useState } from 'react'
 import { brandName } from '../brand.ts'
@@ -12,11 +12,11 @@ import { CopyButton } from '../onboarding/Frame.tsx'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
 import { useAssistants, useRows } from '../store.tsx'
 import { Select } from '../ui/controls.tsx'
-import { Dialog } from '../ui/form.tsx'
+import { Dialog, SecretInput } from '../ui/form.tsx'
 import { Button, Note } from '../ui/kit.tsx'
 import { Loading, SkeletonList } from '../ui/LoadStates.tsx'
 import { PhoneInput } from '../ui/PhoneInput.tsx'
-import { Field } from './fields.tsx'
+import { Field, TextInput } from './fields.tsx'
 import { callAction, useWriteAction } from './settings-api.ts'
 
 const SIP_TRUNK = 'workspace.sipTrunk'
@@ -170,6 +170,7 @@ function OwnPhoneSystemDialog({ onClose }: { onClose: () => void }) {
               </p>
             )}
             {numbers.length > 0 && <Note tone="info">{t('settings.sip.howTo', { brand: brandName() })}</Note>}
+            {numbers.length > 0 && <PutThrough outbound={trunk.outbound} />}
             <form onSubmit={e => void connect(e)} className="pn-sip-add">
               <Field
                 id="sip-number"
@@ -221,5 +222,106 @@ function SipValue({ label, value }: { label: string; value: string }) {
         <CopyButton text={value} />
       </dd>
     </div>
+  )
+}
+
+const TRANSPORTS = ['udp', 'tcp', 'tls'] as const
+
+/**
+ * How the assistant puts a call through to a person from a number of the phone system: through that phone system,
+ * with a host, user name and password the business made there. Without it the assistant takes a message.
+ */
+function PutThrough({ outbound }: { outbound: SipOutboundData | null }) {
+  const t = useT()
+  const [editing, setEditing] = useState(false)
+  const [host, setHost] = useState(outbound?.host ?? '')
+  const [transport, setTransport] = useState<SipOutboundData['transport']>(outbound?.transport ?? 'udp')
+  const [username, setUsername] = useState(outbound?.username ?? '')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+
+  async function send(next: object | null) {
+    setProblem(null)
+    setBusy(true)
+    try {
+      const saved = await callAction<SipTrunkData>('sipTrunk.setOutbound', { outbound: next })
+      setQueryData<SipTrunkData>(SIP_TRUNK, () => saved)
+      setEditing(false)
+      setPassword('')
+    } catch (err) {
+      setProblem(err instanceof Error ? err.message : String(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  function save(e: FormEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    if (busy) return
+    if (!host.trim() || !username.trim() || !password) return setProblem(t('settings.sip.transfer.incomplete'))
+    void send({ host: host.trim(), transport, username: username.trim(), password })
+  }
+
+  if (!editing)
+    return (
+      <dl className="pn-sip-values">
+        <div className="pn-sip-row">
+          <dt>{t('settings.sip.transfer.title')}</dt>
+          <dd>
+            <span className="pn-sip-hidden">
+              {outbound
+                ? t('settings.sip.transfer.through', { host: outbound.host, username: outbound.username })
+                : t('settings.sip.transfer.off')}
+            </span>
+            <Button size="sm" onClick={() => setEditing(true)} title={t('settings.sip.transfer.tip')}>
+              {outbound ? t('common.action.change') : t('settings.sip.transfer.setUp')}
+            </Button>
+          </dd>
+        </div>
+      </dl>
+    )
+  return (
+    <form onSubmit={save} className="pn-sip-add pn-sip-transfer">
+      <Note tone="info">{t('settings.sip.transfer.help')}</Note>
+      <Field id="sip-out-host" label={t('settings.sip.transfer.host')} tip={t('settings.sip.transfer.hostTip')}>
+        <TextInput id="sip-out-host" value={host} onChange={setHost} />
+      </Field>
+      <Field id="sip-out-transport" label={t('settings.sip.transfer.transport')}>
+        <div>
+          <Select
+            id="sip-out-transport"
+            value={transport}
+            label={t('settings.sip.transfer.transport')}
+            options={TRANSPORTS.map(value => ({ value, label: value.toUpperCase() }))}
+            onChange={setTransport}
+          />
+        </div>
+      </Field>
+      <Field id="sip-out-user" label={t('settings.sip.values.username')}>
+        <TextInput id="sip-out-user" value={username} onChange={setUsername} />
+      </Field>
+      <Field
+        id="sip-out-password"
+        label={t('settings.sip.values.password')}
+        aside={outbound ? t('settings.sip.transfer.passwordAgain') : undefined}
+        error={problem ?? undefined}
+      >
+        <SecretInput id="sip-out-password" value={password} onChange={setPassword} invalid={!!problem} />
+      </Field>
+      <div className="pn-sip-actions">
+        <Button type="submit" variant="primary" busy={busy} disabled={busy}>
+          {t('common.action.save')}
+        </Button>
+        <Button variant="ghost" onClick={() => setEditing(false)} disabled={busy}>
+          {t('common.action.cancel')}
+        </Button>
+        {outbound && (
+          <Button variant="ghost" className="pn-release" onClick={() => void send(null)} disabled={busy}>
+            {t('settings.sip.transfer.remove')}
+          </Button>
+        )}
+      </div>
+    </form>
   )
 }

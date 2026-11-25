@@ -322,6 +322,8 @@ export function auditLabel(
       return t('admin.audit.sipNumberConnected')
     case 'sipTrunk.newPassword':
       return t('admin.audit.sipNewPassword')
+    case 'sipTrunk.setOutbound':
+      return t('admin.audit.sipOutboundSet')
     // These take only a user id: the address is the subject their handlers keep; older entries have none.
     case 'user.disable':
       return t('admin.audit.userDisabled', who)

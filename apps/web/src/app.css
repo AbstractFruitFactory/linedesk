@@ -1853,6 +1853,15 @@ a.k-btn {
   flex: 1;
   color: var(--ink-muted);
 }
+.pn-sip-actions {
+  display: flex;
+  gap: 8px;
+}
+.pn-sip-transfer {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-xs);
+}
 .pn-release:hover {
   color: var(--danger);
   background: var(--danger-soft);

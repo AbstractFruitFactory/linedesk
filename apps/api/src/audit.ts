@@ -202,6 +202,7 @@ export const AUDITED_ACTIONS: Record<string, AuditKind> = {
   'carrier.set': 'keys',
   'carrier.provisionTransferTrunk': 'keys',
   'sipTrunk.newPassword': 'keys',
+  'sipTrunk.setOutbound': 'keys',
   'sipTrunk.connectNumber': 'integrations',
   // A store's own Shopify app stored for a workspace (LIN-719), or its setup marked failed.
   'shopifySetup.ready': 'keys',

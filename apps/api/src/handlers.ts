@@ -96,7 +96,10 @@ import { installSetupHandlers } from './install-setup.ts'
 import { requestInboundTrunkSync } from './inbound-trunk.ts'
 import {
   allowSipConnect,
+  allowSipOutboundChange,
   ensureSipCredentials,
+  requestSipOutboundRefresh,
+  setSipOutbound,
   replaceSipPassword,
   SIP_NUMBERS_MAX,
   sipTrunkStatus,
@@ -2191,6 +2194,8 @@ const handlers: Record<string, Handler> = {
       })
       .returning()
     onCommit?.(async () => void (await requestInboundTrunkSync()))
+    // The new number is a caller ID of the trunk transfers go out through.
+    onCommit?.(async () => void (await requestSipOutboundRefresh(workspace_id)))
     await recordSetupEvent(tx, workspace_id, 'number_connected', now)
     await applyCountryDefaults(tx, workspace_id)
     const switchedOff = await switchOffLoopingTransfers(tx, workspace_id, [input.e164])
@@ -2204,6 +2209,17 @@ const handlers: Record<string, Handler> = {
   'sipTrunk.get': async ({ tx, actor }) => {
     if (!actor.workspaceId) throw Reject.t('server.api.noWorkspace')
     return { rows: {}, data: await sipTrunkStatus(tx, actor.workspaceId) }
+  },
+
+  // How calls are put through from a number of the phone system: through it, with these settings (sip-trunk.ts).
+  'sipTrunk.setOutbound': async ({ tx, actor, now, onCommit }, input) => {
+    if (!actor.workspaceId) throw Reject.t('server.api.noWorkspace')
+    const workspaceId = actor.workspaceId
+    if (!allowSipOutboundChange(workspaceId)) throw Reject.t('server.api.sipOutboundTooOften')
+    await lockWorkspaceCarrier(tx, workspaceId)
+    await setSipOutbound(tx, workspaceId, input.outbound, actor.actorId, now)
+    onCommit?.(async () => void (await requestSipOutboundRefresh(workspaceId)))
+    return { rows: {}, data: await sipTrunkStatus(tx, workspaceId) }
   },
 
   // The old password stops working when LiveKit has the new trunk, right after this commits.
@@ -2267,6 +2283,10 @@ const handlers: Record<string, Handler> = {
     if (number.carrier_account === 'install') onCommit?.(() => syncInstallDestinations())
     // And LiveKit's inbound trunk stops taking calls to it (inbound-trunk.ts).
     onCommit?.(async () => void (await requestInboundTrunkSync()))
+    if (number.carrier_account === 'sip') {
+      const workspaceId = actor.workspaceId
+      onCommit?.(async () => void (await requestSipOutboundRefresh(workspaceId)))
+    }
     return { rows: {}, deleted: { phone_numbers: [number.id] }, data: { releasedAtCarrier, unroutedAtCarrier } }
   },
 }

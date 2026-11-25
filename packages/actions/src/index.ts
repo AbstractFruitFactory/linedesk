@@ -225,6 +225,7 @@ const all = [
   carrier.sipTrunkGet,
   carrier.sipTrunkConnectNumber,
   carrier.sipTrunkNewPassword,
+  carrier.sipTrunkSetOutbound,
   settings.assistantStartTestCall,
   settings.workspaceGetSettings,
   settings.workspaceUpdateSettings,

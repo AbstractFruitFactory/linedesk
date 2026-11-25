@@ -227,19 +227,20 @@ export function countriesOfNumbers(numbers: readonly string[]): string[] {
 }
 
 /** Which carrier account a call goes out through: the install's (the operator pays) or the workspace's own. */
-export type OutboundRoute = 'install' | 'workspace'
+export type OutboundRoute = 'install' | 'workspace' | 'sip'
+
+/** The workspace's numbers by where their calls go out: the install's carrier account, its own, or its own phone system. */
+export type RouteNumbers = { install: readonly string[]; workspace: readonly string[]; sip?: readonly string[] }
 
 /**
  * The countries a call on this route may reach. `install`: the countries of the workspace's install-account numbers
  * plus the install's list. `workspace`: the countries of its own-account numbers only; the install's list never widens
- * an account the business pays for.
+ * an account the business pays for. `sip`: the countries of the numbers of its own phone system only, which dials
+ * (and pays for) these calls itself.
  */
-export function routeCountries(
-  route: OutboundRoute,
-  numbers: { install: readonly string[]; workspace: readonly string[] },
-  install: readonly string[],
-): string[] {
+export function routeCountries(route: OutboundRoute, numbers: RouteNumbers, install: readonly string[]): string[] {
   if (route === 'workspace') return countriesOfNumbers(numbers.workspace)
+  if (route === 'sip') return countriesOfNumbers(numbers.sip ?? [])
   return [...new Set([...countriesOfNumbers(numbers.install), ...parseCountryList(install)])].sort()
 }
 
@@ -248,15 +249,13 @@ export function routeCountries(
  * `any` while it has no number yet: then only the kind of number is checked when it is saved, and the dial checks the
  * country of its route.
  */
-export function allowedOutboundCountries(
-  numbers: { install: readonly string[]; workspace: readonly string[] },
-  install: readonly string[],
-): OutboundCountries {
-  if (!numbers.install.length && !numbers.workspace.length) return 'any'
+export function allowedOutboundCountries(numbers: RouteNumbers, install: readonly string[]): OutboundCountries {
+  if (!numbers.install.length && !numbers.workspace.length && !numbers.sip?.length) return 'any'
   return [
     ...new Set([
       ...(numbers.install.length ? routeCountries('install', numbers, install) : []),
       ...routeCountries('workspace', numbers, install),
+      ...routeCountries('sip', numbers, install),
     ]),
   ].sort()
 }
