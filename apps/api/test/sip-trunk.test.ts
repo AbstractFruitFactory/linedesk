@@ -12,7 +12,7 @@ import { INBOUND_TRUNK_NAME, syncInboundTrunk } from '../src/inbound-trunk.ts'
 import { actions } from '@linedesk/actions'
 import { mayRunWhileImpersonating } from '../src/impersonation-guard.ts'
 import { installDestinations, workspaceOutboundCountries } from '../src/outbound-policy.ts'
-import { SIP_NUMBERS_MAX, sipHostProblem, sipTestFailure, sipTrunkName } from '../src/sip-trunk.ts'
+import { removeSipTrunks, SIP_NUMBERS_MAX, sipHostProblem, sipTestFailure, sipTrunkName } from '../src/sip-trunk.ts'
 import { act, addMember, agent, createWorkspace, type User, type Workspace } from './helpers.ts'
 
 const env = {
@@ -31,6 +31,7 @@ type Trunk = {
   metadata?: string
   max_call_duration?: string
   include_headers?: string
+  headers_to_attributes?: Record<string, string>
 }
 type Rule = { sip_dispatch_rule_id: string; name: string; trunk_ids: string[] }
 
@@ -56,6 +57,7 @@ function fakeLivekit() {
     metadata: t.metadata,
     max_call_duration: t.maxCallDuration,
     include_headers: t.includeHeaders,
+    headers_to_attributes: t.headersToAttributes,
   })
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const method = String(input).split('/').pop()!
@@ -125,6 +127,8 @@ let b: Workspace
 let c: Workspace
 let d: Workspace
 let e: Workspace
+let f: Workspace
+let g: Workspace
 let member: User
 let livekit: ReturnType<typeof fakeLivekit>
 
@@ -134,6 +138,8 @@ beforeAll(async () => {
   c = await createWorkspace('Cedar Hill Electric')
   d = await createWorkspace('Maple Street Bakery')
   e = await createWorkspace('Juniper Veterinary')
+  f = await createWorkspace('Harbor Auto Repair')
+  g = await createWorkspace('Lakeside Physio')
   member = await addMember(a.id, 'member')
 })
 beforeEach(() => {
@@ -256,6 +262,7 @@ describe('sipTrunk.connectNumber', () => {
       port: 5060,
       transport: 'tcp',
       username: data.username,
+      active: true,
       outbound: null,
     })
   })
@@ -516,6 +523,50 @@ describe('sipTrunk.testCall', () => {
     expect(sipTestFailure(null, 'dial tcp: connection refused', false)).toEqual({
       ok: false,
       reason: 'unreachable',
+    })
+  })
+})
+
+describe('what the first review left open', () => {
+  test('a number another workspace typed in stays there: nothing proves who holds it, so nobody takes it over', async () => {
+    const e164 = number()
+    expect((await act(f.owner, 'sipTrunk.connectNumber', { e164 })).status).toBe(200)
+    expect((await act(g.owner, 'sipTrunk.connectNumber', { e164 })).status).toBe(409)
+    expect((await rowOf(e164))!.workspace_id).toBe(f.id)
+    expect(livekit.own(g.id)).toBeUndefined()
+  })
+
+  test('reading the settings says whether the call service has them', async () => {
+    const e164 = number()
+    await act(f.owner, 'sipTrunk.connectNumber', { e164 })
+    expect((await act(f.owner, 'sipTrunk.get', {})).body.data.active).toBe(true)
+    // The write after a new password did not reach LiveKit: said, until the next sync puts it right.
+    livekit.own(f.id)!.metadata = 'linedesk:old'
+    expect((await act(f.owner, 'sipTrunk.get', {})).body.data.active).toBe(false)
+    await syncInboundTrunk({ env, fetch: livekit.fetch })
+    expect((await act(f.owner, 'sipTrunk.get', {})).body.data.active).toBe(true)
+  })
+
+  test("a deleted workspace's trunks go at once, in and out", async () => {
+    const e164 = number()
+    await act(f.owner, 'sipTrunk.connectNumber', { e164 })
+    await act(f.owner, 'sipTrunk.setOutbound', {
+      outbound: { host: '8.8.4.4', transport: 'tcp', username: 'linedesk', password: 'pbx-secret-pbx-secret' },
+    })
+    expect(livekit.own(f.id)).toBeDefined()
+    expect(livekit.outbound).toHaveLength(1)
+    await removeSipTrunks(f.id, { env, fetch: livekit.fetch })
+    expect(livekit.own(f.id)).toBeUndefined()
+    expect(livekit.outbound).toEqual([])
+    // Other workspaces' trunks stay.
+    expect(livekit.install()).toBeDefined()
+  })
+
+  test('one harmless header reaches the call room, so the agent does not warn that headers are missing', async () => {
+    await act(f.owner, 'sipTrunk.connectNumber', { e164: number() })
+    expect(livekit.own(f.id)).toMatchObject({
+      include_headers: 'SIP_X_HEADERS',
+      headers_to_attributes: { 'User-Agent': 'sip.h.user-agent' },
     })
   })
 })

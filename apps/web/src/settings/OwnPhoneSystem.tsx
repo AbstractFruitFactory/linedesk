@@ -73,6 +73,8 @@ function OwnPhoneSystemDialog({ onClose }: { onClose: () => void }) {
     const { password: made, ...status } = data
     setQueryData<SipTrunkData>(SIP_TRUNK, () => status)
     if (made) setPassword(made)
+    // Whether the call service has the change is known only after it is written: asked again now.
+    void query.reload()
   }
   async function connect(e: FormEvent) {
     e.preventDefault()
@@ -131,6 +133,7 @@ function OwnPhoneSystemDialog({ onClose }: { onClose: () => void }) {
         {trunk && !trunk.available && <Note tone="warning">{t('settings.sip.unavailable')}</Note>}
         {trunk?.available && (
           <div className="pn-sip">
+            {trunk.active === false && <Note tone="warning">{t('settings.sip.notActive')}</Note>}
             {numbers.length > 0 && trunk.username && (
               <dl className="pn-sip-values" aria-label={t('settings.sip.values.label')}>
                 {numbers.map(n => (

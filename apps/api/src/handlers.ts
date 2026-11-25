@@ -2210,7 +2210,7 @@ const handlers: Record<string, Handler> = {
 
   'sipTrunk.get': async ({ tx, actor }) => {
     if (!actor.workspaceId) throw Reject.t('server.api.noWorkspace')
-    return { rows: {}, data: await sipTrunkStatus(tx, actor.workspaceId) }
+    return { rows: {}, data: await sipTrunkStatus(tx, actor.workspaceId, process.env, { check: true }) }
   },
 
   // How calls are put through from a number of the phone system: through it, with these settings (sip-trunk.ts).

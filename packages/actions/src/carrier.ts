@@ -161,6 +161,11 @@ export type SipTrunkData = {
   transport: 'tcp' | 'tls'
   /** The workspace's user name; null until its first number is connected. */
   username: string | null
+  /**
+   * Whether the call service has the workspace's numbers and its current password: false while a change has not
+   * reached it yet (the server tries again within minutes). Null: not known (no number yet, or just changed).
+   */
+  active: boolean | null
   /** How calls are put through to a person: through the business's phone system, with these settings. Null: not set up. */
   outbound: SipOutboundData | null
 }

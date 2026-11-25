@@ -43,9 +43,11 @@ const newId = () => `ps_${crypto.randomUUID().replaceAll('-', '').slice(0, 20)}`
 const newPassword = () => randomBytes(24).toString('base64url').replaceAll(/[-_]/g, 'x')
 const newUsername = () => `ld${randomBytes(8).toString('hex')}`
 
+/** Raised when sipTrunkBody's fixed settings change (headers, call length): every trunk is then written again once. */
+const TRUNK_SETTINGS = 2
 /** What the trunk's metadata says of the credentials it was written with, so a sync sees a password it has not got yet. */
 export const credentialsMark = (c: SipCredentials) =>
-  `linedesk:${createHash('sha256').update(`${c.username}:${c.password}`).digest('hex').slice(0, 24)}`
+  `linedesk:${TRUNK_SETTINGS}:${createHash('sha256').update(`${c.username}:${c.password}`).digest('hex').slice(0, 24)}`
 
 /** Whether this server can take calls from a phone system: a SIP address and a key to store the password with. */
 export const sipTrunkAvailable = (env: Env = process.env) => !!env.LIVEKIT_SIP_ENDPOINT?.trim() && hasSecretsKey()
@@ -120,20 +122,50 @@ export async function replaceSipPassword(
 }
 
 /** What the settings page shows: the address to send calls to and the user name. Never the password. */
-export async function sipTrunkStatus(tx: Tx, workspaceId: string, env: Env = process.env): Promise<SipTrunkData> {
+export async function sipTrunkStatus(
+  tx: Tx,
+  workspaceId: string,
+  env: Env = process.env,
+  /** `check`: ask the call service whether it has the numbers and password (not right after a change: it is written on commit). */
+  { check = false, fetch: doFetch }: { check?: boolean; fetch?: typeof fetch } = {},
+): Promise<SipTrunkData> {
   const secure = sipTlsFromEnv(env)
   const host = env.LIVEKIT_SIP_ENDPOINT?.trim() || null
-  const username = hasSecretsKey()
-    ? ((await sipCredentialsOf(tx, [workspaceId])).get(workspaceId)?.username ?? null)
-    : null
+  const credentials = hasSecretsKey() ? ((await sipCredentialsOf(tx, [workspaceId])).get(workspaceId) ?? null) : null
   const outbound = hasSecretsKey() ? await sipOutboundOf(tx, workspaceId).catch(() => null) : null
   return {
     available: sipTrunkAvailable(env),
     host,
     port: secure ? 5061 : 5060,
     transport: secure ? 'tls' : 'tcp',
-    username,
+    username: credentials?.username ?? null,
+    // One LiveKit request each: a few a minute per workspace, beyond that it is not asked (null: not known).
+    active:
+      check && credentials && allowSipActiveCheck(workspaceId)
+        ? await sipTrunkActive(tx, workspaceId, credentials, env, doFetch)
+        : null,
     outbound: outbound && { host: outbound.host, transport: outbound.transport, username: outbound.username },
+  }
+}
+
+const allowSipActiveCheck = createRateLimiter({ max: 20, windowMs: 60_000 })
+
+/** Whether LiveKit's trunk of the workspace has exactly its numbers and its stored credentials; null: no number, or LiveKit did not say. */
+async function sipTrunkActive(
+  tx: Tx,
+  workspaceId: string,
+  credentials: SipCredentials,
+  env: Env,
+  doFetch?: typeof fetch,
+) {
+  const numbers = await sipNumbersOf(tx, workspaceId)
+  const sip = livekitSip(env, doFetch)
+  if (!numbers.length || !sip) return null
+  try {
+    const trunk = (await sip.inboundTrunks()).find(t => t.name === sipTrunkName(workspaceId))
+    return !!trunk && trunk.metadata === credentialsMark(credentials) && sameNumbers(trunk.numbers ?? [], numbers)
+  } catch {
+    return null
   }
 }
 
@@ -159,6 +191,9 @@ export function sipTrunkBody(
     // system's sign-in (Proxy-Authorization: user name, nonce, digest) would be among them. A phone system's
     // caller ID carries no carrier attestation anyway, so its callers count as not verified.
     includeHeaders: 'SIP_X_HEADERS',
+    // One harmless header always arrives, so the agent sees that headers are passed and does not warn that the
+    // trunk lacks them (apps/agent/src/caller-attestation.ts warnIfNoSipHeaders).
+    headersToAttributes: { 'User-Agent': 'sip.h.user-agent' },
     // As the install's trunk (apps/agent/src/sip-trunks.ts): calls end after CALL_MAX_MINUTES.
     maxCallDuration: `${CALL_MAX_MINUTES * 60}s`,
     media: { encryption },
@@ -368,12 +403,28 @@ export async function refreshSipOutboundTrunk(tx: Tx, workspaceId: string, deps:
   return trunkId
 }
 
-/** A deleted workspace's trunks through its phone system go at once: they carry its phone system's password. */
-export async function removeSipOutboundTrunks(workspaceId: string, deps: Deps = {}) {
+/**
+ * A deleted workspace's trunks go at once, not with the next sync: the one its phone system calls in through (its
+ * password would still let calls in) and the one through its phone system (which carries that system's password).
+ */
+export async function removeSipTrunks(workspaceId: string, deps: Deps = {}) {
   const sip = livekitSip(deps.env, deps.fetch)
   if (!sip) return
-  for (const trunk of await sip.outboundTrunks())
-    if (trunk.name.startsWith(outPrefix(workspaceId))) await sip.deleteTrunk(trunk.sipTrunkId)
+  // Each on its own: a failure with one kind never leaves the other in place. The first failure is thrown at the end.
+  let failed: unknown = null
+  try {
+    for (const trunk of await sip.inboundTrunks())
+      if (trunk.name === sipTrunkName(workspaceId)) await sip.deleteTrunk(trunk.sipTrunkId)
+  } catch (e) {
+    failed = e
+  }
+  try {
+    for (const trunk of await sip.outboundTrunks())
+      if (trunk.name.startsWith(outPrefix(workspaceId))) await sip.deleteTrunk(trunk.sipTrunkId)
+  } catch (e) {
+    failed ??= e
+  }
+  if (failed) throw failed
 }
 
 /** After a change that commits (settings, a number added or released): the trunk follows. Logged, never thrown. */

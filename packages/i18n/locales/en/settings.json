@@ -1709,6 +1709,7 @@
   "sip.line.value": "Own phone system: {count, plural, =0 {not connected} one {# number} other {# numbers}}",
   "sip.manageDescription": "From your own phone system (SIP trunk)",
   "sip.manageNote": "Your phone system decides which calls it sends here. The SIP address and user name are under Own phone system.",
+  "sip.notActive": "The last change has not reached the call service yet. Until it has, calls use the numbers and the password from before. The server tries again within a few minutes.",
   "sip.password.confirm": "Replace the password",
   "sip.password.new": "New password",
   "sip.password.once": "Copy the password now and save it in your phone system. It is shown only this once.",

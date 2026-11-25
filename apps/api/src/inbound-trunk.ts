@@ -146,7 +146,7 @@ async function writeOwnTrunks(sip: Sip, tx: Tx, kept: Map<string, TrunkInfo>, ow
         console.log(`inbound trunk "${body.name}": added ${numbers.join(', ')}`)
       } else if (trunk.metadata !== body.metadata || trunk.authUsername !== body.authUsername) {
         await sip.replaceInboundTrunk(trunk.sipTrunkId, body)
-        console.log(`inbound trunk "${body.name}": new credentials`)
+        console.log(`inbound trunk "${body.name}": written again (new credentials or settings)`)
       } else if (!sameSet(trunk.numbers ?? [], numbers)) {
         await sip.setInboundNumbers(trunk.sipTrunkId, numbers)
         console.log(`inbound trunk "${body.name}": now ${numbers.join(', ')}`)

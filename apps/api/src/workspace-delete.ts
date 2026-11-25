@@ -37,7 +37,7 @@ import {
   webhook_deliveries,
 } from '@linedesk/db'
 import type { TelephonyProvider } from '@linedesk/telephony'
-import { removeSipOutboundTrunks } from './sip-trunk.ts'
+import { removeSipTrunks } from './sip-trunk.ts'
 import { and, eq, getTableName, inArray, is, isNotNull, isNull, notInArray, sql } from 'drizzle-orm'
 import { alias, getTableConfig, PgTable } from 'drizzle-orm/pg-core'
 import { AUDITED_ACTIONS, insertAuthEvent } from './audit.ts'
@@ -316,8 +316,8 @@ export async function deleteWorkspace(
       await releaseAtCarrier(number, number.carrier_account === 'workspace' ? carriers.workspace : carriers.install),
     )
   // The LiveKit trunk transfers dialled out through, for the workspace's own carrier account.
-  // And the one through its own phone system, which carries that phone system's password (sip-trunk.ts).
-  await removeSipOutboundTrunks(workspaceId).catch(e =>
+  // And the trunks of its own phone system, in and out, which carry passwords (sip-trunk.ts).
+  await removeSipTrunks(workspaceId).catch(e =>
     console.warn(`phone system trunks of deleted workspace ${workspaceId} not removed: ${reason(e)}`),
   )
   await removeTransferTrunks(workspaceId).catch(e =>
