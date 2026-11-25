@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.19",
-    "@hono/node-server": "^2.1.9",
+    "@hono/node-server": "^2.1.11",
     "@linedesk/actions": "workspace:*",
     "@linedesk/billing": "workspace:*",
     "@linedesk/calendar": "workspace:*",
@@ -40,7 +40,7 @@
     "date-holidays": "3.39.1",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.19",
-    "nodemailer": "^10.6.0",
+    "nodemailer": "^10.6.1",
     "pg-boss": "^12.38.2",
     "tldts": "7.4.19",
     "undici": "^7.30.2",
