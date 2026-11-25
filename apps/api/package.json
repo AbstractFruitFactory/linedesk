@@ -36,7 +36,7 @@
     "@modelcontextprotocol/server": "2.4.0",
     "@sentry/node": "11.12.0",
     "aws4fetch": "^1.0.20",
-    "better-auth": "^1.7.25",
+    "better-auth": "^1.7.26",
     "date-holidays": "3.39.1",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.19",
