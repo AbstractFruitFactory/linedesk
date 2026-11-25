@@ -2673,7 +2673,7 @@ describe('impersonation', () => {
     ])
   })
 
-  test('with edits allowed, the session works as the user: every action passes the guard but invitations (LIN-708)', () => {
+  test('with edits allowed, the session works as the user: every action passes the guard but invitations and the own phone system password (LIN-708, LIN-815)', () => {
     const refused = [...actions.values()]
       .filter(def => !mayRunWhileImpersonating(def, { edits: true }))
       .map(d => d.name)
@@ -2681,6 +2681,9 @@ describe('impersonation', () => {
       'invitation.accept',
       'partnerInvitation.accept',
       'partnerInvitation.acceptMine',
+      // Both answer with the password of the workspace's own phone system, which would outlast the session.
+      'sipTrunk.connectNumber',
+      'sipTrunk.newPassword',
       'team.invite',
     ])
   })
