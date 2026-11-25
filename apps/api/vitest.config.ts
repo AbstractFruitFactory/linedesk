@@ -172,6 +172,8 @@ const INSTANCE_WIDE_FILES = [
   'test/shopify-setup.test.ts',
   // Stores the install's Shopify app keys and its App Store listing, and makes an instance admin.
   'test/shopify-embedded.test.ts',
+  // Reads every workspace's numbers and writes the install's inbound trunks (a workspace's own phone system, LIN-815).
+  'test/sip-trunk.test.ts',
 ]
 
 // The API tests run against a real Postgres, in databases of their own (never the dev database): one

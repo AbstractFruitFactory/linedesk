@@ -59,6 +59,11 @@ test('a room that is neither is refused', () => {
   expect(() => callOrigin('', {}, 'room')).toThrow('participant has no sip.trunkPhoneNumber attribute')
 })
 
+test("a number dialled without the plus (a business's own phone system) is the stored number", () => {
+  expect(callOrigin('', { 'sip.trunkPhoneNumber': '493011111111' }, 'call-1')).toMatchObject({ kind: 'phone', to: '+493011111111' })
+  expect(callOrigin('', { 'sip.trunkPhoneNumber': '+493011111111' }, 'call-1')).toMatchObject({ to: '+493011111111' })
+})
+
 test('a phone call without a caller ID is registered as anonymous, never under some number', () => {
   expect(callOrigin('', { 'sip.trunkPhoneNumber': '+15035550142' }, 'call-1')).toEqual({
     kind: 'phone',

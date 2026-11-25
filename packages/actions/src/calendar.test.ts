@@ -117,6 +117,7 @@ describe('calendar.findSlots', () => {
       'shopifySetup.list',
       'signup.getSelfServe',
       'signupAccess.get',
+      'sipTrunk.get',
       'systemPrompt.get',
       'team.getMember',
       'team.list',

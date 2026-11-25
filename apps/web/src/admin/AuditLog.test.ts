@@ -173,6 +173,8 @@ const AUDITED_ACTION_NAMES = [
   'provider.connectOneKey',
   'carrier.set',
   'carrier.provisionTransferTrunk',
+  'sipTrunk.newPassword',
+  'sipTrunk.connectNumber',
   'voiceCloning.set',
   'germanNumbers.set',
   'callQuality.set',

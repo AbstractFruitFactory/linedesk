@@ -48,6 +48,7 @@ import {
   realtimeModelLevel,
   voiceModelLevel,
   recordingNoticeOf,
+  type SipTrunkSecretData,
 } from '@linedesk/actions'
 import { addDays, businessHoursContext, type BusinessHoursContext, dateLabel, localDate } from '@linedesk/calendar'
 import {
@@ -93,6 +94,13 @@ import { emailRoutingChangesIn, transferChanges } from './audit.ts'
 import { agentSetupHandlers } from './agent-setup.ts'
 import { installSetupHandlers } from './install-setup.ts'
 import { requestInboundTrunkSync } from './inbound-trunk.ts'
+import {
+  allowSipConnect,
+  ensureSipCredentials,
+  replaceSipPassword,
+  SIP_NUMBERS_MAX,
+  sipTrunkStatus,
+} from './sip-trunk.ts'
 import { apiKeyHandlers } from './api-keys.ts'
 import { personalKeyHandlers } from './personal-keys.ts'
 import { oauthHandlers } from './oauth.ts'
@@ -2145,6 +2153,72 @@ const handlers: Record<string, Handler> = {
     return { rows: { phone_numbers: rows, ...(switchedOff.length ? { assistants: switchedOff } : {}) } }
   },
 
+  // A number of the business's own phone system or SIP provider (sip-trunk.ts): no carrier is asked and nothing is
+  // bought. The phone system sends the number's calls to this server's SIP address with the workspace's user name
+  // and password, which the first number makes; the password is in the answer that made it, once.
+  'sipTrunk.connectNumber': async ({ tx, actor, now, onCommit }, input) => {
+    if (!actor.workspaceId) throw Reject.t('server.api.noWorkspace')
+    const workspace_id = actor.workspaceId
+    await tx.execute(sql`set local lock_timeout = '5s'`)
+    if (!(await tryLockWorkspaceCarrier(tx, workspace_id))) throw new Reject(NUMBER_SETUP_BUSY)
+    if (actor.workspaceDisabled) throw Reject.t('server.api.workspaceDisabled')
+    await refusePendingPayment(tx, workspace_id)
+    const assistant = await assistantIn(tx, workspace_id, input.assistantId)
+    const [taken] = await tx.select().from(phone_numbers).where(eq(phone_numbers.e164, input.e164))
+    if (taken) throw new Reject(english.t('server.api.numberAlreadySetUp', { number: input.e164 }))
+    // Nothing proves the workspace holds the number, and each one is a write to LiveKit: a few, not thousands.
+    const own = await tx
+      .select({ id: phone_numbers.id })
+      .from(phone_numbers)
+      .where(and(eq(phone_numbers.workspace_id, workspace_id), eq(phone_numbers.carrier_account, 'sip')))
+    if (own.length >= SIP_NUMBERS_MAX) throw Reject.t('server.api.sipTrunkTooMany', { max: SIP_NUMBERS_MAX })
+    if (!allowSipConnect(workspace_id)) throw Reject.t('server.api.sipTrunkTooOften')
+    const { credentials, created } = await ensureSipCredentials(tx, workspace_id, actor.actorId, now)
+    const rows = await tx
+      .insert(phone_numbers)
+      .values({
+        id: newId('pn'),
+        workspace_id,
+        e164: input.e164,
+        provider: 'byo_sip',
+        carrier_account: 'sip',
+        assistant_id: assistant?.id ?? null,
+        // The phone system decides which calls it sends; to Linedesk the number is simply answered. Verified by its first call.
+        mode: 'new',
+        purchased: false,
+        verified_at: null,
+        created_at: now,
+      })
+      .returning()
+    onCommit?.(async () => void (await requestInboundTrunkSync()))
+    await recordSetupEvent(tx, workspace_id, 'number_connected', now)
+    await applyCountryDefaults(tx, workspace_id)
+    const switchedOff = await switchOffLoopingTransfers(tx, workspace_id, [input.e164])
+    const data: SipTrunkSecretData = {
+      ...(await sipTrunkStatus(tx, workspace_id)),
+      password: created ? credentials.password : null,
+    }
+    return { rows: { phone_numbers: rows, ...(switchedOff.length ? { assistants: switchedOff } : {}) }, data }
+  },
+
+  'sipTrunk.get': async ({ tx, actor }) => {
+    if (!actor.workspaceId) throw Reject.t('server.api.noWorkspace')
+    return { rows: {}, data: await sipTrunkStatus(tx, actor.workspaceId) }
+  },
+
+  // The old password stops working when LiveKit has the new trunk, right after this commits.
+  'sipTrunk.newPassword': async ({ tx, actor, now, onCommit }) => {
+    if (!actor.workspaceId) throw Reject.t('server.api.noWorkspace')
+    await lockWorkspaceCarrier(tx, actor.workspaceId)
+    const credentials = await replaceSipPassword(tx, actor.workspaceId, actor.actorId, now)
+    onCommit?.(async () => void (await requestInboundTrunkSync()))
+    const data: SipTrunkSecretData = {
+      ...(await sipTrunkStatus(tx, actor.workspaceId)),
+      password: credentials.password,
+    }
+    return { rows: {}, data }
+  },
+
   // Detaches the number from the workspace; a number Linedesk bought also goes back to the carrier, an
   // attached one is taken off Linedesk's routing there (its other settings at the carrier stay).
   // The carrier is asked last, right before the commit: if it refuses, nothing changes here.
@@ -2162,7 +2236,8 @@ const handlers: Record<string, Handler> = {
     const owned = number.provider_ref ? { e164: number.e164, providerRef: number.provider_ref } : null
     let releasedAtCarrier = false
     let unroutedAtCarrier = false
-    if (number.provider !== 'dev') {
+    // A number of the business's own phone system is in no carrier account: nothing to release or un-route.
+    if (number.provider !== 'dev' && number.carrier_account !== 'sip') {
       const provider = telephony ?? (await releaseCarrier(tx, number))
       if (number.purchased) {
         // A bought number goes back to the carrier: only at the carrier that has it.
@@ -2189,7 +2264,7 @@ const handlers: Record<string, Handler> = {
         trigger: 'phoneNumber.release',
         impersonatedBy: impersonatorOf(actor),
       })
-    if (number.carrier_account !== 'workspace') onCommit?.(() => syncInstallDestinations())
+    if (number.carrier_account === 'install') onCommit?.(() => syncInstallDestinations())
     // And LiveKit's inbound trunk stops taking calls to it (inbound-trunk.ts).
     onCommit?.(async () => void (await requestInboundTrunkSync()))
     return { rows: {}, deleted: { phone_numbers: [number.id] }, data: { releasedAtCarrier, unroutedAtCarrier } }

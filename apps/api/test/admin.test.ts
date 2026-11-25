@@ -2656,6 +2656,8 @@ describe('impersonation', () => {
       'signup.getSelfServe',
       // Read-only and instance:admin, as above.
       'signupAccess.get',
+      // Where the workspace's own phone system sends calls and its user name; never the password (LIN-815).
+      'sipTrunk.get',
       // Read-only and instance:admin, like setupEmails.get: an impersonation never has instance:admin.
       'systemPrompt.get',
       // A teammate's profile and notifications as the Edit dialog shows them; changing them stays refused.

@@ -21,6 +21,8 @@ import { parseSetupSipArgs } from './setup-args.ts'
 import { ensureInboundTrunk, INBOUND_TRUNK_NAME, MAX_CALL_MINUTES, openInboundWarnings, replaceOutboundTrunk, srtpPolicyFromEnv, TRANSFER_TRUNK_NAME } from './sip-trunks.ts'
 
 const NAME = INBOUND_TRUNK_NAME
+/** As SIP_TRUNK_PREFIX in apps/api/src/sip-trunk.ts. */
+const OWN_TRUNK_PREFIX = 'linedesk-sip-'
 
 async function main() {
   const args = parseSetupSipArgs(process.argv.slice(2))
@@ -41,13 +43,16 @@ async function main() {
   if (encryption === 'off' && was && was !== 'SIP_MEDIA_ENCRYPT_DISABLE') {
     console.warn(`  WARNING: the inbound trunk took SRTP (${was}); LIVEKIT_SIP_TLS is not set here, so it is plain RTP only now. Calls a carrier sends with SRTP are refused until setup-sip runs where LIVEKIT_SIP_TLS is on.`)
   }
+  const ownTrunkIds = (await sip.listSipInboundTrunk()).filter(trunk => trunk.name.startsWith(OWN_TRUNK_PREFIX)).map(trunk => trunk.sipTrunkId)
   for (const rule of await sip.listSipDispatchRule())
     if (rule.name === NAME) await sip.deleteSipDispatchRule(rule.sipDispatchRuleId)
   const rule = await sip.createSipDispatchRule(
     { type: 'individual', roomPrefix: 'call-' },
     {
       name: NAME,
-      trunkIds: [trunkId],
+      // Workspaces' own phone systems have a trunk each ("linedesk-sip-<workspace id>", written by the API:
+      // apps/api/src/sip-trunk.ts): the new rule takes their calls from the first moment, not only after the API's next sync.
+      trunkIds: [trunkId, ...ownTrunkIds],
       roomConfig: new RoomConfiguration({ agents: [new RoomAgentDispatch({ agentName: AGENT_NAME })] }),
     },
   )

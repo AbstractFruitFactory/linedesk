@@ -594,8 +594,11 @@ function simulatedOnCallOf(origin: CallOrigin): Pick<CallSession, 'simulatedOnCa
 export function callOrigin(jobMetadata: string, attributes: Record<string, string>, room: string): CallOrigin {
   const test = parseTestMetadata(jobMetadata)
   if (test) return { kind: 'test', room, ...test }
-  const to = attributes['sip.trunkPhoneNumber']
-  if (!to) throw new Error('participant has no sip.trunkPhoneNumber attribute')
+  const dialled = attributes['sip.trunkPhoneNumber']
+  if (!dialled) throw new Error('participant has no sip.trunkPhoneNumber attribute')
+  // A business's own phone system may dial its number without the "+" (LiveKit matches the trunk either way and
+  // passes the number as dialled): the number is looked up as it is stored, with it.
+  const to = /^[1-9]\d{6,14}$/.test(dialled) ? `+${dialled}` : dialled
   // A withheld number may come without any caller ID: it is registered as such, never as someone's number.
   const from = attributes['sip.phoneNumber'] || 'anonymous'
   warnIfNoSipHeaders(attributes)

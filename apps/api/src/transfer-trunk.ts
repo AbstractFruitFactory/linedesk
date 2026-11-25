@@ -74,11 +74,25 @@ function ownOutboundSip(
     values.api_key_sid && values.api_key_secret
       ? { apiKeySid: values.api_key_sid, apiKeySecret: values.api_key_secret }
       : { authToken: values.auth_token! }
-  return createTwilioOutbound({ accountSid: values.account_sid!, ...auth, name, secure: sipTlsFromEnv(env), fetch: doFetch }).ensureOutboundSip()
+  return createTwilioOutbound({
+    accountSid: values.account_sid!,
+    ...auth,
+    name,
+    secure: sipTlsFromEnv(env),
+    fetch: doFetch,
+  }).ensureOutboundSip()
 }
 
 /** `tls`: the trunk dials over TLS (SIP_TRANSPORT_TLS). */
-type TrunkInfo = { sipTrunkId: string; name: string; numbers?: string[]; tls?: boolean }
+export type TrunkInfo = {
+  sipTrunkId: string
+  name: string
+  numbers?: string[]
+  tls?: boolean
+  /** An inbound trunk's digest user name and its metadata (a workspace's own phone system: sip-trunk.ts). */
+  authUsername?: string
+  metadata?: string
+}
 
 /**
  * A trunk as LiveKit answers it. LiveKit's Twirp server writes protobuf JSON with the proto field names
@@ -86,7 +100,17 @@ type TrunkInfo = { sipTrunkId: string; name: string; numbers?: string[]; tls?: b
  * (as the SDK sends them) and answers are read here. A trunk without an id is never used as one.
  */
 function trunkInfo(raw: unknown): TrunkInfo {
-  const t = (raw ?? {}) as { sip_trunk_id?: unknown; sipTrunkId?: unknown; name?: unknown; numbers?: unknown; transport?: unknown }
+  const t = (raw ?? {}) as {
+    sip_trunk_id?: unknown
+    sipTrunkId?: unknown
+    name?: unknown
+    numbers?: unknown
+    transport?: unknown
+    auth_username?: unknown
+    authUsername?: unknown
+    metadata?: unknown
+  }
+  const username = t.auth_username ?? t.authUsername
   const id = t.sip_trunk_id ?? t.sipTrunkId
   // i18n-ignore: an internal error for the API's log (an ALERT line), never shown in the web app
   if (typeof id !== 'string' || !id) throw new Error('LiveKit answered a SIP trunk without an id')
@@ -96,6 +120,8 @@ function trunkInfo(raw: unknown): TrunkInfo {
     // Protobuf JSON may leave an empty list out.
     numbers: Array.isArray(t.numbers) ? t.numbers.map(String) : [],
     tls: t.transport === 'SIP_TRANSPORT_TLS' || t.transport === 3,
+    authUsername: typeof username === 'string' ? username : '',
+    metadata: typeof t.metadata === 'string' ? t.metadata : '',
   }
 }
 const trunkList = (json: Record<string, unknown>) => (Array.isArray(json.items) ? json.items : []).map(trunkInfo)
@@ -153,6 +179,32 @@ export function livekitSip(env: Env = process.env, doFetch: typeof fetch = fetch
       // An empty `set` would change nothing (and `clear` would accept calls to every number): never sent.
       if (!numbers.length) return
       await call('UpdateSIPInboundTrunk', { sipTrunkId, update: { numbers: { set: numbers } } })
+    },
+    /** A new inbound trunk (a workspace's own phone system: sipTrunkBody); returns its id. */
+    async createInboundTrunk(trunk: object): Promise<string> {
+      return trunkInfo(await call('CreateSIPInboundTrunk', { trunk })).sipTrunkId
+    },
+    /** Replaces the inbound trunk as a whole, keeping its id (and so the dispatch rule that names it). */
+    async replaceInboundTrunk(sipTrunkId: string, trunk: object) {
+      await call('UpdateSIPInboundTrunk', { sipTrunkId, replace: trunk })
+    },
+    /** The dispatch rules by name, with the trunks each takes calls from (none: calls from every trunk). */
+    async dispatchRules(): Promise<{ id: string; name: string; trunkIds: string[] }[]> {
+      const json = await call('ListSIPDispatchRule', {})
+      return (Array.isArray(json.items) ? json.items : []).map(raw => {
+        const r = (raw ?? {}) as Record<string, unknown>
+        const trunkIds = r.trunk_ids ?? r.trunkIds
+        return {
+          id: String(r.sip_dispatch_rule_id ?? r.sipDispatchRuleId ?? ''),
+          name: typeof r.name === 'string' ? r.name : '',
+          trunkIds: Array.isArray(trunkIds) ? trunkIds.map(String) : [],
+        }
+      })
+    },
+    /** Sets the trunks a dispatch rule takes calls from; nothing else of the rule changes. Never sent empty (`set` would change nothing). */
+    async setDispatchRuleTrunks(sipDispatchRuleId: string, trunkIds: string[]) {
+      if (!trunkIds.length) return
+      await call('UpdateSIPDispatchRule', { sipDispatchRuleId, update: { trunkIds: { set: trunkIds } } })
     },
     /**
      * Dials out through an outbound trunk into `roomName` (forwarding checks). With `waitUntilAnswered` it returns
@@ -296,6 +348,12 @@ export function transferTrunkHandlers(deps: () => Deps = () => ({})): Record<str
       if (number.account === 'install') {
         return { rows: {}, data: { carrier: 'default', trunkName: null } satisfies CarrierTransferTrunkData }
       }
+      // A number of the business's own phone system has no outbound route yet (LIN-815, transfers): never the
+      // install's trunk, which would show the business's number through an account that does not hold it.
+      if (number.account === 'sip')
+        throw new Reject(
+          `${input.from} comes from the workspace's own phone system: calls cannot be put through from it yet`,
+        )
       const own = await readable(() => ownCarrierCredentials(tx, actor.workspaceId!))
       // Never the install's trunk for a number in the workspace's account: no transfer then.
       if (!own)

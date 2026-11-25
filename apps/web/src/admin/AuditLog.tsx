@@ -318,6 +318,10 @@ export function auditLabel(
       return t('admin.audit.carrierSet')
     case 'carrier.provisionTransferTrunk':
       return t('admin.audit.carrierTransferTrunk')
+    case 'sipTrunk.connectNumber':
+      return t('admin.audit.sipNumberConnected')
+    case 'sipTrunk.newPassword':
+      return t('admin.audit.sipNewPassword')
     // These take only a user id: the address is the subject their handlers keep; older entries have none.
     case 'user.disable':
       return t('admin.audit.userDisabled', who)

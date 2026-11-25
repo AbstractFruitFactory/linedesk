@@ -64,6 +64,7 @@ import { PhoneInput } from '../ui/PhoneInput.tsx'
 import { Loading, Skeleton, SkeletonList, SkeletonPart, useLoading, useLoadState } from '../ui/LoadStates.tsx'
 import { sectionHash, sectionParts } from '../ui/SettingsLayout.tsx'
 import { CarrierLine, useCarrierStatus } from './Carrier.tsx'
+import { OwnPhoneSystemLine } from './OwnPhoneSystem.tsx'
 import { AreaCodeInput } from './AreaCodeInput.tsx'
 import { NearbyAreaCodes } from './NearbyAreaCodes.tsx'
 import { CarrierNumberInput } from './CarrierNumberInput.tsx'
@@ -142,6 +143,7 @@ export function PhoneNumbers({ canEdit, status: serverStatus, isInstanceAdmin, e
       }
     >
       {canEdit && <CarrierLine serverProvider={serverStatus?.provider ?? null} />}
+      {canEdit && <OwnPhoneSystemLine />}
       {canEdit && status && !status.available && (
         <Unavailable
           detail={status.detail}
@@ -168,7 +170,8 @@ export function PhoneNumbers({ canEdit, status: serverStatus, isInstanceAdmin, e
                 title={<span className="st-mono">{formatNumber(n.e164)}</span>}
                 sub={t('settings.phone.row.sub', {
                   assistant: answeredBy(n, assistants)?.name ?? t('settings.phone.row.theAssistant'),
-                  mode: numberModeLabel[n.mode],
+                  // A number of the business's own phone system: that system decides which calls it sends.
+                  mode: n.carrier_account === 'sip' ? t('settings.sip.rowMode') : numberModeLabel[n.mode],
                 })}
                 aside={
                   // Forwarding nobody has seen work yet (the go-live checklist's rule): not "Answering" until it is,
@@ -365,20 +368,24 @@ export function ManageNumber({ number, assistants, canEdit, release = false, onC
   const [releasing, setReleasing] = useState(canEdit && release)
   const forwards = number.mode === 'forward_conditional' || number.mode === 'forward_all'
   const carrier = carrierName(number.provider)
+  /** A number of the business's own phone system (OwnPhoneSystem.tsx): no forwarding and no way of use to pick. */
+  const ownSystem = number.carrier_account === 'sip'
   const who = answeredBy(number, assistants)
   const pick = useForwardingPick(number)
   return (
     <Dialog
       title={formatNumber(number.e164)}
       description={
-        carrier
-          ? t('settings.phone.manage.description', {
-              carrier,
-              own: number.carrier_account === 'workspace',
-              bought: number.purchased,
-              brand: brandName(),
-            })
-          : undefined
+        ownSystem
+          ? t('settings.sip.manageDescription')
+          : carrier
+            ? t('settings.phone.manage.description', {
+                carrier,
+                own: number.carrier_account === 'workspace',
+                bought: number.purchased,
+                brand: brandName(),
+              })
+            : undefined
       }
       onClose={onClose}
       footer={
@@ -426,17 +433,20 @@ export function ManageNumber({ number, assistants, canEdit, release = false, onC
               </div>
             </Field>
           )}
-          <NumberModeField
-            mode={number.mode}
-            name={who?.name ?? t('common.assistant.unnamed')}
-            disabled={!canEdit}
-            onChange={mode =>
-              void run('phoneNumber.update', {
-                phoneNumberId: number.id,
-                mode,
-              })
-            }
-          />
+          {ownSystem && assistants.length <= 1 && <Note tone="info">{t('settings.sip.manageNote')}</Note>}
+          {!ownSystem && (
+            <NumberModeField
+              mode={number.mode}
+              name={who?.name ?? t('common.assistant.unnamed')}
+              disabled={!canEdit}
+              onChange={mode =>
+                void run('phoneNumber.update', {
+                  phoneNumberId: number.id,
+                  mode,
+                })
+              }
+            />
+          )}
           {forwards && (
             <CheckWhenEditing
               number={number}

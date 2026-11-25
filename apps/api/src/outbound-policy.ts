@@ -88,7 +88,9 @@ async function workspaceNumbers(tx: Tx, workspaceId: string) {
     .from(phone_numbers)
     .where(eq(phone_numbers.workspace_id, workspaceId))
   return {
-    install: rows.filter(n => n.account !== 'workspace').map(n => n.e164),
+    // Never a number of the business's own phone system (`sip`): anyone can type one in, in any country, so it
+    // must not open a country for calls through the install's account.
+    install: rows.filter(n => n.account === 'install').map(n => n.e164),
     workspace: rows.filter(n => n.account === 'workspace').map(n => n.e164),
   }
 }
@@ -256,7 +258,8 @@ export async function installDestinations(tx: Tx, env: Env = process.env): Promi
     await tx
       .select({ e164: phone_numbers.e164 })
       .from(phone_numbers)
-      .where(sql`${phone_numbers.carrier_account} is distinct from 'workspace'`)
+      // Only numbers in the install's account: not a workspace's own account, not a business's own phone system (`sip`).
+      .where(eq(phone_numbers.carrier_account, 'install'))
   ).map(n => n.e164)
   return [...new Set([...countriesOfNumbers(numbers), ...(await installOutboundCountries(tx, env))])].sort()
 }

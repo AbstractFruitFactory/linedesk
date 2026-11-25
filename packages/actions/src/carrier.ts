@@ -143,3 +143,58 @@ export const carrierProvisionTransferTrunk = defineAction({
   permission: 'agent',
 })
 export type CarrierProvisionData = { trunkId: string | null }
+
+// ─── Own phone system (SIP trunk) ────────────────────────────────────────────────────────────────────────────
+// A workspace's own phone system or SIP provider sends calls for a number straight to Linedesk's SIP address, with
+// the workspace's user name and password (digest). No carrier account is involved: the number stays where it is.
+
+/** `data` of sipTrunk.get: where the phone system sends calls and how it signs in. Never the password. */
+export type SipTrunkData = {
+  /** Whether this server can take calls from a phone system: it has a SIP address and can store credentials. */
+  available: boolean
+  /** The server's SIP host (LIVEKIT_SIP_ENDPOINT), null when it has none. */
+  host: string | null
+  port: number
+  /** `tls`: signalling over TLS with SRTP audio (LIVEKIT_SIP_TLS); else TCP and plain audio. */
+  transport: 'tcp' | 'tls'
+  /** The workspace's user name; null until its first number is connected. */
+  username: string | null
+}
+/** `data` of sipTrunk.connectNumber and sipTrunk.newPassword: `password` only when a new one was made, shown once. */
+export type SipTrunkSecretData = SipTrunkData & { password: string | null }
+
+export const sipTrunkGet = defineAction({
+  name: 'sipTrunk.get',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    "Read where the workspace's own phone system (SIP trunk) sends calls: this server's SIP address and the workspace's user name. The password is never returned.",
+  input: z.object({}).strict(),
+  permission: 'settings:write',
+  readOnly: true,
+})
+
+export const sipTrunkConnectNumber = defineAction({
+  name: 'sipTrunk.connectNumber',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    "Connect a number of the workspace's own phone system or SIP provider: the phone system sends its calls to this server's SIP address (`sip:<number>@<host>`), signed in with the workspace's user name and password. Buys nothing and asks no carrier. The first number makes the user name and password; the password is in the answer once.",
+  input: z
+    .object({
+      e164: e164,
+      /** The assistant that answers it (one of the workspace's). Default: the workspace's first. */
+      assistantId: z.string().min(1).optional(),
+    })
+    .strict(),
+  permission: 'settings:write',
+  secretResult: ['password'],
+})
+
+export const sipTrunkNewPassword = defineAction({
+  name: 'sipTrunk.newPassword',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    "Replace the password the workspace's own phone system signs in with. The old one stops working at once; the new one is in the answer once.",
+  input: z.object({}).strict(),
+  permission: 'settings:write',
+  secretResult: ['password'],
+})

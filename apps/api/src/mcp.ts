@@ -365,6 +365,8 @@ export const NOT_OVER_MCP_FOR_PERSONAL_KEYS: ReadonlySet<string> = new Set([
   'provider.setKeys',
   'phoneNumber.setup',
   'carrier.set',
+  'sipTrunk.connectNumber',
+  'sipTrunk.newPassword',
   'provider.connectOneKey',
   'provider.clearKeys',
   'provider.setActive',

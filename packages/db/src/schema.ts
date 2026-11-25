@@ -83,8 +83,10 @@ export const phone_numbers = pgTable(
     /**
      * Whose carrier account the number is in: `install` (Admin, Providers) or `workspace` (the workspace's own
      * Twilio or Telnyx account, workspace_settings.carrier). Releasing and un-routing use that account only.
+     * `sip`: in no carrier account Linedesk manages; the business's own phone system or SIP provider sends its
+     * calls (provider `byo_sip`, apps/api/src/sip-trunk.ts), so nothing is ever asked of a carrier for it.
      */
-    carrier_account: text('carrier_account', { enum: ['install', 'workspace'] })
+    carrier_account: text('carrier_account', { enum: ['install', 'workspace', 'sip'] })
       .notNull()
       .default('install'),
     /** Bought through Linedesk (phoneNumber.setup with purchase): only these are released at the carrier. */

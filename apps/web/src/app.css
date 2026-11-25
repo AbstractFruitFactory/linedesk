@@ -1815,6 +1815,44 @@ a.k-btn {
   display: grid;
   gap: 16px;
 }
+/* Own phone system (SIP trunk): the values to type into the phone system, each with Copy. */
+.pn-sip,
+.pn-sip-add {
+  display: grid;
+  gap: 16px;
+}
+.pn-sip-values {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.pn-sip-row dt {
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.pn-sip-row dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+.pn-sip-value {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-hover);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.pn-sip-hidden {
+  flex: 1;
+  color: var(--ink-muted);
+}
 .pn-release:hover {
   color: var(--danger);
   background: var(--danger-soft);

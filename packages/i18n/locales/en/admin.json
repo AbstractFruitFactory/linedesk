@@ -331,6 +331,8 @@
   "audit.signupRule.on": "on",
   "audit.signupRulesChanged": "Changed the sign-up limits ({changes})",
   "audit.signupRulesSet": "Changed the sign-up limits",
+  "audit.sipNewPassword": "Made a new password for the workspace's own phone system",
+  "audit.sipNumberConnected": "Connected a number of the workspace's own phone system",
   "audit.spendingCapRemoved": "Removed the spending cap",
   "audit.spendingCapSet": "Set the spending cap to {amount}",
   "audit.systemPromptReset": "Reset the system prompt part {part} to the default",
