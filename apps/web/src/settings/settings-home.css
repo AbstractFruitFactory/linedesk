@@ -1,53 +1,102 @@
-/* Settings (SettingsHome.tsx): one raised card with three entries (the assistant, the workspace, you), divided by
-   hairlines. Each entry is a link: mark, title, one line, a quiet status, the chevron. */
+/* Settings (SettingsHome.tsx): three groups (Assistants, Workspace, You), each a LineGroup label over a raised card of
+   rows. A row is a SettingRow wrapped in a link (or New assistant's button) with the chevron, so the whole row opens
+   and its hover reaches the card's edges: the card has no padding of its own, the row carries it. */
 .page-in.sh-page {
   max-width: 680px;
+  gap: 24px;
 }
-.sh-list {
+.sh-group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.sh-group > .k-line-group {
+  margin: 0 2px;
+}
+.sh-card {
   gap: 0;
   padding: 0;
   overflow: hidden;
 }
+.sh-card .k-setrows {
+  gap: 0;
+}
 
-.sh-entry {
+.sh-row {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 72px;
-  padding: 14px 16px;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px;
   color: var(--ink);
   text-decoration: none;
+  text-align: left;
+  font: inherit;
+  background: none;
+  border: 0;
   border-top: 1px solid var(--line);
   transition: background-color 120ms;
 }
-.sh-list > .sh-entry:first-child,
-.sh-list > :first-child > .sh-entry:first-child {
+.sh-row:first-child {
   border-top: 0;
 }
-a.sh-entry:hover {
+a.sh-row:hover,
+button.sh-row:hover:not(:disabled) {
   background: var(--surface-hover);
 }
-a.sh-entry:focus-visible {
+.sh-row:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
-
-.sh-entry-lead {
-  display: inline-flex;
-  flex: none;
+button.sh-row {
+  cursor: pointer;
 }
-/* One mark size for all three: the assistant's square, the workspace's square, your round picture. */
-.sh-entry-lead .ws-initial.is-lg {
-  width: 40px;
-  height: 40px;
-  font-size: 16px;
+button.sh-row:disabled {
+  cursor: progress;
+}
+/* The SettingRow inside: the row around it draws the line and the padding. */
+.sh-row > .k-setrow {
+  flex: 1;
+  padding-top: 0;
+  border-top: 0;
+}
+.sh-row .k-setrow-title {
+  font-size: 14px;
+  line-height: 20px;
+}
+.sh-row .k-setrow-aside {
+  margin-left: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.sh-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One 32px mark for all: the assistant's square, the workspace's square, your round picture, New's plus. */
+.sh-lead {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.sh-lead .ws-initial.is-lg {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
 }
 .sh-mark {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--radius-md);
   background: var(--signal);
   color: var(--on-signal);
@@ -55,66 +104,42 @@ a.sh-entry:focus-visible {
 .sh-mark-sk {
   border-radius: var(--radius-md);
 }
-
-.sh-entry-text {
-  display: grid;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-.sh-entry-title {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
-  font-size: 15px;
-  line-height: 22px;
-}
-.sh-entry-title b {
-  font-weight: 600;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sh-entry-meta {
-  flex: none;
-  font-size: 13px;
+.sh-add .sh-lead,
+.sh-add .k-setrow-title {
   color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-.sh-entry-line {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--ink-muted);
+  font-weight: 500;
 }
 
-.sh-entry-status {
+.sh-state {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex: none;
   font-size: 13px;
   color: var(--ink-muted);
 }
-.sh-entry-go {
+.sh-go {
   flex: none;
   color: var(--ink-muted);
 }
+.sh-go-sk {
+  flex: none;
+  width: 16px;
+}
 
-/* Phone: the status goes under the line, so the title and its line keep the width. */
+/* Phone: the state goes under the name, so the name and its number keep the width. */
 @media (max-width: 560px) {
-  .sh-entry {
+  .sh-row {
+    padding: 10px 14px;
+  }
+  .sh-row > .k-setrow {
     flex-wrap: wrap;
-    row-gap: 6px;
-    padding: 14px;
+    row-gap: 4px;
   }
-  .sh-entry-text {
-    flex-basis: calc(100% - 40px - 14px - 16px - 28px);
+  .sh-row > .k-setrow > .k-setrow-text {
+    flex-basis: calc(100% - 44px);
   }
-  .sh-entry-status {
-    order: 3;
+  .sh-row > .k-setrow > .k-setrow-end {
     flex-basis: 100%;
-    padding-left: 54px;
+    padding-left: 44px;
   }
 }
