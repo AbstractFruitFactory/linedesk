@@ -257,13 +257,10 @@
   cursor: pointer;
   outline: none;
 }
-/* The headings (ColumnHeads): the list's own grid and padding; the hairline under them is the first row's line. */
-.ib-cols.adm-row-head {
-  position: static;
+/* The headings (ColumnHeads flat): the list's own grid and padding; the hairline under them is the first row's line. */
+.adm-list > .ib-cols.adm-row-head {
   min-height: 0;
   padding: 0 12px;
-  border-radius: 0;
-  background: none;
   cursor: default;
 }
 .adm-row-head + .adm-row {

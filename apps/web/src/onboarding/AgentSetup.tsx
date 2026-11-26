@@ -56,9 +56,10 @@ import { dateTimeLabel, untilLabel } from '../time.ts'
 import { Select } from '../ui/controls.tsx'
 import { AppLink } from '../ui/AppLink.tsx'
 import { HelpTip } from '../ui/HelpTip.tsx'
+import { FoldOut } from '../ui/FoldOut.tsx'
 import { Button, cx, Icon, Note, Spinner } from '../ui/kit.tsx'
 import { LoadProblem, Skeleton, SkeletonPart, useLoading } from '../ui/LoadStates.tsx'
-import { MarkGlyph } from '../ui/StatusMark.tsx'
+import { MarkGlyph, StatusMark } from '../ui/StatusMark.tsx'
 import { AgentSteps } from './AgentForm.tsx'
 import { AgentPicker, agentLabel, saveClient, savedClient } from './AgentPicker.tsx'
 import { installPartsMissing } from './agent-setup-passkey.ts'
@@ -579,18 +580,15 @@ export function AgentSetup({
                     {cloudBlocked ? (
                       // A cloud agent cannot reach this install: its steps would not work here, so they wait behind a
                       // quiet "Show the steps anyway" (for whoever puts a public address in front of it first).
-                      <details className="as-other-way">
-                        <summary>{t('onboarding.agentSetup.cloudBlocked.showSteps')}</summary>
-                        <div className="as-other-way-body">
-                          <StartAgent
-                            client={client}
-                            url={created.url}
-                            scope={scope}
-                            change={change}
-                            edit={editInstall}
-                          />
-                        </div>
-                      </details>
+                      <FoldOut summary={t('onboarding.agentSetup.cloudBlocked.showSteps')}>
+                        <StartAgent
+                          client={client}
+                          url={created.url}
+                          scope={scope}
+                          change={change}
+                          edit={editInstall}
+                        />
+                      </FoldOut>
                     ) : (
                       <StartAgent client={client} url={created.url} scope={scope} change={change} edit={editInstall} />
                     )}
@@ -1175,7 +1173,8 @@ export function AgentConnectedBar({ until, onOpen }: { until: string; onOpen: ()
   return (
     <section className="as-card as-connected" aria-label={t('onboarding.agentSetup.yourAgent')}>
       <b className="as-connected-what">
-        <span className="as-dot" aria-hidden /> {t('onboarding.agentSetup.progress.connected')}
+        <StatusMark state="works" label={t('onboarding.agentSetup.progress.connected')} />
+        {t('onboarding.agentSetup.progress.connected')}
       </b>
       <span className="as-small as-connected-until">{t('onboarding.agentSetup.connected.until', { until })}</span>
       <Button

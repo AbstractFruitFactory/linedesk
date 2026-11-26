@@ -12,7 +12,7 @@ import { CarrierNumberInput } from '../settings/CarrierNumberInput.tsx'
 import { NearbyAreaCodes } from '../settings/NearbyAreaCodes.tsx'
 import { useWorkspaceSettings, useWriteAction } from '../settings/settings-api.ts'
 import { useAssistant, useAssistantName, useRows, useRun } from '../store.tsx'
-import { appLink } from '../ui/AppLink.tsx'
+import { appLink, LinkButton } from '../ui/AppLink.tsx'
 import { RadioCard } from '../ui/controls.tsx'
 import { Button, Note } from '../ui/kit.tsx'
 import { useWorkspaceCountry } from '../workspaceLocale.ts'
@@ -263,9 +263,9 @@ function Choose({
               ))}
             </div>
             {canAttach && (
-              <button type="button" className="ob-link" onClick={() => pick('existing')}>
-                {existingLinkText(carrier)}
-              </button>
+              <p className="ob2-note">
+                <LinkButton onClick={() => pick('existing')}>{existingLinkText(carrier)}</LinkButton>
+              </p>
             )}
           </>
         )}
@@ -288,14 +288,11 @@ function Choose({
               />
             </FormField>
             {buyable && (
-              <button
-                type="button"
-                className="ob-link"
-                onClick={toChoices}
-                title={t('onboarding.phone.choose.backToChoicesTip', { key: 'Esc' })}
-              >
-                {t('onboarding.phone.choose.backToChoices')}
-              </button>
+              <p className="ob2-note">
+                <LinkButton onClick={toChoices} title={t('onboarding.phone.choose.backToChoicesTip', { key: 'Esc' })}>
+                  {t('onboarding.phone.choose.backToChoices')}
+                </LinkButton>
+              </p>
             )}
           </>
         ) : (

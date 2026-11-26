@@ -280,26 +280,6 @@
   color: var(--ink);
 }
 /* The phone step: a quiet link (to a number already in the carrier account, and back to the choices). */
-.ob-link {
-  justify-self: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 12.5px;
-  color: var(--ink-muted);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-.ob-link:hover {
-  color: var(--ink);
-}
-.ob-link:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
 .ob-existing {
   display: grid;
   gap: 2px;
@@ -320,10 +300,6 @@
   font-size: 13px;
   display: grid;
   gap: 4px;
-}
-.ob-left .ob-link {
-  font-size: 13px;
-  color: var(--ink);
 }
 
 /* Business step: the country set when the workspace was made, with Change to pick another (CountrySelect). */
@@ -403,40 +379,15 @@
   font-size: 12.5px;
   color: var(--ink-muted);
 }
-/* Business details: what callers hear (services, about, common calls) folds away under the basics. */
+/* Business details: what callers hear (services, about, common calls) folds away under the basics (FoldOut), below a
+   line; its fields keep the form's spacing. */
 .ob-more {
   border-top: 1px solid var(--line);
   padding-top: 14px;
 }
-.ob-more > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  list-style: none;
-  font-size: 13px;
-}
-.ob-more > summary::-webkit-details-marker {
-  display: none;
-}
-.ob-more > summary > span {
-  color: var(--ink-muted);
-}
-.ob-more > summary:hover > span {
-  color: var(--ink);
-}
-.ob-more-chevron {
-  transform: rotate(-90deg);
-  transition: transform 120ms ease;
-  color: var(--ink-muted);
-}
-.ob-more[open] .ob-more-chevron {
-  transform: none;
-}
 .ob-more-body {
   display: grid;
   gap: 16px;
-  margin-top: 16px;
 }
 /* The last step: what is left before calls are answered, one row each with the way back to it (Onboarding.tsx). */
 .ob-left {

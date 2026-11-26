@@ -32,7 +32,7 @@ import { TryOut } from '../admin/TryOut.tsx'
 import { useAdminData } from '../admin/useAdminData.ts'
 import type { AdminSecondFactor } from '../auth.ts'
 import { brandName } from '../brand.ts'
-import { Badge, Button, cx, Note } from '../ui/kit.tsx'
+import { Button, cx, Note } from '../ui/kit.tsx'
 import { Loading, problemText, SkeletonFields } from '../ui/LoadStates.tsx'
 import { MarkGlyph } from '../ui/StatusMark.tsx'
 import { HostingNote } from './AgentSetup.tsx'
@@ -406,11 +406,7 @@ function PartStep({ step, data, status, setup, reloadAll, onBack, onNext, onSkip
   return (
     <>
       <div className="ob-body">
-        {optional && (
-          <div className="is-tag">
-            <Badge tone="outline">{t('onboarding.install.optionalTag')}</Badge>
-          </div>
-        )}
+        {optional && <div className="is-tag k-value">{t('onboarding.install.optionalTag')}</div>}
         <h1>{group.label}</h1>
         <p className="ob-lede">
           {t(groupSpec(group.id).whyKey)}
@@ -495,9 +491,7 @@ function OptionalIntro({
   return (
     <>
       <div className="ob-body">
-        <div className="is-tag">
-          <Badge tone="outline">{t('onboarding.install.optionalTag')}</Badge>
-        </div>
+        <div className="is-tag k-value">{t('onboarding.install.optionalTag')}</div>
         <h1>{t('onboarding.install.optional.title')}</h1>
         <p className="ob-lede">{t('onboarding.install.optional.lede')}</p>
       </div>

@@ -32,6 +32,7 @@ import { callAction, readAction, useWriteAction } from '../settings/settings-api
 import { useRows, useRun } from '../store.tsx'
 import { Checkbox, Switch } from '../ui/controls.tsx'
 import { Badge, Button, Icon } from '../ui/kit.tsx'
+import { StatusMark } from '../ui/StatusMark.tsx'
 import { Loading, SkeletonList, useLoadState } from '../ui/LoadStates.tsx'
 import { List, ListEmpty, ListRow } from '../ui/list.tsx'
 import { SettingRow } from '../ui/SettingRow.tsx'
@@ -262,13 +263,15 @@ function Connection({ app, connection, canEdit, toast }: Props & { connection: A
         sub={sub}
         aside={
           attention ? (
-            <Badge tone="danger" dot title={t('settings.integrations.status.needsAttentionTip')}>
+            <>
+              <StatusMark state="failing" label={t('settings.integrations.status.needsAttentionTip')} />
               {t('settings.integrations.status.needsAttention')}
-            </Badge>
+            </>
           ) : (
-            <Badge tone="ok" dot>
+            <>
+              <StatusMark state="works" label={t('settings.integrations.status.connected')} />
               {t('settings.integrations.status.connected')}
-            </Badge>
+            </>
           )
         }
         actions={
@@ -565,7 +568,7 @@ function AppSettings({
               <h3>
                 <Icon name="shield" size={14} />
                 {t('settings.integrations.app.shopify.group.verify')}
-                <Badge tone="outline">{t('settings.integrations.app.shopify.verify.badge')}</Badge>
+                <span className="k-value">{t('settings.integrations.app.shopify.verify.badge')}</span>
               </h3>
               <p className="help">{t('settings.integrations.app.shopify.group.verifyHelp')}</p>
               {!changing && <p className="help">{t('settings.integrations.app.shopify.verify.idle')}</p>}
@@ -623,13 +626,13 @@ function ShopifySetupSummary({
   const changes = SHOP_CHANGE_SETTINGS.filter(on)
   const checks = SHOP_VERIFY_SETTINGS.filter(on)
   const badge = (
-    <Badge tone={recommended ? 'ok' : 'outline'}>
+    <b>
       {t(
         recommended
           ? 'settings.integrations.app.shopify.setup.recommended'
           : 'settings.integrations.app.shopify.setup.custom',
       )}
-    </Badge>
+    </b>
   )
   const actions = canEdit && (
     <div className="ig-setup-actions">

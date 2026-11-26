@@ -14,7 +14,8 @@ import { Section } from '../settings/fields.tsx'
 import { callAction, useWriteAction } from '../settings/settings-api.ts'
 import { useRows } from '../store.tsx'
 import { SignInMark } from '../ui/brand-logos.tsx'
-import { Badge, Button } from '../ui/kit.tsx'
+import { Button } from '../ui/kit.tsx'
+import { StatusMark } from '../ui/StatusMark.tsx'
 import { Loading, SkeletonList, useLoadState } from '../ui/LoadStates.tsx'
 import { List, ListEmpty, ListRow } from '../ui/list.tsx'
 import { mailConnectErrorKey, mailConnectResult } from './catalog.ts'
@@ -169,13 +170,15 @@ function Mailbox({
       sub={attention ? t('settings.integrations.mail.needsReconnect', { provider }) : provider}
       aside={
         attention ? (
-          <Badge tone="danger" dot title={t('settings.integrations.mail.needsReconnectTip', { provider })}>
+          <>
+            <StatusMark state="failing" label={t('settings.integrations.mail.needsReconnectTip', { provider })} />
             {t('settings.integrations.status.needsAttention')}
-          </Badge>
+          </>
         ) : (
-          <Badge tone="ok" dot>
+          <>
+            <StatusMark state="works" label={t('settings.integrations.status.connected')} />
             {t('settings.integrations.status.connected')}
-          </Badge>
+          </>
         )
       }
       actions={

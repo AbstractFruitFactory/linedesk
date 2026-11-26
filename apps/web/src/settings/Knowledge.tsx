@@ -8,6 +8,7 @@ import { useT } from '@linedesk/i18n/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmt } from '../i18n/format.ts'
 import { Input, Textarea, FormField } from '../ui/form.tsx'
+import { LinkButton } from '../ui/AppLink.tsx'
 import { Badge, Button, cx, Icon } from '../ui/kit.tsx'
 import { ListLine } from '../ui/FeatureLine.tsx'
 import {
@@ -229,12 +230,7 @@ function Questions(props: QuestionsProps) {
       </button>
     )
   const more = (n: number, label: string, onClick: () => void) =>
-    !whole &&
-    n > 0 && (
-      <button type="button" className="kn-more" onClick={onClick}>
-        {label}
-      </button>
-    )
+    !whole && n > 0 && <LinkButton onClick={onClick}>{label}</LinkButton>
   const nothing = parts.questions.length === 0 && groups.length === 0 && suggestions.length === 0
 
   return (
@@ -563,18 +559,17 @@ function TryQuestion(
             <b>{name}:</b> {result.answer}
           </p>
           {from ? (
-            <button type="button" className="kn-try-from" onClick={() => props.onOpen(from.key)}>
-              {t('settings.knowledge.try.from', { question: from.question })}
-            </button>
+            <p className="kn-try-from">
+              <LinkButton onClick={() => props.onOpen(from.key)}>
+                {t('settings.knowledge.try.from', { question: from.question })}
+              </LinkButton>
+            </p>
           ) : (
-            <button
-              type="button"
-              className="kn-try-from"
-              disabled={!canEdit}
-              onClick={() => props.onAdd(result.question)}
-            >
-              {t('settings.knowledge.try.addAsQuestion')}
-            </button>
+            <p className="kn-try-from">
+              <LinkButton disabled={!canEdit} onClick={() => props.onAdd(result.question)}>
+                {t('settings.knowledge.try.addAsQuestion')}
+              </LinkButton>
+            </p>
           )}
         </div>
       )}

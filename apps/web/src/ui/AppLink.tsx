@@ -44,16 +44,18 @@ export function LinkButton({
   onClick,
   title,
   id,
+  disabled,
   children,
 }: {
   onClick: () => void
   title?: string
   /** To put the focus back on it. */
   id?: string
+  disabled?: boolean
   children: ReactNode
 }) {
   return (
-    <button type="button" id={id} className="k-link" title={title} onClick={onClick}>
+    <button type="button" id={id} className="k-link" title={title} disabled={disabled} onClick={onClick}>
       {children}
     </button>
   )

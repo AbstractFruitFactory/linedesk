@@ -15,6 +15,7 @@ import { callAction, readAction, useWriteAction } from '../settings/settings-api
 import { refreshGoLiveChecklist } from '../inbox/GoLiveChecklist.tsx'
 import { codeOf, rejectionText } from '../shell/rejections.ts'
 import { useAssistantName, useRun } from '../store.tsx'
+import { LinkButton } from '../ui/AppLink.tsx'
 import { Button, cx, Icon, Note } from '../ui/kit.tsx'
 import { PhoneInput } from '../ui/PhoneInput.tsx'
 import {
@@ -258,9 +259,9 @@ export function ForwardingCheck({
       {suggested && (
         <p className="ob2-note fc-suggest">
           {t('onboarding.forwardingCheck.suggestCarrier', { carrier: suggested.name })}{' '}
-          <button type="button" className="fc-switch" onClick={() => onCarrier?.(suggested.id, 'owner')}>
+          <LinkButton onClick={() => onCarrier?.(suggested.id, 'owner')}>
             {t('onboarding.forwardingCheck.switchGuide')}
-          </button>
+          </LinkButton>
         </p>
       )}
       {children}
@@ -282,16 +283,14 @@ export function ForwardingCheck({
       {lost && (
         <Note tone="danger" className="fc-lost">
           {dialing ? t('onboarding.forwardingCheck.lostResult') : t('onboarding.forwardingCheck.lostLast')}{' '}
-          <button
-            type="button"
-            className="fc-switch"
+          <LinkButton
             onClick={() => {
               setLost(false)
               setReread(n => n + 1)
             }}
           >
             {t('onboarding.forwardingCheck.checkAgain')}
-          </button>
+          </LinkButton>
         </Note>
       )}
       {result && (

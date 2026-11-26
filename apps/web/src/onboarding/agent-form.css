@@ -47,10 +47,6 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-/* Only for when the step's link did not work: folded away, opened on request. */
-.as-fallback > summary {
-  justify-self: start;
-}
 /* The agent's own form, drawn filled in (AgentForm): a picture of it, not a form of this page. A dashed frame on the
    page tone with an "Example" tag; the agent's radio, checkbox and button are drawn grey and inert (only Copy is real).
    Dense: one line per field, the label beside the value (above it on a narrow screen), the checkbox and the button on
@@ -269,31 +265,6 @@
   display: grid;
   justify-items: start;
   gap: 6px;
-}
-.as-other-way > summary {
-  display: inline-block;
-  font-size: 12px;
-  color: var(--ink-muted);
-  cursor: pointer;
-  list-style: none;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.as-other-way > summary::-webkit-details-marker {
-  display: none;
-}
-.as-other-way > summary:hover {
-  color: var(--ink);
-}
-.as-other-way > summary:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-.as-other-way-body {
-  display: grid;
-  gap: 12px;
-  margin-top: 10px;
 }
 /* A quiet fold (Show prompt, Hide). */
 .as-fold {

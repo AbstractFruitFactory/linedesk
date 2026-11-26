@@ -109,6 +109,7 @@ export function ListTable<T>({
     >
       <ColumnHeads
         table
+        flat
         className="adm-row adm-row-head"
         labels={columns.map(c => ({
           label: c.label,

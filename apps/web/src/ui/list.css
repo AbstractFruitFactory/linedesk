@@ -210,3 +210,11 @@
 .k-sort span {
   width: 8px;
 }
+/* ColumnHeads `flat`: the headings of a list inside a card, not sticky and without a band of their own; the rows
+   give the padding (a list may set its own on top). */
+.ib-cols.ib-cols-flat {
+  position: static;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}

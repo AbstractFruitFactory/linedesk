@@ -297,11 +297,7 @@ function KeyRow({ apiKey, toast }: { apiKey: ApiKeySummary; toast: Props['toast'
             : t('settings.developers.neverUsed', { created: day(apiKey.created_at) })}
         </>
       }
-      aside={
-        <Badge tone="outline">
-          {apiKey.role === 'admin' ? t('settings.developers.role.admin') : t('settings.developers.role.member')}
-        </Badge>
-      }
+      aside={apiKey.role === 'admin' ? t('settings.developers.role.admin') : t('settings.developers.role.member')}
       below={
         apiKey.created_during_support && (
           <p className="dev-support" title={t('settings.developers.supportAccessTip')}>

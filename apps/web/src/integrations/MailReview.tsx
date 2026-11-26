@@ -9,8 +9,9 @@ import { type KeyboardEvent, useState } from 'react'
 import { Section } from '../settings/fields.tsx'
 import { useRows } from '../store.tsx'
 import { appLink } from '../ui/AppLink.tsx'
-import { Input, Textarea } from '../ui/form.tsx'
-import { Badge, Button, cx, Icon, Note, Spinner } from '../ui/kit.tsx'
+import { Select } from '../ui/controls.tsx'
+import { FormField, Input, Textarea } from '../ui/form.tsx'
+import { Button, cx, Icon, Note, Spinner } from '../ui/kit.tsx'
 import { Loading, SkeletonList } from '../ui/LoadStates.tsx'
 import {
   analysisErrorKey,
@@ -187,7 +188,7 @@ function SoFar({ topics }: { topics: MailTopic[] }) {
         {topics.map(topic => (
           <li key={topic.title}>
             <span>{topic.title}</span>
-            <CountBadge topic={topic} />
+            <ConversationCount topic={topic} />
           </li>
         ))}
       </ul>
@@ -224,16 +225,15 @@ function Done({ analysis, review }: { analysis: MailAnalysis; review: Review }) 
         </span>
       </div>
       {assistants.length > 1 && target && (
-        <label className="mr-target">
-          <span>{t('settings.integrations.mailReview.addTo')}</span>
-          <select value={target.id} onChange={e => setAssistantId(e.target.value)}>
-            {assistants.map(a => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="mr-target">
+          <span aria-hidden="true">{t('settings.integrations.mailReview.addTo')}</span>
+          <Select
+            value={target.id}
+            options={assistants.map(a => ({ value: a.id, label: a.name }))}
+            onChange={setAssistantId}
+            label={t('settings.integrations.mailReview.addTo')}
+          />
+        </div>
       )}
       {analysis.topics.length === 0 ? (
         <p className="help">{t('settings.integrations.mailReview.noTopics')}</p>
@@ -259,11 +259,13 @@ function useDrafts(topics: MailTopic[]) {
   }
 }
 
-/** "Mentioned in 18 conversations". */
-function CountBadge({ topic }: { topic: MailTopic }) {
+/** "18 conversations": a value, so grey text, not a badge. */
+function ConversationCount({ topic }: { topic: MailTopic }) {
   const t = useT()
   return (
-    <Badge tone="outline">{t('settings.integrations.mailReview.conversations', { count: topic.conversations })}</Badge>
+    <span className="k-value">
+      {t('settings.integrations.mailReview.conversations', { count: topic.conversations })}
+    </span>
   )
 }
 
@@ -284,17 +286,15 @@ function TopicEditor({
   const t = useT()
   return (
     <div className="mr-editor">
-      <label className="mr-field" htmlFor={`${id}-q`}>
-        <span>{t('settings.integrations.mailReview.question')}</span>
+      <FormField id={`${id}-q`} label={t('settings.integrations.mailReview.question')}>
         <Input
           id={`${id}-q`}
           value={draft.question}
           disabled={disabled}
           onChange={e => onChange({ ...draft, question: e.target.value })}
         />
-      </label>
-      <label className="mr-field" htmlFor={`${id}-a`}>
-        <span>{t('settings.integrations.mailReview.answer')}</span>
+      </FormField>
+      <FormField id={`${id}-a`} label={t('settings.integrations.mailReview.answer')}>
         <Textarea
           id={`${id}-a`}
           rows={3}
@@ -302,7 +302,7 @@ function TopicEditor({
           disabled={disabled}
           onChange={e => onChange({ ...draft, answer: e.target.value })}
         />
-      </label>
+      </FormField>
     </div>
   )
 }
@@ -491,7 +491,7 @@ function Split({ analysis, review, assistant }: LayoutProps) {
               {t('settings.integrations.mailReview.position', { at: at + 1, count: last + 1 })}
             </span>
             <b>{topic.title}</b>
-            <CountBadge topic={topic} />
+            <ConversationCount topic={topic} />
           </div>
           {stateOf(topic) === 'open' ? (
             <>

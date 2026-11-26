@@ -7,7 +7,7 @@ import { usePresence } from '../shell/presence.ts'
 import { useNow } from '../shell/useNow.ts'
 import { useAssistantName, useAssistantNameOrNull, useContact } from '../store.tsx'
 import { clock, parseTs } from '../time.ts'
-import { appLink } from '../ui/AppLink.tsx'
+import { AppLink, appLink } from '../ui/AppLink.tsx'
 import { Button, Icon } from '../ui/kit.tsx'
 import { useElapsed } from '../ui/LiveIndicator.tsx'
 import { SkeletonText } from '../ui/LoadStates.tsx'
@@ -202,11 +202,7 @@ function Presence({ liveCall, onOpen, canFixVoice }: Pick<InboxHeadProps, 'liveC
       {/* Whether calls are answered is a status: the mark, never a bare grey dot (design-principles.md, Messages). */}
       <StatusMark state={failing ? 'failing' : 'missing'} label={why} />
       <span className="ib-maya-t">{reason.title}</span>
-      {reason.fix && (
-        <a className="ib-maya-fix" href={reason.fix.href}>
-          {reason.fix.label}
-        </a>
-      )}
+      {reason.fix && <AppLink to={reason.fix.href}>{reason.fix.label}</AppLink>}
     </span>
   )
 }

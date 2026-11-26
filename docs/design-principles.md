@@ -45,15 +45,16 @@ Linedesk should feel like a calm, native tool, not a dashboard. These rules come
 18. **Links in text: every pointer to another place in the app is a link, one look everywhere.** When a help line, hint, note, banner, empty state or error names a place ("change that under Account › Preferences", "set Answered by under Advanced"), that name is a link to it: underlined, in the text's own ink, with the focus ring, never coloured or bold. It is a plain hash link, so it opens the place the way the menu does and ⌘-click opens a new tab. A place in Server admin is a link only for instance admins; everyone else reads the same words without a link. Walkthrough steps keep rule 14 (a hint, or a new tab). An action inside text ("Try again", "Change") looks the same but is a button. How: `AppLink` and `LinkButton` from `ui/AppLink.tsx`; in a message the place is a tag (`"change that under <link>Account › Preferences</link>"`) rendered with `<T values={{ link: appLink('#account/preferences') }} />` or `adminLink('#admin/providers/…')`, never a sentence split into pieces. `apps/web/src/ui/linkStandard.test.ts` fails on the link class written by hand and on an `<a>` built inside a message tag. Tooltips (`title`) stay plain words: they can't hold a link.
 19. **Notice boxes: icon, text and actions vertically centered.** In every box of an icon, text and optional buttons or links (a `Note`, the setup line, a check result), the icon, the text block and the actions share one centre line (`align-items: center`), never the icon pinned to the first text line or a `margin-top`/`padding-top` nudge. When the actions wrap below the text on a narrow screen, the icon still centres with the text block. How: `Note` from `ui/kit.tsx`; a box built by hand gets the same `align-items: center`. `apps/web/src/ui/noticeStandard.test.ts` fails on a `.k-note` that goes back to top alignment.
 
-## Settings building blocks
+## Building blocks
 
-Server admin and the workspace, assistant and account settings are built from one set of pieces in `ui/`; a page adds its own element only where none of these fits, and says why in a comment.
+Every screen is built from one set of pieces in `ui/`: Server admin and the settings, and as much the inbox, a call, onboarding, the setup pages, integrations and the partner area. A page adds its own element only where none of these fits, and says why in a comment.
 
 - `SettingRow` (`ui/SettingRow.tsx`): one setting as a row: its name, at most one grey line, its control at the right end (a switch, a select, an sm button, a status badge). Rows in a list are divided by hairlines (`SettingRows`).
 - `FeatureLine`, `LinkLine`, `ListLine`, `LineGroup` (`ui/FeatureLine.tsx`): a SettingRow in its own card whose Change opens its settings in place, one that opens a page, the same Change/Close as one row of a list inside a card (transfer contacts, questions and answers), and the quiet label above a group of them.
 - `Card` (`ui/form.tsx`) for every raised section; `FormField` for every labelled control; `SaveBar` for a form of several fields, only for the open page's own edits (a switch, a select or a pick saves at once, with Undo).
 - `IdentityCard` (`ui/IdentityCard.tsx`): the workspace's or the person's card on top of General and Profile.
-- `FilterChips` (`ui/FilterChips.tsx`) above a list; `ColumnHeads` and `ListEmpty` (`ui/list.tsx`) for every list's headings and empty state; `FoldOut` (`ui/FoldOut.tsx`) for what most people don't need.
+- `FilterChips` (`ui/FilterChips.tsx`) above a list; `ColumnHeads` and `ListEmpty` (`ui/list.tsx`) for every list's headings and empty state (`flat` for a list inside a card: not sticky, no band of its own); `FoldOut` (`ui/FoldOut.tsx`) for what most people don't need ("More details", "Good to know", "Or copy the prompt", a walkthrough's fallback step), `FoldOutButton` for the same line that adds something in place.
+- A value next to a title or in a row (a count, "Optional", a key's role) is grey text (`.k-value`, or `SettingRow`'s value), never a badge; badges are for status (Messages below).
 - `DangerConfirmDialog` only for a delete that can't be undone; everything else acts at once with undo (rule 5). Dialog footers: Cancel, then one primary verb.
 
 ## Control heights
@@ -64,13 +65,13 @@ Text fields, selects and buttons take their height from three tokens (styles.css
 
 Every message in the app is one of these four. Don't add a new style; pick the kind, then the tone.
 
-| Kind | Use it for | How |
-| --- | --- | --- |
-| **Toast** | The result of what the user just did ("Key copied.", "Vacation mode is on.", an action that failed). Disappears on its own, with Undo where the action can be undone. | `toast(text)` / `toast(text, true)`; the one dark pill at the bottom (`.toast`). Never for a state that stays. |
-| **Note** | A state of the page that stays until something changes: a hint, a warning, an error loading or saving. | `<Note tone=… title=… action=…>` from `ui/kit.tsx`. |
-| **Field error** | One field that can't be saved as it is. | `error` on `FormField`, or `FormMessage`: one red line right under the field. |
-| **Badge** | The status of one item in a list ("Failing", "Off"). | `<Badge tone=…>`. |
-| **Status mark** | Whether something works: a provider, a group, a server part, a connection. | `<StatusMark state=…>` from `ui/StatusMark.tsx`, next to its words. |
+| Kind            | Use it for                                                                                                                                                            | How                                                                                                            |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Toast**       | The result of what the user just did ("Key copied.", "Vacation mode is on.", an action that failed). Disappears on its own, with Undo where the action can be undone. | `toast(text)` / `toast(text, true)`; the one dark pill at the bottom (`.toast`). Never for a state that stays. |
+| **Note**        | A state of the page that stays until something changes: a hint, a warning, an error loading or saving.                                                                | `<Note tone=… title=… action=…>` from `ui/kit.tsx`.                                                            |
+| **Field error** | One field that can't be saved as it is.                                                                                                                               | `error` on `FormField`, or `FormMessage`: one red line right under the field.                                  |
+| **Badge**       | The status of one item in a list ("Failing", "Off").                                                                                                                  | `<Badge tone=…>`.                                                                                              |
+| **Status mark** | Whether something works: a provider, a group, a server part, a connection.                                                                                            | `<StatusMark state=…>` from `ui/StatusMark.tsx`, next to its words.                                            |
 
 Note tones, from quiet to loud:
 

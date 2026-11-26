@@ -578,20 +578,6 @@ a.as-chip:hover {
   font-size: 12px;
   line-height: 16px;
 }
-.tc-example {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-muted);
-  font: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--line-control);
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-.tc-example:hover {
-  color: var(--ink);
-}
 .tc-foot {
   display: flex;
   flex-wrap: wrap;

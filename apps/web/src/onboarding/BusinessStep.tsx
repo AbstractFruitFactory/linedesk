@@ -28,6 +28,7 @@ import { explicitCountryPatch } from '../settings/workspaceLocaleModel.ts'
 import { useAssistantOf, useRun } from '../store.tsx'
 import { appLink, LinkButton } from '../ui/AppLink.tsx'
 import { Checkbox, Select } from '../ui/controls.tsx'
+import { FoldOut } from '../ui/FoldOut.tsx'
 import { Button, Icon, Note } from '../ui/kit.tsx'
 import { PhoneInput } from '../ui/PhoneInput.tsx'
 import { flagOf } from '../ui/phoneInputModel.ts'
@@ -832,12 +833,15 @@ function ReviewProfile({
         )}
         {/* What callers hear about the business: filled in from the listing or the kind of business, so it folds away
             under the basics; the owner opens it to check or change it. */}
-        <details className="ob-more">
-          <summary title={t('onboarding.business.more.tip')}>
-            <Icon name="down" size={14} className="ob-more-chevron" />
-            <b>{t('onboarding.business.more.title')}</b>
-            <span>{t('onboarding.business.more.what')}</span>
-          </summary>
+        <FoldOut
+          className="ob-more"
+          title={t('onboarding.business.more.tip')}
+          summary={
+            <>
+              <b>{t('onboarding.business.more.title')}</b> {t('onboarding.business.more.what')}
+            </>
+          }
+        >
           <div className="ob-more-body">
             <FormField
               id="ob-biz-services"
@@ -866,7 +870,7 @@ function ReviewProfile({
               <TextArea id="ob-biz-calls" value={draft.useCases} onChange={v => set({ useCases: v })} tall />
             </FormField>
           </div>
-        </details>
+        </FoldOut>
         {/* The greeting with the business's name is saved too; the owner hears and edits it in the next step. */}
         {fromGoogle && <GoogleMapsCredit />}
       </div>

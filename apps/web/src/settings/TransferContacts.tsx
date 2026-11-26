@@ -479,17 +479,15 @@ export function ContactRow(props: RowProps) {
             <span className="tc-examples">
               {t('settings.transfer.examples')}
               {EXAMPLES.map(example => (
-                <button
+                <LinkButton
                   key={example.label}
-                  type="button"
-                  className="tc-example"
                   onClick={() => {
                     onChange({ condition: t(example.condition) })
                     setTimeout(() => condition.current?.focus(), 0)
                   }}
                 >
                   {t(example.label)}
-                </button>
+                </LinkButton>
               ))}
             </span>
           )}

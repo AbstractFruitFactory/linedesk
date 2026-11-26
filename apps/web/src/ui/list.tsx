@@ -78,13 +78,15 @@ export type ColumnHead = {
  * styles.css and app.css). Phones stack the rows, so the headings are hidden there. Screen readers skip them: each
  * row already says what it is. `lead` sits in the rows' gutter, where their checkboxes are (the inbox's select-all
  * box). `table`: the headings of a `role="table"` list (a row of column headers, a heading with `onSort` a button);
- * `trailing`: an empty heading over the rows' actions.
+ * `trailing`: an empty heading over the rows' actions. `flat`: a list inside a card (Server admin's lists, the partner's
+ * clients): not sticky, no band of their own, on the rows' own padding.
  */
 export function ColumnHeads({
   labels,
   lead,
   table,
   trailing,
+  flat,
   className,
   ref,
 }: {
@@ -92,13 +94,15 @@ export function ColumnHeads({
   lead?: ReactNode
   table?: boolean
   trailing?: ReactNode
+  flat?: boolean
   className?: string
   ref?: Ref<HTMLDivElement>
 }) {
   const heads = labels.map(l => (typeof l === 'string' ? { label: l } : l))
+  const classes = cx('ib-cols', flat && 'ib-cols-flat', className)
   if (table)
     return (
-      <div className={cx('ib-cols', className)} role="row" ref={ref}>
+      <div className={classes} role="row" ref={ref}>
         {lead}
         {heads.map(h => (
           <div
@@ -121,7 +125,7 @@ export function ColumnHeads({
       </div>
     )
   return (
-    <div className={cx('ib-cols', className)} role="presentation" ref={ref}>
+    <div className={classes} role="presentation" ref={ref}>
       {lead}
       {heads.map(h => (
         <span key={h.label} aria-hidden="true" className={h.className}>

@@ -29,6 +29,7 @@ import { i18n } from '../i18n/index.tsx'
 import { useWorkspaceSettings } from '../settings/settings-api.ts'
 import { useAssistants } from '../store.tsx'
 import { useActiveOptionInView, useAnchoredList } from '../ui/floating.ts'
+import { FoldOut } from '../ui/FoldOut.tsx'
 import { Icon, cx } from '../ui/kit.tsx'
 import { encodeQr, qrPath } from '../ui/qr.ts'
 import { useMediaQuery } from '../ui/useMediaQuery.ts'
@@ -548,8 +549,7 @@ export function ForwardingSteps({
       )}
       {guide.note && <p className="fg-meta">{guide.note}</p>}
       {(guide.pitfalls.length > 0 || (mobile && !compact)) && (
-        <details className="fg-more" open={!compact}>
-          <summary>{t('onboarding.forwarding.goodToKnow')}</summary>
+        <FoldOut className="fg-more" defaultOpen={!compact} summary={t('onboarding.forwarding.goodToKnow')}>
           <ul>
             {guide.pitfalls.map(p => (
               <li key={p}>{p}</li>
@@ -558,7 +558,7 @@ export function ForwardingSteps({
               <li>{t('onboarding.forwarding.checklist', { checklist: phoneChecklist.join(' ') })}</li>
             )}
           </ul>
-        </details>
+        </FoldOut>
       )}
       <Sources guide={guide} />
     </div>
