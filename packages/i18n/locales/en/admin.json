@@ -1125,8 +1125,6 @@
   "overview.lessThan": "< {amount}",
   "overview.people.disabled": "· {count, number} disabled",
   "overview.people.newThisWeek": "· {count, number} new this week",
-  "overview.people.state": "{workspaces, plural, one {# workspace} other {# workspaces}} · {users, plural, one {# user} other {# users}}",
-  "overview.people.summary": "Workspaces and users on this server.",
   "overview.people.title": "People",
   "overview.people.users": "{count, plural, one {<b>#</b> user} other {<b>#</b> users}}",
   "overview.people.workspaces": "{count, plural, one {<b>#</b> workspace} other {<b>#</b> workspaces}}",
