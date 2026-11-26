@@ -226,7 +226,8 @@ export const AUDITED_ACTIONS: Record<string, AuditKind> = {
   // A stored Stripe event processed again by an instance admin.
   'billing.reprocessEvent': 'admin',
   // Server admin › Billing: every change to a bill, its money or the install's billing
-  // rules, each with the admin's reason in its input; reads are not listed.
+  // rules, each with the admin's reason in its input (not the self-serve and Stripe Tax switches, which
+  // act at once with Undo; their input says which way they went); reads are not listed.
   'billing.credit': 'admin',
   'billing.refund': 'admin',
   'billing.adminSetStatus': 'admin',

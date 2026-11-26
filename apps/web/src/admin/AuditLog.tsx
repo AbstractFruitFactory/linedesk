@@ -487,8 +487,14 @@ export function auditLabel(
       return t('admin.audit.billingTransferOwner')
     case 'billing.reviewHold':
       return t('admin.audit.billingReview', { decision: input.decision === 'approve' ? 'approve' : 'deny' })
-    case 'billingRules.set':
-      return t('admin.audit.billingRulesSet')
+    case 'billingRules.set': {
+      // The Stripe Tax switch saves only its own field: the log says which way it went.
+      const rules = input.rules as Record<string, unknown> | undefined
+      const tax = rules && Object.keys(rules).length === 1 ? rules.automaticTax : undefined
+      return typeof tax === 'boolean'
+        ? t('admin.audit.stripeTaxSet', { on: tax ? 'yes' : 'no' })
+        : t('admin.audit.billingRulesSet')
+    }
     case 'signup.setSelfServe':
       return t('admin.audit.selfServeSet', { on: input.on === true ? 'yes' : 'no' })
     case 'signup.setRules':

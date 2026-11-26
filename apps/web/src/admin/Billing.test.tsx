@@ -3,7 +3,7 @@
 import type { AdminBillDetail, SelfServeData } from '@linedesk/actions'
 import { SIGNUP_DEFAULTS } from '@linedesk/db/types'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { expect, test, vi } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 const data: Record<string, unknown> = {}
 const useQuery = vi.fn((key: string | null) => ({
@@ -11,9 +11,24 @@ const useQuery = vi.fn((key: string | null) => ({
   error: null,
   reload: async () => {},
 }))
-vi.mock('../cachedQuery.ts', async original => ({ ...(await original<object>()), useQuery }))
+vi.mock('../cachedQuery.ts', async original => ({
+  ...(await original<object>()),
+  useQuery,
+  setQueryData: () => {},
+  refreshQuery: async () => {},
+}))
+const admin = vi.hoisted(() => ({ calls: [] as unknown[], answers: {} as Record<string, unknown> }))
+vi.mock('./api.ts', async original => ({
+  ...(await original<object>()),
+  runAdmin: async (name: string, input: unknown) => {
+    admin.calls.push([name, input])
+    return admin.answers[name]
+  },
+}))
 
-const { Billing, billActions, SelfServeCard, SignupRulesCard } = await import('./Billing.tsx')
+const { Billing, billActions, SelfServeCard, SignupRulesCard, setSelfServe, setStripeTax } = await import(
+  './Billing.tsx'
+)
 const { i18n } = await import('../i18n/index.tsx')
 
 const bill: AdminBillDetail = {
@@ -255,17 +270,29 @@ test('a part of Billing shows only that part: no status line, no tabs above it',
   expect(html).not.toContain('Not connected')
 })
 
-test('turning Stripe Tax on: the count of customers without an address shows once asked, "counting" meanwhile (review #1105, N-1)', async () => {
-  const { taxChange } = await import('./Billing.tsx')
-  const { i18n } = await import('../i18n/index.tsx')
-  const t = i18n().t as Parameters<typeof taxChange>[2]
-  const note = (missing: number | null | undefined) => renderToStaticMarkup(taxChange(true, missing, t))
-  expect(note(undefined)).toContain('Counting paying customers without a billing address')
-  expect(note(2)).toContain('2 paying customers have no billing address')
-  expect(note(2)).not.toContain('Counting')
-  // Not known (billing off, Stripe not answering): only what the switch does.
-  expect(note(null)).toContain('Running subscriptions are taxed from their next invoice.')
-  expect(note(null)).not.toMatch(/Counting|no billing address/)
-  // Turning it off asks nothing.
-  expect(renderToStaticMarkup(taxChange(false, undefined, t))).not.toContain('Counting')
+describe('the Stripe Tax and self-serve sign-up switches act at once, without asking why (Janik, 2026-11-26)', () => {
+  test('Stripe Tax: saves only its own field, says what it means, and asks for the address count only when turned on', async () => {
+    admin.calls = []
+    admin.answers = {
+      'billingRules.set': { effective: { automaticTax: true } },
+      'billing.adminTaxAddressMissing': { taxAddressMissing: 2 },
+    }
+    const missing: (number | null)[] = []
+    const text = await setStripeTax(true, count => missing.push(count))
+    expect(text).toBe('Stripe Tax is on: running subscriptions are taxed from their next invoice')
+    expect(admin.calls[0]).toEqual(['billingRules.set', { rules: { automaticTax: true } }])
+    await vi.waitFor(() => expect(missing).toEqual([null, 2]))
+    admin.calls = []
+    expect(await setStripeTax(false)).toBe(
+      'Stripe Tax is off: running subscriptions stop collecting tax from their next invoice',
+    )
+    expect(admin.calls).toEqual([['billingRules.set', { rules: { automaticTax: false } }]])
+  })
+
+  test('self-serve sign-up: one call with only the switch, the toast says the new state', async () => {
+    admin.calls = []
+    admin.answers = { 'signup.setSelfServe': selfServe({ on: true }) }
+    expect(await setSelfServe(true)).toBe('Self-serve sign-up is on')
+    expect(admin.calls).toEqual([['signup.setSelfServe', { on: true }]])
+  })
 })

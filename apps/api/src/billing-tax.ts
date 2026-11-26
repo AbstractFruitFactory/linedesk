@@ -75,10 +75,10 @@ export function resetTaxAddressCount() {
 }
 
 /**
- * How many paying customers Stripe Tax cannot tax (no billing address), for the admin before turning tax on. Asked
- * only when the confirm dialog needs it (`billing.adminTaxAddressMissing`), never on a read of the rules, and never
+ * How many paying customers Stripe Tax cannot tax (no billing address), for the admin who just turned tax on. Asked
+ * only by the page right after that (`billing.adminTaxAddressMissing`), never on a read of the rules, and never
  * inside a transaction: the customer ids are read first, then Stripe is asked for exactly those (security review of
- * #1105, N-1). The answer is kept for TAX_ADDRESS_COUNT_MS for the same customers, so opening the dialog again, or a
+ * #1105, N-1). The answer is kept for TAX_ADDRESS_COUNT_MS for the same customers, so turning tax on again, or a
  * read-scoped key asking in a loop, does not use up the Stripe rate limit recharges share; a failure (null) is kept
  * for TAX_ADDRESS_FAILED_MS. Null: billing is off, or Stripe could not be asked.
  */

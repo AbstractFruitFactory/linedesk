@@ -151,7 +151,6 @@
   "adminAlert.seatsSync.subject": "{brand}のパートナーのシート数をStripeで更新できませんでした",
   "adminAlert.seatsSync.text": "クライアントのワークスペースがパートナーの請求{bill}に追加または削除されましたが、何度か試してもStripeを更新できませんでした。現在、Stripeは請求とは異なるシート数を請求しています。",
   "adminAlert.selfServe.subject": "セルフサービスの登録が{on, select, yes {オン} other {オフ}}になりました",
-  "adminAlert.selfServe.text": "{actor}がセルフサービスの登録を{on, select, yes {オンにしました。誰でも登録してカードで試用を開始できます} other {オフにしました。ワークスペースを作成できるのはサーバー管理者だけです}}（サーバー管理 › 登録とアクセス）。理由：{reason}",
   "adminAlert.settings.agentEnds": "その管理者は、セットアップページの「アクセスを終了」でリンクを終了できます。管理者を無効にしてもリンクは終了します。",
   "adminAlert.settings.moneyText": "{actor}が{change, select, changed {{provider}の設定を変更しました} removed {{provider}の設定を削除しました} other {{provider}の設定を変更しました}}（サーバー管理 › 請求）。これらの設定は請求（支払い、返金、顧客）を管理します。",
   "adminAlert.settings.moneyTextAgent": "{actor}が、AIエージェントのセットアップリンク{prefix}…{hasMade, select, yes {（作成日時：{made}）} other {}}を通じて{change, select, changed {{provider}の設定を変更しました} removed {{provider}の設定を削除しました} other {{provider}の設定を変更しました}}。これらの設定は請求（支払い、返金、顧客）を管理します。",

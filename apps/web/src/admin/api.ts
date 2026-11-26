@@ -399,8 +399,9 @@ export type AdminInputs = {
   'billing.moveWorkspace': { workspaceId: string; toBillingAccountId: string; reason: string; requestId: string }
   'billing.transferOwner': { billingAccountId: string; userId: string; reason: string }
   'billing.reviewHold': { billingAccountId: string; decision: 'approve' | 'deny'; reason: string }
-  'billingRules.set': { rules: Record<string, unknown>; reason: string }
-  'signup.setSelfServe': { on: boolean; reason: string }
+  // The Stripe Tax switch alone needs no reason (`{ rules: { automaticTax } }`); every other change of the rules does.
+  'billingRules.set': { rules: { automaticTax: boolean } } | { rules: Record<string, unknown>; reason: string }
+  'signup.setSelfServe': { on: boolean }
   'signup.setRules': { rules: Record<string, unknown>; reason: string }
   // Server admin › Partners (Partners.tsx, docs/white-label.md).
   'partner.adminList': Record<string, never>

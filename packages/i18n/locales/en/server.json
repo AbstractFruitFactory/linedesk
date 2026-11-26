@@ -384,6 +384,7 @@
   "input.billing.amountNotZero": "an amount other than 0",
   "input.billing.creditAdds": "a credit or write-off adds to the balance",
   "input.billing.onlyAdjustmentCorrects": "only an adjustment corrects an entry",
+  "input.billing.reason": "a reason (3 to 500 characters)",
   "input.billing.rechargeIsCredit": "a recharge attempt is credited with kind credit",
   "input.billing.requestId": "a request id (8 to 64 letters, digits, - or _)",
   "input.billing.stripeCustomerId": "a Stripe customer id (cus_…)",

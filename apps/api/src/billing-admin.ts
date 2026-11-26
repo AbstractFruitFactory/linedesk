@@ -3,8 +3,9 @@
 // Who: `instance:admin` (the registry, with the admin's passkey check for every Server admin action). Every write here
 // also refuses an AI agent's setup link, an API key, a personal key and an impersonation, and needs the
 // passkey-confirmed session itself (`refuseMoneyChange`, as for the Stripe keys and the billing switch), so a stolen
-// session cookie without the passkey, a leaked key or an agent cannot move money. Every write takes a `reason`, kept
-// with its input in the audit log (AUDITED_ACTIONS); every ledger entry here carries the admin as `actor_id`.
+// session cookie without the passkey, a leaked key or an agent cannot move money. Every write is kept with its input in
+// the audit log (AUDITED_ACTIONS) and takes a `reason`, except the two switches that act at once with Undo: self-serve
+// sign-up and Stripe Tax alone (Janik, 2026-11-26); every ledger entry here carries the admin as `actor_id`.
 //
 // Money: entries are posted with `postEntry` under the bill's balance lock (lock order: balance first, then the
 // recharge row), with the request id of the page as their source key, so a retried request posts once. A refund picks
@@ -1137,7 +1138,8 @@ export const billingAdminHandlers: Record<string, Handler> = {
 
   'billingRules.set': async (
     { tx, actor, now, onCommit },
-    input: { rules: Record<string, unknown>; reason: string },
+    // No reason only for a change of only the Stripe Tax switch (the action's input check).
+    input: { rules: Record<string, unknown>; reason?: string },
   ) => {
     refuseMoneyChange(actor)
     const checked = checkBillingRules(withoutResets(input.rules))
@@ -1170,7 +1172,7 @@ export const billingAdminHandlers: Record<string, Handler> = {
     return { rows: {}, data: { ...(await rulesData(tx)), changed } }
   },
 
-  'signup.setSelfServe': async ({ tx, actor, now, onCommit }, input: { on: boolean; reason: string }) => {
+  'signup.setSelfServe': async ({ tx, actor, now, onCommit }, input: { on: boolean }) => {
     // On opens the install to anyone: the same check as the money actions. Off is open to every instance admin.
     if (input.on) refuseMoneyChange(actor)
     const before = await selfServe(tx)
@@ -1180,9 +1182,7 @@ export const billingAdminHandlers: Record<string, Handler> = {
       throw Reject.t('server.api.signup.termsMissing', { vars: before.termsMissing.join(', ') })
     await writeSetting(tx, SELF_SERVE_KEY, input.on ? 'on' : 'off', actor, now)
     if (before.on !== input.on)
-      onCommit?.(async () =>
-        alertInstanceAdmins(selfServeAlert({ actor: await alertActor(actor), on: input.on, reason: input.reason })),
-      )
+      onCommit?.(async () => alertInstanceAdmins(selfServeAlert({ actor: await alertActor(actor), on: input.on })))
     return { rows: {}, data: await selfServe(tx) }
   },
 

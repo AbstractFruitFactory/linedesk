@@ -28,6 +28,7 @@ import { T, useT } from '@linedesk/i18n/react'
 import { type FormEvent, Fragment, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 import { refreshQuery, setQueryData, useQuery } from '../cachedQuery.ts'
 import { fmt } from '../i18n/format.ts'
+import { i18n } from '../i18n/index.tsx'
 import { AppLink, appLink, LinkButton } from '../ui/AppLink.tsx'
 import { Checkbox, Select, Switch } from '../ui/controls.tsx'
 import { LineGroup, LinkLine } from '../ui/FeatureLine.tsx'
@@ -104,7 +105,6 @@ const BILLS = 'admin.billing.bills'
 const REVIEW = 'admin.billing.review'
 const RULES = 'admin.billing.rules'
 const SUMMARY = 'admin.billing.summary'
-const TAX_ADDRESS = 'admin.billing.taxAddressMissing'
 export const SELF_SERVE = 'admin.billing.selfServe'
 const billKey = (id: string) => `admin.billing.bill.${id}`
 const eventsKey = (filter: BillingEventFilter) => `admin.billing.events.${filter}`
@@ -753,17 +753,49 @@ function EventsCard({ notify }: { notify: Notify }) {
 // ---- Stripe Tax ----
 
 /**
- * The Stripe Tax switch (`BillingRules.automaticTax`), a line on Billing's page under the billing switch. A change
- * reaches running subscriptions and every admin is emailed, so it is confirmed with what it means and a reason (kept in
- * the audit log, security review of #1105) and stored like any billing rule, only this field.
+ * A switch that acts at once (design principles, rule 5): it shows its new position while it saves and goes back if
+ * the save fails; the toast offers Undo, the opposite switch through the same action. Each save asks the server, which
+ * still checks the admin's passkey and keeps the change in the audit log.
  */
+function useInstantSwitch(save: (on: boolean) => Promise<string>, notify: Notify) {
+  const [pending, setPending] = useState<boolean | null>(null)
+  async function change(on: boolean) {
+    setPending(on)
+    try {
+      const text = await save(on)
+      notify(text, () => save(!on))
+    } catch (err) {
+      notify(errorText(err))
+    } finally {
+      setPending(null)
+    }
+  }
+  return { pending, change: (on: boolean) => void change(on) }
+}
+
+/**
+ * Turns Stripe Tax on or off (`BillingRules.automaticTax`, stored like any billing rule, only this field) and answers
+ * the toast, which says what it means for running subscriptions (security review of #1105, M-1). No reason: every
+ * admin is still emailed and the audit log keeps who did it (Janik, 2026-11-26). Turned on, it asks Stripe how many
+ * paying customers have no billing address, then and only then (review #1105, N-1): `onMissing` gets the count.
+ */
+export async function setStripeTax(on: boolean, onMissing: (count: number | null) => void = () => {}) {
+  const t = i18n().t
+  const next = (await runAdmin('billingRules.set', { rules: { automaticTax: on } })) as unknown as BillingRulesData
+  setQueryData<BillingRulesData | undefined>(RULES, next, KEPT)
+  await refreshQuery(SUMMARY)
+  onMissing(null)
+  if (on) void loadTaxAddress().then(onMissing, () => onMissing(null))
+  return t(on ? 'admin.bills.tax.turnedOn' : 'admin.bills.tax.turnedOff')
+}
+
+/** The Stripe Tax switch, a line on Billing's page under the billing switch. */
 function TaxLine({ notify }: { notify: Notify }) {
   const t = useT()
   const query = useQuery(RULES, loadRules, KEPT)
-  const on = query.data?.effective.automaticTax
-  const [asking, setAsking] = useState<boolean | null>(null)
-  // Asked of Stripe only while the confirm dialog turns tax on, never with the rules (security review of #1105, N-1).
-  const taxAddress = useQuery(asking === true ? TAX_ADDRESS : null, loadTaxAddress)
+  const [missing, setMissing] = useState<number | null>(null)
+  const { pending, change } = useInstantSwitch(on => setStripeTax(on, setMissing), notify)
+  const on = pending ?? query.data?.effective.automaticTax
   return (
     <section id="adm-stripe-tax" className="k-card k-feature" aria-label={t('admin.bills.rules.automaticTax')}>
       <SettingRow
@@ -778,31 +810,19 @@ function TaxLine({ notify }: { notify: Notify }) {
             onRetry={() => void query.reload()}
             skeleton={<Skeleton width={34} height={20} className="sk-round" />}
           >
-            <Switch on={on ?? false} onChange={setAsking} label={t('admin.bills.rules.automaticTax')} />
+            <Switch
+              on={on ?? false}
+              onChange={change}
+              disabled={pending !== null}
+              label={t('admin.bills.rules.automaticTax')}
+            />
           </Loading>
         }
       />
-      {asking !== null && query.data && (
-        <ReasonDialog
-          title={t(asking ? 'admin.bills.tax.confirmOn' : 'admin.bills.tax.confirmOff')}
-          description={t('admin.bills.tax.confirmText')}
-          submit={t(asking ? 'admin.bills.tax.confirmOn' : 'admin.bills.tax.confirmOff')}
-          run={async reason => {
-            const automaticTax = asking === query.data?.defaults.automaticTax ? null : asking
-            const next = (await runAdmin('billingRules.set', {
-              rules: { automaticTax },
-              reason,
-            })) as unknown as BillingRulesData
-            setQueryData<BillingRulesData | undefined>(RULES, next, KEPT)
-            await refreshQuery(SUMMARY)
-            return t('admin.bills.tax.saved')
-          }}
-          notify={notify}
-          onClose={() => setAsking(null)}
-        >
-          {/* The switch reaches running subscriptions: what that means, before the admin confirms (review #1105, M-1). */}
-          {taxChange(asking, taxAddress.error ? null : taxAddress.data, t)}
-        </ReasonDialog>
+      {on && !!missing && (
+        <div className="adm-line-notes">
+          <Note tone="warning">{t('admin.bills.rules.automaticTax.missing', { count: missing })}</Note>
+        </div>
       )}
     </section>
   )
@@ -810,16 +830,25 @@ function TaxLine({ notify }: { notify: Notify }) {
 
 // ---- Self-serve sign-up ----
 
+/** Turns self-serve sign-up on or off and answers the toast. No reason: every server admin is still emailed. */
+export async function setSelfServe(on: boolean) {
+  const t = i18n().t
+  const saved = (await runAdmin('signup.setSelfServe', { on })) as unknown as SelfServeData
+  setQueryData<SelfServeData | undefined>(SELF_SERVE, saved, KEPT)
+  await refreshQuery(SUMMARY)
+  return t(saved.on ? 'admin.bills.selfServe.turnedOn' : 'admin.bills.selfServe.turnedOff')
+}
+
 /**
  * Self-serve sign-up as a line of its own on Sign-up & access: the switch and whether sign-up is really open. Switched
  * on is not open while something it needs is missing (billing through Stripe, the Turnstile keys while the bot check is
- * on, the terms), and the line says so plainly under it. Turning it on or off still asks why: every server admin is
- * emailed with the reason (billing-admin's money check).
+ * on, the terms), and the line says so plainly under it. The switch acts at once with Undo; every server admin is
+ * emailed, and turning it on needs the passkey (billing-admin's money check).
  */
 export function SelfServeCard({ notify }: { notify: Notify }) {
   const t = useT()
   const query = useQuery(SELF_SERVE, loadSelfServe, KEPT)
-  const [asking, setAsking] = useState<boolean | null>(null)
+  const { pending, change } = useInstantSwitch(setSelfServe, notify)
   const data = query.data
   const link = { link: appLink('#admin/billing') }
   // Switched on but closed (a key or the terms missing) needs the admin: a red badge next to the switch, the reason
@@ -848,11 +877,13 @@ export function SelfServeCard({ notify }: { notify: Notify }) {
           >
             {closedWhileOn && <Badge tone="danger">{t('admin.bills.selfServe.state.closed')}</Badge>}
             <Switch
-              on={data?.on ?? false}
-              onChange={setAsking}
+              on={pending ?? data?.on ?? false}
+              onChange={change}
               label={t('admin.bills.selfServe.switch')}
               // Off always works; on needs billing through Stripe in effect and the terms set (A9).
-              disabled={!data || (!data.on && (!data.billingInEffect || data.termsMissing.length > 0))}
+              disabled={
+                !data || pending !== null || (!data.on && (!data.billingInEffect || data.termsMissing.length > 0))
+              }
             />
           </Loading>
         }
@@ -877,21 +908,6 @@ export function SelfServeCard({ notify }: { notify: Notify }) {
             </Note>
           )}
         </div>
-      )}
-      {asking !== null && (
-        <ReasonDialog
-          title={t(asking ? 'admin.bills.selfServe.onTitle' : 'admin.bills.selfServe.offTitle')}
-          description={t(asking ? 'admin.bills.selfServe.onText' : 'admin.bills.selfServe.offText')}
-          submit={t(asking ? 'admin.bills.selfServe.on' : 'admin.bills.selfServe.off')}
-          run={async reason => {
-            const saved = (await runAdmin('signup.setSelfServe', { on: asking, reason })) as unknown as SelfServeData
-            setQueryData<SelfServeData | undefined>(SELF_SERVE, saved, KEPT)
-            await refreshQuery(SUMMARY)
-            return t(saved.on ? 'admin.bills.selfServe.turnedOn' : 'admin.bills.selfServe.turnedOff')
-          }}
-          notify={notify}
-          onClose={() => setAsking(null)}
-        />
       )}
     </section>
   )
@@ -1403,21 +1419,6 @@ function RulesCard({ notify }: { notify: Notify }) {
         />
       )}
     </form>
-  )
-}
-
-/**
- * The confirm dialog's note when the Stripe Tax switch turns `on` (true) or off. `missing`: the count of paying
- * customers without a billing address (undefined while it is asked for, null when it is not known).
- */
-export function taxChange(on: boolean, missing: number | null | undefined, t: ReturnType<typeof useT>) {
-  if (!on) return <Note>{t('admin.bills.rules.automaticTax.offConfirm')}</Note>
-  return (
-    <Note>
-      {t('admin.bills.rules.automaticTax.onConfirm')}
-      {missing === undefined && <> {t('admin.bills.rules.automaticTax.onConfirmCounting')}</>}
-      {typeof missing === 'number' && <> {t('admin.bills.rules.automaticTax.onConfirmMissing', { count: missing })}</>}
-    </Note>
   )
 }
 

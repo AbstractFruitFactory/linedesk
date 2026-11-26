@@ -325,18 +325,22 @@ export const billingSwitchAlert =
 
 /** The install's billing rules changed (Server admin › Billing): every instance admin hears which fields. */
 export const billingRulesAlert =
-  ({ actor, fields, reason }: { actor: AlertActor; fields: string[]; reason: string }): AdminAlertText =>
+  ({ actor, fields, reason }: { actor: AlertActor; fields: string[]; reason?: string }): AdminAlertText =>
   locale => {
     const { t } = getT(locale)
     const values = {
       actor: actorLabel(actor, locale),
       fields: fields.length ? fields.join(', ') : t('email.adminAlert.billingRules.reset'),
-      reason,
     }
+    // The Stripe Tax switch alone is changed without a reason: no reason line then.
+    const text =
+      reason === undefined
+        ? t('email.adminAlert.billingRules.textNoReason', values)
+        : t('email.adminAlert.billingRules.text', { ...values, reason })
     return {
       subject: t('email.adminAlert.billingRules.subject'),
       blocks: [
-        { kind: 'text', text: t('email.adminAlert.billingRules.text', values) },
+        { kind: 'text', text },
         { kind: 'text', text: t('email.adminAlert.checkBilling') },
       ],
     }
@@ -344,10 +348,10 @@ export const billingRulesAlert =
 
 /** Self-serve sign-up turned on or off (Server admin › Sign-up & access, `signup.selfServe`). */
 export const selfServeAlert =
-  ({ actor, on, reason }: { actor: AlertActor; on: boolean; reason: string }): AdminAlertText =>
+  ({ actor, on }: { actor: AlertActor; on: boolean }): AdminAlertText =>
   locale => {
     const { t } = getT(locale)
-    const values = { actor: actorLabel(actor, locale), on: on ? 'yes' : 'no', reason }
+    const values = { actor: actorLabel(actor, locale), on: on ? 'yes' : 'no' }
     return {
       subject: t('email.adminAlert.selfServe.subject', values),
       blocks: [
