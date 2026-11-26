@@ -169,7 +169,7 @@ function SelectBox({
 }
 
 /**
- * Call back, next to the next step of the selected or hovered row (LIN-774): what the call view's Call button does,
+ * Call back, at the end of the status column of the selected or hovered row (LIN-774): what the call view's Call button does,
  * from the list. Only when the caller's number is known and not spam or blocked (callBackNumber).
  */
 function CallBackButton({ call, onCallBack }: { call: Call; onCallBack: (call: Call) => void }) {

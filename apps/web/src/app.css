@@ -302,14 +302,18 @@ a.auth-switch {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Call back on the selected row (LIN-774): right after the next step, which gives way (ellipsis) before it does. */
+/* Call back on the selected row (LIN-774): pinned to the end of the status column, so it sits in the same place on
+   every row however long the next step is; the next step gives way (ellipsis) before it does. */
+.r-status:has(.r-callback) {
+  column-gap: 8px;
+}
 .r-callback {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 24px;
-  margin-left: 8px;
+  margin-left: auto;
   padding: 0 4px 0 8px;
   border: 1px solid var(--line-control);
   border-radius: var(--radius-sm);
