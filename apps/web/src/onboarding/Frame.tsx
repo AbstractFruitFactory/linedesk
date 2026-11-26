@@ -15,6 +15,19 @@ import { SetupPage, SetupTopBar } from './SetupTopBar.tsx'
 export { SetupFoot as Foot, useStepMode } from './SetupFoot.tsx'
 
 /**
+ * A step's heading: its title (the page's one h1) and at most one lede under it, the same on every setup page
+ * (onboarding, the server and agent setup, the partner's setup). Inside the step's `.ob-body`, which spaces them.
+ */
+export function StepHead({ title, lede, id }: { title: ReactNode; lede?: ReactNode; id?: string }) {
+  return (
+    <>
+      <h1 id={id}>{title}</h1>
+      {lede !== undefined && <p className="ob-lede">{lede}</p>}
+    </>
+  )
+}
+
+/**
  * A step whose data is not there yet: its heading, the loading placeholder (or the error with Retry) and its footer with
  * the primary off, the same on every step. `foot`: the step's own Back and Later, never a working primary.
  */
@@ -37,7 +50,7 @@ export function StepLoading({
   return (
     <>
       <div className="ob-body">
-        <h1>{title}</h1>
+        <StepHead title={title} />
         <Loading what={what} loading error={error} onRetry={onRetry} skeleton={<SkeletonFields fields={fields} />} />
       </div>
       <SetupFoot {...foot} canContinue={false} />

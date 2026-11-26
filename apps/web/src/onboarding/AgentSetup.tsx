@@ -53,10 +53,10 @@ import { switchToWorkspace } from '../shell/invitations.ts'
 import { NewWorkspaceDialog } from '../shell/NewWorkspace.tsx'
 import { tabWorkspace } from '../tabWorkspace.ts'
 import { dateTimeLabel, untilLabel } from '../time.ts'
-import { Select } from '../ui/controls.tsx'
 import { AppLink } from '../ui/AppLink.tsx'
-import { HelpTip } from '../ui/HelpTip.tsx'
+import { Select } from '../ui/controls.tsx'
 import { FoldOut } from '../ui/FoldOut.tsx'
+import { HelpTip } from '../ui/HelpTip.tsx'
 import { Button, cx, Icon, Note, Spinner } from '../ui/kit.tsx'
 import { LoadProblem, Skeleton, SkeletonPart, useLoading } from '../ui/LoadStates.tsx'
 import { MarkGlyph, StatusMark } from '../ui/StatusMark.tsx'
@@ -78,13 +78,13 @@ import { SetupPage, SetupTopBar } from './SetupTopBar.tsx'
 import { PARTNER_AGENT_HASH, rememberManual } from './setup-choice.ts'
 import { loadPartnerAgentSetup, loadWorkspaceAgentSetup } from './workspace-agent-setup.ts'
 import './agent-setup.css'
-import { useSetupKeys } from './setup-keys.ts'
 import { readStoredJson, writeStored, writeStoredJson } from '../safeStorage.ts'
-
-export { choseManualSetup, rememberManual } from './setup-choice.ts'
+import { StepHead } from './Frame.tsx'
+import { useSetupKeys } from './setup-keys.ts'
 
 /** The address of the setup page (#setup-agent): opened from Server admin › Overview, or after choosing the manual way. */
 export { AGENT_SETUP_HASH, isAgentSetupHash } from '@linedesk/actions'
+export { choseManualSetup, rememberManual } from './setup-choice.ts'
 
 const POLL_MS = 3000
 
@@ -453,43 +453,43 @@ export function AgentSetup({
             </span>
           </SkeletonPart>
         ) : change ? (
-          <>
-            <h1>
-              {change.assistant
+          <StepHead
+            title={
+              change.assistant
                 ? t('onboarding.agentSetup.change.assistantTitle', { name: change.assistant.name })
-                : t('onboarding.agentSetup.change.workspaceTitle')}
-            </h1>
-            <p className="ob-lede">{t('onboarding.agentSetup.change.lede', { workspace: change.workspaceName })}</p>
-          </>
+                : t('onboarding.agentSetup.change.workspaceTitle')
+            }
+            lede={t('onboarding.agentSetup.change.lede', { workspace: change.workspaceName })}
+          />
         ) : partnerId ? (
-          <>
-            <h1>
-              {allDone
+          <StepHead
+            title={
+              allDone
                 ? t('onboarding.agentSetup.partner.changeTitle', { partner: partner?.name ?? '' })
-                : t('onboarding.agentSetup.partner.title', { partner: partner?.name ?? '' })}
-            </h1>
-            <p className="ob-lede">
-              {partnerPaid ? (
+                : t('onboarding.agentSetup.partner.title', { partner: partner?.name ?? '' })
+            }
+            lede={
+              partnerPaid ? (
                 t('onboarding.agentSetup.partner.ledePaid')
               ) : (
                 <T k="onboarding.agentSetup.partner.lede" values={{ b: chunks => <b>{chunks}</b> }} />
-              )}
-            </p>
-          </>
+              )
+            }
+          />
         ) : allDone ? (
-          <>
-            <h1>{t('onboarding.agentSetup.changeTitle', { brand: brandName() })}</h1>
-            <p className="ob-lede">{t('onboarding.agentSetup.changeLede')}</p>
-          </>
+          <StepHead
+            title={t('onboarding.agentSetup.changeTitle', { brand: brandName() })}
+            lede={t('onboarding.agentSetup.changeLede')}
+          />
         ) : (
-          <>
-            <h1>
-              {focus
+          <StepHead
+            title={
+              focus
                 ? t('onboarding.agentSetup.connected.title', { brand: brandName() })
-                : t('onboarding.agentSetup.title', { brand: brandName() })}
-            </h1>
-            <p className="ob-lede">
-              {preparedByPartner ? (
+                : t('onboarding.agentSetup.title', { brand: brandName() })
+            }
+            lede={
+              preparedByPartner ? (
                 t('onboarding.agentSetup.owner.ledePrepared', {
                   partner: brand.partner ? brand.name : t('onboarding.agentSetup.owner.yourPartner'),
                 })
@@ -498,9 +498,9 @@ export function AgentSetup({
                   k={owner ? 'onboarding.agentSetup.owner.lede' : 'onboarding.agentSetup.lede'}
                   values={{ b: chunks => <b>{chunks}</b> }}
                 />
-              )}
-            </p>
-          </>
+              )
+            }
+          />
         )}
       </div>
 

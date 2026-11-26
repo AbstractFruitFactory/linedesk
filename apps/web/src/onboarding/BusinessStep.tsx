@@ -18,6 +18,7 @@ import type { WebsiteImport } from '../auth.ts'
 import { brandName } from '../brand.ts'
 import { i18n } from '../i18n/index.tsx'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
+import { readStoredJson, writeStoredJson } from '../safeStorage.ts'
 import { TimeZoneSelect } from '../settings/BusinessHours.tsx'
 import { kindOptions } from '../settings/businessKind.ts'
 import { CountrySelect } from '../settings/CountrySelect.tsx'
@@ -29,6 +30,7 @@ import { useAssistantOf, useRun } from '../store.tsx'
 import { appLink, LinkButton } from '../ui/AppLink.tsx'
 import { Checkbox, Select } from '../ui/controls.tsx'
 import { FoldOut } from '../ui/FoldOut.tsx'
+import { FormField } from '../ui/form.tsx'
 import { Button, Icon, Note } from '../ui/kit.tsx'
 import { PhoneInput } from '../ui/PhoneInput.tsx'
 import { flagOf } from '../ui/phoneInputModel.ts'
@@ -39,10 +41,10 @@ import {
   draftProblems,
   looksLikeWebsite,
   manualProposal,
-  profileSaved,
   type ProfileDraft,
   type ProviderProblem,
   profileSave,
+  profileSaved,
   providerProblem,
   renameBusiness,
   savedProposal,
@@ -54,10 +56,8 @@ import {
   zoneForCountry,
 } from './business.ts'
 import { useClientWord } from './clientWords.tsx'
-import { Foot, StepLoading } from './Frame.tsx'
+import { Foot, StepHead, StepLoading } from './Frame.tsx'
 import { useSetupKeys } from './setup-keys.ts'
-import { readStoredJson, writeStoredJson } from '../safeStorage.ts'
-import { FormField } from '../ui/form.tsx'
 
 type Props = {
   businessName: string
@@ -546,20 +546,22 @@ function FindForm({
   return (
     <>
       <div className="ob-body">
-        <h1>{t(word('onboarding.business.heading'))}</h1>
-        <p className="ob-lede">
-          {saved
-            ? t(word('onboarding.business.lede.saved'))
-            : phase.kind !== 'manual'
-              ? t(
-                  word(
-                    readsWebsite ? 'onboarding.business.lede.listingAndWebsite' : 'onboarding.business.lede.listing',
-                  ),
-                )
-              : readsWebsite
-                ? t('onboarding.business.lede.manualWebsite')
-                : t(word('onboarding.business.lede.manual'))}
-        </p>
+        <StepHead
+          title={t(word('onboarding.business.heading'))}
+          lede={
+            saved
+              ? t(word('onboarding.business.lede.saved'))
+              : phase.kind !== 'manual'
+                ? t(
+                    word(
+                      readsWebsite ? 'onboarding.business.lede.listingAndWebsite' : 'onboarding.business.lede.listing',
+                    ),
+                  )
+                : readsWebsite
+                  ? t('onboarding.business.lede.manualWebsite')
+                  : t(word('onboarding.business.lede.manual'))
+          }
+        />
         {children}
       </div>
       {/* The first step: no step to go back to, so the back slot leads to the AI agent setup (set up by hand after all). */}
@@ -681,7 +683,7 @@ function ReviewProfile({
     return (
       <>
         <div className="ob-body">
-          <h1>{heading}</h1>
+          <StepHead title={heading} />
           <Note tone="info" title={t('auth.signup.notYetTitle')} role="status">
             {t('onboarding.business.notServedIn', {
               brand: brandName(),
@@ -705,8 +707,7 @@ function ReviewProfile({
   return (
     <>
       <div className="ob-body">
-        <h1>{heading}</h1>
-        <p className="ob-lede">{sourcesLine(proposal.pages, fromGoogle)}</p>
+        <StepHead title={heading} lede={sourcesLine(proposal.pages, fromGoogle)} />
         {proposal.notes.map(note => (
           <p key={note} className="ob2-note">
             {note}

@@ -17,9 +17,10 @@ import { CreateWorkspace, LostWorkspace } from '../CreateWorkspace.tsx'
 import { AiButton } from '../settings/AgentChange.tsx'
 import { Button } from '../ui/kit.tsx'
 import { Loading, LoadProblem, SkeletonFields } from '../ui/LoadStates.tsx'
-import { backToInstallAgent } from './setup-choice.ts'
 import { installPartsMissing } from './agent-setup-passkey.ts'
+import { StepHead } from './Frame.tsx'
 import { SetupPage, SetupTopBar } from './SetupTopBar.tsx'
+import { backToInstallAgent } from './setup-choice.ts'
 import './agent-setup.css'
 
 /** What of the install walkthrough's progress says which server parts it handled (agent-setup-passkey.ts). */
@@ -90,7 +91,7 @@ export function AdminStart({
     >
       <div className="auth-card">
         {lostWorkspace && <LostWorkspace name={lostWorkspace} />}
-        <h1>{t('onboarding.adminStart.title', { brand: brandName() })}</h1>
+        <StepHead title={t('onboarding.adminStart.title', { brand: brandName() })} />
         <section className="as-card">
           <div className="as-link-step">
             <b>{t('onboarding.adminStart.agent')}</b>

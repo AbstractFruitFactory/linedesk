@@ -15,7 +15,7 @@ import { IntervalSwitch } from '../ui/IntervalSwitch.tsx'
 import { Note } from '../ui/kit.tsx'
 import { PlanCard, usePlanPrice } from '../ui/PlanCard.tsx'
 import { type BillingInterval, usePrice } from '../ui/price.tsx'
-import { Foot, StepLoading } from './Frame.tsx'
+import { Foot, StepHead, StepLoading } from './Frame.tsx'
 import { activationTimeline, type TimelineEntry } from './flow.ts'
 import { rememberOwnerByHand } from './setup-choice.ts'
 import './onboarding.css'
@@ -42,12 +42,14 @@ function Activate({ me, activation: a, onBack, onTermsChanged }: Props & { activ
   return (
     <>
       <div className="ob-body">
-        <h1>{trial.title}</h1>
-        <p className="ob-lede">
-          {trial.trial
-            ? t('onboarding.activate.lede', { assistant, days: a.trialDays })
-            : t('onboarding.activate.ledeNoTrial', { assistant })}
-        </p>
+        <StepHead
+          title={trial.title}
+          lede={
+            trial.trial
+              ? t('onboarding.activate.lede', { assistant, days: a.trialDays })
+              : t('onboarding.activate.ledeNoTrial', { assistant })
+          }
+        />
         <ActivatePlan activation={a} trial={trial} />
       </div>
       <Foot
@@ -74,8 +76,10 @@ export function ActivatedStep({ trial, onBack, onNext }: { trial: boolean; onBac
   return (
     <>
       <div className="ob-body">
-        <h1>{trial ? t('auth.checkout.trialTitle') : t('auth.checkout.planTitle')}</h1>
-        <p className="ob-lede">{trial ? t('auth.checkout.trialText') : t('auth.checkout.planText')}</p>
+        <StepHead
+          title={trial ? t('auth.checkout.trialTitle') : t('auth.checkout.planTitle')}
+          lede={trial ? t('auth.checkout.trialText') : t('auth.checkout.planText')}
+        />
       </div>
       <Foot onBack={onBack} onContinue={onNext} />
     </>

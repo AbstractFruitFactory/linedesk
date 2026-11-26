@@ -12,9 +12,10 @@ import { patchWorkspaceSettings, useWorkspaceSettings, useWriteAction } from '..
 import { browserTimeZone } from '../settings/timeZones.ts'
 import { useAssistantName, useRows, useRun } from '../store.tsx'
 import { RadioCard } from '../ui/controls.tsx'
+import { FormField } from '../ui/form.tsx'
 import { Note } from '../ui/kit.tsx'
 import { useClientWord } from './clientWords.tsx'
-import { Foot, StepLoading } from './Frame.tsx'
+import { Foot, StepHead, StepLoading } from './Frame.tsx'
 import {
   firstHoursDraft,
   firstPickup,
@@ -26,7 +27,6 @@ import {
   pickupSettings,
 } from './flow.ts'
 import { useSetupKeys } from './setup-keys.ts'
-import { FormField } from '../ui/form.tsx'
 
 type StepProps = {
   onBack: () => void
@@ -114,8 +114,7 @@ function PickupForm({ saved, onBack, onNext, memory, onMemory }: StepProps & { s
   return (
     <>
       <div className="ob-body">
-        <h1>{t('onboarding.pickup.title', { name })}</h1>
-        <p className="ob-lede">{t(word('onboarding.pickup.lede'))}</p>
+        <StepHead title={t('onboarding.pickup.title', { name })} lede={t(word('onboarding.pickup.lede'))} />
         <div className="k-radios ob-pickup" role="radiogroup" aria-label={t('onboarding.pickup.groupLabel', { name })}>
           {pickupOrder.map(m => (
             <RadioCard

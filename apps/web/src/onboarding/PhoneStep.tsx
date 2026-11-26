@@ -14,12 +14,13 @@ import { useWorkspaceSettings, useWriteAction } from '../settings/settings-api.t
 import { useAssistant, useAssistantName, useRows, useRun } from '../store.tsx'
 import { appLink, LinkButton } from '../ui/AppLink.tsx'
 import { RadioCard } from '../ui/controls.tsx'
+import { FormField } from '../ui/form.tsx'
 import { Button, Note } from '../ui/kit.tsx'
 import { useWorkspaceCountry } from '../workspaceLocale.ts'
 import { useClientWord } from './clientWords.tsx'
 import { ForwardingCheck } from './ForwardingCheck.tsx'
 import { AbroadWarning, ForwardingSteps, GuidePickers, useForwardingPick } from './ForwardingGuide.tsx'
-import { Foot } from './Frame.tsx'
+import { Foot, StepHead } from './Frame.tsx'
 import {
   areaCodeIn,
   areaCodeOf,
@@ -47,7 +48,6 @@ import {
   URGENT_CONTACT_ID,
 } from './flow.ts'
 import { useSetupKeys } from './setup-keys.ts'
-import { FormField } from '../ui/form.tsx'
 
 type Props = {
   status: PhoneSetupStatus
@@ -113,20 +113,22 @@ function Unavailable({
   return (
     <>
       <div className="ob-body">
-        <h1>{t('onboarding.phone.unavailable.title')}</h1>
-        <p className="ob-lede">
-          {/* The same as Settings › Phone numbers: admins get the place to fix it, everyone else whom to ask. */}
-          {admin ? (
-            <T
-              k="onboarding.phone.unavailable.ledeAdmin"
-              values={{
-                link: appLink('#admin/providers/telephony', { title: detail ?? undefined }),
-              }}
-            />
-          ) : (
-            t('onboarding.phone.unavailable.lede')
-          )}
-        </p>
+        {/* The same as Settings › Phone numbers: admins get the place to fix it, everyone else whom to ask. */}
+        <StepHead
+          title={t('onboarding.phone.unavailable.title')}
+          lede={
+            admin ? (
+              <T
+                k="onboarding.phone.unavailable.ledeAdmin"
+                values={{
+                  link: appLink('#admin/providers/telephony', { title: detail ?? undefined }),
+                }}
+              />
+            ) : (
+              t('onboarding.phone.unavailable.lede')
+            )
+          }
+        />
       </div>
       <Foot onBack={onBack} onContinue={onNext} canContinue={false} onSkipStep={onNext} {...later} />
     </>
@@ -222,8 +224,7 @@ function Choose({
   return (
     <>
       <div className="ob-body">
-        <h1>{t('onboarding.phone.choose.title', { name })}</h1>
-        <p className="ob-lede">{t('onboarding.phone.choose.lede')}</p>
+        <StepHead title={t('onboarding.phone.choose.title', { name })} lede={t('onboarding.phone.choose.lede')} />
         {nothingToConnect ? (
           // Nothing this member can connect here: only why (numbers are being set up, or where they can be bought)
           // and "Connect later"; no carrier name, no button that cannot do anything.
@@ -409,13 +410,15 @@ function Connected({
   return (
     <>
       <div className="ob-body">
-        <h1>
-          {all
-            ? t(word('onboarding.phone.connected.titleAll'))
-            : forwards
-              ? t(word('onboarding.phone.connected.titleMissed'))
-              : t(word('onboarding.phone.connected.titleReady'))}
-        </h1>
+        <StepHead
+          title={
+            all
+              ? t(word('onboarding.phone.connected.titleAll'))
+              : forwards
+                ? t(word('onboarding.phone.connected.titleMissed'))
+                : t(word('onboarding.phone.connected.titleReady'))
+          }
+        />
         {/* Forwarding shows the assistant's number as a row of the number card (ForwardingCheck); said once. */}
         {!forwards && (
           <Note tone="success">

@@ -15,11 +15,12 @@ import { TextArea } from '../settings/fields.tsx'
 import { useAssistantOf, useRows, useRun } from '../store.tsx'
 import { useMember } from '../team/members.ts'
 import { RadioCard } from '../ui/controls.tsx'
+import { FormField } from '../ui/form.tsx'
 import { Note } from '../ui/kit.tsx'
 import { PhoneInput } from '../ui/PhoneInput.tsx'
 import { useWorkspaceCountry } from '../workspaceLocale.ts'
 import { useClientWord, useForClient } from './clientWords.tsx'
-import { Foot, StepLoading } from './Frame.tsx'
+import { Foot, StepHead, StepLoading } from './Frame.tsx'
 import {
   EMERGENCY_NOTE,
   firstWhoHears,
@@ -32,7 +33,6 @@ import {
 } from './flow.ts'
 import { useOutboundCountries, withUnfinishedNumber } from './outbound-number.ts'
 import { useSetupKeys } from './setup-keys.ts'
-import { FormField } from '../ui/form.tsx'
 
 type Props = {
   /** The member's user id: their name is how the assistant names them to callers. */
@@ -121,8 +121,11 @@ function NotifyForm({ assistant, actorId, emailConfirmed, onBack, onNext }: Prop
   return (
     <>
       <div className="ob-body">
-        <h1 id="ob-urgent">{t('onboarding.notify.title')}</h1>
-        <p className="ob-lede">{t(word('onboarding.notify.lede'), { name })}</p>
+        <StepHead
+          id="ob-urgent"
+          title={t('onboarding.notify.title')}
+          lede={t(word('onboarding.notify.lede'), { name })}
+        />
         <div className="k-radios ob-choices" role="radiogroup" aria-labelledby="ob-urgent">
           {/* The default first (it needs no number), as on the pick-up step. */}
           <RadioCard

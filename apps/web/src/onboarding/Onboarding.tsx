@@ -19,7 +19,7 @@ import { ActivatedStep, ActivateStep } from './ActivateStep.tsx'
 import { AssistantStep } from './AssistantStep.tsx'
 import { BusinessStep } from './BusinessStep.tsx'
 import { ForClient, useClientWord } from './clientWords.tsx'
-import { Foot, Frame } from './Frame.tsx'
+import { Foot, Frame, StepHead } from './Frame.tsx'
 import {
   billedExtraNumberCents,
   type DoneLeft,
@@ -498,8 +498,7 @@ function Done({
   return (
     <>
       <div className="ob-body">
-        <h1>{state.title}</h1>
-        <p className="ob-lede">{state.lede}</p>
+        <StepHead title={state.title} lede={state.lede} />
         {state.left.length > 0 && (
           <ul className="ob-left">
             {state.left.map(l => (

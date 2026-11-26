@@ -42,6 +42,7 @@ import { SetupPage, SetupTopBar } from './SetupTopBar.tsx'
 import { backToInstallAgent } from './setup-choice.ts'
 import '../admin/admin.css'
 import './agent-setup.css'
+import { StepHead } from './Frame.tsx'
 import { useSetupKeys } from './setup-keys.ts'
 
 export const INSTALL_SETUP_HASH = '#setup-install'
@@ -307,8 +308,7 @@ function Welcome({
   return (
     <>
       <div className="ob-body">
-        <h1>{t('onboarding.install.welcome.title')}</h1>
-        <p className="ob-lede">{t('onboarding.install.welcome.lede')}</p>
+        <StepHead title={t('onboarding.install.welcome.title')} lede={t('onboarding.install.welcome.lede')} />
       </div>
       <HostingNote address={window.location.origin} />
       <section className="as-card">
@@ -407,11 +407,15 @@ function PartStep({ step, data, status, setup, reloadAll, onBack, onNext, onSkip
     <>
       <div className="ob-body">
         {optional && <div className="is-tag k-value">{t('onboarding.install.optionalTag')}</div>}
-        <h1>{group.label}</h1>
-        <p className="ob-lede">
-          {t(groupSpec(group.id).whyKey)}
-          {optional && ` ${t('onboarding.install.optionalLede')}`}
-        </p>
+        <StepHead
+          title={group.label}
+          lede={
+            <>
+              {t(groupSpec(group.id).whyKey)}
+              {optional && ` ${t('onboarding.install.optionalLede')}`}
+            </>
+          }
+        />
       </div>
 
       <ProviderGroup
@@ -492,8 +496,7 @@ function OptionalIntro({
     <>
       <div className="ob-body">
         <div className="is-tag k-value">{t('onboarding.install.optionalTag')}</div>
-        <h1>{t('onboarding.install.optional.title')}</h1>
-        <p className="ob-lede">{t('onboarding.install.optional.lede')}</p>
+        <StepHead title={t('onboarding.install.optional.title')} lede={t('onboarding.install.optional.lede')} />
       </div>
       <section className="as-card">
         <Parts status={status} steps={optionalSteps} />
@@ -531,16 +534,18 @@ function Done({
   return (
     <>
       <div className="ob-body">
-        <h1>{open.length ? t('onboarding.install.done.almost') : t('onboarding.install.done.title')}</h1>
-        <p className="ob-lede">
-          {fromAdmin
-            ? open.length
-              ? t('onboarding.install.done.almostLedeAdmin')
-              : t('onboarding.install.done.titleLedeAdmin')
-            : open.length
-              ? t('onboarding.install.done.almostLede')
-              : t('onboarding.install.done.titleLede')}
-        </p>
+        <StepHead
+          title={open.length ? t('onboarding.install.done.almost') : t('onboarding.install.done.title')}
+          lede={
+            fromAdmin
+              ? open.length
+                ? t('onboarding.install.done.almostLedeAdmin')
+                : t('onboarding.install.done.titleLedeAdmin')
+              : open.length
+                ? t('onboarding.install.done.almostLede')
+                : t('onboarding.install.done.titleLede')
+          }
+        />
       </div>
       <section className="as-card">
         <Parts status={status} onOpen={onOpen} />

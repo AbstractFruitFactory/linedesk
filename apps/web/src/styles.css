@@ -827,6 +827,8 @@ body { font-size: 13px; }
    step scrolls under it; the ⏎ hint only with a keyboard's fine pointer, never on a touch phone. */
 .ob-foot { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; margin: -12px 0; background: var(--bg); box-shadow: 0 -10px 10px -2px var(--bg); }
 @media not ((hover: hover) and (pointer: fine)) { .ob-foot .k-kbds { display: none; } }
+/* A step that ends with a Note (empty placeholders after it don't count): 10px more room above the footer, so the footer's fade never covers the Note's lower edge. */
+.ob-main > :is(.k-note, .ob-body:has(> .k-note:last-child, > .k-note + :is([hidden], :empty):last-child, > :last-child > .k-note:last-child)) + .ob-foot { margin-top: -2px; }
 /* Touch screens: no key labels inside buttons (esc, ⏎, E): there is usually no keyboard to press them on. The
    tooltips keep their keys where a pointer hovers; the "Next time, press …" tips stay off too (shell/useToast.ts). */
 @media (hover: none) and (pointer: coarse) { button .k-kbds { display: none; } }

@@ -11,14 +11,14 @@ import { TestCallButton, useTestCall } from '../settings/TestCall.tsx'
 import { TestCallPanel } from '../settings/TestCallPanel.tsx'
 import { RealtimeVoiceSettings, useVoiceOptions, VoiceLoading, VoiceSettings } from '../settings/VoiceSettings.tsx'
 import { useAssistantOf, useRun } from '../store.tsx'
+import { FormField } from '../ui/form.tsx'
 import { Button, Note } from '../ui/kit.tsx'
 import { useWorkspaceLanguage } from '../workspaceLocale.ts'
 import { useClientWord } from './clientWords.tsx'
-import { Foot, StepLoading } from './Frame.tsx'
+import { Foot, StepHead, StepLoading } from './Frame.tsx'
 import { type AssistantDraft, assistantChanges, greetingInLanguage, renameInGreeting } from './flow.ts'
 import { TestCallServerNote } from './InstanceSetup.tsx'
 import { useSetupKeys } from './setup-keys.ts'
-import { FormField } from '../ui/form.tsx'
 
 /**
  * `operator`: the member runs the server (a test call nobody answers says what to fix there). `assistantId`: the
@@ -129,10 +129,10 @@ function AssistantForm({
   return (
     <>
       <div className="ob-body">
-        <h1>{name ? t('onboarding.assistant.headingNamed', { name }) : t(word('onboarding.assistant.heading'))}</h1>
-        <p className="ob-lede">
-          {name ? t('onboarding.assistant.lede', { name }) : t('onboarding.assistant.ledeUnnamed')}
-        </p>
+        <StepHead
+          title={name ? t('onboarding.assistant.headingNamed', { name }) : t(word('onboarding.assistant.heading'))}
+          lede={name ? t('onboarding.assistant.lede', { name }) : t('onboarding.assistant.ledeUnnamed')}
+        />
         <FormField id="ob-name" label={t('onboarding.assistant.nameLabel')} error={nameProblem}>
           <TextInput
             id="ob-name"

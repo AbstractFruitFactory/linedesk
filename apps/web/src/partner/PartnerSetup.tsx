@@ -51,6 +51,7 @@ import '../admin/admin.css'
 import '../onboarding/onboarding.css'
 import './partner-brand.css'
 import './partner-setup.css'
+import { StepHead } from '../onboarding/Frame.tsx'
 import { useSetupKeys } from '../onboarding/setup-keys.ts'
 
 export type PartnerSetupStep = 'agency' | 'clients' | 'activate'
@@ -279,8 +280,7 @@ function AgencyStep({
   return (
     <>
       <div className="ob-body">
-        <h1>{t('team.partner.setup.agency.title')}</h1>
-        <p className="ob-lede">{t('team.partner.setup.agency.lede')}</p>
+        <StepHead title={t('team.partner.setup.agency.title')} lede={t('team.partner.setup.agency.lede')} />
         <div className="ps-brand">
           <fieldset className="pb-fields" disabled={!brand.canEdit || busy}>
             <FormField id="ps-name" label={t('admin.branding.name')} error={nameKey && t(nameKey)}>
@@ -422,8 +422,7 @@ export function ClientsStep({
   return (
     <>
       <div className="ob-body">
-        <h1>{t('team.partner.setup.clients.title')}</h1>
-        <p className="ob-lede">{t('team.partner.setup.clients.lede')}</p>
+        <StepHead title={t('team.partner.setup.clients.title')} lede={t('team.partner.setup.clients.lede')} />
         {clients.length > 0 && (
           <List label={t('team.partner.setup.clients.title')} className="ps-clients">
             {clients.map(c => (
@@ -503,8 +502,7 @@ export function ActivateStep({ data, onBack }: { data: PartnerData; onBack: () =
   return (
     <>
       <div className="ob-body">
-        <h1>{t('team.partner.setup.activate.title')}</h1>
-        <p className="ob-lede">{t('team.partner.setup.activate.lede')}</p>
+        <StepHead title={t('team.partner.setup.activate.title')} lede={t('team.partner.setup.activate.lede')} />
         <PartnerTotal price={data.bill!.price} prices={data.bill!.prices} clients={inOrder(data.clients)} />
         {problem && <FormMessage>{problem}</FormMessage>}
       </div>
