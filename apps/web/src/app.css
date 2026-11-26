@@ -1599,39 +1599,63 @@ a.k-btn {
   font-size: 13px;
   color: var(--ink-muted);
 }
-/* Settings, Phone numbers: one list row per number (ui/list.css), Manage opens the rest. */
-.pn-status {
+/* Settings, Phone numbers: one card per number (settings/NumberCard.tsx), the page's label with Add number above. */
+.pn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+.pn-head > .k-line-group {
+  margin: 0 2px;
+}
+.pn-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.pn-card .k-card-title h2 {
+  overflow-wrap: anywhere;
+}
+.pn-card-sk {
+  display: grid;
+  gap: 6px;
+}
+/* Forwarding's state: the mark and its words, like the other rows' grey values. */
+.pn-forwarding {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
   color: var(--ink-muted);
+  white-space: nowrap;
 }
-.pn-status::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--ink-disabled);
+/* Assistant › Phone: the empty card with Add a number, and the line to the full list with Add a number below. */
+.pn-empty {
+  justify-items: start;
 }
-.pn-status.is-on {
-  color: var(--ink);
+.pn-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0 2px;
 }
-.pn-status.is-on::before {
-  background: var(--live-dot, var(--ink));
+.pn-foot .help {
+  margin: 0;
 }
-/* Forwarding not verified yet: the status opens the number, where the check is. */
-.pn-status-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  cursor: pointer;
+/* Your number, asked for under the Forwarding row when none is saved yet. */
+.pn-ask {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0 8px;
 }
-.pn-status-link:hover {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.pn-ask-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 /* The "?" next to "How calls reach <assistant>": every mode with its explanation (settings/NumberMode.tsx). */
 .pn-mode-help {
@@ -1650,15 +1674,6 @@ a.k-btn {
 }
 .pn-release {
   color: var(--danger);
-}
-/* Whether the assistant answers a number: its status mark and words (Settings › Phone numbers). */
-.pn-answering {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  color: var(--ink-muted);
-  white-space: nowrap;
 }
 .pn-carrier-form {
   display: grid;

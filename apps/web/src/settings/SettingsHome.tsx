@@ -8,7 +8,7 @@ import { useT } from '@linedesk/i18n/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { auth } from '../auth.ts'
 import { notAnsweringWhy } from '../inbox/goLive.ts'
-import { formatNumber } from '../onboarding/flow.ts'
+import type { ForwardedCall } from '../onboarding/forwarding-check.ts'
 import { usePresence } from '../shell/presence.ts'
 import { pages } from '../shell/pages.tsx'
 import { WorkspaceMark, workspaceIconOf } from '../shell/WorkspaceMark.tsx'
@@ -23,6 +23,7 @@ import { Loading, Skeleton, useLoadState } from '../ui/LoadStates.tsx'
 import { SettingRow, SettingRows } from '../ui/SettingRow.tsx'
 import { sectionHash } from '../ui/SettingsLayout.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
+import { type AssistantCallState, assistantCallState, dialLine } from './phoneNumberModel.ts'
 import './settings-home.css'
 
 /** The global keys that open the (first) assistant; shown in its row's tooltip, never as chips (rule 4). */
@@ -89,6 +90,7 @@ const numbersOf = (assistant: Assistant, isDefault: boolean, numbers: PhoneNumbe
 function AssistantRows({ assistants, isInstanceAdmin }: { assistants: Assistant[]; isInstanceAdmin: boolean }) {
   const t = useT()
   const numbers = useRows('phone_numbers').sort((a, b) => a.created_at.localeCompare(b.created_at))
+  const calls = useRows('calls')
   if (!assistants.length)
     return (
       <Row
@@ -100,49 +102,93 @@ function AssistantRows({ assistants, isInstanceAdmin }: { assistants: Assistant[
     )
   return assistants.map((a, i) => {
     const name = a.name.trim() || t('settings.assistant.name.fallback')
-    const own = numbersOf(a, i === 0, numbers)
     return (
-      <Row
+      <AssistantRow
         key={a.id}
-        href={`#assistant/${a.id}/general`}
-        lead={<AssistantMark />}
-        title={name}
-        aside={own[0] ? formatNumber(own[0].e164) : undefined}
-        status={<AnswerState assistant={name} hasNumber={own.length > 0} isInstanceAdmin={isInstanceAdmin} />}
+        id={a.id}
+        name={name}
+        numbers={numbersOf(a, i === 0, numbers)}
+        calls={calls}
+        isInstanceAdmin={isInstanceAdmin}
         tip={i === 0 ? `${name} (${ASSISTANT_KEYS.join(' ')})` : undefined}
       />
     )
   })
 }
 
-/** Whether calls to the assistant are answered, as a quiet mark with its words; nothing while unknown. */
-function AnswerState({
-  assistant,
-  hasNumber,
+/**
+ * One assistant: the number customers dial and how (its first number), and its state: "Forwarding not checked" (a
+ * link to that number on Phone numbers) while one of its forwarding numbers has no proof, else whether calls are
+ * answered (LIN-852, mockup B).
+ */
+function AssistantRow({
+  id,
+  name,
+  numbers,
+  calls,
   isInstanceAdmin,
+  tip,
 }: {
-  assistant: string
-  hasNumber: boolean
+  id: string
+  name: string
+  numbers: PhoneNumber[]
+  calls: readonly ForwardedCall[]
   isInstanceAdmin: boolean
+  tip?: string
 }) {
   const t = useT()
   const presence = usePresence()
-  const why = notAnsweringWhy(presence, assistant, isInstanceAdmin)
-  const [state, words] = !hasNumber
-    ? (['missing', t('settings.home.assistant.noNumber')] as const)
-    : presence.kind === 'answering'
-      ? (['works', t('settings.home.assistant.answering')] as const)
+  const why = notAnsweringWhy(presence, name, isInstanceAdmin)
+  const answering =
+    presence.kind === 'answering'
+      ? 'answering'
       : why
         ? why.reason === 'failing'
-          ? (['failing', t('settings.home.assistant.cannotAnswer')] as const)
-          : (['partly', t('settings.home.assistant.cannotAnswerYet')] as const)
-        : [null, null]
-  if (!state) return null
+          ? 'failing'
+          : 'notAnswering'
+        : 'unknown'
+  const state = assistantCallState(numbers, calls, answering)
   return (
-    <span className="sh-state">
-      <StatusMark state={state} label={words} />
+    <Row
+      href={`#assistant/${id}/general`}
+      lead={<AssistantMark />}
+      title={name}
+      line={numbers[0] ? dialLine(numbers[0]) : undefined}
+      status={<AnswerState state={state} />}
+      statusHref={
+        state.kind === 'unchecked'
+          ? {
+              href: `#assistant/${id}/phone/${state.numberId}`,
+              tip: t('settings.home.assistant.forwardingUncheckedTip'),
+            }
+          : undefined
+      }
+      tip={tip}
+    />
+  )
+}
+
+/** Whether calls to the assistant reach it, as a quiet mark with its words; nothing while unknown. */
+function AnswerState({ state }: { state: AssistantCallState }) {
+  const t = useT()
+  const [mark, words] =
+    state.kind === 'noNumber'
+      ? (['missing', t('settings.home.assistant.noNumber')] as const)
+      : state.kind === 'unchecked'
+        ? (['partly', t('settings.home.assistant.forwardingUnchecked')] as const)
+        : state.kind === 'answering'
+          ? (['works', t('settings.home.assistant.answering')] as const)
+          : state.kind === 'cannotAnswer'
+            ? state.failing
+              ? (['failing', t('settings.home.assistant.cannotAnswer')] as const)
+              : (['partly', t('settings.home.assistant.cannotAnswerYet')] as const)
+            : [null, null]
+  if (!mark) return null
+  return (
+    <>
+      <StatusMark state={mark} label={words} />
       <span>{words}</span>
-    </span>
+    </>
   )
 }
 
@@ -223,7 +269,9 @@ function AssistantMark() {
 
 /**
  * One row: a SettingRow (mark, title with a quiet detail, at most one grey line, the state at the right end) and the
- * chevron. All of it is one link to the area's page; SettingRow has no link of its own, so the row wraps it.
+ * chevron. All of it is one link to the area's page; SettingRow has no link of its own, so the row wraps it. A state
+ * that opens another place (`statusHref`) can't sit inside that link: then the row's link lies over the whole row and
+ * the state's own link above it.
  */
 function Row({
   href,
@@ -232,6 +280,7 @@ function Row({
   aside,
   line,
   status,
+  statusHref,
   tip,
 }: {
   href: string
@@ -240,18 +289,37 @@ function Row({
   aside?: string
   line?: string
   status?: ReactNode
+  statusHref?: { href: string; tip: string }
   tip?: string
 }) {
-  return (
-    <a className="sh-row" href={href} title={tip}>
+  const row = (state: ReactNode) => (
+    <>
       <SettingRow
         lead={<span className="sh-lead">{lead}</span>}
         title={<span className="sh-title">{title}</span>}
         aside={aside}
         description={line}
-        control={status}
+        control={state}
       />
       <Icon name="right" size={16} className="sh-go" />
+    </>
+  )
+  if (statusHref)
+    return (
+      <div className="sh-row sh-row-split">
+        <a className="sh-cover" href={href} title={tip}>
+          <span className="sr-only">{title}</span>
+        </a>
+        {row(
+          <a className="sh-state sh-state-link" href={statusHref.href} title={statusHref.tip}>
+            {status}
+          </a>,
+        )}
+      </div>
+    )
+  return (
+    <a className="sh-row" href={href} title={tip}>
+      {row(status && <span className="sh-state">{status}</span>)}
     </a>
   )
 }

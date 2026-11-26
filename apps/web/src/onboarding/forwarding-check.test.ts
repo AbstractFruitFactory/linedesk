@@ -29,7 +29,7 @@ describe('forwarding check results', () => {
         { status: 'not_checked', ringSeconds: null, detail: 'Could not check: no number to call from.' },
         'Maya',
       ).next,
-    ).toMatch(/^Could not check: no number to call from\. Call your business number/)
+    ).toMatch(/^Could not check: no number to call from\. Call your number/)
   })
 
   test('a simulated check (development carrier) never reads as verified', () => {
@@ -52,7 +52,7 @@ describe('forwarding check results', () => {
 
   test('forward-all speaks of every call, not the unanswered ones', () => {
     expect(checkResultText({ status: 'works', ringSeconds: null, detail: null }, 'Maya', true).title).toBe(
-      'Verified: calls to your business number reach Maya.',
+      'Verified: calls to your number reach Maya.',
     )
     expect(checkResultText({ status: 'rang_through', ringSeconds: null, detail: null }, 'Maya', true).next).toMatch(
       /forward-all code/,

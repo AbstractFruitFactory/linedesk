@@ -25,7 +25,6 @@ import {
   existingLinkText,
   firstPickup,
   formatNumber,
-  numberModeLabel,
   offersBuying,
   type PhoneOption,
   phoneOptionSetup,
@@ -52,24 +51,25 @@ import {
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
 import { providerAudience } from '../providerAudience.ts'
 import { notAnsweringWhy } from '../inbox/goLive.ts'
-import { type Presence, usePresence } from '../shell/presence.ts'
+import { usePresence } from '../shell/presence.ts'
 import { useAssistantName, useAssistants, useClaimedRejection, useRows, useRun } from '../store.tsx'
 import { RadioCard, Select } from '../ui/controls.tsx'
 import { Card, Dialog, FormField } from '../ui/form.tsx'
 import { AppLink } from '../ui/AppLink.tsx'
-import { Badge, Button, Note } from '../ui/kit.tsx'
+import { Button, Note } from '../ui/kit.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
-import { List, ListEmpty, ListRow, MenuButton } from '../ui/list.tsx'
+import { ListEmpty } from '../ui/list.tsx'
 import { PhoneInput } from '../ui/PhoneInput.tsx'
-import { Loading, Skeleton, SkeletonList, SkeletonPart, useLoading, useLoadState } from '../ui/LoadStates.tsx'
-import { SettingRows } from '../ui/SettingRow.tsx'
+import { Loading, Skeleton, useLoadState } from '../ui/LoadStates.tsx'
+import { SettingRows, SkeletonSettingRows } from '../ui/SettingRow.tsx'
+import { LineGroup } from '../ui/FeatureLine.tsx'
+import { NumberCard } from './NumberCard.tsx'
 import { sectionHash, sectionParts } from '../ui/SettingsLayout.tsx'
 import { CarrierLine, useCarrierStatus } from './Carrier.tsx'
 import { OwnPhoneSystemLine } from './OwnPhoneSystem.tsx'
 import { AreaCodeInput } from './AreaCodeInput.tsx'
 import { NearbyAreaCodes } from './NearbyAreaCodes.tsx'
 import { CarrierNumberInput } from './CarrierNumberInput.tsx'
-import { Section } from './fields.tsx'
 import { NumberModeField } from './NumberMode.tsx'
 import { useWorkspaceSettings } from './settings-api.ts'
 import { useWorkspaceCountry } from '../workspaceLocale.ts'
@@ -88,175 +88,75 @@ type Props = {
 const answeredBy = (number: PhoneNumber, assistants: Assistant[]) =>
   assistants.find(a => a.id === number.assistant_id) ?? assistants[0]
 
+/**
+ * Where this workspace can get numbers: a workspace with its own carrier account can add numbers there, whatever the
+ * install has (the session's status may be from before the carrier was changed here); else the server's status.
+ */
+export function usePhoneStatus(canEdit: boolean, serverStatus: PhoneSetupStatus | null) {
+  const carrier = useCarrierStatus(canEdit)
+  const ownCarrier = !!carrier && carrier.carrier !== 'default'
+  const status: PhoneSetupStatus | null = ownCarrier
+    ? {
+        provider: carrier.carrier,
+        available: carrier.sipReady,
+        detail: null,
+        canAttach: true,
+        account: 'workspace',
+        // A workspace's own carrier account buys where every install does (Germany only on the install's).
+        buy: [...BASE_BUY_OFFERS],
+      }
+    : serverStatus
+  return { status, ownCarrier }
+}
+
 export function PhoneNumbers({ canEdit, status: serverStatus, isInstanceAdmin, extraNumberCents = null }: Props) {
   const t = useT()
-  // A workspace with its own carrier account can add numbers there, whatever the install has; the
-  // session's status may be from before the carrier was changed here.
-  const carrier = useCarrierStatus(canEdit)
-  const status: PhoneSetupStatus | null =
-    carrier && carrier.carrier !== 'default'
-      ? {
-          provider: carrier.carrier,
-          available: carrier.sipReady,
-          detail: null,
-          canAttach: true,
-          account: 'workspace',
-          // A workspace's own carrier account buys where every install does (Germany only on the install's).
-          buy: [...BASE_BUY_OFFERS],
-        }
-      : serverStatus
+  const { status, ownCarrier } = usePhoneStatus(canEdit, serverStatus)
   const numbers = useRows('phone_numbers').sort((a, b) => a.created_at.localeCompare(b.created_at))
   const numbersLoad = useLoadState('phone_numbers')
   const calls = useRows('calls')
   const assistants = useAssistants()
   const presence = usePresence()
   const answering = presence.kind === 'answering'
-  // Whether calls are answered is not known yet (the first status check is on its way): a skeleton in the badge's
-  // shape, never a guess (rule 15: none for a quick answer, at least 320 ms once shown). Offline is not "unknown".
-  const statusView = useLoading(presence.kind === 'unknown')
-  const statusWaiting = statusView.phase !== 'content'
   const [adding, setAdding] = useState(false)
-  /** The number whose dialog is open, and whether it opens on releasing it. */
-  const [managing, setManaging] = useState<{
-    id: string
-    release: boolean
-  } | null>(null)
-  const managed = numbers.find(n => n.id === managing?.id)
-  // A link to one number (`#settings/phone/<id>`, from the assistant's page) opens its dialog once the numbers are
-  // loaded; the address then names the section only, so closing the dialog or reloading does not open it again.
-  const linkedNumber = numbers.find(n => n.id === sectionParts('workspace', window.location.hash).item)?.id
-  useEffect(() => {
-    if (!linkedNumber) return
-    setManaging({ id: linkedNumber, release: false })
-    window.history.replaceState(null, '', sectionHash('workspace', 'phone'))
-  }, [linkedNumber])
   const canAdd = canEdit && !!status?.available
   return (
     <>
-      {/* Why calls are not answered: above the card, not a box inside it (settings audit, 2026-11-26). */}
-      {numbersLoad === 'ready' && !statusWaiting && (
+      {/* Why calls are not answered: above the cards, not a box inside one (settings audit, 2026-11-26). */}
+      {numbersLoad === 'ready' && (
         <NotAnsweringNote
           number={numbers.find(n => !answering && !forwardingUnverified(n, calls))}
           assistants={assistants}
           canFix={isInstanceAdmin}
         />
       )}
-      <Section
-        id="st-phone"
-        title={t('settings.phone.title')}
-        actions={
-          canAdd && (
-            <Button size="sm" icon="plus" onClick={() => setAdding(true)}>
-              {t('settings.phone.add')}
-            </Button>
-          )
-        }
-      >
-        {canEdit && status && !status.available && (
-          <Unavailable
-            detail={status.detail}
-            isInstanceAdmin={isInstanceAdmin}
-            ownCarrier={!!carrier && carrier.carrier !== 'default'}
-          />
+      {/* The page's label with Add number at its right: a LineGroup has no place for a button, so the two share a row. */}
+      <div className="pn-head" id="st-phone">
+        <LineGroup as="h2">{t('settings.phone.title')}</LineGroup>
+        {canAdd && (
+          <Button size="sm" icon="plus" onClick={() => setAdding(true)}>
+            {t('settings.phone.add')}
+          </Button>
         )}
-        <Loading
-          what={t('settings.phone.what')}
-          loading={numbersLoad !== 'ready'}
-          error={numbersLoad === 'slow'}
-          skeleton={<SkeletonList rows={1} aside action />}
-        >
-          {numbers.length > 0 && statusWaiting && (
-            <span className="sr-only" role="status">
-              {t('common.load.loading', { what: t('settings.phone.row.statusWhat') })}
-            </span>
-          )}
-          {numbers.length > 0 ? (
-            <List label={t('settings.phone.title')} busy={statusWaiting}>
-              {numbers.map(n => (
-                <ListRow
-                  key={n.id}
-                  title={formatNumber(n.e164)}
-                  sub={t('settings.phone.row.sub', {
-                    assistant: answeredBy(n, assistants)?.name ?? t('settings.phone.row.theAssistant'),
-                    // A number of the business's own phone system: that system decides which calls it sends.
-                    mode: n.carrier_account === 'sip' ? t('settings.sip.rowMode') : numberModeLabel[n.mode],
-                  })}
-                  aside={
-                    // Forwarding nobody has seen work yet (the go-live checklist's rule): not "Answering" until it is,
-                    // and the check is in the number's dialog.
-                    forwardingUnverified(n, calls) ? (
-                      <button
-                        type="button"
-                        className="pn-status-link"
-                        title={t('settings.phone.row.checkTip')}
-                        onClick={() => setManaging({ id: n.id, release: false })}
-                      >
-                        <Badge>
-                          <StatusMark state="untested" label={t('settings.phone.row.unverified')} />
-                          {t('settings.phone.row.unverified')}
-                        </Badge>
-                      </button>
-                    ) : (
-                      <AnsweringMark
-                        presence={presence}
-                        waiting={statusWaiting}
-                        reserved={statusView.phase === 'reserve'}
-                      />
-                    )
-                  }
-                  actions={
-                    <MenuButton
-                      title={t('settings.phone.row.actions', { number: formatNumber(n.e164) })}
-                      items={[
-                        {
-                          id: 'manage',
-                          label: canEdit ? t('settings.phone.row.manage') : t('settings.phone.row.details'),
-                          onSelect: () => setManaging({ id: n.id, release: false }),
-                        },
-                        ...(canEdit
-                          ? [
-                              {
-                                id: 'release',
-                                label: n.purchased
-                                  ? t('settings.phone.release.menu')
-                                  : t('settings.phone.disconnect.menu'),
-                                danger: true,
-                                onSelect: () => setManaging({ id: n.id, release: true }),
-                              },
-                            ]
-                          : []),
-                      ]}
-                    />
-                  }
-                />
-              ))}
-            </List>
-          ) : (
+      </div>
+      {canEdit && status && !status.available && (
+        <Unavailable detail={status.detail} isInstanceAdmin={isInstanceAdmin} ownCarrier={ownCarrier} />
+      )}
+      <NumberList
+        numbers={numbers}
+        assistants={assistants}
+        canEdit={canEdit}
+        page="workspace"
+        empty={
+          <Card>
             <ListEmpty>{canEdit ? t('settings.phone.empty') : t('settings.phone.emptyMember')}</ListEmpty>
-          )}
-        </Loading>
-        {adding && (
-          <Dialog title={t('settings.phone.addTitle')} size="md" onClose={() => setAdding(false)}>
-            <ConnectNumber
-              status={status}
-              // The workspace's own carrier account is not billed by us: its numbers cost what that carrier charges.
-              extraNumberCents={billedExtraNumberCents(extraNumberCents, status)}
-              onDone={() => setAdding(false)}
-              onCancel={() => setAdding(false)}
-            />
-          </Dialog>
-        )}
-        {managed && (
-          <ManageNumber
-            number={managed}
-            assistants={assistants}
-            canEdit={canEdit}
-            release={managing?.release}
-            onClose={() => setManaging(null)}
-          />
-        )}
-      </Section>
-      {/* Where numbers come from: the carrier and the own phone system, as setting rows in their own card. */}
+          </Card>
+        }
+      />
+      {adding && (
+        <AddNumberDialog status={status} extraNumberCents={extraNumberCents} onClose={() => setAdding(false)} />
+      )}
+      {/* Where numbers come from: the carrier and the own phone system, as setting rows in their own quiet card. */}
       {canEdit && (
         <Card id="st-phone-carrier">
           <SettingRows>
@@ -269,33 +169,135 @@ export function PhoneNumbers({ canEdit, status: serverStatus, isInstanceAdmin, e
   )
 }
 
-/**
- * Whether the assistant answers a number's calls (one answer for every number: usePresence). Only a known "not
- * answering" says so: while the answer is on its way a skeleton holds the mark's place (the list is aria-busy), and
- * offline a neutral "Offline" (the app-wide offline bar says why), never a false "Not answering" (LIN-771).
- */
-function AnsweringMark({ presence, waiting, reserved }: { presence: Presence; waiting: boolean; reserved: boolean }) {
+/** Add number in its dialog; from an assistant's Phone section the new number is that assistant's. */
+export function AddNumberDialog({
+  status,
+  extraNumberCents,
+  assistant,
+  onClose,
+}: {
+  status: PhoneSetupStatus | null
+  extraNumberCents: number | null
+  assistant?: Assistant
+  onClose: () => void
+}) {
   const t = useT()
-  if (waiting)
-    return (
-      <SkeletonPart reserved={reserved}>
-        <Skeleton width={104} height={20} className="sk-round" />
-      </SkeletonPart>
-    )
-  if (presence.kind === 'answering')
-    return (
-      <span className="pn-answering">
-        <StatusMark state="works" label={t('settings.phone.row.answering')} />
-        {t('settings.phone.row.answering')}
-      </span>
-    )
-  if (presence.kind === 'offline')
-    return <Badge title={t('inbox.presence.offlineTitle')}>{t('settings.phone.row.offline')}</Badge>
   return (
-    <span className="pn-answering">
-      <StatusMark state="off" label={t('settings.phone.row.notAnswering')} />
-      {t('settings.phone.row.notAnswering')}
-    </span>
+    <Dialog title={t('settings.phone.addTitle')} size="md" onClose={onClose}>
+      <ConnectNumber
+        status={status}
+        // The workspace's own carrier account is not billed by us: its numbers cost what that carrier charges.
+        extraNumberCents={billedExtraNumberCents(extraNumberCents, status)}
+        assistant={assistant}
+        onDone={onClose}
+        onCancel={onClose}
+      />
+    </Dialog>
+  )
+}
+
+/**
+ * The number cards of Workspace settings › Phone numbers (every number) and of an assistant's Phone section (its own),
+ * with their ⋯ menu and Manage dialog. Only the workspace's list says and changes who answers a number
+ * (`answeredBy`): on an assistant's page that is the page itself. A link to one number (`#<page>/phone/<id>`, from the
+ * Settings overview's "Forwarding not checked") scrolls to its card once the numbers are loaded; the address then names
+ * the section only, so a reload starts at the top.
+ */
+export function NumberList({
+  numbers,
+  assistants,
+  canEdit,
+  page,
+  answeredBy: showAnsweredBy = true,
+  empty,
+}: {
+  numbers: PhoneNumber[]
+  assistants: Assistant[]
+  canEdit: boolean
+  /** The page the cards are on, for links to one number: `workspace` or `assistant/<id>`. */
+  page: string
+  answeredBy?: boolean
+  /** The words of the empty list; null: the page shows its own. */
+  empty: ReactNode
+}) {
+  const t = useT()
+  const numbersLoad = useLoadState('phone_numbers')
+  const calls = useRows('calls')
+  /** The number whose dialog is open, and whether it opens on releasing it. */
+  const [managing, setManaging] = useState<{ id: string; release: boolean } | null>(null)
+  const managed = numbers.find(n => n.id === managing?.id)
+  const linkedNumber = numbers.find(n => n.id === sectionParts(page, window.location.hash).item)?.id
+  useEffect(() => {
+    if (!linkedNumber) return
+    requestAnimationFrame(() => document.getElementById(`pn-${linkedNumber}`)?.scrollIntoView({ block: 'center' }))
+    window.history.replaceState(null, '', sectionHash(page, 'phone'))
+  }, [linkedNumber, page])
+  const menu = (n: PhoneNumber) => [
+    {
+      id: 'manage',
+      label: canEdit ? t('settings.phone.row.manage') : t('settings.phone.row.details'),
+      onSelect: () => setManaging({ id: n.id, release: false }),
+    },
+    ...(canEdit
+      ? [
+          {
+            id: 'release',
+            label: n.purchased ? t('settings.phone.release.menu') : t('settings.phone.disconnect.menu'),
+            danger: true,
+            onSelect: () => setManaging({ id: n.id, release: true }),
+          },
+        ]
+      : []),
+  ]
+  return (
+    <>
+      <Loading
+        what={t('settings.phone.what')}
+        loading={numbersLoad !== 'ready'}
+        error={numbersLoad === 'slow'}
+        className="pn-cards"
+        skeleton={<NumberCardSkeleton rows={showAnsweredBy ? 3 : 2} />}
+      >
+        {numbers.length > 0
+          ? numbers.map(n => (
+              <NumberCard
+                key={n.id}
+                number={n}
+                assistant={answeredBy(n, assistants)}
+                assistants={assistants}
+                calls={calls}
+                canEdit={canEdit}
+                answeredBy={showAnsweredBy}
+                menu={menu(n)}
+                onManage={() => setManaging({ id: n.id, release: false })}
+              />
+            ))
+          : empty}
+      </Loading>
+      {managed && (
+        <ManageNumber
+          number={managed}
+          assistants={assistants}
+          canEdit={canEdit}
+          pickAssistant={showAnsweredBy}
+          release={managing?.release}
+          onClose={() => setManaging(null)}
+        />
+      )}
+    </>
+  )
+}
+
+/** A number's card while the numbers load: its sentence, the grey line and its rows, as grey shapes. */
+function NumberCardSkeleton({ rows }: { rows: number }) {
+  return (
+    <Card className="pn-card">
+      <div className="pn-card-sk">
+        <Skeleton shape="text" width={300} />
+        <Skeleton shape="text" width={240} />
+      </div>
+      <SkeletonSettingRows rows={rows} description={false} control="button" />
+    </Card>
   )
 }
 
@@ -364,6 +366,8 @@ type ManageProps = {
   number: PhoneNumber
   assistants: Assistant[]
   canEdit: boolean
+  /** Who answers it can be picked here (not on an assistant's own page, which is that assistant's). */
+  pickAssistant?: boolean
   /** Opens on releasing (or disconnecting) the number, from the row's menu. */
   release?: boolean
   onClose: () => void
@@ -373,7 +377,14 @@ type ManageProps = {
  * Everything about one number: how it is used, who answers it, the forwarding codes, and disconnecting it. Also opened
  * from the agent setup page's Call forwarding row (onboarding/SetupRowActions.tsx).
  */
-export function ManageNumber({ number, assistants, canEdit, release = false, onClose }: ManageProps) {
+export function ManageNumber({
+  number,
+  assistants,
+  canEdit,
+  pickAssistant = true,
+  release = false,
+  onClose,
+}: ManageProps) {
   const t = useT()
   const run = useRun()
   const [releasing, setReleasing] = useState(canEdit && release)
@@ -418,7 +429,7 @@ export function ManageNumber({ number, assistants, canEdit, release = false, onC
         <ReleaseNumber number={number} onCancel={() => setReleasing(false)} />
       ) : (
         <>
-          {assistants.length > 1 && (
+          {pickAssistant && assistants.length > 1 && (
             <FormField
               id="pn-who"
               label={t('settings.phone.manage.assistant')}
@@ -684,8 +695,11 @@ export function ConnectNumber({
   extraNumberCents = null,
   onDone,
   onCancel,
+  assistant,
 }: {
   status: PhoneSetupStatus | null
+  /** The assistant that answers the new number (Assistant › Phone); default: the workspace's first. */
+  assistant?: Assistant
   /** On a bill and the install's carrier account: the extra number's monthly price, said instead of the carrier's. */
   extraNumberCents?: number | null
   /** Step 2 finished (Done). */
@@ -694,7 +708,8 @@ export function ConnectNumber({
 }) {
   const t = useT()
   const run = useRun()
-  const name = useAssistantName()
+  const defaultName = useAssistantName()
+  const name = assistant?.name ?? defaultName
   const numbers = useRows('phone_numbers')
   const count = numbers.length
   // Numbers already in the carrier account: the server says who may connect one (canAttach: the workspace's own
@@ -773,7 +788,7 @@ export function ConnectNumber({
     if ('problem' in result) return setProblem(result.problem)
     setProblem(null)
     setSentAt(count)
-    void run('phoneNumber.setup', result.input)
+    void run('phoneNumber.setup', assistant ? { ...result.input, assistantId: assistant.id } : result.input)
   }
   function submit() {
     if (sentAt !== null || nothingToConnect) return

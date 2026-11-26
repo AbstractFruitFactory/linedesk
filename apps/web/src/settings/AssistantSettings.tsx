@@ -37,6 +37,7 @@ import {
   withRecordingSentence,
 } from '@linedesk/actions'
 import type { Assistant, PhoneNumber } from '@linedesk/db/types'
+import type { PhoneSetupStatus } from '../auth.ts'
 import { languageInSentence, languageLabel, type MessageKey, msg } from '@linedesk/i18n'
 import { T, useFormat, useLocale, useT } from '@linedesk/i18n/react'
 import { type CSSProperties, type FormEvent, Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -100,6 +101,7 @@ import {
   withPickedVoice,
 } from './assistantDraft.ts'
 import { canonicalAssistantHash, OLD_SECTIONS, WEBHOOK_ITEM } from './assistantLinks.ts'
+import { AssistantPhone } from './AssistantPhone.tsx'
 import { BusinessHours } from './BusinessHours.tsx'
 import { EditBusinessHours } from './BusinessHoursDialog.tsx'
 import { CalendarSettings } from './Calendar.tsx'
@@ -128,8 +130,10 @@ import { RealtimeVoiceSettings, useVoiceOptions, VoiceLoading, VoiceSettings } f
 import { WEBHOOK_SECTION_ID, Webhooks } from './Webhooks.tsx'
 import { FoldOutButton } from '../ui/FoldOut.tsx'
 
-type SectionId = 'general' | 'business' | 'hours' | 'rules' | 'transfers' | 'emails' | 'booking' | 'advanced'
+type SectionId = 'phone' | 'general' | 'business' | 'hours' | 'rules' | 'transfers' | 'emails' | 'booking' | 'advanced'
+/** Phone first: how calls reach the assistant (LIN-852). */
 const SECTION_IDS: readonly SectionId[] = [
+  'phone',
   'general',
   'business',
   'hours',
@@ -141,11 +145,11 @@ const SECTION_IDS: readonly SectionId[] = [
 ]
 /** Each section's name and line in the nav, in the active language. */
 // i18n-dynamic: settings.assistant.section.*
-const sectionsIn = (t: ReturnType<typeof useT>): readonly PageSection<SectionId>[] =>
+const sectionsIn = (t: ReturnType<typeof useT>, name: string): readonly PageSection<SectionId>[] =>
   SECTION_IDS.map(id => ({
     id,
     label: t(`settings.assistant.section.${id}.label`),
-    description: t(`settings.assistant.section.${id}.description`),
+    description: t(`settings.assistant.section.${id}.description`, { name }),
   }))
 
 /**
@@ -200,7 +204,7 @@ function NotAnswered({ setUp }: { setUp: PipelinesSetUp | null }) {
 }
 
 /** Sections that save on their own, outside the assistant's draft. */
-type OwnSection = 'hours' | 'booking'
+type OwnSection = 'phone' | 'hours' | 'booking'
 /** Which draft fields each section holds. */
 const sectionFields: Record<Exclude<SectionId, OwnSection>, (keyof Draft)[]> = {
   business: ['instructions', 'website'],
@@ -1092,6 +1096,10 @@ type Props = {
   isInstanceAdmin?: boolean
   agentChange?: boolean
   undoable?: Undoable
+  /** Where numbers can be bought or connected (Assistant › Phone's Add a number). */
+  phoneSetup?: PhoneSetupStatus | null
+  /** On a bill: what each number beyond the included one costs a month; null otherwise. */
+  extraNumberCents?: number | null
 }
 
 type FormProps = Props & {
@@ -1111,6 +1119,8 @@ function Form({
   isInstanceAdmin = false,
   agentChange = false,
   undoable,
+  phoneSetup = null,
+  extraNumberCents = null,
 }: FormProps) {
   const t = useT()
   const run = useRun()
@@ -1143,8 +1153,8 @@ function Form({
     ? t('settings.assistant.section.booking.needsCalendar', { name: assistantName(saved, t) })
     : null
   const shown = useMemo(
-    () => sectionsFor(sectionsIn(t), canEdit, openItems, bookingTodo),
-    [t, canEdit, openItems, bookingTodo],
+    () => sectionsFor(sectionsIn(t, assistantName(saved, t)), canEdit, openItems, bookingTodo),
+    [t, canEdit, openItems, bookingTodo, saved],
   )
   const current = useSection(page, shown)
   // `#assistant/<id>/advanced/webhook` (also where the old Webhook section's links land): Advanced, at the webhook.
@@ -1177,7 +1187,7 @@ function Form({
    */
   function save(e: FormEvent) {
     e.preventDefault()
-    if (current === 'hours' || current === 'booking') return
+    if (current === 'phone' || current === 'hours' || current === 'booking') return
     const next = sectionOf(saved, draft, current)
     // Name and greeting show their error under the field: go there instead of a toast that outlives the fix.
     if (nameProblem(next.name)) return goTo('general', 'as-name')
@@ -1247,11 +1257,11 @@ function Form({
 
   /** Cancel: the open section's fields as saved; the other sections keep their edits. */
   function cancel() {
-    if (current === 'hours' || current === 'booking') return
+    if (current === 'phone' || current === 'hours' || current === 'booking') return
     setDraft(d => sectionOf(d, saved, current))
   }
   // The bar shows only for the open section's own unsaved edits; another section's keep their dot in the nav.
-  const changed = current !== 'hours' && current !== 'booking' && unsaved.has(current)
+  const changed = current !== 'phone' && current !== 'hours' && current !== 'booking' && unsaved.has(current)
 
   // Hours and holidays have forms of their own; everything else is inside the draft's form.
   const body = (
@@ -1384,7 +1394,14 @@ function Form({
       {!canEdit &&
         // Email notifications: every member switches their own row there.
         (current === 'emails' ? <Note tone="info">{t('settings.assistant.emails.readOnly')}</Note> : <ReadOnlyNote />)}
-      {current === 'hours' ? (
+      {current === 'phone' ? (
+        <AssistantPhone
+          assistant={assistant}
+          canEdit={canEdit}
+          phoneSetup={phoneSetup}
+          extraNumberCents={extraNumberCents}
+        />
+      ) : current === 'hours' ? (
         <>
           <BusinessHours canEdit={canEdit} />
           {/* Holidays close days only while hours are used (businessHoursFor); vacation mode works either way. */}
@@ -1441,6 +1458,7 @@ const useBusinessHoursOn = (): boolean => useWorkspaceSettings().data?.businessH
 
 /** How many cards each section shows, so its skeleton has the same number and nothing jumps when they arrive. */
 const SECTION_CARDS: Record<SectionId, number> = {
+  phone: 1,
   general: 4,
   business: 1,
   hours: 3,
@@ -1486,7 +1504,7 @@ function AssistantSkeleton({ slow }: { slow: boolean }) {
         </div>
       }
       actions={<Skeleton width={136} height={32} />}
-      sections={sectionsIn(t)}
+      sections={sectionsIn(t, t('common.assistant.unnamed'))}
       current={current}
     >
       <Loading

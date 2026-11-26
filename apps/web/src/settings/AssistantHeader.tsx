@@ -7,7 +7,6 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { formatNumber } from '../onboarding/flow.ts'
 import { useRun } from '../store.tsx'
 import { Dialog } from '../ui/form.tsx'
-import { AppLink } from '../ui/AppLink.tsx'
 import { Button, Icon } from '../ui/kit.tsx'
 import './assistant.css'
 
@@ -113,19 +112,17 @@ function SwitchMenu({ assistant, assistants, canEdit, onPick, onNew, onDuplicate
 }
 
 /**
- * Which numbers this assistant answers. Each opens its settings (Workspace settings, Phone numbers), the one place that picks
- * the assistant answering a number: a number has exactly one, so it is chosen there, not taken from another here.
+ * Which numbers this assistant answers. Each opens its card in the assistant's Phone section (how calls reach it,
+ * whether forwarding works); who answers a number is picked on Workspace settings › Phone numbers.
  */
 function NumberChips({
   assistant,
   isDefault,
   numbers,
-  canEdit,
 }: {
   assistant: Assistant
   isDefault: boolean
   numbers: PhoneNumber[]
-  canEdit: boolean
 }) {
   const t = useT()
   const mine = numbers.filter(n => n.assistant_id === assistant.id || (!n.assistant_id && isDefault))
@@ -135,20 +132,14 @@ function NumberChips({
         <a
           key={n.id}
           className="as-chip"
-          href={`#workspace/phone/${n.id}`}
+          href={`#assistant/${assistant.id}/phone/${n.id}`}
           title={t('settings.assistantHeader.numberTip')}
         >
           {formatNumber(n.e164)}
         </a>
       ))}
-      {!mine.length &&
-        (canEdit ? (
-          <a className="help" href="#workspace/phone" title={t('settings.assistantHeader.noNumberTip')}>
-            {t('settings.assistantHeader.noNumberChoose')}
-          </a>
-        ) : (
-          <span className="help">{t('settings.assistantHeader.noNumber')}</span>
-        ))}
+      {/* Adding one is the Phone section's, the first thing below. */}
+      {!mine.length && <span className="help">{t('settings.assistantHeader.noNumber')}</span>}
     </div>
   )
 }
@@ -201,12 +192,10 @@ export function AssistantHeader({ assistant, assistants, numbers, canEdit, onPic
       </div>
       {numbers.length === 0 ? (
         <div className="as-numbers">
-          <span className="help">
-            <AppLink to="#workspace/phone">{t('settings.assistantHeader.noPhoneNumber')}</AppLink>
-          </span>
+          <span className="help">{t('settings.assistantHeader.noPhoneNumber')}</span>
         </div>
       ) : (
-        <NumberChips assistant={assistant} isDefault={isDefault} numbers={numbers} canEdit={canEdit} />
+        <NumberChips assistant={assistant} isDefault={isDefault} numbers={numbers} />
       )}
       {deleting && fallback && (
         <Dialog

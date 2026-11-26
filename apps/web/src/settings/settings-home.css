@@ -143,3 +143,40 @@ button.sh-row:disabled {
     padding-left: 44px;
   }
 }
+
+/* A row whose state opens another place (Forwarding not checked → Phone numbers): the row's link lies over the whole
+   row, the words let clicks through to it, and the state's own link sits above (SettingsHome.tsx, Row). */
+.sh-row-split {
+  position: relative;
+}
+.sh-row-split:has(.sh-cover:hover) {
+  background: var(--surface-hover);
+}
+.sh-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.sh-cover:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.sh-row-split > .k-setrow,
+.sh-row-split > .sh-go {
+  pointer-events: none;
+}
+.sh-state-link {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  text-decoration: none;
+  border-radius: var(--radius-xs);
+}
+.sh-state-link:hover > span:last-child {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sh-state-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

@@ -136,7 +136,7 @@ describe('starting a check', () => {
     const other = await createWorkspace('Other Refusals Plumbing')
     const check = (input: object, who = ws.owner) =>
       act(who, 'phoneNumber.checkForwarding', { phoneNumberId: pn!.id, ...input })
-    expect((await check({})).body.error).toMatch(/business number first/)
+    expect((await check({})).body.error).toMatch(/your number first/)
     // Another workspace's Linedesk number (given one the check would otherwise accept).
     const linedeskNumber = checkable('503')
     await db.update(phone_numbers).set({ e164: linedeskNumber }).where(eq(phone_numbers.workspace_id, other.id))

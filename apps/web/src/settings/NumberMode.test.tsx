@@ -55,15 +55,13 @@ describe('the explanation behind the "?"', () => {
   })
 
   test('says for each mode which number customers dial, what rings and when to pick it', () => {
-    expect(help).toContain('Customers dial your business number and it rings you first.')
-    expect(help).toContain('forward here to Maya; callers never see this number. Pick this to keep answering yourself.')
-    expect(help).toContain(
-      "Customers dial your business number, but it doesn't ring you: every call forwards here to Maya",
-    )
+    expect(help).toContain('Customers call your number and it rings you first.')
+    expect(help).toContain("forward to Maya's number; callers never see it. Pick this to keep answering yourself.")
+    expect(help).toContain("Customers call your number, but it doesn't ring you: every call forwards to Maya's number")
     expect(help).toContain('Pick this when Maya should take all calls.')
     expect(help).toContain('Customers dial this number itself')
     expect(help).toContain('Your other number rings as it does today. Pick this for a separate line.')
-    expect(help).toContain('Customers dial it as always and Maya answers, with no forwarding.')
+    expect(help).toContain('Customers call it as always and Maya answers, with no forwarding.')
     expect(help).toContain('Pick this only once the move is done.')
   })
 

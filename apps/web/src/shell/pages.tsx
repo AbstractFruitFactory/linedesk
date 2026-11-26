@@ -99,6 +99,8 @@ export const pages = {
         toast={p.toast}
         undoable={p.undoable}
         isInstanceAdmin={p.isInstanceAdmin}
+        phoneSetup={p.phoneSetup}
+        extraNumberCents={p.extraNumberCents}
       />
     ),
   },
