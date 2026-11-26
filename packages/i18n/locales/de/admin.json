@@ -742,7 +742,6 @@
   "bills.stripe.keysWhere": "Die Schlüssel von Stripe werden unter <link>Anbieter › Abrechnung</link> verbunden. Die Abrechnung läuft, sobald sie dort sind und dieser Schalter an ist.",
   "bills.stripe.switchTitle": "Abrechnungsschalter",
   "bills.summary.billCount": "{count, plural, =0 {Noch keine} one {#, keine im Rückstand} other {#, keine im Rückstand}}",
-  "bills.summary.connect": "Verbinde dein Stripe-Konto.",
   "bills.summary.eventsOk": "Alle verarbeitet",
   "bills.summary.eventsStuck": "{count, plural, one {# muss geprüft werden} other {# müssen geprüft werden}}",
   "bills.summary.eventsWaiting": "{count, plural, one {# wartet auf die Verarbeitung.} other {# warten auf die Verarbeitung.}}",

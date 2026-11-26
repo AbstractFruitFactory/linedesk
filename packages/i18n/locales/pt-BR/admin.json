@@ -742,7 +742,6 @@
   "bills.stripe.keysWhere": "As chaves do Stripe são conectadas em <link>Provedores › Cobrança</link>. A cobrança funciona assim que elas estiverem lá e esta chave estiver ativada.",
   "bills.stripe.switchTitle": "Chave de cobrança",
   "bills.summary.billCount": "{count, plural, =0 {Nenhuma ainda} one {#, nenhuma em débito} many {#, nenhuma em débito} other {#, nenhuma em débito}}",
-  "bills.summary.connect": "Conecte sua conta do Stripe.",
   "bills.summary.eventsOk": "Todos processados",
   "bills.summary.eventsStuck": "{count, plural, one {# precisa de atenção} many {# precisam de atenção} other {# precisam de atenção}}",
   "bills.summary.eventsWaiting": "{count, plural, one {# aguarda processamento.} many {# aguardam processamento.} other {# aguardam processamento.}}",

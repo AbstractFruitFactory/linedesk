@@ -1,7 +1,8 @@
 // Server admin › Billing: dollars typed by the admin, the reason rule and the rules editor's form.
-import { expect, test } from 'vitest'
-import type { AdminBillRow } from '@linedesk/actions'
+
+import type { AdminBillingSummary, AdminBillRow } from '@linedesk/actions'
 import { BILLING_DEFAULTS, SIGNUP_DEFAULTS } from '@linedesk/db/types'
+import { expect, test } from 'vitest'
 import {
   ago,
   billFilterOfHash,
@@ -10,18 +11,19 @@ import {
   domainList,
   eventFilterOfHash,
   eventsHref,
-  RULE_GROUPS,
-  ruleUnit,
-  SIGNUP_COUNT_FIELDS,
-  SIGNUP_GROUPS,
   filterBills,
+  hubGroups,
   parseCount,
   parseDollars,
   planFloorText,
   RULE_FIELDS,
+  RULE_GROUPS,
   reasonProblem,
   rulesForm,
   rulesFromForm,
+  ruleUnit,
+  SIGNUP_COUNT_FIELDS,
+  SIGNUP_GROUPS,
   signupDirty,
   signupForm,
   signupFromForm,
@@ -279,4 +281,66 @@ test('times read as how long ago, in the largest unit that fits', () => {
   expect(ago('2026-11-17T11:55:00.000Z', now)).toBe('5 minutes ago')
   expect(ago('2026-11-16T12:00:00.000Z', now)).toBe('yesterday')
   expect(ago('2026-11-14T12:00:00.000Z', now)).toBe('3 days ago')
+})
+
+const summary = (over: Partial<AdminBillingSummary> = {}): AdminBillingSummary =>
+  ({
+    billing: { connected: true, mode: 'live', liveAllowed: true, guardsOk: true, on: true },
+    selfServe: { on: true, open: true, closedBecause: null, termsMissing: [] },
+    bills: { pending_payment: 0, trialing: 0, active: 2, past_due: 0, suspended: 0, canceled: 0, comped: 0 },
+    held: 0,
+    newTrials: 0,
+    events: { waiting: 0, failed: 0, unhandled: 0 },
+    automaticTax: true,
+    ...over,
+  }) as AdminBillingSummary
+const line = (s: AdminBillingSummary, id: string) =>
+  hubGroups(s)
+    .flatMap(g => g.lines)
+    .find(l => l.id === id)!
+
+test("Billing's hub: Money (Bills, Review, Stripe events), then Setup (Stripe, Prices and rules, Sign-up)", () => {
+  expect(hubGroups(summary()).map(g => [g.label, g.lines.map(l => l.id)])).toEqual([
+    ['Money', ['bills', 'review', 'events']],
+    ['Setup', ['stripe', 'rules', 'signup']],
+  ])
+  // All fine: ok badges, the parts' own summaries, Open everywhere but Prices and rules (Change, no state).
+  const s = summary()
+  expect(line(s, 'bills').state).toEqual({ text: '2, none owing', on: true })
+  expect(line(s, 'review').state).toEqual({ text: 'Nothing held', on: true })
+  expect(line(s, 'events').state).toEqual({ text: 'All processed', on: true })
+  expect(line(s, 'stripe')).toMatchObject({ summary: 'Stripe Tax is on.', action: 'Open' })
+  expect(line(s, 'rules')).toMatchObject({ state: undefined, action: 'Change', href: '#admin/billing/rules' })
+  expect(line(s, 'signup')).toMatchObject({ href: '#admin/access', state: { text: 'Open', on: true, danger: false } })
+})
+
+test("Billing's hub: what needs the admin is danger, what needs a look a warning, with the detail as the summary", () => {
+  const s = summary({
+    billing: { connected: true, mode: 'live', liveAllowed: true, guardsOk: false, on: true } as never,
+    selfServe: { on: true, open: false, closedBecause: 'terms_missing', termsMissing: [] } as never,
+    bills: { pending_payment: 0, trialing: 0, active: 0, past_due: 2, suspended: 0, canceled: 0, comped: 0 },
+    held: 1,
+    newTrials: 3,
+    events: { waiting: 0, failed: 0, unhandled: 1 },
+  })
+  expect(line(s, 'bills')).toMatchObject({
+    summary: '2 past due, 0 suspended.',
+    state: { warning: true },
+    href: '#admin/billing/bills?status=past_due',
+  })
+  expect(line(s, 'review')).toMatchObject({ summary: '3 new trials in the last 7 days.', state: { warning: true } })
+  expect(line(s, 'events').state).toMatchObject({ danger: false, warning: true })
+  expect(line(s, 'stripe').state).toMatchObject({ text: 'Paused', danger: true })
+  expect(line(s, 'signup')).toMatchObject({
+    summary: 'Switched on, but the terms and privacy policy are not set.',
+    state: { text: 'Closed', danger: true },
+  })
+  // Not connected: Connect, and switched-off sign-up is a choice, not a problem.
+  const off = summary({
+    billing: { connected: false } as never,
+    selfServe: { on: false, open: false, closedBecause: 'switched_off', termsMissing: [] } as never,
+  })
+  expect(line(off, 'stripe')).toMatchObject({ action: 'Connect', state: { text: 'Not connected', on: false } })
+  expect(line(off, 'signup')).toMatchObject({ summary: 'Who can create a workspace and start a trial' })
+  expect(line(off, 'signup').state).toMatchObject({ danger: false })
 })

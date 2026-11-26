@@ -1,6 +1,7 @@
 // One line per setting, as on Server admin › Features (LIN-810), also used by Call quality and Sign-up & access: its
 // name, what it does and its state, with Change opening its settings in place. The settings are the cards they always
-// were, shown without their own title (CardInline).
+// were, shown without their own title (CardInline). Billing's own page uses the same line as a link to a page of its
+// own (`LinkLine`).
 import { useT } from '@linedesk/i18n/react'
 import { type ReactNode, useId, useState } from 'react'
 import { CardInline, type HelpContent, HelpTip } from '../ui/form.tsx'
@@ -8,8 +9,44 @@ import { helpContent } from '../ui/HelpTip.tsx'
 import { Badge, Button } from '../ui/kit.tsx'
 import { Skeleton } from '../ui/LoadStates.tsx'
 
-/** A line's state in a word or two; null while it loads. `danger` for a state that needs the admin (sign-up closed). */
-export type LineState = { text: string; on: boolean; danger?: boolean } | null
+/**
+ * A line's state in a word or two; null while it loads. `danger` for a state that needs the admin (sign-up closed),
+ * `warning` for one that needs a look soon (bills owing money).
+ */
+export type LineState = { text: string; on: boolean; danger?: boolean; warning?: boolean } | null
+
+const stateTone = (state: NonNullable<LineState>) =>
+  state.danger ? 'danger' : state.warning ? 'warning' : state.on ? 'ok' : 'neutral'
+
+type HeadProps = {
+  title: string
+  summary: string
+  help?: HelpContent
+  /** `undefined`: a line with no state of its own (no badge, no skeleton). */
+  state: LineState | undefined
+  action: ReactNode
+}
+
+/** The line itself: name and what it does, its state as a badge, and its button at the right. */
+function LineHead({ title, summary, help, state, action }: HeadProps) {
+  return (
+    <div className="adm-feature-line">
+      <div className="adm-feature-text">
+        <b>
+          {title}
+          {help && <HelpTip {...helpContent(help)} />}
+        </b>
+        <span className="help">{summary}</span>
+      </div>
+      {state ? (
+        <Badge tone={stateTone(state)}>{state.text}</Badge>
+      ) : (
+        state === null && <Skeleton width={72} height={20} className="sk-round" />
+      )}
+      {action}
+    </div>
+  )
+}
 
 type LineProps = {
   title: string
@@ -29,34 +66,51 @@ export function FeatureLine({ title, summary, help, state, open, onToggle, view,
   const bodyId = useId()
   return (
     <section className="k-card adm-feature" aria-label={title}>
-      <div className="adm-feature-line">
-        <div className="adm-feature-text">
-          <b>
-            {title}
-            {help && <HelpTip {...helpContent(help)} />}
-          </b>
-          <span className="help">{summary}</span>
-        </div>
-        {state ? (
-          <Badge tone={state.danger ? 'danger' : state.on ? 'ok' : 'neutral'}>{state.text}</Badge>
-        ) : (
-          <Skeleton width={72} height={20} className="sk-round" />
-        )}
-        <Button
-          size="sm"
-          variant={open ? 'ghost' : 'secondary'}
-          aria-expanded={open}
-          aria-controls={bodyId}
-          onClick={onToggle}
-        >
-          {open ? t('admin.features.close') : view ? t('admin.features.show') : t('admin.features.change')}
-        </Button>
-      </div>
+      <LineHead
+        title={title}
+        summary={summary}
+        help={help}
+        state={state}
+        action={
+          <Button
+            size="sm"
+            variant={open ? 'ghost' : 'secondary'}
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={onToggle}
+          >
+            {open ? t('admin.features.close') : view ? t('admin.features.show') : t('admin.features.change')}
+          </Button>
+        }
+      />
       {open && (
         <div id={bodyId} className="adm-feature-body">
           <CardInline.Provider value={true}>{children}</CardInline.Provider>
         </div>
       )}
+    </section>
+  )
+}
+
+type LinkLineProps = Omit<HeadProps, 'action'> & {
+  /** The page the line opens (a hash link, so ⌘-click opens a new tab). */
+  href: string
+  /** The button's word: Open, or what the page is for (Connect, Change). */
+  label: string
+}
+
+/** A line that opens a page of its own instead of settings in place (Billing's parts): its button is a link. */
+export function LinkLine({ href, label, ...head }: LinkLineProps) {
+  return (
+    <section className="k-card adm-feature" aria-label={head.title}>
+      <LineHead
+        {...head}
+        action={
+          <a className="k-btn k-btn-secondary k-btn-sm" href={href}>
+            <span>{label}</span>
+          </a>
+        }
+      />
     </section>
   )
 }

@@ -1,11 +1,13 @@
 // Server admin › Billing: the page's arithmetic, kept out of the components so it is
 // tested on its own. Money crosses the API in cents (actions) and micros (ledger); the page shows and takes dollars.
-import type { AdminBillRow, AdminBillStatus, BillingEventFilter } from '@linedesk/actions'
+import type { AdminBillingSummary, AdminBillRow, AdminBillStatus, BillingEventFilter } from '@linedesk/actions'
 import { BILLING_EVENT_FILTERS } from '@linedesk/actions'
 import type { BillingRules, SignupCountRule, SignupRules } from '@linedesk/db/types'
 import { SIGNUP_RULE_RANGES } from '@linedesk/db/types'
+import { type MessageKey, msg } from '@linedesk/i18n'
 import { fmt, intlLocale } from '../i18n/format.ts'
 import { i18n } from '../i18n/index.tsx'
+import type { LineState } from './FeatureLine.tsx'
 import { formatUsd } from './model.ts'
 import { stripeEventsHref } from './route.ts'
 
@@ -312,6 +314,154 @@ export function eventFilterOfHash(hash: string): BillingEventFilter {
 
 /** The address of the Stripe events, filtered: in the Audit log (LIN-747). */
 export const eventsHref = (filter: BillingEventFilter) => stripeEventsHref(filter)
+
+// ---- Billing's own page: a line per part, under Money and Setup ----
+
+/** One part of Billing as a line: what it is, its state, and the page its button opens. */
+export type HubLine = {
+  id: 'bills' | 'review' | 'events' | 'stripe' | 'rules' | 'signup'
+  title: string
+  summary: string
+  /** `undefined`: a part with no state of its own (Prices and rules). */
+  state: LineState | undefined
+  href: string
+  /** The button's word. */
+  action: string
+}
+export type HubGroup = { id: 'money' | 'setup'; label: string; lines: HubLine[] }
+
+const CLOSED_BECAUSE: Record<NonNullable<AdminBillingSummary['selfServe']['closedBecause']>, MessageKey> = {
+  switched_off: msg('admin.bills.summary.signup.switchedOff'),
+  billing_not_in_effect: msg('admin.bills.summary.signup.billing'),
+  terms_missing: msg('admin.bills.summary.signup.terms'),
+  bot_check_missing: msg('admin.bills.summary.signup.botCheck'),
+}
+
+/** Bills that owe money (past due or stopped) need a look; the line then says how many of each. */
+function billsLine(s: AdminBillingSummary): HubLine {
+  const { t } = i18n()
+  const owing = s.bills.past_due + s.bills.suspended
+  const total = Object.values(s.bills).reduce((sum, n) => sum + n, 0)
+  return {
+    id: 'bills',
+    title: t('admin.bills.tab.bills'),
+    summary: owing
+      ? t('admin.bills.summary.owingLine', { pastDue: s.bills.past_due, suspended: s.bills.suspended })
+      : t('admin.bills.hub.bills'),
+    state: owing
+      ? { text: t('admin.bills.summary.owing', { count: owing }), on: false, warning: true }
+      : { text: t('admin.bills.summary.billCount', { count: total }), on: total > 0 },
+    href: owing ? billsHref(s.bills.past_due ? 'past_due' : 'suspended') : billsHref('current'),
+    action: t('admin.bills.hub.open'),
+  }
+}
+
+/** Bills held for review need the admin's decision; new trials of the last 7 days are the list's second part. */
+function reviewLine(s: AdminBillingSummary): HubLine {
+  const { t } = i18n()
+  return {
+    id: 'review',
+    title: t('admin.bills.tab.review'),
+    summary: s.newTrials ? t('admin.bills.summary.newTrials', { count: s.newTrials }) : t('admin.bills.hub.review'),
+    state: s.held
+      ? { text: t('admin.bills.summary.held', { count: s.held }), on: false, warning: true }
+      : { text: t('admin.bills.summary.nothingHeld'), on: true },
+    href: '#admin/billing/review',
+    action: t('admin.bills.hub.open'),
+  }
+}
+
+/** Stripe events that failed need the admin; unhandled ones a look. They are in the Audit log. */
+function eventsLine(s: AdminBillingSummary): HubLine {
+  const { t } = i18n()
+  const stuck = s.events.failed + s.events.unhandled
+  return {
+    id: 'events',
+    title: t('admin.bills.tab.events'),
+    summary: s.events.waiting
+      ? t('admin.bills.summary.eventsWaiting', { count: s.events.waiting })
+      : t('admin.bills.hub.events'),
+    state: stuck
+      ? {
+          text: t('admin.bills.summary.eventsStuck', { count: stuck }),
+          on: false,
+          danger: s.events.failed > 0,
+          warning: true,
+        }
+      : { text: t('admin.bills.summary.eventsOk'), on: true },
+    href: eventsHref(s.events.failed ? 'failed' : s.events.unhandled ? 'unhandled' : 'all'),
+    action: t('admin.bills.hub.open'),
+  }
+}
+
+/** Whether billing through Stripe runs, in which mode, or what stops it; not connected: Connect. */
+function stripeLine(s: AdminBillingSummary): HubLine {
+  const { t } = i18n()
+  const b = s.billing
+  const line = (state: NonNullable<LineState>, summary: string): HubLine => ({
+    id: 'stripe',
+    title: t('admin.bills.tab.stripe'),
+    summary,
+    state,
+    href: '#admin/billing/stripe',
+    action: t(b.connected ? 'admin.bills.hub.open' : 'admin.bills.hub.connect'),
+  })
+  if (!b.connected) return line({ text: t('admin.bills.summary.notConnected'), on: false }, t('admin.bills.hub.stripe'))
+  if (b.mode === 'live' && !b.liveAllowed)
+    return line({ text: t('admin.bills.summary.liveRefused'), on: false, danger: true }, t('admin.billing.liveRefused'))
+  if (!b.guardsOk)
+    return line({ text: t('admin.bills.summary.paused'), on: false, danger: true }, t('admin.billing.guardsMissing'))
+  const mode = t(b.mode === 'live' ? 'admin.bills.summary.live' : 'admin.bills.summary.test')
+  if (!b.on) return line({ text: t('admin.bills.summary.off'), on: false }, t('admin.bills.summary.turnOn', { mode }))
+  // The Stripe page has the Stripe Tax switch, so its line says whether it is on.
+  const tax = t(s.automaticTax ? 'admin.bills.summary.taxOn' : 'admin.bills.summary.taxOff')
+  return line({ text: t('admin.bills.summary.on', { mode }), on: true, warning: b.mode !== 'live' }, tax)
+}
+
+/**
+ * Self-serve sign-up, set on Sign-up & access (its one place); the line stays here because closed sign-up stops new
+ * trials. Switched on but closed needs the admin; switched off is a choice.
+ */
+function signupLine(s: AdminBillingSummary): HubLine {
+  const { t } = i18n()
+  const { on, open, closedBecause } = s.selfServe
+  return {
+    id: 'signup',
+    title: t('admin.bills.tab.signup'),
+    summary: on && closedBecause ? t(CLOSED_BECAUSE[closedBecause]) : t('admin.bills.hub.signup'),
+    state: {
+      text: t(open ? 'admin.bills.selfServe.state.open' : 'admin.bills.selfServe.state.closed'),
+      on: open,
+      danger: on && !open,
+    },
+    href: '#admin/access',
+    action: t('admin.bills.hub.open'),
+  }
+}
+
+/** Billing's own page: the day's work (Money), then how billing is set up (Setup). */
+export function hubGroups(s: AdminBillingSummary): HubGroup[] {
+  const { t } = i18n()
+  return [
+    { id: 'money', label: t('admin.bills.hub.money'), lines: [billsLine(s), reviewLine(s), eventsLine(s)] },
+    {
+      id: 'setup',
+      label: t('admin.bills.hub.setup'),
+      lines: [
+        stripeLine(s),
+        {
+          id: 'rules',
+          title: t('admin.bills.tab.rules'),
+          summary: t('admin.bills.hub.rules'),
+          state: undefined,
+          href: '#admin/billing/rules',
+          action: t('admin.features.change'),
+        },
+        signupLine(s),
+      ],
+    },
+  ]
+}
 
 /**
  * How long ago (or until) a moment, in the page's language: "now", "5 minutes ago", "yesterday", "3 days ago". The

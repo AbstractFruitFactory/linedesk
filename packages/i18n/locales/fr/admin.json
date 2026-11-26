@@ -742,7 +742,6 @@
   "bills.stripe.keysWhere": "Les clés de Stripe se connectent dans <link>Fournisseurs › Facturation</link>. La facturation fonctionne dès qu'elles y sont et que cet interrupteur est activé.",
   "bills.stripe.switchTitle": "Activation de la facturation",
   "bills.summary.billCount": "{count, plural, =0 {Aucune pour l'instant} one {#, aucune impayée} many {#, aucune impayée} other {#, aucune impayée}}",
-  "bills.summary.connect": "Connectez votre compte Stripe.",
   "bills.summary.eventsOk": "Tous traités",
   "bills.summary.eventsStuck": "{count, plural, one {# à examiner} many {# à examiner} other {# à examiner}}",
   "bills.summary.eventsWaiting": "{count, plural, one {# en attente de traitement.} many {# en attente de traitement.} other {# en attente de traitement.}}",

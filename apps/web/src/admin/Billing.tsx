@@ -19,14 +19,13 @@ import type {
   BillingRulesData,
   RadarRiskLevel,
   SelfServeData,
-  StatusState,
   TaxAddressMissingData,
 } from '@linedesk/actions'
 import { PLAN_PRICE_FLOOR, RADAR_RISK_LEVELS } from '@linedesk/actions'
 import { SIGNUP_RULE_RANGES, type SignupCountRule } from '@linedesk/db/types'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { T, useT } from '@linedesk/i18n/react'
-import { type FormEvent, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
+import { type FormEvent, Fragment, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 import { refreshQuery, setQueryData, useQuery } from '../cachedQuery.ts'
 import { fmt } from '../i18n/format.ts'
 import { AppLink, appLink, LinkButton } from '../ui/AppLink.tsx'
@@ -44,28 +43,28 @@ import {
   Textarea,
 } from '../ui/form.tsx'
 import { Badge, Button, cx, Note } from '../ui/kit.tsx'
-import { List } from '../ui/list.tsx'
 import { Loading, Skeleton, SkeletonRows, SkeletonText } from '../ui/LoadStates.tsx'
 import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
 import { ActionBar, type AdminAction } from './actions.tsx'
-import { BillingSwitch } from './BillingSwitch.tsx'
 import type { AdminData } from './api.ts'
 import { runAdmin } from './api.ts'
+import { BillingSwitch } from './BillingSwitch.tsx'
 import {
   ago,
   BILL_FILTERS,
   type BillFilter,
   billFilterOfHash,
   billsHref,
+  blankIsNone,
   changedFields,
   customFields,
   defaultText,
   eventFilterOfHash,
   eventsHref,
-  blankIsNone,
   exactTime,
   type FieldUnit,
   filterBills,
+  hubGroups,
   newRequestId,
   parseCount,
   parseDollars,
@@ -76,9 +75,9 @@ import {
   type RulesForm,
   rateOfMicros,
   reasonProblem,
-  ruleUnit,
   rulesForm,
   rulesFromForm,
+  ruleUnit,
   SIGNUP_GROUPS,
   type SignupForm,
   signupChanges,
@@ -89,10 +88,10 @@ import {
   usdOfMicros,
   usdSymbol,
 } from './billingModel.ts'
+import { LineGroup, LinkLine } from './FeatureLine.tsx'
 import { errorText, type Notify } from './notify.ts'
 import { day, EMPTY, when } from './parts.tsx'
 import { type BillingTab, billingTab } from './route.ts'
-import { type Row, StatusRow } from './StatusCard.tsx'
 import { Fact } from './WorkspacesPage.tsx'
 
 type Translate = ReturnType<typeof useT>
@@ -250,162 +249,57 @@ export function billingPartTitle(t: Translate, id: string | null): string | null
   return tab && tab !== 'overview' ? t(TAB_LABELS[tab]) : null
 }
 
-// ---- Billing's own page: one row per part ----
-
-/** One part's row: its state in a word, a muted line under it, and the page it opens. */
-type PartRow = Row & { id: BillingTab | 'events' | 'signup' }
-
-/** Whether billing through Stripe runs, in which mode, or what stops it. */
-function stripeRow(t: Translate, s: AdminBillingSummary): PartRow {
-  const b = s.billing
-  const row = (state: StatusState, value: string, line: string): PartRow => ({
-    id: 'stripe',
-    label: t(TAB_LABELS.stripe),
-    state,
-    mark: value,
-    value,
-    problem: line,
-    help: null,
-    href: '#admin/billing/stripe',
-  })
-  if (!b.connected) return row('missing', t('admin.bills.summary.notConnected'), t('admin.bills.summary.connect'))
-  if (b.mode === 'live' && !b.liveAllowed)
-    return row('failing', t('admin.bills.summary.liveRefused'), t('admin.billing.liveRefused'))
-  if (!b.guardsOk) return row('failing', t('admin.bills.summary.paused'), t('admin.billing.guardsMissing'))
-  const mode = t(b.mode === 'live' ? 'admin.bills.summary.live' : 'admin.bills.summary.test')
-  if (!b.on) return row('off', t('admin.bills.summary.off'), t('admin.bills.summary.turnOn', { mode }))
-  // The Stripe page has the Stripe Tax switch (TaxCard), so its row says whether it is on.
-  const tax = t(s.automaticTax ? 'admin.bills.summary.taxOn' : 'admin.bills.summary.taxOff')
-  return row(b.mode === 'live' ? 'works' : 'partly', t('admin.bills.summary.on', { mode }), tax)
-}
-
-const CLOSED_BECAUSE: Record<NonNullable<AdminBillingSummary['selfServe']['closedBecause']>, MessageKey> = {
-  switched_off: msg('admin.bills.summary.signup.switchedOff'),
-  billing_not_in_effect: msg('admin.bills.summary.signup.billing'),
-  terms_missing: msg('admin.bills.summary.signup.terms'),
-  bot_check_missing: msg('admin.bills.summary.signup.botCheck'),
-}
-
-/**
- * Self-serve sign-up: open, or closed and why (switched on but closed is a problem; switched off is a choice). It is set
- * on Sign-up & access; the row stays here because closed sign-up stops new trials.
- */
-function signupRow(t: Translate, s: AdminBillingSummary): PartRow {
-  const { on, open, closedBecause } = s.selfServe
-  const value = t(open ? 'admin.bills.selfServe.state.open' : 'admin.bills.selfServe.state.closed')
-  return {
-    id: 'signup',
-    label: t('admin.bills.tab.signup'),
-    state: open ? 'works' : on ? 'failing' : 'off',
-    mark: value,
-    value,
-    problem: closedBecause ? t(CLOSED_BECAUSE[closedBecause]) : t('admin.bills.selfServe.openNow'),
-    help: null,
-    href: '#admin/access',
-  }
-}
-
-/** What the admin has to decide: bills held for review, and how many trials are new. */
-function reviewRow(t: Translate, s: AdminBillingSummary): PartRow {
-  const value = s.held ? t('admin.bills.summary.held', { count: s.held }) : t('admin.bills.summary.nothingHeld')
-  return {
-    id: 'review',
-    label: t(TAB_LABELS.review),
-    state: s.held ? 'partly' : 'works',
-    mark: value,
-    value,
-    problem: t('admin.bills.summary.newTrials', { count: s.newTrials }),
-    help: null,
-    href: '#admin/billing/review',
-  }
-}
-
-/** Bills that owe money or are stopped. */
-function billsRow(t: Translate, s: AdminBillingSummary): PartRow {
-  const owing = s.bills.past_due + s.bills.suspended
-  const total = Object.values(s.bills).reduce((sum, n) => sum + n, 0)
-  const value = owing
-    ? t('admin.bills.summary.owing', { count: owing })
-    : t('admin.bills.summary.billCount', { count: total })
-  return {
-    id: 'bills',
-    label: t(TAB_LABELS.bills),
-    state: owing ? 'partly' : 'works',
-    mark: value,
-    value,
-    problem: owing
-      ? t('admin.bills.summary.owingLine', { pastDue: s.bills.past_due, suspended: s.bills.suspended })
-      : null,
-    help: null,
-    href: owing ? billsHref(s.bills.past_due ? 'past_due' : 'suspended') : billsHref('current'),
-  }
-}
-
-/** Stripe events that did not go through. */
-function eventsRow(t: Translate, s: AdminBillingSummary): PartRow {
-  const stuck = s.events.failed + s.events.unhandled
-  const value = stuck ? t('admin.bills.summary.eventsStuck', { count: stuck }) : t('admin.bills.summary.eventsOk')
-  return {
-    id: 'events',
-    label: t('admin.bills.tab.events'),
-    state: s.events.failed ? 'failing' : stuck ? 'partly' : 'works',
-    mark: value,
-    value,
-    problem: s.events.waiting ? t('admin.bills.summary.eventsWaiting', { count: s.events.waiting }) : null,
-    help: null,
-    href: eventsHref(s.events.failed ? 'failed' : s.events.unhandled ? 'unhandled' : 'all'),
-  }
-}
-
-/** The plan prices and the billing rules: settings, with no state of their own. */
-const rulesRow = (t: Translate): PartRow => ({
-  id: 'rules',
-  label: t(TAB_LABELS.rules),
-  state: null,
-  mark: '',
-  value: null,
-  problem: null,
-  help: null,
-  href: '#admin/billing/rules',
-})
-
-/** The day's work first (bills, review, events), then how billing is set up (sign-up, prices and rules, Stripe). */
-const partRows = (t: Translate, s: AdminBillingSummary): PartRow[] => [
-  billsRow(t, s),
-  reviewRow(t, s),
-  eventsRow(t, s),
-  signupRow(t, s),
-  rulesRow(t),
-  stripeRow(t, s),
-]
+// ---- Billing's own page: a line per part, under Money and Setup ----
 
 /** Billing at a glance (also the Overview's Needs you, NeedsYou.tsx). */
 export const useSummary = () => useQuery(SUMMARY, loadSummary, KEPT)
 
-/** Billing's own page: one card, a row per part with its state, each opening the part's page. */
+/** Billing's own page: its parts as lines like Features', each opening the part's own page. */
 function BillingHome() {
   const t = useT()
   const query = useSummary()
   const data = query.data
   return (
-    <section className="adm-card adm-billhome" aria-label={t('admin.bills.summary.label')}>
-      <Loading
-        what={t('admin.bills.summary.label')}
-        loading={!data}
-        error={query.error}
-        onRetry={() => void query.reload()}
-        skeleton={<SkeletonRows rows={6} columns={2} />}
-      >
-        {data && (
-          <List label={t('admin.bills.summary.label')}>
-            {partRows(t, data).map(row => (
-              <StatusRow key={row.id} row={row} link />
+    <Loading
+      what={t('admin.bills.summary.label')}
+      loading={!data}
+      error={query.error}
+      onRetry={() => void query.reload()}
+      skeleton={<HubSkeleton />}
+      className="adm-billhome"
+    >
+      {data &&
+        hubGroups(data).map(group => (
+          <Fragment key={group.id}>
+            <LineGroup>{group.label}</LineGroup>
+            {group.lines.map(({ id, action, ...line }) => (
+              <LinkLine key={id} {...line} label={action} />
             ))}
-          </List>
-        )}
-      </Loading>
-    </section>
+          </Fragment>
+        ))}
+    </Loading>
   )
+}
+
+/** The page while the summary loads: the groups' headings at once, their lines in their shape. */
+function HubSkeleton() {
+  const t = useT()
+  return [t('admin.bills.hub.money'), t('admin.bills.hub.setup')].map(label => (
+    <Fragment key={label}>
+      <LineGroup>{label}</LineGroup>
+      {[0, 1, 2].map(line => (
+        <section key={line} className="k-card adm-feature">
+          <div className="adm-feature-line">
+            <div className="adm-feature-text">
+              <Skeleton shape="text" width={90} />
+              <Skeleton shape="text" width={200 + line * 30} />
+            </div>
+            <Skeleton width={56} height={28} />
+          </div>
+        </section>
+      ))}
+    </Fragment>
+  ))
 }
 
 /**

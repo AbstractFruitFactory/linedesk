@@ -742,7 +742,6 @@
   "bills.stripe.keysWhere": "Stripeのキーは<link>プロバイダー › 請求</link>で接続します。キーがそこにあり、このスイッチがオンになると請求が動きます。",
   "bills.stripe.switchTitle": "請求スイッチ",
   "bills.summary.billCount": "{count, plural, =0 {まだありません} other {#件、未払いなし}}",
-  "bills.summary.connect": "Stripeアカウントを接続してください。",
   "bills.summary.eventsOk": "すべて処理済み",
   "bills.summary.eventsStuck": "{count, plural, other {#件の確認が必要}}",
   "bills.summary.eventsWaiting": "{count, plural, other {#件が処理待ちです。}}",

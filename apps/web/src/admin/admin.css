@@ -1891,7 +1891,12 @@
 /* Server admin › Billing: its own page (one card of part rows, as on Overview), the rules and limits editors (fields
    two a row, one on a phone), and a refund's payments. */
 .adm-billhome {
-  padding: 8px 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.adm-billhome > .adm-feature-group:first-of-type {
+  margin-top: 0;
 }
 /* Section tabs (Server admin › Partners): the inbox's tabs, scrolling sideways inside their row on a narrow screen,
    never the page. */

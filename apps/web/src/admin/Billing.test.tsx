@@ -207,7 +207,7 @@ test('the bills list hides canceled bills by default; the Canceled and All bills
   expect(html).not.toContain('gone@example.com')
 })
 
-test("Billing's own page is one card of part rows, each with its state and the page it opens; no tab strip", () => {
+test("Billing's own page: lines like Features under Money and Setup, each a link to its page; no tab strip", () => {
   data['admin.billing.summary'] = {
     billing: { stripeConnected: false },
     selfServe: { on: false, open: false, closedBecause: null, termsMissing: [] },
@@ -218,20 +218,27 @@ test("Billing's own page is one card of part rows, each with its state and the p
     automaticTax: false,
   }
   const html = renderList(null)
-  expect(html).toContain('Not connected')
-  expect(html).toContain('href="#admin/billing/stripe"')
-  expect(html).toContain('1 held')
-  expect(html).toContain('href="#admin/billing/review"')
-  expect(html).toContain('2 owe money')
+  expect(html).toContain('<h3 class="adm-feature-group">Money</h3>')
+  expect(html).toContain('<h3 class="adm-feature-group">Setup</h3>')
+  expect(html.indexOf('Money')).toBeLessThan(html.indexOf('Setup'))
+  expect(html.match(/class="k-card adm-feature"/g)).toHaveLength(6)
+  // Each line's button is a link to its page: Connect for Stripe not connected, Change for Prices and rules.
+  expect(html).toContain(
+    '<a class="k-btn k-btn-secondary k-btn-sm" href="#admin/billing/stripe"><span>Connect</span></a>',
+  )
+  expect(html).toContain('href="#admin/billing/rules"><span>Change</span></a>')
+  expect(html).toContain('href="#admin/billing/review"><span>Open</span></a>')
   expect(html).toContain('href="#admin/billing/bills?status=')
-  expect(html).toContain('2 need a look')
   expect(html).toContain('href="#admin/audit?kind=stripe')
-  expect(html).toContain('href="#admin/access"')
-  // Prices and rules has no state, but a row like the others.
-  expect(html).toContain('href="#admin/billing/rules"')
-  expect(html).toContain('adm-status-nomark')
-  // The parts are rows of one list, as on Overview: no second strip of facts, no tabs, no "Bills by status" card.
-  expect(html.match(/adm-status-row-link/g)).toHaveLength(6)
+  // Sign-up has one place: Sign-up &amp; access.
+  expect(html).toContain('href="#admin/access"><span>Open</span></a>')
+  expect(html).not.toContain('href="#admin/billing/signup"')
+  // The states, as badges in the marks' tones: failed events need the admin, owing and held bills a look.
+  expect(html).toContain('<span class="k-badge k-badge-neutral">Not connected</span>')
+  expect(html).toContain('<span class="k-badge k-badge-warning">1 held</span>')
+  expect(html).toContain('<span class="k-badge k-badge-warning">2 owe money</span>')
+  expect(html).toContain('<span class="k-badge k-badge-danger">2 need a look</span>')
+  expect(html).toContain('<span class="k-badge k-badge-neutral">Closed</span>')
   expect(html).not.toContain('ib-tab')
   expect(html).not.toContain('Bills by status')
 })
