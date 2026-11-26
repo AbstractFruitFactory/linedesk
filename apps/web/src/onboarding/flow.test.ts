@@ -284,7 +284,7 @@ test('an earlier forwarding is turned off with its own codes, or where it was se
   )
   expect(turnOffFirst(tmobile, 'forward_conditional', '+15035550142')).toMatch(/##61#, ##67#, ##62#\.$/)
   expect(turnOffFirst(forwardingGuideById('ringcentral')!, 'forward_all', '+15035550142')).toBe(
-    'Set up the earlier forwarding already? Turn it off first in the RingCentral app or admin portal.',
+    'Set up the earlier forwarding already? Turn it off first in the RingCentral app or the Admin Portal.',
   )
   // Google Fi has no missed-calls forwarding: nothing to name.
   expect(turnOffFirst(forwardingGuideById('google-fi')!, 'forward_conditional', '+15035550142')).toBe(

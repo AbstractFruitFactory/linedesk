@@ -2,6 +2,8 @@
 // sources). The guides themselves are in ../forwarding-guides.ts (the US, "Other country") and in this folder, one
 // file per region; ../forwarding-guides.ts puts them together and holds the logic.
 
+import type { MessageKey } from '@linedesk/i18n'
+
 /** How the business's own number reaches the assistant: only the calls it misses, or every call. */
 export type ForwardingMode = 'forward_conditional' | 'forward_all'
 export type GuideKind = 'mobile' | 'landline' | 'phone_system'
@@ -67,6 +69,16 @@ export type SettingsGuide = GuideBase & {
   modes: Partial<Record<ForwardingMode, SettingSteps>>
   /** Where to see whether it is on. */
   check?: string
+  /**
+   * Phone systems: the page where the setting is (the admin portal or the web settings), opened in a new tab next to
+   * the steps; `label` is a catalog key (server.forwardingGuides.*).
+   */
+  portal?: { url: string; label: MessageKey }
+  /**
+   * Phone systems: how to do the same for the main number, a call queue or an auto receptionist, in a sentence: a
+   * catalog key with `{number}` for the assistant's number.
+   */
+  mainNumber?: MessageKey
 }
 
 export type ForwardingGuide = DialGuide | SettingsGuide

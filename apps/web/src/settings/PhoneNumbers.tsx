@@ -489,6 +489,7 @@ export function ManageNumber({
                   pick={pick}
                   e164={number.e164}
                   mode={number.mode === 'forward_all' ? 'forward_all' : 'forward_conditional'}
+                  testable={canEdit}
                 />
               </FormField>
             </CheckWhenEditing>
@@ -652,10 +653,13 @@ function Forwarding({
   pick,
   e164,
   mode,
+  testable = true,
 }: {
   pick: ReturnType<typeof useForwardingPick>
   e164: string
   mode: 'forward_conditional' | 'forward_all'
+  /** "Check forwarding" follows (owners and admins). */
+  testable?: boolean
 }) {
   const t = useT()
   const { guide, country } = pick
@@ -671,7 +675,7 @@ function Forwarding({
       />
       <AbroadWarning e164={e164} country={country} guide={guide} />
       {guide ? (
-        <ForwardingSteps guide={guide} mode={mode} e164={e164} country={country} compact />
+        <ForwardingSteps guide={guide} mode={mode} e164={e164} country={country} compact testable={testable} />
       ) : (
         <p className="help">{t('settings.phone.forwarding.pick')}</p>
       )}

@@ -143,6 +143,22 @@
   padding-left: 20px;
   line-height: 19px;
 }
+/* A phone system: the button to its admin page, then the steps folded below it (as a key's "Step by step"). */
+.fg-system {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.fg-stepwise {
+  width: 100%;
+}
+.fg-stepwise .k-fold-body {
+  display: grid;
+  gap: 8px;
+}
+.fg-then {
+  font-weight: 500;
+}
 .fg-meta,
 .fg-none {
   font-size: 12.5px;

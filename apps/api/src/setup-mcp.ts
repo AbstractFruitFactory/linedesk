@@ -45,6 +45,7 @@ import {
   type ForwardingMode,
   forwardingCountries,
   forwardingInstructions,
+  systemExtras,
   type GroupStatus,
   groupText,
   guidesForCountry,
@@ -1673,6 +1674,7 @@ export function instructionsBeforeNumber(guide: ForwardingGuide, mode: Forwardin
     on: [...steps.on],
     off: [...steps.off],
     check: guide.check ?? null,
+    ...systemExtras(guide, '{number}'),
   }
 }
 

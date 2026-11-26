@@ -429,7 +429,10 @@ describe('countries', () => {
   })
 
   test('international phone systems are listed in every country, regional ones only in theirs', () => {
-    const systems = (cc: string) => guidesForCountry(cc).filter(g => g.kind === 'phone_system').map(g => g.id)
+    const systems = (cc: string) =>
+      guidesForCountry(cc)
+        .filter(g => g.kind === 'phone_system')
+        .map(g => g.id)
     const international = [
       '8x8',
       '3cx',
@@ -447,7 +450,12 @@ describe('countries', () => {
       'zoom-phone',
     ]
     expect(INTERNATIONAL_SYSTEM_MIN_COUNTRIES).toBe(10)
-    expect(forwardingGuides.filter(isInternationalSystem).map(g => g.id).sort()).toEqual([...international].sort())
+    expect(
+      forwardingGuides
+        .filter(isInternationalSystem)
+        .map(g => g.id)
+        .sort(),
+    ).toEqual([...international].sort())
     // Korea has no carrier guides: "Other country" with every international system, A–Z by name.
     expect(hasForwardingCountry('KR')).toBe(false)
     expect(preselectForwardingCountry({ workspaceCountry: 'KR' })).toBe(OTHER_COUNTRY)
@@ -673,5 +681,68 @@ describe('writing the number', () => {
   test('settings steps write a number outside North America internationally', () => {
     const steps = forwardingInstructions(findGuide('zz-phone-settings')!, 'forward_all', DE, OTHER_COUNTRY)
     expect(steps?.on.join(' ')).toContain('+49 30 12345678')
+  })
+})
+
+/** The cloud phone systems a business can't connect over SIP: they forward to the assistant's number instead. */
+const CLOUD_SYSTEMS: Record<string, string> = {
+  ringcentral: 'ringcentral.com',
+  'zoom-phone': 'zoom.com',
+  'teams-phone': 'microsoft.com',
+  dialpad: 'dialpad.com',
+  quo: 'quo.com',
+}
+
+describe('cloud phone systems', () => {
+  for (const [id, domain] of Object.entries(CLOUD_SYSTEMS)) {
+    test(`${id}: steps for a mode, the vendor's help page and its admin page`, () => {
+      const g = forwardingGuideById(id)
+      expect(g, id).toBeDefined()
+      if (g?.how !== 'settings') throw new Error(`${id} is not a settings guide`)
+      expect(g.kind).toBe('phone_system')
+      const modes = guideModes(g)
+      expect(modes.length, `${id}: at least one mode`).toBeGreaterThan(0)
+      for (const mode of modes) {
+        const steps = g.modes[mode]!
+        expect(steps.on.length, `${id} ${mode}: 2–6 steps`).toBeGreaterThanOrEqual(2)
+        expect(steps.on.length, `${id} ${mode}: 2–6 steps`).toBeLessThanOrEqual(6)
+        expect(
+          steps.on.some(s => s.includes('{number}')),
+          `${id} ${mode}: the assistant's number is the target`,
+        ).toBe(true)
+        expect(steps.off.length, `${id} ${mode}: how to turn it off`).toBeGreaterThan(0)
+      }
+      // A mode it can't do says so and what to do instead.
+      if (modes.length < 2) expect(g.note, `${id}: note for the missing mode`).toBeTruthy()
+      const help = g.sources[0]!
+      expect(new URL(help.url).protocol).toBe('https:')
+      expect(new URL(help.url).hostname.endsWith(domain), `${id}: the vendor's own help first`).toBe(true)
+      expect(g.portal, `${id}: the admin page`).toBeDefined()
+      expect(new URL(g.portal!.url).protocol).toBe('https:')
+      expect(g.mainNumber, `${id}: main number or call queue`).toBeTruthy()
+    })
+  }
+
+  test('their instructions carry the admin page and the main-number line, with the number filled in', () => {
+    const steps = forwardingInstructions(forwardingGuideById('ringcentral')!, 'forward_conditional', '+15035550142')
+    expect(steps?.how).toBe('settings')
+    if (steps?.how !== 'settings') return
+    expect(steps.portal?.url).toMatch(/^https:/)
+    expect(steps.mainNumber).toContain('(503) 555-0142')
+    expect(steps.on.join(' ')).toContain('(503) 555-0142')
+  })
+
+  test('they are listed in every country, after the carriers', () => {
+    for (const cc of ['US', 'DE', OTHER_COUNTRY]) {
+      const list = guidesForCountry(cc)
+      for (const id of Object.keys(CLOUD_SYSTEMS).filter(i => i !== 'quo'))
+        expect(
+          list.some(g => g.id === id),
+          `${id} in ${cc}`,
+        ).toBe(true)
+      const first = list.findIndex(g => g.kind === 'phone_system')
+      expect(list.slice(first).every(g => g.kind === 'phone_system')).toBe(true)
+    }
+    expect(guidesForCountry('US').some(g => g.id === 'quo')).toBe(true)
   })
 })

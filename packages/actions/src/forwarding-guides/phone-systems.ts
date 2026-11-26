@@ -1,5 +1,6 @@
 // Phone systems and apps, with the countries each sells local numbers or full service in (researched 15.11.2026).
 // Sourcing rule and fields: see ../forwarding-guides.ts and ./shared.ts.
+import { msg } from '@linedesk/i18n'
 import type { ForwardingGuide } from './shared.ts'
 
 export const phoneSystemGuides: readonly ForwardingGuide[] = [
@@ -56,39 +57,44 @@ export const phoneSystemGuides: readonly ForwardingGuide[] = [
     ],
     aliases: ['ringcentral', 'ringex', 'ring central'],
     how: 'settings',
-    where: 'the RingCentral app or admin portal',
+    where: 'the RingCentral app or the Admin Portal',
+    portal: { url: 'https://service.ringcentral.com/', label: msg('server.forwardingGuides.ringcentral.portal') },
     modes: {
       forward_conditional: {
         on: [
-          'RingCentral app › Settings › Phone › Incoming call rules › Incoming calls (admins: Admin Portal › Users › the user › Phone › Incoming call rules).',
-          'Ring settings: 4 rings (about 20 seconds) on your devices.',
-          '“If no one answers” › “Forward the call” › {number}.',
-          'Save.',
+          'RingCentral app › Settings › Phone › Incoming call rules (admins: Admin Portal › Users › Users with Extensions › the user › Phone › Incoming call rules).',
+          'Click “Incoming calls” under My work day (with a schedule: Work hours, then the same for After hours).',
+          'Ring settings: 4 rings (20 seconds) on your devices.',
+          '“If no one answers” › “Forward the call” › {number} › Save.',
         ],
-        off: ['Set “If no one answers” back to voicemail in the same place.'],
+        off: ['Set “If no one answers” back to voicemail in the same place › Save.'],
       },
       forward_all: {
         on: [
           'RingCentral app › your profile picture › Incoming call rules › turn on “Forward all calls”.',
-          'Open “Forward all calls” › Incoming calls › “Forward the call” › {number}.',
-          'Set the schedule if asked › Save.',
+          'Incoming calls › “Forward the call” › {number} › Save (add a schedule first if you want one).',
         ],
         off: ['RingCentral app › your profile picture › Incoming call rules › turn off “Forward all calls”.'],
       },
     },
     check: 'RingCentral app › Settings › Phone › Incoming call rules',
+    mainNumber: msg('server.forwardingGuides.ringcentral.mainNumber'),
     pitfalls: [
-      'Turn off “Screen callers” / “Ask me if I want to answer”: its press-1 prompt stops your assistant.',
-      '“Forward all calls” only shows when your admin allows call handling changes.',
+      'Turn off Screen callers (“Ask me if I want to answer”): its press-1 prompt stops your assistant.',
+      '“Forward all calls” only shows when your admin allows call handling changes, and while it is on you show as unavailable in your call queues.',
     ],
     sources: [
       {
-        url: 'https://support.ringcentral.com/article-v2/Setting-up-how-incoming-calls-are-handled.html?brand=RingCentral&product=RingEX&language=en_US',
-        label: 'RingCentral: incoming call rules',
+        url: 'https://support.ringcentral.com/app/users/desktop-web/setting-up-user-call-forwarding-ringcentral-app-desktop-web.html',
+        label: 'RingCentral: call forwarding',
       },
       {
-        url: 'https://support.ringcentral.com/ringex/admin/call-handling-forwarding/setting-up-forward-all-calls-feature-ringcentral-app-desktop-web.html',
+        url: 'https://support.ringcentral.com/mvp/admin/call-handling-forwarding/setting-up-forward-all-calls-feature-ringcentral-app-desktop-web.html',
         label: 'RingCentral: Forward all calls',
+      },
+      {
+        url: 'https://support.ringcentral.com/article-v2/10514-call-queue-set-up-call-handling-how-calls-transferred-group-members.html?brand=RingCentral&product=RingEX&language=en_US',
+        label: 'RingCentral: call queue call handling',
       },
       {
         url: 'https://www.ringcentral.com/legal/policies/global-office-countries.html',
@@ -354,21 +360,31 @@ export const phoneSystemGuides: readonly ForwardingGuide[] = [
     aliases: ['dialpad'],
     how: 'settings',
     where: 'Dialpad settings',
+    portal: { url: 'https://dialpad.com/settings', label: msg('server.forwardingGuides.dialpad.portal') },
     modes: {
       forward_conditional: {
         on: [
-          'Dialpad Admin Settings › Office › Main Line › Business Hours & Call Routing › Edit Call Routing › Operators.',
-          'Fallback Options › “To another team member, room phone or external number” › {number} › Save.',
-          'An outside number as fallback is turned on by Dialpad support: ask them first.',
+          'Dialpad › Your Settings › Call Handling & Voicemail › Show Advanced Options.',
+          'Ring duration: 20 seconds; Advanced missed call routing › “To a team member / room phone / external number” › {number} › Save.',
+          'For after hours too (Standard, Pro or Enterprise plan): Personal Working Hours › “Only during specific hours”; calls outside them follow the same routing.',
         ],
-        off: ['Set Fallback Options back to “Directly to voicemail” in the same place › Save.'],
+        off: ['Set Advanced missed call routing back to voicemail in the same place.'],
       },
     },
-    note: 'Dialpad has no setting for a person’s missed calls to an outside number; the main line’s fallback is the way.',
+    note: 'Dialpad has no setting to forward every call of a person’s line, only the calls nobody answers.',
+    mainNumber: msg('server.forwardingGuides.dialpad.mainNumber'),
     pitfalls: [
       'Dialpad asks “press 1” when a forwarded call is answered within 5 seconds, and it can’t be fully turned off. Your assistant answers fast, so test it.',
     ],
     sources: [
+      {
+        url: 'https://help.dialpad.com/hc/en-us/articles/55072364227611-Set-a-Custom-Ring-Duration',
+        label: 'Dialpad: ring duration and missed call routing',
+      },
+      {
+        url: 'https://help.dialpad.com/hc/en-us/articles/55073763065243-Set-Your-Personal-Working-Hours',
+        label: 'Dialpad: personal working hours',
+      },
       {
         url: 'https://help.dialpad.com/hc/en-us/articles/55007679123227-Manage-a-Main-Line',
         label: 'Dialpad: manage a Main Line (fallback options)',
@@ -556,27 +572,29 @@ export const phoneSystemGuides: readonly ForwardingGuide[] = [
     countries: ['US', 'CA'],
     aliases: ['openphone', 'open phone', 'quo'],
     how: 'settings',
-    where: 'Quo settings',
+    where: 'Quo',
+    portal: { url: 'https://my.quo.com/', label: msg('server.forwardingGuides.quo.portal') },
     modes: {
       forward_conditional: {
         on: [
-          'Quo › Settings › Workspace › Phone numbers › your number › Call flow › Edit call flow.',
-          '“Ring users”: 20 seconds.',
-          'Add a “Forward call” step after it › {number}.',
-          'Save and enable the call flow.',
+          'Quo › Settings › Phone numbers › your number › Call flow › Edit call flow.',
+          'After “Incoming call”, add “Business hours”.',
+          'Open hours: “Ring users” (20 seconds), then a “Forward call” step › {number}; closed hours: a “Forward call” step › {number}.',
+          '“Enable this call flow” and check it shows Live.',
         ],
-        off: ['In the same place, remove the “Forward call” step or enable the default call flow.'],
+        off: ['In the same place, remove the “Forward call” steps or enable the default call flow.'],
       },
       forward_all: {
         on: [
-          'Quo › Settings › Workspace › Phone numbers › your number › Call flow.',
+          'Quo › Settings › Phone numbers › your number › Call flow.',
           '“Default call flow” dropdown › “Forward all calls” › {number} › Create new call flow.',
           '“Enable this call flow” and check it shows Live.',
         ],
         off: ['Select “Default call flow” › “Enable this call flow”.'],
       },
     },
-    check: 'Quo › Settings › Workspace › Phone numbers › your number › Call flow',
+    check: 'Quo › Settings › Phone numbers › your number › Call flow',
+    mainNumber: msg('server.forwardingGuides.quo.mainNumber'),
     pitfalls: [
       'Forwarded calls aren’t recorded in Quo and don’t fall back to Quo voicemail.',
       'Quo forwards only to US and Canadian numbers.',
@@ -654,29 +672,38 @@ export const phoneSystemGuides: readonly ForwardingGuide[] = [
     ],
     aliases: ['zoom', 'zoom phone', 'zoom workplace'],
     how: 'settings',
-    where: 'the Zoom Workplace app',
+    where: 'the Zoom web portal',
+    portal: { url: 'https://zoom.us/pbx/page/telephone/user', label: msg('server.forwardingGuides.zoomPhone.portal') },
     modes: {
       forward_conditional: {
         on: [
-          'Add {number} as an external contact in Zoom first.',
-          'Zoom Workplace app › your picture › Settings › Phone › Voicemail and forwarding › Business hours.',
-          '“When a call goes unanswered” › “Forward to external contact” › Forward to: Manage › pick {number}. The same for “When I’m busy on another call”.',
-          'The same under Closed hours.',
+          'zoom.us › your profile picture › Profile › Zoom Phone › Settings (admins: Admin Center › Phone system › Users & Rooms › the user › User Settings).',
+          'Business Hours › Edit next to Call Handling (then the same under Closed Hours, for calls after hours).',
+          'Add Phone Number › {number} (pick its country) and untick “Require to press 1 before connecting the call”.',
+          'Call Handling Ring Mode: Sequential, with {number} last; Ringing Duration for Each Device: 20 seconds › Save.',
         ],
-        off: ['Set “When a call goes unanswered” back to voicemail in the same place.'],
+        off: ['Remove {number} from Call Handling under Business Hours and Closed Hours.'],
       },
     },
-    check: 'Zoom Workplace › Settings › Phone › Voicemail and forwarding',
-    note: 'Zoom documents forwarding unanswered and busy calls; for every call, ask your Zoom admin.',
+    check: 'zoom.us › Profile › Zoom Phone › Settings › Call Handling',
+    note: 'Zoom documents forwarding the calls nobody answers; for every call, ask your Zoom admin.',
+    mainNumber: msg('server.forwardingGuides.zoomPhone.mainNumber'),
     pitfalls: [
-      'Leave “Send unanswered calls to my voicemail” off: it makes the forwarded call ask for a key press.',
-      'Your Zoom user needs its own phone number to forward outside.',
-      'Zoom Support may have to turn on forwarding to external contacts for your account first.',
+      'Zoom asks “press 1” on forwarded calls by default, and your assistant can’t: untick it. In a call queue it can’t be turned off.',
+      'Your Zoom user needs its own phone number to forward outside; your admin’s policy must allow call forwarding to external numbers.',
     ],
     sources: [
       {
-        url: 'https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0083324',
-        label: 'Zoom Phone: call forwarding',
+        url: 'https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0069180',
+        label: 'Zoom: customizing call handling settings',
+      },
+      {
+        url: 'https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0069655',
+        label: 'Zoom Phone: policy settings',
+      },
+      {
+        url: 'https://library.zoom.com/zoom-workplace/zoom-phone/zoom-phone-bluepaper/configuration',
+        label: 'Zoom Phone: call queues and auto receptionists',
       },
       {
         url: 'https://www.zoom.com/en/products/voip-phone/features/global-coverage/',
@@ -839,39 +866,48 @@ export const phoneSystemGuides: readonly ForwardingGuide[] = [
       'business voice',
     ],
     how: 'settings',
-    where: 'Microsoft Teams settings or the Teams admin center',
+    where: 'the Teams admin center or Teams settings',
+    portal: { url: 'https://admin.teams.microsoft.com/', label: msg('server.forwardingGuides.teamsPhone.portal') },
     modes: {
-      forward_all: {
-        on: [
-          'Teams › Settings and more (…) next to your picture › Settings › Calls.',
-          'Call handling and forwarding: forward your calls to a new number › {number}.',
-        ],
-        off: ['Teams › Calls app › the forwarding status at the bottom › “Don’t forward”.'],
-      },
       forward_conditional: {
         on: [
-          'Admin: Teams admin center › Users › Manage users › the user › Voice tab.',
+          'Teams admin center › Users › Manage users › the user › Voice tab.',
           'Call answering rules: “Ring the user’s devices”.',
-          '“If unanswered”: forward to {number}; “Ring for this many seconds before redirecting”: 20 › Save.',
+          '“If unanswered”: redirect to {number}; “Ring for this many seconds before redirecting”: 20 › Save.',
         ],
         off: ['In the same place, set “If unanswered” back to voicemail › Save.'],
       },
+      forward_all: {
+        on: [
+          'Teams admin center › Users › Manage users › the user › Voice tab › Call answering rules: “Be immediately forwarded” › {number} › Save.',
+          'Or the user in Teams: Settings and more (…) › Settings › Calls › Call handling and forwarding › forward to a new number › {number}.',
+        ],
+        off: ['Set the call answering rules back to “Ring the user’s devices”, or in Teams choose “Don’t forward”.'],
+      },
     },
-    check: 'Teams › Calls app: the forwarding status at the bottom',
-    note: 'Users can also set unanswered calls in Teams under Settings › Calls › Call handling and forwarding. On a Teams desk phone: *34*20* then the number with country code forwards unanswered calls after 20 seconds, *33* then the number forwards every call, *32* resets.',
+    check: 'Teams admin center › Users › the user › Voice tab: Call answering rules',
+    mainNumber: msg('server.forwardingGuides.teamsPhone.mainNumber'),
     pitfalls: [
-      'No forwarding options in Settings means the user has no Teams Phone (Enterprise Voice) license.',
-      'Your admin’s calling policy must allow “call forwarding and simultaneous ringing to external phone numbers”.',
-      'Changes to licenses can take up to 24 hours to show.',
+      'No Voice tab or no forwarding options means the user has no Teams Phone license with a way to call out (Calling Plan, Operator Connect or Direct Routing).',
+      'The calling policy “Call forwarding and simultaneous ringing to external phone numbers” must stay on.',
+      'A call queue or auto attendant forwards outside only when its resource account can call out (pay-as-you-go Calling Plan, an Operator Connect number or a Direct Routing voice routing policy).',
     ],
     sources: [
       {
-        url: 'https://support.microsoft.com/en-us/office/call-forwarding-call-groups-and-simultaneous-ring-in-microsoft-teams-a88da9e8-1343-4d3c-9bda-4b9615e4183e',
+        url: 'https://learn.microsoft.com/en-us/microsoftteams/user-call-settings',
+        label: 'Microsoft: configure call settings for users (admin)',
+      },
+      {
+        url: 'https://support.microsoft.com/en-us/office/call-forwarding-call-groups-and-simultaneous-ring-in-teams-a88da9e8-1343-4d3c-9bda-4b9615e4183e',
         label: 'Microsoft: call forwarding in Teams',
       },
       {
-        url: 'https://learn.microsoft.com/en-us/microsoftteams/user-call-settings',
-        label: 'Microsoft: configure call forwarding for users (admin)',
+        url: 'https://learn.microsoft.com/en-us/microsoftteams/create-a-phone-system-call-queue',
+        label: 'Microsoft: set up a call queue',
+      },
+      {
+        url: 'https://learn.microsoft.com/en-us/microsoftteams/aa-cq-reference-prerequisites-licensing',
+        label: 'Microsoft: auto attendant and call queue licensing',
       },
       {
         url: 'https://learn.microsoft.com/en-us/microsoftteams/calling-plan-overview',
