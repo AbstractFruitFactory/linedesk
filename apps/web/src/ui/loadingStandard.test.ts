@@ -64,8 +64,9 @@ test('spinners only in buttons the user pressed, never for page data', () => {
 
 /**
  * Components that read data (useQuery, useLoadState) but show nothing that is always there while it loads, so
- * they need no skeleton. Everything else that reads data uses ui/LoadStates.tsx. A new entry needs a reason that
- * holds: "always shown" means it gets a skeleton of its shape.
+ * they need no skeleton. Everything else that reads data uses ui/LoadStates.tsx, directly or through a shared part
+ * that draws its skeleton (SKELETON_PARTS). A new entry needs a reason that holds: "always shown" means it gets a
+ * skeleton of its shape.
  */
 const NO_SKELETON_NEEDED: Record<string, string> = {
   'Login.tsx': 'the sign-in page has its own connecting state before the methods are known (boot)',
@@ -84,10 +85,18 @@ const NO_SKELETON_NEEDED: Record<string, string> = {
   'shell/WorkspaceSwitcher.tsx': 'shown only with more than one workspace or an invitation',
 }
 
+/**
+ * Shared parts that draw the skeleton of what they show from ui/LoadStates.tsx: a component that reads data and shows
+ * it through one of them uses the shared loading states. admin/FeatureLine.tsx: a line's state is null while it loads,
+ * and the line draws the badge's skeleton (Server admin › Features, Sign-up & access, Call quality).
+ */
+const SKELETON_PARTS = ['FeatureLine.tsx']
+
 test('every component that reads data uses the shared loading states, or says why it needs none', () => {
   const reading = files
     .filter(f => f.path.endsWith('.tsx') && f.path !== 'ui/LoadStates.tsx')
-    .filter(f => /\buse(Query|LoadState)\(/.test(code(f.text)) && !f.text.includes('LoadStates.tsx'))
+    .filter(f => /\buse(Query|LoadState)\(/.test(code(f.text)))
+    .filter(f => !['LoadStates.tsx', ...SKELETON_PARTS].some(part => f.text.includes(`/${part}'`)))
     .map(f => f.path)
     .sort()
   expect(reading, 'Give its always-shown parts a skeleton (rule 15), or add it here with the reason').toEqual(
