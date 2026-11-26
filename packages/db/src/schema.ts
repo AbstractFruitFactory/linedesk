@@ -475,6 +475,8 @@ export const workspace_settings = pgTable(
     /** New-call notifications for members who have not set their own (member_notification_settings). */
     notify_email_default: boolean('notify_email_default').notNull().default(true),
     notify_browser_default: boolean('notify_browser_default').notNull().default(true),
+    /** The email when a teammate assigns you a call, for members who have not set their own (assigned_email null). */
+    notify_assigned_default: boolean('notify_assigned_default').notNull().default(true),
     /** The workspace uses its business hours (availability_rules) for calls. Off: the assistant says nothing about hours. */
     business_hours_on: boolean('business_hours_on').notNull().default(false),
     /**

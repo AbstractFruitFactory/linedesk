@@ -455,6 +455,21 @@ describe('saving the rules', () => {
     const after = await act(dave, 'callEmails.get', {})
     expect(after.body.data.members.find((m: { userId: string }) => m.userId === dave.userId).assigned).toBe(false)
   })
+
+  test('New teammates too for calls assigned to them: a new member starts with the default, the others keep theirs', async () => {
+    const ws = await createWorkspace('Assigned Default Plumbing')
+    const dave = await addMember(ws.id, 'member')
+    const assignedOf = (data: { members: { userId: string; assigned: boolean }[] }, who: User) =>
+      data.members.find(m => m.userId === who.userId)?.assigned
+    expect((await act(dave, 'notifications.setDefaults', { assignedEmail: false })).status).toBe(403)
+    expect((await act(ws.owner, 'notifications.setDefaults', { assignedEmail: false })).status).toBe(200)
+    const newcomer = await addMember(ws.id, 'member')
+    const read = (await act(ws.owner, 'callEmails.get', {})).body.data
+    expect(read.newTeammatesAssigned).toBe(false)
+    expect(assignedOf(read, dave)).toBe(true)
+    expect(assignedOf(read, newcomer)).toBe(false)
+    expect((await act(newcomer, 'notifications.get', {})).body.data.assignedEmail).toBe(false)
+  })
 })
 
 test("the reason is asked for in the call's language: a German assistant in a workspace that reads US", async () => {

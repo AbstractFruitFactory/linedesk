@@ -1,7 +1,8 @@
 // Settings › Assistant › Email notifications (LIN-369, LIN-470, LIN-768, LIN-836): the one place for call emails, as one
 // list of "which calls → who". First "Every call": the members whose "Email for every call" is on (their own notification
 // setting in this workspace) and "New teammates too" (the team default they start with); "Calls assigned to them": the
-// members who get an email when a teammate assigns them a call (with two or more members). Then one block per rule
+// members who get an email when a teammate assigns them a call, with its own "New teammates too" (with two or more
+// members). Then one block per rule
 // ("Calls about" a topic): the members it sends to (also with every call off) and optionally one of them to assign the
 // call to. Under the list the members who get no call email at all. After a call a language model only says which
 // rules fit; the code picks the recipients and the assignee (apps/api/src/email-routing.ts). Rules are on only when the
@@ -168,7 +169,7 @@ type MemberSetting = 'everyCall' | 'assigned'
 
 /**
  * A block of members with one of their call emails on, as chips (you first), and a picker to add one: "Every call"
- * (with "New teammates too", the team default) and "Calls assigned to them". You always add or remove yourself; the
+ * and "Calls assigned to them", each with "New teammates too" (the team default). You always add or remove yourself; the
  * others and the default only owners and admins, an owner only an owner (team.updateMemberNotifications refuses the
  * rest).
  */
@@ -212,9 +213,16 @@ function MembersBlock({
     else void run('team.updateMemberNotifications', { memberId: m.id, ...change })
   }
 
+  const newTeammates = setting === 'everyCall' ? data.newTeammates : data.newTeammatesAssigned
+
   function setNewTeammates(next: boolean) {
-    patchCallEmails(d => ({ ...d, newTeammates: next }))
-    void run('notifications.setDefaults', { email: next })
+    if (setting === 'everyCall') {
+      patchCallEmails(d => ({ ...d, newTeammates: next }))
+      void run('notifications.setDefaults', { email: next })
+    } else {
+      patchCallEmails(d => ({ ...d, newTeammatesAssigned: next }))
+      void run('notifications.setDefaults', { assignedEmail: next })
+    }
   }
 
   return (
@@ -238,19 +246,10 @@ function MembersBlock({
           onAdd={userId => setMember(userId, true)}
           onRemove={userId => setMember(userId, false)}
         />
-        {setting === 'everyCall' && (
-          <>
-            <span />
-            <Checkbox
-              className="ce-new"
-              checked={data.newTeammates}
-              disabled={!canEdit || readOnly}
-              onChange={setNewTeammates}
-            >
-              {t('settings.assistant.emails.newTeammates')}
-            </Checkbox>
-          </>
-        )}
+        <span />
+        <Checkbox className="ce-new" checked={newTeammates} disabled={!canEdit || readOnly} onChange={setNewTeammates}>
+          {t('settings.assistant.emails.newTeammates')}
+        </Checkbox>
       </div>
     </li>
   )

@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_settings" ADD COLUMN "notify_assigned_default" boolean DEFAULT true NOT NULL;

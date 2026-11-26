@@ -17,6 +17,7 @@ import { getT, localeForUser } from '@linedesk/i18n/server'
 import { and, desc, eq, isNull } from 'drizzle-orm'
 import type { EmailSender } from './email.ts'
 import { assignedCallEmail, emailSafeName } from './emails/templates.ts'
+import { assignedDefault } from './notification-settings.ts'
 import { withWorkspaceBrand } from './partner-brand.ts'
 import { notifyAssignedPush, type PushResult, type PushSender } from './push.ts'
 
@@ -60,7 +61,10 @@ async function assigneeOf(tx: Tx, workspaceId: string, userId: string) {
       ),
     )
     .where(and(eq(member.organizationId, workspaceId), eq(member.userId, userId), isNull(user.disabledAt)))
-  return row ? { email: row.email, wantsEmail: row.wants ?? true, locale: localeForUser(row) } : null
+  if (!row) return null
+  // No own setting: the workspace's default (Email notifications › Calls assigned to them, New teammates too).
+  const wantsEmail = row.wants ?? (await assignedDefault(tx, workspaceId))
+  return { email: row.email, wantsEmail, locale: localeForUser(row) }
 }
 
 /** Who assigned it: their name, else "A teammate"; an API key: "An integration" (in the assignee's language). */
