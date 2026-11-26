@@ -20,6 +20,7 @@ import {
   keyAfter,
   newQuestion,
   parseAbout,
+  shownText,
   withAnswered,
   written,
 } from './aboutModel.ts'
@@ -56,6 +57,12 @@ const ANSWERS_FIRST = 10
 /** Search shows only from this many questions on; fewer fit on the screen. */
 const SEARCH_FROM = 6
 const issuesOf = (issues: AboutIssue[], key: string) => issues.filter(i => i.key === key)
+
+/** A field's text as typed, spaces and line breaks included, while the stored value is the same text (shownText). */
+function useTyped(stored: string, kind: 'line' | 'text'): [string, (typed: string) => void] {
+  const [typed, setTyped] = useState(stored)
+  return [shownText(typed, stored, kind), setTyped]
+}
 
 export function Knowledge(props: Props) {
   const t = useT()
@@ -111,13 +118,17 @@ export function Knowledge(props: Props) {
 function BusinessText(props: { parts: AboutParts; update: (p: AboutParts) => void; name: string }) {
   const { parts, update, name } = props
   const t = useT()
+  const [text, setText] = useTyped(parts.profile, 'text')
   return (
     <Field id="as-instr" label={t('settings.knowledge.label', { name })}>
       <TextArea
         id="as-instr"
         tall
-        value={parts.profile}
-        onChange={v => update({ ...parts, profile: v })}
+        value={text}
+        onChange={v => {
+          setText(v)
+          update({ ...parts, profile: v })
+        }}
         placeholder={t('settings.knowledge.placeholder')}
       />
     </Field>
@@ -142,6 +153,13 @@ function Questions(props: QuestionsProps) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<Filter>(null)
   const [open, setOpen] = useState<string | null>(null)
+  // The editor stays the same while its row is open, also when the row's key changes (keyAfter), so the field being
+  // typed in keeps its focus and text; opening a row starts a new one.
+  const [opened, setOpened] = useState(0)
+  const openRow = (key: string | null) => {
+    setOpen(key)
+    setOpened(n => n + 1)
+  }
   const [trying, setTrying] = useState(false)
   // Long lists: the first rows of each kind, the rest behind Show more (LIN-809).
   const [allSuggestions, setAllSuggestions] = useState(false)
@@ -184,17 +202,17 @@ function Questions(props: QuestionsProps) {
     update({ ...parts, questions: parts.questions.map(q => (q.key === key ? { ...q, ...change } : q)) })
   const remove = (key: string) => {
     update({ ...parts, questions: parts.questions.filter(q => q.key !== key) })
-    setOpen(null)
+    openRow(null)
   }
   const add = (question = '') => {
     const q = { ...newQuestion(++added.current), question }
     props.addDraft(q)
-    setOpen(q.key)
+    openRow(q.key)
   }
   // The server added the answer to the saved text; the draft gets the same line, so unsaved edits keep it.
   const onAnswered = (question: string, answer: string) => {
     props.update(withAnswered(parts, question, answer))
-    setOpen(null)
+    openRow(null)
   }
 
   const chip = (f: Exclude<Filter, null>, label: string, n: number, tone: 'warn' | 'info') =>
@@ -244,7 +262,7 @@ function Questions(props: QuestionsProps) {
           {t('settings.knowledge.qa.add')}
         </Button>
       </div>
-      {trying && <TryQuestion {...props} onOpen={setOpen} onAdd={add} onClose={() => setTrying(false)} />}
+      {trying && <TryQuestion {...props} onOpen={openRow} onAdd={add} onClose={() => setTrying(false)} />}
       {(filled.length > SEARCH_FROM || flagged.size > 0 || groups.length > 0 || suggestions.length > 0) && (
         <div className="kn-toolbar">
           {filled.length > SEARCH_FROM && (
@@ -281,7 +299,7 @@ function Questions(props: QuestionsProps) {
                   onAnswered={onAnswered}
                   canEdit={canEdit}
                   open={open === openKey(g)}
-                  onOpen={o => setOpen(o ? openKey(g) : null)}
+                  onOpen={o => openRow(o ? openKey(g) : null)}
                 />
               ))}
             {(filter === null || filter === 'suggested') &&
@@ -293,7 +311,7 @@ function Questions(props: QuestionsProps) {
                   canEdit={canEdit}
                   review={sugg.review}
                   open={open === `sugg:${x.index}`}
-                  onOpen={o => setOpen(o ? `sugg:${x.index}` : null)}
+                  onOpen={o => openRow(o ? `sugg:${x.index}` : null)}
                   onAccepted={onAnswered}
                 />
               ))}
@@ -301,17 +319,17 @@ function Questions(props: QuestionsProps) {
               shownAnswers.map(q =>
                 q.key === open ? (
                   <QuestionEditor
-                    key={q.key}
+                    key={`edit${opened}`}
                     {...props}
                     update={update}
                     q={q}
                     issues={issuesOf(issues, q.key)}
                     onChange={change => setQuestion(q.key, change)}
                     onRemove={() => remove(q.key)}
-                    onClose={() => setOpen(null)}
+                    onClose={() => openRow(null)}
                   />
                 ) : (
-                  <QuestionRow key={q.key} q={q} issues={issuesOf(issues, q.key)} onClick={() => setOpen(q.key)} />
+                  <QuestionRow key={q.key} q={q} issues={issuesOf(issues, q.key)} onClick={() => openRow(q.key)} />
                 ),
               )}
           </div>
@@ -321,7 +339,9 @@ function Questions(props: QuestionsProps) {
           <div className="kn-mores">
             {more(
               suggestions.length - shownSuggestions.length,
-              t('settings.knowledge.more.suggestions', { count: suggestions.length - shownSuggestions.length }),
+              t('settings.knowledge.more.suggestions', {
+                count: suggestions.length - shownSuggestions.length,
+              }),
               () => setAllSuggestions(true),
             )}
             {more(
@@ -383,10 +403,14 @@ function QuestionEditor(props: EditorProps) {
   const first = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState<AboutIssue['kind'] | null>(null)
 
-  // A new row starts in its question field.
+  const [question, setQuestion] = useTyped(q.question, 'line')
+  const [answer, setAnswer] = useTyped(q.answer, 'line')
+
+  // A new row starts in its question field (once, when it is opened: a new editor each time, see opened).
+  const isNew = useRef(!q.line)
   useEffect(() => {
-    if (!q.line) first.current?.focus()
-  }, [q.line])
+    if (isNew.current) first.current?.focus()
+  }, [])
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') onClose()
@@ -447,9 +471,13 @@ function QuestionEditor(props: EditorProps) {
         <Input
           id="kn-question"
           ref={first}
-          value={q.question}
+          value={question}
           disabled={!canEdit}
-          onChange={e => onChange({ question: e.target.value.replace(/"/g, '“') })}
+          onChange={e => {
+            const v = e.target.value.replace(/"/g, '“')
+            setQuestion(v)
+            onChange({ question: v })
+          }}
         />
       </div>
       <div className="kn-pfield">
@@ -457,9 +485,12 @@ function QuestionEditor(props: EditorProps) {
         <Textarea
           id="kn-answer"
           rows={4}
-          value={q.answer}
+          value={answer}
           disabled={!canEdit}
-          onChange={e => onChange({ answer: e.target.value })}
+          onChange={e => {
+            setAnswer(e.target.value)
+            onChange({ answer: e.target.value })
+          }}
         />
       </div>
       <div className="kn-qedit-foot">
@@ -478,13 +509,20 @@ function QuestionEditor(props: EditorProps) {
 
 /** What the assistant answers a caller's question, with the text as it is now (saved or not), and the row it used. */
 function TryQuestion(
-  props: QuestionsProps & { onOpen: (key: string) => void; onAdd: (question: string) => void; onClose: () => void },
+  props: QuestionsProps & {
+    onOpen: (key: string) => void
+    onAdd: (question: string) => void
+    onClose: () => void
+  },
 ) {
   const { parts, name, canEdit, draft } = props
   const t = useT()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<{ question: string; answer: string } | null>(null)
+  const [result, setResult] = useState<{
+    question: string
+    answer: string
+  } | null>(null)
   const from = result ? answeredFrom(parts, result.question, result.answer) : null
 
   async function ask() {
