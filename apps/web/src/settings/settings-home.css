@@ -180,3 +180,21 @@ button.sh-row:disabled {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* A page of Workspace settings or User settings (LIN-858): one line, its small icon in the same 32px column as the
+   assistants' marks, so every name starts at one edge. */
+.sh-row-compact {
+  min-height: 44px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.sh-lead-icon {
+  color: var(--ink-muted);
+}
+/* The workspace's name and your email beside the group's label. */
+.sh-context {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
