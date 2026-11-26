@@ -1,12 +1,12 @@
 // Add a contact by hand, in the panel beside the list, with every detail a contact has: name and phone first,
 // then the rest as on the contact page. Enter saves (Shift+Enter is a new line in the note), Esc closes.
-import { type FormEvent, type KeyboardEvent, useRef, useState } from 'react'
+import { type FormEvent, type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
 import { useAssistants, useRun } from '../store.tsx'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
-import { Card, FormField } from '../ui/form.tsx'
+import { Card, FormField, Input, Textarea } from '../ui/form.tsx'
+import { NO_PASSWORD_MANAGER } from '../ui/passwordManager.ts'
 import { Button } from '../ui/kit.tsx'
 import { PhoneInput } from '../ui/PhoneInput.tsx'
-import { ContactField } from './ContactDetail.tsx'
 import {
   CONTACT_DETAIL_FIELDS,
   EMPTY_NEW_CONTACT,
@@ -22,6 +22,39 @@ type Props = {
   existing: ReadonlySet<string>
   onAdded: (phone: string) => void
   onClose: () => void
+}
+
+type FieldProps = {
+  id: string
+  label: string
+  placeholder: string
+  multiline?: boolean
+  /** A line under the field on what the value is used for. */
+  hint?: ReactNode
+  autoFocus?: boolean
+  maxLength?: number
+  value: string
+  onChange: (e: { target: { value: string } }) => void
+  onKeyDown?: (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => void
+}
+
+/** One field of New contact: a line, or a box for the note. */
+function ContactField({ id, label, multiline, hint, ...control }: FieldProps) {
+  const hintId = hint ? `${id}-hint` : undefined
+  return (
+    <FormField id={id} label={label} className={multiline ? 'ct-wide' : undefined}>
+      {multiline ? (
+        <Textarea id={id} rows={3} aria-describedby={hintId} {...control} />
+      ) : (
+        <Input id={id} {...NO_PASSWORD_MANAGER} aria-describedby={hintId} {...control} />
+      )}
+      {hint && (
+        <p id={hintId} className="k-field-desc">
+          {hint}
+        </p>
+      )}
+    </FormField>
+  )
 }
 
 /** Enter in the note saves the contact like in every other field; Shift+Enter starts a new line. */
@@ -54,7 +87,7 @@ export function NewContact({ existing, onAdded, onClose }: Props) {
   }
 
   return (
-    <aside className="cv-side cust-side ct-detail" aria-label={t('contacts.new.label')} data-esc-closes>
+    <aside className="cv-side cust-side ct-detail ct-new" aria-label={t('contacts.new.label')} data-esc-closes>
       <form className="ct-detail-in" onSubmit={submit} noValidate>
         <header className="ct-head">
           <div className="ct-who">

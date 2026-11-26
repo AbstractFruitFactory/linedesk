@@ -90,12 +90,10 @@
   justify-content: flex-end;
   gap: 6px;
 }
-/* The contact's record: header, Details and Calls cards on the page colour. Beside the list on wide
-   windows, full width (at reading width) below 1100 px. */
+/* The contact's record beside the list on wide windows, full width (at reading width) below 1100 px. */
 .cv-side.ct-detail {
   width: 400px;
   padding: 0;
-  background: var(--bg);
 }
 .ct-detail-in {
   box-sizing: border-box;
@@ -106,6 +104,10 @@
   display: grid;
   align-content: start;
   gap: 12px;
+}
+/* New contact keeps its cards on the page colour: it is a form, not a record. */
+.cv-side.ct-detail.ct-new {
+  background: var(--bg);
 }
 .ct-head {
   display: flex;
@@ -125,20 +127,110 @@
   font-size: 15px;
   line-height: 20px;
   font-weight: 600;
+}
+
+/* The contact panel (ContactPanel.tsx), the same in Contacts and next to a call: header, facts, a hairline, calls.
+   Flat: no cards, the facts a quiet label-left list. */
+.cp {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+.cp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.cp-who {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.cp-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+}
+.cp-name b {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ct-who span {
+.cp-name .k-badge {
+  height: 18px;
+  font-size: 11px;
+}
+.cp-sub {
   font-size: 12.5px;
+  line-height: 18px;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.ct-acts {
+.cp-acts {
   display: flex;
   align-items: center;
   gap: 4px;
   flex: none;
+}
+.cp-facts {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.cp .facts.side-facts {
+  width: 100%;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 6px 12px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.cp .side-facts dt {
+  white-space: nowrap;
+}
+.cp .side-more {
+  margin: 0 0 0 -4px;
+}
+/* The note is as tall as its text (two lines where the browser can't size a field to its content). */
+.cp textarea.fact-input {
+  field-sizing: content;
+  min-height: 1lh;
+}
+/* Touch screens type into 16px fields (app.css, so an iPhone does not zoom): labels and values follow, so the list
+   stays one size. */
+@media (hover: none) and (pointer: coarse) {
+  .cp .facts.side-facts {
+    grid-template-columns: 80px minmax(0, 1fr);
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .cp .side-facts .fact-copy {
+    font-size: 14px;
+  }
+}
+/* The calls under a hairline, with a quiet label as their heading. */
+.cp-calls {
+  display: grid;
+  gap: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.cp-calls h2 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-muted);
 }
 .ct-grid {
   display: grid;
@@ -152,15 +244,11 @@
 .ct-grid > .k-field {
   align-content: start;
 }
-.k-input.ct-readonly input {
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-/* A contact's calls (ContactCalls.tsx): the inbox's language in the card. The list runs to the card's
-   edges so hover fills the width; rows keep the card's 16px inset, so titles line up with "Calls". The
+/* A contact's calls (ContactCalls.tsx): the inbox's language in the panel. The list runs to the panel's
+   edges so hover fills the width; rows keep its 16px inset, so titles line up with "Calls". The
    unread dot sits in that inset, as the inbox's dot sits in its gutter. */
 .ct-calls {
-  margin: -4px -16px 0;
+  margin: 0 -16px;
 }
 .ct-calls-empty {
   margin: 0;
@@ -178,6 +266,14 @@
 }
 .ct-call:hover {
   background: var(--surface-hover);
+}
+/* The call open beside the panel: marked, and already open. */
+.ct-call.is-current {
+  background: var(--surface-hover);
+  cursor: default;
+}
+.ct-call.is-current .ct-call-when {
+  color: var(--ink-muted);
 }
 .ct-call:focus-visible {
   outline: 2px solid var(--focus);
@@ -416,15 +512,7 @@
   white-space: nowrap;
   max-width: 160px;
 }
-/* "+ Company, email" between the fields and the note: the empty fields, folded (call/ContactSide.tsx). */
-.ct-fold {
-  display: flex;
-  margin-top: -4px;
-}
-.ct-fold .side-more {
-  margin: 0 0 0 -4px;
-}
-/* The note on the contact page: two lines by default (it grows with its handle), so the calls stay in view. */
+/* The note in New contact: as tall as its rows, not the kit's minimum. */
 .ct-grid .ta {
   min-height: 0;
 }

@@ -43,8 +43,10 @@ export function useToast() {
     }
   }, [])
 
+  // `key` '': a change without a shortcut (Block on the contact page) gets no tip.
   const withTip = useCallback(
-    (label: string, key: string) => (source.current === 'mouse' && !touchOnly() ? shortcutTip(label, key) : label),
+    (label: string, key: string) =>
+      key && source.current === 'mouse' && !touchOnly() ? shortcutTip(label, key) : label,
     [],
   )
 

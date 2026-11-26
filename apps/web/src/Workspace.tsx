@@ -727,6 +727,7 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
                 onOpen={open}
                 toast={toaster.show}
                 onToggleBlock={callHandlers.toggleBlock}
+                onChange={change => actions.runUndoable(change.steps, change.inverse, change.label, change.key)}
               />
             }
           />
