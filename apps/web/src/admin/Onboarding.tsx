@@ -9,7 +9,8 @@ import { useT } from '@linedesk/i18n/react'
 import { useMemo, useState } from 'react'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
 import { fmt } from '../i18n/format.ts'
-import { Select, Switch } from '../ui/controls.tsx'
+import { Switch } from '../ui/controls.tsx'
+import { FilterChip, FilterChips } from '../ui/FilterChips.tsx'
 import { Card, Input } from '../ui/form.tsx'
 import { Button } from '../ui/kit.tsx'
 import { Loading, Skeleton, SkeletonRows } from '../ui/LoadStates.tsx'
@@ -221,11 +222,6 @@ const reached = (w: AtRiskWorkspace, t: ReturnType<typeof useT>) =>
 
 const DAYS = ['1', '3', '7', '14'] as const
 
-/** An empty list: either every workspace old enough had a real call, or none is old enough to judge yet (a new install). */
-function emptyText(t: ReturnType<typeof useT>, oldEnough: number, days: string) {
-  return t('admin.onboarding.empty', { count: oldEnough, days: Number(days) })
-}
-
 type Translate = ReturnType<typeof useT>
 
 /** The setup emails sent, oldest first. */
@@ -289,7 +285,7 @@ const atRiskColumns = (t: Translate): Column<AtRiskWorkspace>[] => [
 ]
 
 type AtRiskProps = {
-  /** The views of Workspaces; the "added more than" pick sits on the right, where All has New workspace. */
+  /** The views of Workspaces; the "added more than" chips sit on the right. */
   views: React.ReactNode
   onOpen: (id: string) => void
   keysRef: { current: ListKeys | null }
@@ -307,14 +303,18 @@ export function AtRisk({ views, onOpen, keysRef }: AtRiskProps) {
     <>
       <div className="adm-risk-bar">
         {views}
-        <Select
-          size="sm"
-          align="end"
-          label={t('admin.onboarding.addedMoreThan')}
-          value={days}
-          onChange={setDays}
-          options={DAYS.map(d => ({ value: d, label: t('admin.onboarding.moreThanDays', { days: Number(d) }) }))}
-        />
+        <FilterChips label={t('admin.onboarding.addedMoreThan')}>
+          {DAYS.map(d => (
+            <FilterChip
+              key={d}
+              pressed={days === d}
+              title={t('admin.onboarding.moreThanDays', { days: Number(d) })}
+              onClick={() => setDays(d)}
+            >
+              {t('admin.onboarding.overDays', { days: Number(d) })}
+            </FilterChip>
+          ))}
+        </FilterChips>
       </div>
       {rows ? (
         <AdminList
@@ -328,7 +328,7 @@ export function AtRisk({ views, onOpen, keysRef }: AtRiskProps) {
           label={t('admin.onboarding.atRisk')}
           onOpen={w => onOpen(w.id)}
           keysRef={keysRef}
-          empty={emptyText(t, query.data?.oldEnough ?? 0, days)}
+          empty={t('admin.onboarding.atRiskEmpty')}
         />
       ) : (
         <div className="k-card adm-listcard">

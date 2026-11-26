@@ -18,7 +18,14 @@ const user: AdminUser = {
 }
 const detail = (u: AdminUser) =>
   renderToStaticMarkup(
-    <UserDetail user={u} workspaces={[]} currentUserId="admin" notify={() => {}} reload={async () => {}} />,
+    <UserDetail
+      user={u}
+      workspaces={[]}
+      currentUserId="admin"
+      notify={() => {}}
+      reload={async () => {}}
+      headActions={null}
+    />,
   )
 
 test('the terms accepted last: the version and when', () => {

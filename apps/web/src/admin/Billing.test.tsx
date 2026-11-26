@@ -13,7 +13,8 @@ const useQuery = vi.fn((key: string | null) => ({
 }))
 vi.mock('../cachedQuery.ts', async original => ({ ...(await original<object>()), useQuery }))
 
-const { Billing, SelfServeCard, SignupRulesCard } = await import('./Billing.tsx')
+const { Billing, billActions, SelfServeCard, SignupRulesCard } = await import('./Billing.tsx')
+const { i18n } = await import('../i18n/index.tsx')
 
 const bill: AdminBillDetail = {
   id: 'bill_1',
@@ -77,13 +78,17 @@ test("a bill's page: paid from the ledger, invoices in the Stripe Dashboard, onl
   // The extra calls at the same time the owner bought (LIN-450): on the bill and per workspace.
   expect(html).toContain('10 extra calls bought')
   expect(html).toContain('+10')
-  // Comped: Resume and Suspend, no Comp again.
-  expect(html).toContain('Resume…')
-  expect(html).toContain('Suspend…')
-  expect(html).not.toContain('Comp…')
-  // Nothing paid is left to refund, and nobody else to give the bill to: both say why.
+  // Comped: Resume and Suspend, no Comp again (the actions sit in the page header: a button, or in its ⋯ menu).
+  const actions = billActions(i18n().t, bill, () => {})
+  const labels = actions.map(a => a.label)
+  expect(labels).toContain('Resume…')
+  expect(labels).toContain('Suspend…')
+  expect(labels).not.toContain('Comp…')
+  expect(actions.filter(a => !a.menu).map(a => a.id)).toEqual(['credit', 'refund', 'resume'])
+  // Nothing paid is left to refund, and nobody else to give the bill to: both say why (the Refund button's on the page).
+  expect(actions.find(a => a.id === 'refund')?.disabledReason).toBe('No payment has anything left to refund.')
+  expect(actions.find(a => a.id === 'owner')?.disabledReason).toBe('No other member to give it to.')
   expect(html).toContain('No payment has anything left to refund.')
-  expect(html).toContain('No other member to give it to.')
   // Radar's risk of the trial's card check is shown, not only stored.
   expect(html).toContain('Radar risk')
   expect(html).toContain('Elevated')
@@ -177,16 +182,17 @@ test('open sign-up says so, and its limits are editable with plain labels', () =
   expect(html).toContain('Hold for review at Radar risk')
 })
 
-test('the bills list filters by status with counted chips and colour badges', () => {
+test('the bills list filters by status with chips (no counts) and colour badges', () => {
   data['admin.billing.bills'] = [{ ...bill, status: 'trialing' }]
   const html = renderList('bills')
   expect(html).toContain('aria-pressed="true"')
   expect(html).toContain('k-badge-info')
-  // Only statuses that have bills get a chip, each with its count.
-  expect(html).toContain('Trial<span class="k-chip-n">1</span>')
-  expect(html).not.toContain('Past due<span')
+  // Only statuses that have bills get a chip, without a count (like every chip row).
+  expect(html).toContain('>Trial</button>')
+  expect(html).not.toContain('k-chip-n')
+  expect(html).not.toContain('>Past due</button>')
   // Nothing canceled: no "All bills" chip, it would show the same.
-  expect(html).not.toContain('All bills<span')
+  expect(html).not.toContain('>All bills</button>')
 })
 
 test('the bills list hides canceled bills by default; the Canceled and All bills chips show them', () => {
@@ -200,9 +206,9 @@ test('the bills list hides canceled bills by default; the Canceled and All bills
     },
   ]
   const html = renderList('bills')
-  expect(html).toContain('Current<span class="k-chip-n">1</span>')
-  expect(html).toContain('Canceled<span class="k-chip-n">1</span>')
-  expect(html).toContain('All bills<span class="k-chip-n">2</span>')
+  expect(html).toContain('>Current</button>')
+  expect(html).toContain('>Canceled</button>')
+  expect(html).toContain('>All bills</button>')
   expect(html).toContain('mike@brightwater.example')
   expect(html).not.toContain('gone@example.com')
 })

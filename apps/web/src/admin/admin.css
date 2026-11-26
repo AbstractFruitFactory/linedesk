@@ -17,15 +17,36 @@
   border-top: 1px solid var(--line);
   white-space: nowrap;
 }
+/* The headings in the type of every list's (ColumnHeads), no line above the first row. */
 .adm-table thead th {
   border-top: 0;
   padding-top: 0;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--ink-muted);
 }
+.adm-table tbody tr:first-child > * {
+  border-top: 0;
+}
 .adm-table tbody th {
-  font-weight: 500;
+  font-weight: 600;
+}
+/* The rows of a list: 44px, the words on the middle line (a number report reads like the lists around it). */
+@media (min-width: 560px) {
+  .adm-table tbody th,
+  .adm-table tbody td,
+  .adm-table tfoot th,
+  .adm-table tfoot td {
+    height: 44px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    vertical-align: middle;
+  }
+  .adm-table thead th {
+    height: 28px;
+    padding-bottom: 0;
+    vertical-align: middle;
+  }
 }
 .adm-table tbody th .k-badge {
   margin-left: 6px;
@@ -163,6 +184,15 @@
 }
 .adm-head-actions:empty {
   display: none;
+}
+/* On a phone a detail page's actions go under its title, wrapping, so none sits off the edge. */
+@media (max-width: 719px) {
+  .adm-head-row {
+    flex-wrap: wrap;
+  }
+  .adm-head-actions {
+    flex-wrap: wrap;
+  }
 }
 .adm-head h2 {
   margin: 0;
@@ -432,32 +462,21 @@
     text-align: right;
   }
 }
-/* The spending cap: one amount field and Save on a row. */
+/* The spending cap: one amount field; the Save bar under it while it is changed. */
 .adm-cap-form {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  max-width: 420px;
+  display: grid;
+  gap: 12px;
 }
 .adm-cap-form > :first-child {
-  flex: 1;
+  max-width: 420px;
 }
 .adm-cap-note {
   margin-top: 10px;
 }
-/* Actions: a row of buttons under a detail's title; quick icon buttons at the end of a list row
-   (on hover, focus or the cursor), a ⋯ menu instead on touch screens. */
-.adm-actbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-/* Why a button of the row is disabled (Sign in as owner: the owner is a server admin, disabled, or you). */
+/* Why a detail page's action is off (Sign in as owner: the owner is a server admin, disabled, or you): a quiet line
+   on the page, the buttons are in its header (DetailActions). */
 .adm-actbar-why {
-  flex-basis: 100%;
-  font-size: 12.5px;
-  color: var(--ink-muted);
+  margin: 0;
 }
 /*
  * Row actions get a column of their own at the end of the row, so they never cover a cell's text ("Never", a time).
@@ -747,9 +766,13 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* Phones stack the rows, so the headings are hidden, as on every list (ColumnHeads). */
+  /* Phones stack the rows, so the headings are hidden, as on every list (ColumnHeads), and with them the line under
+     them (the first row's). */
   .adm-list > .ib-cols.adm-row-head {
     display: none;
+  }
+  .adm-list > .adm-row.adm-row-head + .adm-row {
+    background-image: none;
   }
   /* A row stacks: the first column on its own line at full width, the other columns on one quiet line under it
      ("Last sign-in Nov 18 · Plan Starter"), the ⋯ at the right of the first line. Nothing squeezes the name or the address. */
@@ -1078,24 +1101,22 @@
   margin-left: auto;
 }
 
-/* Audit log: filters in one wrapping row above the table, "Show older" below it. */
-.adm-audit-filters {
+/* A list's filters under its search (Audit log: workspace, from, to), and "Show older" under its rows. */
+.adm-list-tools {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 14px;
+  margin: 0 8px 8px;
 }
-.adm-audit-who {
-  flex: 1 1 200px;
+.adm-list-more {
+  display: flex;
+  justify-content: center;
+  padding-top: 10px;
 }
 .adm-audit-filters .k-date {
-  flex: 1 1 140px;
-  max-width: 180px;
+  flex: 0 1 160px;
 }
-/* Its kinds as chips above the card (LIN-833); More holds the less used ones in a small menu. */
-.adm-audit-kinds {
-  margin-bottom: 12px;
-}
+/* The Audit log's kinds as chips above the card (LIN-833); More holds the less used ones in a small menu. */
 .adm-audit-more-kinds {
   display: inline-flex;
 }
@@ -1110,31 +1131,70 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* On a phone the chips stay one row that scrolls sideways; the person and workspace each take a line, the dates share
-   one. */
+/* When, Who, What (wraps: names can be long), Workspace (cut with …, the full name in its tooltip). */
+.adm-audit-list > .adm-row.adm-row {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 1.8fr) minmax(0, 1fr);
+  align-items: start;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.adm-audit-list > .adm-row-head.adm-row-head {
+  padding-top: 0;
+  padding-bottom: 0;
+  align-items: center;
+}
+.adm-audit-list .adm-audit-what {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* On a phone the chips wrap like every chip row (none hides off the edge); the workspace takes a line, the dates
+   share one. A row says what happened first, then when and who on one quiet line under it. */
 @media (max-width: 559px) {
-  .k-chips.adm-audit-kinds {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .adm-audit-kinds > * {
-    flex: none;
-  }
-  .adm-audit-filters > .adm-audit-who,
   .adm-audit-filters > .k-select {
     flex: 1 1 100%;
   }
   .adm-audit-filters .k-date {
     flex: 1 1 0;
     min-width: 0;
-    max-width: none;
   }
 }
-.adm-audit-more {
-  display: flex;
-  justify-content: center;
-  padding-top: 12px;
+/* A phone's row: what happened on its own line, then "10:58 AM · Mike Brennan · Brightwater" in grey, without the
+   column names the other lists put there (the selectors outweigh the shared stacking rules above). */
+@media (max-width: 719px) {
+  .adm-list.adm-audit-list
+    > .adm-row.adm-row:not(.adm-row-head)
+    > .adm-cell.adm-cell[data-label]:not(.adm-cell-acts)::before {
+    content: none;
+  }
+  .adm-list.adm-audit-list
+    > .adm-row.adm-row:not(.adm-row-head)
+    > .adm-cell.adm-cell[data-label]:is(:nth-child(2), :nth-child(4))::before {
+    content: "\00a0·\00a0";
+  }
+  .adm-audit-list > .adm-row:not(.adm-row-head) > .adm-cell:nth-child(3) {
+    order: -1;
+    flex: 0 0 100%;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .adm-audit-list > .adm-row:not(.adm-row-head) > .adm-cell:first-child {
+    flex: none;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .adm-audit-list > .adm-row:not(.adm-row-head) > .adm-cell:not(:nth-child(3)) .adm-who {
+    display: inline;
+  }
+  .adm-audit-list > .adm-row:not(.adm-row-head) > .adm-cell:not(:nth-child(3)) .adm-sub {
+    display: none;
+  }
+  .adm-audit-list > .adm-row:not(.adm-row-head) > .adm-cell:has(> .adm-none) {
+    display: none;
+  }
+  .adm-list.adm-audit-list > .adm-row:not(.adm-row-head) > .adm-cell:not(:nth-child(3)) .adm-strong {
+    display: inline;
+    font-weight: 400;
+  }
 }
 
 /* Redirect URIs of an OAuth app, each with a copy button (ProviderDialog). */
@@ -1894,8 +1954,7 @@
   gap: 14px;
   min-width: 0;
 }
-.adm-form > .k-btn,
-.adm-form > .adm-actbar {
+.adm-form > .k-btn {
   justify-self: start;
 }
 
@@ -2096,26 +2155,6 @@
   margin: 0;
   padding: 0 12px;
 }
-@media (min-width: 560px) {
-  .adm-usage th,
-  .adm-usage td {
-    height: 44px;
-    padding: 4px 12px 4px 0;
-    vertical-align: middle;
-  }
-  .adm-usage thead th {
-    height: 32px;
-    padding-top: 0;
-    padding-bottom: 0;
-    font-size: 11px;
-  }
-  .adm-usage tbody th {
-    font-weight: 600;
-  }
-  .adm-usage tbody tr:first-child > * {
-    border-top: 0;
-  }
-}
 /* Workspaces › At risk: the views on the left, "added more than" on the right; room for the step a workspace stopped at. */
 .adm-risk-bar {
   display: flex;
@@ -2176,23 +2215,6 @@
 }
 .k-card > .adm-after-call > .help:first-child {
   margin-top: 0;
-}
-
-/* Audit log: what happened wraps (workspace and owner names can be long); the workspace stays one line and is cut
-   with … (a deleted workspace shows its long id), the full name in its tooltip. So the row stays inside the card.
-   On a phone the table stacks and every cell wraps already (above). */
-@media (min-width: 560px) {
-  .adm-audit-table .adm-audit-what {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    min-width: 160px;
-  }
-  .adm-audit-table .adm-audit-workspace {
-    display: block;
-    max-width: 140px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
 }
 
 /* Sign-up limits under their line on Sign-up & access: each group a heading in the one form. */

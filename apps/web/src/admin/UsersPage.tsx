@@ -7,7 +7,7 @@ import { i18n } from '../i18n/index.tsx'
 import { Card } from '../ui/form.tsx'
 import { Avatar, Badge } from '../ui/kit.tsx'
 import { AddUser } from './AddUser.tsx'
-import { ActionBar, RowActions, useActionRunner, userActions } from './actions.tsx'
+import { DetailActions, RowActions, useActionRunner, userActions } from './actions.tsx'
 import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
 import { type AdminUser, type AdminWorkspace, filterUsers, USER_FILTERS, type UserFilter } from './api.ts'
 import { UserWorkspaces } from './Memberships.tsx'
@@ -149,15 +149,17 @@ type DetailProps = {
   currentUserId: string
   notify: Notify
   reload: () => Promise<void>
+  /** The page header's slot for its actions (AdminMode). */
+  headActions: HTMLElement | null
 }
 
-export function UserDetail({ user: u, workspaces, currentUserId, notify, reload }: DetailProps) {
+export function UserDetail({ user: u, workspaces, currentUserId, notify, reload, headActions }: DetailProps) {
   const runner = useActionRunner(notify)
   const t = useT()
   const actions = userActions(u, currentUserId, reload)
   return (
     <>
-      <ActionBar actions={actions} onPick={runner.pick} />
+      <DetailActions actions={actions} onPick={runner.pick} slot={headActions} />
       <Card title={t('admin.users.details')} className="adm-detail">
         <dl className="adm-facts">
           <Fact label={t('admin.users.fact.email')}>{u.email}</Fact>

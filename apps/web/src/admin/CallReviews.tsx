@@ -1,5 +1,5 @@
 // Server admin › Call quality › Flagged calls: the calls the evaluation flagged (Missed something, Went wrong) across workspaces,
-// newest first, each with the reviewer's notes on what the assistant did, filtered by workspace. Staff only: what the
+// newest first, each with the reviewer's notes on what the assistant did, filtered by workspace (chips). Staff only: what the
 // assistant itself did wrong is ours to fix, so the business never sees it (it sees the open questions in Business info). Read-only.
 import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
@@ -7,11 +7,11 @@ import { useQuery } from '../cachedQuery.ts'
 import { ScoreBadge } from '../review/ScoreBadge.tsx'
 import { listTime, parseTs } from '../time.ts'
 import { AppLink } from '../ui/AppLink.tsx'
-import { Select } from '../ui/controls.tsx'
 import { Card } from '../ui/form.tsx'
 import { Loading, SkeletonList } from '../ui/LoadStates.tsx'
 import { type CallReview, loadCallReviews } from './api.ts'
 import { ListEmpty } from '../ui/list.tsx'
+import { FilterChip, FilterChips } from '../ui/FilterChips.tsx'
 import '../settings/knowledge.css'
 import '../review/review.css'
 
@@ -31,25 +31,20 @@ export function CallReviews() {
   const workspaces = query.data?.workspaces ?? []
   const reviews = query.data?.reviews
   return (
-    <Card
-      title={t('admin.callReviews.title')}
-      actions={
-        <Select
-          size="sm"
-          align="end"
-          label={t('admin.callReviews.workspace')}
-          value={workspace}
-          onChange={setWorkspace}
-          options={[
-            { value: ALL, label: t('admin.callReviews.allWorkspaces') },
-            ...workspaces.map(w => ({
-              value: w.id,
-              label: t('admin.callReviews.workspaceOption', { name: w.name ?? w.id, count: w.flagged }),
-            })),
-          ]}
-        />
-      }
-    >
+    <Card title={t('admin.callReviews.title')}>
+      {/* The workspaces with flagged calls as chips, once there is more than one to pick between. */}
+      {workspaces.length > 1 && (
+        <FilterChips label={t('admin.callReviews.workspace')}>
+          <FilterChip pressed={workspace === ALL} onClick={() => setWorkspace(ALL)}>
+            {t('admin.callReviews.allWorkspaces')}
+          </FilterChip>
+          {workspaces.map(w => (
+            <FilterChip key={w.id} pressed={workspace === w.id} onClick={() => setWorkspace(w.id)}>
+              {w.name ?? t('admin.audit.deletedWorkspace')}
+            </FilterChip>
+          ))}
+        </FilterChips>
+      )}
       <Loading
         what={t('admin.callReviews.what')}
         loading={!reviews}

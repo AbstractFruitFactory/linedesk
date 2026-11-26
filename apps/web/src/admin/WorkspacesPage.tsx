@@ -5,9 +5,9 @@ import { type MessageKey, msg } from '@linedesk/i18n'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { fmt } from '../i18n/format.ts'
-import { Card, FormField, Input } from '../ui/form.tsx'
+import { Card, FormField, Input, onSaveKey, SaveBar } from '../ui/form.tsx'
 import { Badge, Button, Note } from '../ui/kit.tsx'
-import { ActionBar, RowActions, signInAsOwnerAction, useActionRunner, workspaceActions } from './actions.tsx'
+import { DetailActions, RowActions, signInAsOwnerAction, useActionRunner, workspaceActions } from './actions.tsx'
 import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
 import { type AdminUser, type AdminWorkspace, runAdmin } from './api.ts'
 import { WorkspaceMembersCard } from './Memberships.tsx'
@@ -195,6 +195,8 @@ type DetailProps = {
   viewerWorkspaces: ReadonlySet<string>
   /** The signed-in admin: signing in as an owner who is you is refused. */
   currentUserId: string
+  /** The page header's slot for its actions (AdminMode). */
+  headActions: HTMLElement | null
 }
 
 export function WorkspaceDetail({
@@ -205,18 +207,20 @@ export function WorkspaceDetail({
   onDeleted,
   viewerWorkspaces,
   currentUserId,
+  headActions,
 }: DetailProps) {
   const runner = useActionRunner(notify)
   const t = useT()
   const signInAsOwner = signInAsOwnerAction(w, users, currentUserId)
   return (
     <>
-      <ActionBar
+      <DetailActions
         actions={[
           ...(signInAsOwner ? [signInAsOwner] : []),
           ...workspaceActions(w, reload, { onDeleted, viewerIsMember: viewerWorkspaces.has(w.id) }),
         ]}
         onPick={runner.pick}
+        slot={headActions}
       />
       <Card title={t('admin.workspaces.details')} className="adm-detail">
         <dl className="adm-facts">
@@ -292,7 +296,7 @@ function SpendingCapCard({
       description={t('admin.workspaces.cap.description')}
       className="adm-detail"
     >
-      <form onSubmit={save} className="adm-cap-form">
+      <form onSubmit={save} onKeyDown={e => onSaveKey(e, text.trim() !== saved && !saving)} className="adm-cap-form">
         <FormField
           id="adm-spending-cap"
           label={t('admin.workspaces.cap.label')}
@@ -308,9 +312,14 @@ function SpendingCapCard({
             onChange={e => setText(e.target.value)}
           />
         </FormField>
-        <Button type="submit" variant="primary" disabled={saving || text.trim() === saved}>
-          {t('common.action.save')}
-        </Button>
+        <SaveBar
+          dirty={text.trim() !== saved}
+          saving={saving}
+          onCancel={() => {
+            setText(saved)
+            setProblem(null)
+          }}
+        />
       </form>
       {reached && (
         <Note tone="danger" className="adm-cap-note">

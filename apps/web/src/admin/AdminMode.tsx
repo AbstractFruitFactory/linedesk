@@ -269,6 +269,7 @@ export function AdminMode({ currentUserId, onExit }: Props) {
             onDeleted={() => go({ section: 'workspaces', id: null })}
             viewerWorkspaces={viewerWorkspaces}
             currentUserId={currentUserId}
+            headActions={headActions}
             {...shared}
           />
         ) : workspaceView === 'usage' ? (
@@ -288,7 +289,13 @@ export function AdminMode({ currentUserId, onExit }: Props) {
         )
       case 'users':
         return user ? (
-          <UserDetail user={user} workspaces={ready.workspaces} currentUserId={currentUserId} {...shared} />
+          <UserDetail
+            user={user}
+            workspaces={ready.workspaces}
+            currentUserId={currentUserId}
+            headActions={headActions}
+            {...shared}
+          />
         ) : (
           <UsersList
             users={ready.users}
@@ -312,7 +319,7 @@ export function AdminMode({ currentUserId, onExit }: Props) {
           />
         ) : null
       case 'audit':
-        return <AuditLog workspaces={ready.workspaces} />
+        return <AuditLog workspaces={ready.workspaces} keysRef={listKeys} />
     }
   }
 

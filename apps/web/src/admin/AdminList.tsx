@@ -2,8 +2,12 @@
 // / searches) and a click that opens the row. `rowActions` adds quick actions in a column of their own at the end of
 // a row, so they never cover a cell's text. A list whose rows have no page of their own (Partners) leaves out
 // `onOpen`: a row then opens nothing, and Enter moves focus to its actions.
+//
+// The frame's parts are exported for lists that page or filter on the server (Audit log, Billing › Review and Stripe
+// events): `ListSearch` (the search field on top) and `ListTable` (the headings, the rows and the empty line), in
+// `ListCard`. So every admin list has one look, whether it sorts in the browser or not.
 import { useT } from '@linedesk/i18n/react'
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, type Ref, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cx, Icon } from '../ui/kit.tsx'
 import { ShortcutHints } from '../ui/listPage.tsx'
 import { type SortDir, sortRows } from './model.ts'
@@ -24,6 +28,129 @@ export type Column<T> = {
 /** Keys the list handles; admin mode routes them here while the list is shown. */
 export type ListKeys = (key: string) => boolean
 
+/** The raised card a list sits in. */
+export function ListCard({ children }: { children: ReactNode }) {
+  return <div className="k-card adm-listcard">{children}</div>
+}
+
+/** The search field on top of a list; / focuses it (AdminMode routes the key). */
+export function ListSearch({
+  value,
+  onChange,
+  label,
+  inputRef,
+  onKeyDown,
+}: {
+  value: string
+  onChange: (value: string) => void
+  label: string
+  inputRef?: Ref<HTMLInputElement>
+  onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void
+}) {
+  return (
+    <label className="k-input adm-search">
+      <Icon name="search" size={15} />
+      <input
+        ref={inputRef}
+        value={value}
+        placeholder={label}
+        aria-label={label}
+        onChange={e => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
+      />
+      <kbd className="k-kbd">/</kbd>
+    </label>
+  )
+}
+
+type TableProps<T> = {
+  rows: readonly T[]
+  rowId: (row: T) => string
+  columns: Column<T>[]
+  /** The table's name for screen readers. */
+  label: string
+  /** The column the rows are sorted by now; with `onSort`, the sortable headings are buttons. */
+  sort?: { key: string; dir: SortDir }
+  onSort?: (column: Column<T>) => void
+  /** The keyboard cursor's row (J/K); leave out for a list without one. */
+  cursor?: number
+  onCursor?: (index: number) => void
+  onOpen?: (row: T) => void
+  rowActions?: (row: T) => ReactNode
+  /** The line in place of the rows when there are none (the headings stay above it). */
+  empty: ReactNode
+  className?: string
+  listRef?: Ref<HTMLDivElement>
+}
+
+/** The headings, the rows and the empty line of an admin list. */
+export function ListTable<T>({
+  rows,
+  rowId,
+  columns,
+  label,
+  sort,
+  onSort,
+  cursor,
+  onCursor,
+  onOpen,
+  rowActions,
+  empty,
+  className,
+  listRef,
+}: TableProps<T>) {
+  const t = useT()
+  return (
+    <div
+      className={cx('adm-list', rowActions && 'adm-list-acts', !onOpen && 'adm-list-static', className)}
+      role="table"
+      aria-label={label}
+      ref={listRef}
+    >
+      <ColumnHeads
+        table
+        className="adm-row adm-row-head"
+        labels={columns.map(c => ({
+          label: c.label,
+          className: cx('adm-cell', c.numeric && 'adm-num', c.wide && 'adm-wide'),
+          sort: c.sort && onSort ? (sort?.key === c.key ? sort.dir : null) : undefined,
+          onSort: c.sort && onSort ? () => onSort(c) : undefined,
+          sortTitle: t('admin.list.sortBy', { column: c.label }),
+        }))}
+        trailing={
+          rowActions && (
+            <div role="columnheader" className="adm-cell adm-cell-acts" aria-label={t('admin.actions.menu')} />
+          )
+        }
+      />
+      {rows.map((row, i) => (
+        <div
+          key={rowId(row)}
+          role="row"
+          tabIndex={-1}
+          data-cursor={cursor === undefined ? undefined : i === cursor}
+          className={cx('adm-row', i === cursor && 'is-cursor')}
+          onMouseEnter={onCursor && (() => onCursor(i))}
+          onClick={onOpen && (() => onOpen(row))}
+        >
+          {columns.map(c => (
+            <div
+              key={c.key}
+              role="cell"
+              data-label={c.label}
+              className={cx('adm-cell', c.numeric && 'adm-num', c.wide && 'adm-wide')}
+            >
+              {c.render(row)}
+            </div>
+          ))}
+          {rowActions && <div className="adm-cell adm-cell-acts">{rowActions(row)}</div>}
+        </div>
+      ))}
+      {!rows.length && <ListEmpty>{empty}</ListEmpty>}
+    </div>
+  )
+}
+
 type Props<T> = {
   rows: readonly T[]
   rowId: (row: T) => string
@@ -39,8 +166,6 @@ type Props<T> = {
   empty: ReactNode
   /** Quick actions in the last column of a row (icons on hover, focus or the cursor; a ⋯ menu on phones and touch). */
   rowActions?: (row: T) => ReactNode
-  /** Controls under the search, such as a filter (Users: "No workspace"). */
-  tools?: ReactNode
   /** A class on the list, for its column widths (Workspaces: the number in full). */
   className?: string
 }
@@ -57,7 +182,6 @@ export function AdminList<T>({
   keysRef,
   empty,
   rowActions,
-  tools,
   className,
 }: Props<T>) {
   const t = useT()
@@ -114,77 +238,39 @@ export function AdminList<T>({
 
   return (
     <>
-      <div className="k-card adm-listcard">
-        <label className="k-input adm-search">
-          <Icon name="search" size={15} />
-          <input
-            ref={search}
-            value={query}
-            placeholder={searchLabel}
-            aria-label={searchLabel}
-            onChange={e => {
-              setQuery(e.target.value)
-              setCursor(0)
-            }}
-            onKeyDown={e => {
-              if (e.key === 'ArrowDown' || e.key === 'Enter') {
-                e.preventDefault()
-                e.currentTarget.blur()
-                if (e.key === 'Enter') enter(shown[at])
-              }
-            }}
-          />
-          <kbd className="k-kbd">/</kbd>
-        </label>
-        {tools}
-        <div
-          className={cx('adm-list', rowActions && 'adm-list-acts', !onOpen && 'adm-list-static', className)}
-          role="table"
-          aria-label={label ?? searchLabel}
-          ref={list}
-        >
-          <ColumnHeads
-            table
-            className="adm-row adm-row-head"
-            labels={columns.map(c => ({
-              label: c.label,
-              className: cx('adm-cell', c.numeric && 'adm-num', c.wide && 'adm-wide'),
-              sort: c.sort ? (sort.key === c.key ? sort.dir : null) : undefined,
-              onSort: c.sort ? () => toggle(c) : undefined,
-              sortTitle: t('admin.list.sortBy', { column: c.label }),
-            }))}
-            trailing={
-              rowActions && (
-                <div role="columnheader" className="adm-cell adm-cell-acts" aria-label={t('admin.actions.menu')} />
-              )
+      <ListCard>
+        <ListSearch
+          inputRef={search}
+          value={query}
+          label={searchLabel}
+          onChange={value => {
+            setQuery(value)
+            setCursor(0)
+          }}
+          onKeyDown={e => {
+            if (e.key === 'ArrowDown' || e.key === 'Enter') {
+              e.preventDefault()
+              e.currentTarget.blur()
+              if (e.key === 'Enter') enter(shown[at])
             }
-          />
-          {shown.map((row, i) => (
-            <div
-              key={rowId(row)}
-              role="row"
-              tabIndex={-1}
-              data-cursor={i === at}
-              className={cx('adm-row', i === at && 'is-cursor')}
-              onMouseEnter={() => setCursor(i)}
-              onClick={onOpen && (() => onOpen(row))}
-            >
-              {columns.map(c => (
-                <div
-                  key={c.key}
-                  role="cell"
-                  data-label={c.label}
-                  className={cx('adm-cell', c.numeric && 'adm-num', c.wide && 'adm-wide')}
-                >
-                  {c.render(row)}
-                </div>
-              ))}
-              {rowActions && <div className="adm-cell adm-cell-acts">{rowActions(row)}</div>}
-            </div>
-          ))}
-          {!shown.length && <ListEmpty>{query ? t('admin.list.noMatch', { query }) : empty}</ListEmpty>}
-        </div>
-      </div>
+          }}
+        />
+        <ListTable
+          rows={shown}
+          rowId={rowId}
+          columns={columns}
+          label={label ?? searchLabel}
+          sort={sort}
+          onSort={toggle}
+          cursor={at}
+          onCursor={setCursor}
+          onOpen={onOpen}
+          rowActions={rowActions}
+          empty={query ? t('admin.list.noMatch', { query }) : empty}
+          className={className}
+          listRef={list}
+        />
+      </ListCard>
       <ShortcutHints
         hints={[
           [['⏎'], onOpen ? t('common.shortcut.open') : t('admin.list.actions')],

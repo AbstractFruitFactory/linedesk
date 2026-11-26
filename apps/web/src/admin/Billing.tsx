@@ -26,11 +26,10 @@ import { SIGNUP_RULE_RANGES, type SignupCountRule } from '@linedesk/db/types'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { T, useT } from '@linedesk/i18n/react'
 import { type FormEvent, Fragment, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { refreshQuery, setQueryData, useQuery } from '../cachedQuery.ts'
 import { fmt } from '../i18n/format.ts'
 import { AppLink, appLink, LinkButton } from '../ui/AppLink.tsx'
-import { Checkbox, Select, type SelectOption, Switch } from '../ui/controls.tsx'
+import { Checkbox, Select, Switch } from '../ui/controls.tsx'
 import { LineGroup, LinkLine } from '../ui/FeatureLine.tsx'
 import {
   Card,
@@ -47,8 +46,8 @@ import {
 import { Badge, Button, cx, Note } from '../ui/kit.tsx'
 import { Loading, Skeleton, SkeletonRows, SkeletonText } from '../ui/LoadStates.tsx'
 import { SettingRow, SkeletonSettingRow } from '../ui/SettingRow.tsx'
-import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
-import { ActionBar, type AdminAction } from './actions.tsx'
+import { AdminList, type Column, ListCard, type ListKeys, ListTable } from './AdminList.tsx'
+import { type AdminAction, DetailActions, RowActions, useActionRunner } from './actions.tsx'
 import type { AdminData } from './api.ts'
 import { runAdmin } from './api.ts'
 import { BillingSwitch } from './BillingSwitch.tsx'
@@ -215,13 +214,13 @@ type Props = {
   keysRef: { current: ListKeys | null }
   /** The admin data (null until it is read): the billing switch reads Stripe's keys from it. */
   data: AdminData | null
-  /** The page header's actions slot: Stripe events puts its filter there. */
+  /** The page header's actions slot: a bill puts its actions there. */
   headActions?: HTMLElement | null
 }
 
 export function Billing({ id, onOpen, notify, keysRef, data, headActions }: Props) {
   const tab = billingTab(id)
-  if (!tab) return <BillDetail id={id!} notify={notify} />
+  if (!tab) return <BillDetail id={id!} notify={notify} slot={headActions ?? null} />
   switch (tab) {
     case 'overview':
       return <BillingHome />
@@ -230,7 +229,7 @@ export function Billing({ id, onOpen, notify, keysRef, data, headActions }: Prop
     case 'review':
       return <ReviewCard onOpen={onOpen} notify={notify} />
     case 'events':
-      return <EventsCard notify={notify} headActions={headActions ?? null} />
+      return <EventsCard notify={notify} />
     case 'rules':
       return <RulesCard notify={notify} />
     case 'stripe':
@@ -422,158 +421,146 @@ function BillsList({ onOpen, keysRef }: { onOpen: (id: string) => void; keysRef:
       (value === 'all' ? filterBills(bills, 'canceled').length > 0 : filterBills(bills, value).length > 0),
   )
   return (
-    <AdminList
-      rows={shown}
-      tools={
+    <>
+      {/* Above the card like every list's chips, without counts; only when there is something to pick between. */}
+      {chips.length > 1 && (
         <FilterChips label={t('admin.bills.filter.label')}>
           {chips.map(value => (
-            <FilterChip
-              key={value}
-              pressed={filter === value}
-              count={filterBills(bills, value).length}
-              onClick={() => setFilter(value)}
-            >
+            <FilterChip key={value} pressed={filter === value} onClick={() => setFilter(value)}>
               {filterLabel(t, value)}
             </FilterChip>
           ))}
         </FilterChips>
-      }
-      rowId={b => b.id}
-      columns={columns}
-      initialSort={{ key: 'created', dir: 'desc' }}
-      searchText={b =>
-        `${b.owner.email ?? ''} ${b.owner.name ?? ''} ${b.workspaces.map(w => w.name).join(' ')} ${b.id}`
-      }
-      searchLabel={t('admin.bills.search')}
-      label={t('admin.bills.what')}
-      onOpen={b => onOpen(b.id)}
-      keysRef={keysRef}
-      empty={
-        bills.length === 0 ? (
-          <>
-            {t('admin.bills.empty')} <T k="admin.bills.emptyHint" values={{ link: appLink('#admin/access') }} />
-          </>
-        ) : (
-          <>
-            {t('admin.bills.filter.empty')}{' '}
-            <LinkButton onClick={() => setFilter('all')}>{t('admin.bills.filter.showAll')}</LinkButton>
-          </>
-        )
-      }
-    />
+      )}
+      <AdminList
+        rows={shown}
+        rowId={b => b.id}
+        columns={columns}
+        initialSort={{ key: 'created', dir: 'desc' }}
+        searchText={b =>
+          `${b.owner.email ?? ''} ${b.owner.name ?? ''} ${b.workspaces.map(w => w.name).join(' ')} ${b.id}`
+        }
+        searchLabel={t('admin.bills.search')}
+        label={t('admin.bills.what')}
+        onOpen={b => onOpen(b.id)}
+        keysRef={keysRef}
+        empty={
+          bills.length === 0 ? (
+            <>
+              {t('admin.bills.empty')} <T k="admin.bills.emptyHint" values={{ link: appLink('#admin/access') }} />
+            </>
+          ) : (
+            <>
+              {t('admin.bills.filter.empty')}{' '}
+              <LinkButton onClick={() => setFilter('all')}>{t('admin.bills.filter.showAll')}</LinkButton>
+            </>
+          )
+        }
+      />
+    </>
   )
 }
 
 // ---- Review ----
 
+const reviewColumns = (t: Translate): Column<AdminReviewRow>[] => [
+  {
+    key: 'owner',
+    label: t('admin.bills.column.owner'),
+    render: row => (
+      <span className="adm-who">
+        <span className="adm-strong">{ownerText(t, row.owner)}</span>
+        <span className="adm-sub">{t('admin.bills.workspaceCount', { count: row.workspaces })}</span>
+      </span>
+    ),
+  },
+  {
+    key: 'status',
+    label: t('admin.bills.column.status'),
+    render: row =>
+      row.heldForReviewAt ? (
+        <Badge tone="danger">{t('admin.bills.badge.held')}</Badge>
+      ) : (
+        <StatusBadge status={row.status} />
+      ),
+  },
+  {
+    key: 'risk',
+    label: t('admin.bills.review.column.risk'),
+    render: row => <RiskBadge level={row.cardRiskLevel} />,
+  },
+  {
+    key: 'since',
+    label: t('admin.bills.review.column.since'),
+    render: row => <Ago iso={row.heldForReviewAt ?? row.createdAt} />,
+  },
+]
+
+/** Approve or deny a held bill: the row's quick actions, each asking why in the reason dialog. */
+function reviewActions(t: Translate, row: AdminReviewRow): AdminAction[] {
+  if (!row.heldForReviewAt) return []
+  const decide = (decision: 'approve' | 'deny'): AdminAction => ({
+    id: decision,
+    label: t(decision === 'approve' ? 'admin.bills.review.approve' : 'admin.bills.review.deny'),
+    icon: decision === 'approve' ? 'check' : 'ban',
+    tip: t(decision === 'approve' ? 'admin.bills.review.approveText' : 'admin.bills.review.denyText'),
+    danger: decision === 'deny',
+    run: async () => {},
+    dialog: (close, notify) => (
+      <ReasonDialog
+        title={t(decision === 'approve' ? 'admin.bills.review.approveTitle' : 'admin.bills.review.denyTitle', {
+          owner: ownerText(t, row.owner),
+        })}
+        description={t(decision === 'approve' ? 'admin.bills.review.approveText' : 'admin.bills.review.denyText')}
+        submit={t(decision === 'approve' ? 'admin.bills.review.approve' : 'admin.bills.review.deny')}
+        danger={decision === 'deny'}
+        run={async reason => {
+          await runAdmin('billing.reviewHold', { billingAccountId: row.billId, decision, reason })
+          await refreshBill(row.billId)
+          return t(decision === 'approve' ? 'admin.bills.review.approved' : 'admin.bills.review.denied')
+        }}
+        notify={notify}
+        onClose={close}
+      />
+    ),
+  })
+  return [decide('approve'), decide('deny')]
+}
+
+/** Billing › Review: the held bills and the new trials, a list like the bills (a row opens its bill). */
 function ReviewCard({ onOpen, notify }: { onOpen: (id: string) => void; notify: Notify }) {
   const t = useT()
   const query = useQuery(REVIEW, loadReview)
-  const [deciding, setDeciding] = useState<{ row: AdminReviewRow; decision: 'approve' | 'deny' } | null>(null)
-  const rows = query.data ? [...query.data.held, ...query.data.newTrials] : []
+  const runner = useActionRunner(notify)
+  const columns = useMemo(() => reviewColumns(t), [t])
+  const rows = query.data ? [...query.data.held, ...query.data.newTrials] : null
   return (
-    <Card className="adm-detail">
+    <ListCard>
       <Loading
         what={t('admin.bills.review.title')}
-        loading={!query.data}
+        loading={!rows}
         error={query.error}
         onRetry={() => void query.reload()}
-        skeleton={<SkeletonRows rows={2} columns={4} />}
+        skeleton={<SkeletonRows rows={2} columns={4} className="adm-sk-rows" />}
       >
-        {rows.length ? (
-          <div className="adm-scroll">
-            <table className="adm-table adm-stack">
-              <thead>
-                <tr>
-                  <th scope="col">{t('admin.bills.column.owner')}</th>
-                  <th scope="col">{t('admin.bills.column.status')}</th>
-                  <th scope="col">{t('admin.bills.review.column.risk')}</th>
-                  <th scope="col">{t('admin.bills.review.column.since')}</th>
-                  <th scope="col">
-                    <span className="sr-only">{t('admin.bills.column.actions')}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(row => (
-                  <tr key={row.billId}>
-                    <th scope="row" data-label={t('admin.bills.column.owner')}>
-                      <AppLink to={`#admin/billing/${encodeURIComponent(row.billId)}`}>
-                        {ownerText(t, row.owner)}
-                      </AppLink>
-                      <span className="adm-sub">{t('admin.bills.workspaceCount', { count: row.workspaces })}</span>
-                    </th>
-                    <td data-label={t('admin.bills.column.status')}>
-                      {row.heldForReviewAt ? (
-                        <Badge tone="danger">{t('admin.bills.badge.held')}</Badge>
-                      ) : (
-                        <StatusBadge status={row.status} />
-                      )}
-                    </td>
-                    <td data-label={t('admin.bills.review.column.risk')}>
-                      <RiskBadge level={row.cardRiskLevel} />
-                    </td>
-                    <td data-label={t('admin.bills.review.column.since')}>
-                      <Ago iso={row.heldForReviewAt ?? row.createdAt} />
-                    </td>
-                    <td>
-                      {row.heldForReviewAt ? (
-                        <span className="adm-actbar">
-                          <Button size="sm" onClick={() => setDeciding({ row, decision: 'approve' })}>
-                            {t('admin.bills.review.approve')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="danger-outline"
-                            onClick={() => setDeciding({ row, decision: 'deny' })}
-                          >
-                            {t('admin.bills.review.deny')}
-                          </Button>
-                        </span>
-                      ) : (
-                        <Button size="sm" variant="ghost" onClick={() => onOpen(row.billId)}>
-                          {t('admin.bills.open')}
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <ListEmpty>
-            {t('admin.bills.review.empty')} {t('admin.bills.review.emptyHint')}
-          </ListEmpty>
+        {rows && (
+          <ListTable
+            rows={rows}
+            rowId={row => row.billId}
+            columns={columns}
+            label={t('admin.bills.review.title')}
+            onOpen={row => onOpen(row.billId)}
+            rowActions={
+              rows.some(row => row.heldForReviewAt)
+                ? row => <RowActions actions={reviewActions(t, row)} onPick={runner.pick} />
+                : undefined
+            }
+            empty={`${t('admin.bills.review.empty')} ${t('admin.bills.review.emptyHint')}`}
+          />
         )}
       </Loading>
-      {deciding && (
-        <ReasonDialog
-          title={t(
-            deciding.decision === 'approve' ? 'admin.bills.review.approveTitle' : 'admin.bills.review.denyTitle',
-            {
-              owner: ownerText(t, deciding.row.owner),
-            },
-          )}
-          description={t(
-            deciding.decision === 'approve' ? 'admin.bills.review.approveText' : 'admin.bills.review.denyText',
-          )}
-          submit={t(deciding.decision === 'approve' ? 'admin.bills.review.approve' : 'admin.bills.review.deny')}
-          danger={deciding.decision === 'deny'}
-          run={async reason => {
-            await runAdmin('billing.reviewHold', {
-              billingAccountId: deciding.row.billId,
-              decision: deciding.decision,
-              reason,
-            })
-            await refreshBill(deciding.row.billId)
-            return t(deciding.decision === 'approve' ? 'admin.bills.review.approved' : 'admin.bills.review.denied')
-          }}
-          notify={notify}
-          onClose={() => setDeciding(null)}
-        />
-      )}
-    </Card>
+      {runner.dialog}
+    </ListCard>
   )
 }
 
@@ -598,19 +585,57 @@ const FILTERS: Record<BillingEventFilter, MessageKey> = {
   unhandled: msg('admin.bills.events.filter.unhandled'),
 }
 
-/** Stripe's events: Billing › Stripe events (`#admin/billing/events`; in the Audit log from LIN-747 to LIN-833). */
-function EventsCard({ notify, headActions }: { notify: Notify; headActions: HTMLElement | null }) {
+const eventColumns = (t: Translate): Column<AdminStripeEvent>[] => [
+  {
+    key: 'event',
+    label: t('admin.bills.events.column.event'),
+    render: e => (
+      <span className="adm-who">
+        <span className="adm-mono">{e.type}</span>
+        <span className="adm-sub adm-mono">
+          {e.id}
+          {!e.livemode && ` · ${t('admin.bills.events.test')}`}
+        </span>
+        {e.billId && (
+          <span className="adm-sub">
+            <AppLink to={`#admin/billing/${encodeURIComponent(e.billId)}`}>{t('admin.bills.events.openBill')}</AppLink>
+          </span>
+        )}
+        {e.lastError && e.state !== 'processed' && <span className="adm-sub">{e.lastError}</span>}
+      </span>
+    ),
+  },
+  {
+    key: 'state',
+    label: t('admin.bills.events.column.state'),
+    render: e => <Badge tone={EVENT_TONE[e.state]}>{t(EVENT_STATE[e.state])}</Badge>,
+  },
+  {
+    key: 'received',
+    label: t('admin.bills.events.column.received'),
+    render: e => <Ago iso={e.receivedAt} />,
+  },
+  {
+    key: 'attempts',
+    label: t('admin.bills.events.column.attempts'),
+    numeric: true,
+    render: e => fmt().number(e.attempts),
+  },
+]
+
+/**
+ * Stripe's events: Billing › Stripe events (`#admin/billing/events`; in the Audit log from LIN-747 to LIN-833). A list
+ * like the bills: the states as chips above it (once there are events), Process again as a row's quick action.
+ */
+function EventsCard({ notify }: { notify: Notify }) {
   const t = useT()
   const [filter, setFilter] = useHashFilter(eventFilterOfHash, eventsHref)
   const query = useQuery(eventsKey(filter), loadEvents(filter))
   const [older, setOlder] = useState<EventsPage | null>(null)
-  const [reprocessing, setReprocessing] = useState<AdminStripeEvent | null>(null)
-  const events = [...(query.data?.events ?? []), ...(older?.events ?? [])]
+  const runner = useActionRunner(notify)
+  const columns = useMemo(() => eventColumns(t), [t])
+  const events = query.data ? [...query.data.events, ...(older?.events ?? [])] : null
   const next = older ? older.next : (query.data?.next ?? null)
-  const options: SelectOption<BillingEventFilter>[] = (Object.keys(FILTERS) as BillingEventFilter[]).map(value => ({
-    value,
-    label: t(FILTERS[value]),
-  }))
 
   async function more() {
     if (!next) return
@@ -622,127 +647,95 @@ function EventsCard({ notify, headActions }: { notify: Notify; headActions: HTML
     }
   }
   // Like every billing write, processing an event again asks why (the reason is kept in the audit log).
-  async function reprocess(event: AdminStripeEvent, reason: string) {
-    await runAdmin('billing.reprocessEvent', { eventId: event.id, reason })
-    setOlder(null)
-    await Promise.all([refreshQuery(eventsKey(filter)), refreshQuery(SUMMARY)])
-    return t('admin.bills.events.queued', { type: event.type })
-  }
-
-  const filterSelect = (
-    <Select
-      value={filter}
-      options={options}
-      onChange={value => {
-        setOlder(null)
-        setFilter(value)
-      }}
-      label={t('admin.bills.events.filter.label')}
-      size="sm"
-      align="end"
-    />
-  )
+  const reprocess = (event: AdminStripeEvent): AdminAction[] =>
+    event.state === 'processed'
+      ? []
+      : [
+          {
+            id: 'reprocess',
+            label: t('admin.bills.events.reprocess'),
+            icon: 'restart',
+            tip: t('admin.bills.events.reprocessTip'),
+            run: async () => {},
+            dialog: close => (
+              <ReasonDialog
+                title={t('admin.bills.events.reprocessTitle', { type: event.type })}
+                description={t('admin.bills.events.reprocessText')}
+                submit={t('admin.bills.events.reprocess')}
+                run={async reason => {
+                  await runAdmin('billing.reprocessEvent', { eventId: event.id, reason })
+                  setOlder(null)
+                  await Promise.all([refreshQuery(eventsKey(filter)), refreshQuery(SUMMARY)])
+                  return t('admin.bills.events.queued', { type: event.type })
+                }}
+                notify={notify}
+                onClose={close}
+              />
+            ),
+          },
+        ]
+  // Nothing to filter before Stripe sent anything: the chips wait for the first event.
+  const chips = filter !== 'all' || (events?.length ?? 0) > 0
   return (
     <>
-      {/* The filter sits next to the page title (its card has no title of its own); in a card while the header is not there. */}
-      {headActions && createPortal(filterSelect, headActions)}
-      <Card actions={headActions ? undefined : filterSelect} className="adm-detail">
+      {chips && (
+        <FilterChips label={t('admin.bills.events.filter.label')}>
+          {(Object.keys(FILTERS) as BillingEventFilter[]).map(value => (
+            <FilterChip
+              key={value}
+              pressed={filter === value}
+              onClick={() => {
+                setOlder(null)
+                setFilter(value)
+              }}
+            >
+              {t(FILTERS[value])}
+            </FilterChip>
+          ))}
+        </FilterChips>
+      )}
+      <ListCard>
         <Loading
           what={t('admin.bills.events.title')}
-          loading={!query.data}
+          loading={!events}
           error={query.error}
           onRetry={() => void query.reload()}
-          skeleton={<SkeletonRows rows={4} columns={4} />}
+          skeleton={<SkeletonRows rows={4} columns={4} className="adm-sk-rows" />}
         >
-          {events.length ? (
-            <div className="adm-scroll">
-              <table className="adm-table adm-stack adm-events">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('admin.bills.events.column.event')}</th>
-                    <th scope="col">{t('admin.bills.events.column.state')}</th>
-                    <th scope="col">{t('admin.bills.events.column.received')}</th>
-                    <th scope="col" className="adm-num">
-                      {t('admin.bills.events.column.attempts')}
-                    </th>
-                    <th scope="col">
-                      <span className="sr-only">{t('admin.bills.column.actions')}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {events.map(e => (
-                    <tr key={e.id}>
-                      <th scope="row" data-label={t('admin.bills.events.column.event')}>
-                        <span className="adm-mono">{e.type}</span>
-                        <span className="adm-sub adm-mono">
-                          {e.id}
-                          {!e.livemode && ` · ${t('admin.bills.events.test')}`}
-                        </span>
-                        {e.billId && (
-                          <span className="adm-sub">
-                            <AppLink to={`#admin/billing/${encodeURIComponent(e.billId)}`}>
-                              {t('admin.bills.events.openBill')}
-                            </AppLink>
-                          </span>
-                        )}
-                        {e.lastError && e.state !== 'processed' && <span className="adm-sub">{e.lastError}</span>}
-                      </th>
-                      <td data-label={t('admin.bills.events.column.state')}>
-                        <Badge tone={EVENT_TONE[e.state]}>{t(EVENT_STATE[e.state])}</Badge>
-                      </td>
-                      <td data-label={t('admin.bills.events.column.received')}>
-                        <Ago iso={e.receivedAt} />
-                      </td>
-                      <td className="adm-num" data-label={t('admin.bills.events.column.attempts')}>
-                        {fmt().number(e.attempts)}
-                      </td>
-                      <td>
-                        {e.state !== 'processed' && (
-                          <Button
-                            size="sm"
-                            icon="restart"
-                            title={t('admin.bills.events.reprocessTip')}
-                            onClick={() => setReprocessing(e)}
-                          >
-                            {t('admin.bills.events.reprocess')}
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : filter === 'all' ? (
-            <ListEmpty>
-              <T k="admin.bills.events.emptyHow" values={{ link: appLink('#admin/providers/stripe') }} />
-            </ListEmpty>
-          ) : (
-            <ListEmpty>
-              {t('admin.bills.events.empty')}{' '}
-              <LinkButton onClick={() => setFilter('all')}>{t('admin.bills.events.showAll')}</LinkButton>
-            </ListEmpty>
+          {events && (
+            <ListTable
+              rows={events}
+              rowId={e => e.id}
+              columns={columns}
+              label={t('admin.bills.events.title')}
+              className="adm-events"
+              rowActions={
+                events.some(e => e.state !== 'processed')
+                  ? e => <RowActions actions={reprocess(e)} onPick={runner.pick} />
+                  : undefined
+              }
+              empty={
+                filter === 'all' ? (
+                  <T k="admin.bills.events.emptyHow" values={{ link: appLink('#admin/providers/stripe') }} />
+                ) : (
+                  <>
+                    {t('admin.bills.events.empty')}{' '}
+                    <LinkButton onClick={() => setFilter('all')}>{t('admin.bills.events.showAll')}</LinkButton>
+                  </>
+                )
+              }
+            />
           )}
           {next && (
-            <div>
-              <Button size="sm" variant="ghost" onClick={() => void more()}>
+            <div className="adm-list-more">
+              <Button size="sm" onClick={() => void more()}>
                 {t('admin.bills.events.older')}
               </Button>
             </div>
           )}
         </Loading>
-        {reprocessing && (
-          <ReasonDialog
-            title={t('admin.bills.events.reprocessTitle', { type: reprocessing.type })}
-            description={t('admin.bills.events.reprocessText')}
-            submit={t('admin.bills.events.reprocess')}
-            run={reason => reprocess(reprocessing, reason)}
-            notify={notify}
-            onClose={() => setReprocessing(null)}
-          />
-        )}
-      </Card>
+        {runner.dialog}
+      </ListCard>
     </>
   )
 }
@@ -1491,7 +1484,110 @@ function StripeCustomer({
   )
 }
 
-function BillDetail({ id, notify }: { id: string; notify: Notify }) {
+/**
+ * What an admin can do to a bill, only what can run now (Resume a comped or suspended one, never Comp it again), and
+ * why the others can't. Credit and Refund are buttons in the page header, the rest in its ⋯ menu.
+ */
+export function billActions(t: Translate, bill: AdminBillDetail, open: (what: Open) => void): AdminAction[] {
+  const canceled = bill.status === 'canceled'
+  return [
+    {
+      id: 'credit',
+      label: t('admin.bills.action.credit'),
+      icon: 'plus',
+      tip: t('admin.bills.action.creditTip'),
+      run: async () => open({ kind: 'credit' }),
+    },
+    {
+      id: 'refund',
+      label: t('admin.bills.action.refund'),
+      icon: 'reply',
+      tip: t('admin.bills.action.refundTip'),
+      disabledReason: !bill.dashboardUrl
+        ? t('admin.bills.action.needsStripe')
+        : !bill.refundable.some(p => p.creditedMicros > p.refundedMicros)
+          ? t('admin.bills.action.nothingToRefund')
+          : undefined,
+      run: async () => open({ kind: 'refund' }),
+    },
+    ...(bill.status === 'comped' || bill.status === 'suspended'
+      ? [
+          {
+            id: 'resume',
+            label: t('admin.bills.action.resume'),
+            icon: 'restart' as const,
+            tip: t('admin.bills.action.resumeTip'),
+            run: async () => open({ kind: 'status', status: 'active' }),
+          },
+        ]
+      : []),
+    ...(!canceled && bill.status !== 'comped'
+      ? [
+          {
+            id: 'comp',
+            menu: true,
+            label: t('admin.bills.action.comp'),
+            icon: 'star' as const,
+            tip: t('admin.bills.action.compTip'),
+            run: async () => open({ kind: 'status', status: 'comped' }),
+          },
+        ]
+      : []),
+    ...(!canceled && bill.status !== 'suspended'
+      ? [
+          {
+            id: 'suspend',
+            menu: true,
+            label: t('admin.bills.action.suspend'),
+            icon: 'ban' as const,
+            tip: t('admin.bills.action.suspendTip'),
+            danger: true,
+            run: async () => open({ kind: 'status', status: 'suspended' }),
+          },
+        ]
+      : []),
+    {
+      id: 'cap',
+      menu: true,
+      label: t('admin.bills.action.cap'),
+      icon: 'pencil',
+      tip: t('admin.bills.action.capTip'),
+      run: async () => open({ kind: 'cap' }),
+    },
+    {
+      id: 'concurrency',
+      menu: true,
+      label: t('admin.bills.action.concurrency'),
+      icon: 'phone',
+      tip: t('admin.bills.action.concurrencyTip'),
+      run: async () => open({ kind: 'concurrency' }),
+    },
+    {
+      id: 'owner',
+      menu: true,
+      label: t('admin.bills.action.owner'),
+      icon: 'user',
+      tip: t('admin.bills.action.ownerTip'),
+      disabledReason: bill.members.length < 2 ? t('admin.bills.action.noOtherMember') : undefined,
+      run: async () => open({ kind: 'owner' }),
+    },
+    {
+      id: 'move',
+      menu: true,
+      label: t('admin.bills.action.move'),
+      icon: 'move',
+      tip: t('admin.bills.action.moveTip'),
+      disabledReason: !bill.workspaces.length
+        ? t('admin.bills.noWorkspaces')
+        : !bill.otherBills.some(b => b.status !== 'canceled')
+          ? t('admin.bills.action.noOtherBill')
+          : undefined,
+      run: async () => open({ kind: 'move' }),
+    },
+  ]
+}
+
+function BillDetail({ id, notify, slot }: { id: string; notify: Notify; slot: HTMLElement | null }) {
   const t = useT()
   const query = useQuery(billKey(id), loadBill(id))
   const [open, setOpen] = useState<Open | null>(null)
@@ -1510,96 +1606,7 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
         />
       </div>
     )
-  const canceled = bill.status === 'canceled'
-  const actions: AdminAction[] = [
-    {
-      id: 'credit',
-      label: t('admin.bills.action.credit'),
-      icon: 'plus',
-      tip: t('admin.bills.action.creditTip'),
-      run: async () => setOpen({ kind: 'credit' }),
-    },
-    {
-      id: 'refund',
-      label: t('admin.bills.action.refund'),
-      icon: 'reply',
-      tip: t('admin.bills.action.refundTip'),
-      disabledReason: !bill.dashboardUrl
-        ? t('admin.bills.action.needsStripe')
-        : !bill.refundable.some(p => p.creditedMicros > p.refundedMicros)
-          ? t('admin.bills.action.nothingToRefund')
-          : undefined,
-      run: async () => setOpen({ kind: 'refund' }),
-    },
-    ...(bill.status === 'comped' || bill.status === 'suspended'
-      ? [
-          {
-            id: 'resume',
-            label: t('admin.bills.action.resume'),
-            icon: 'restart' as const,
-            tip: t('admin.bills.action.resumeTip'),
-            run: async () => setOpen({ kind: 'status', status: 'active' }),
-          },
-        ]
-      : []),
-    ...(!canceled && bill.status !== 'comped'
-      ? [
-          {
-            id: 'comp',
-            label: t('admin.bills.action.comp'),
-            icon: 'star' as const,
-            tip: t('admin.bills.action.compTip'),
-            run: async () => setOpen({ kind: 'status', status: 'comped' }),
-          },
-        ]
-      : []),
-    ...(!canceled && bill.status !== 'suspended'
-      ? [
-          {
-            id: 'suspend',
-            label: t('admin.bills.action.suspend'),
-            icon: 'ban' as const,
-            tip: t('admin.bills.action.suspendTip'),
-            danger: true,
-            run: async () => setOpen({ kind: 'status', status: 'suspended' }),
-          },
-        ]
-      : []),
-    {
-      id: 'cap',
-      label: t('admin.bills.action.cap'),
-      icon: 'pencil',
-      tip: t('admin.bills.action.capTip'),
-      run: async () => setOpen({ kind: 'cap' }),
-    },
-    {
-      id: 'concurrency',
-      label: t('admin.bills.action.concurrency'),
-      icon: 'phone',
-      tip: t('admin.bills.action.concurrencyTip'),
-      run: async () => setOpen({ kind: 'concurrency' }),
-    },
-    {
-      id: 'owner',
-      label: t('admin.bills.action.owner'),
-      icon: 'user',
-      tip: t('admin.bills.action.ownerTip'),
-      disabledReason: bill.members.length < 2 ? t('admin.bills.action.noOtherMember') : undefined,
-      run: async () => setOpen({ kind: 'owner' }),
-    },
-    {
-      id: 'move',
-      label: t('admin.bills.action.move'),
-      icon: 'move',
-      tip: t('admin.bills.action.moveTip'),
-      disabledReason: !bill.workspaces.length
-        ? t('admin.bills.noWorkspaces')
-        : !bill.otherBills.some(b => b.status !== 'canceled')
-          ? t('admin.bills.action.noOtherBill')
-          : undefined,
-      run: async () => setOpen({ kind: 'move' }),
-    },
-  ]
+  const actions = billActions(t, bill, setOpen)
   const stripe = (path: string) => (bill.dashboardUrl ? `${bill.dashboardUrl}/${path}` : null)
   // The extra calls at the same time the owner bought (LIN-450), over the bill's workspaces.
   const extraCalls = bill.workspaces.reduce((sum, w) => sum + w.extraCalls, 0)
@@ -1610,11 +1617,12 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
 
   return (
     <>
-      <ActionBar
+      <DetailActions
         actions={actions}
         onPick={a => {
           void a.run()
         }}
+        slot={slot}
       />
       <Card title={t('admin.bills.detail.facts')} className="adm-detail">
         <dl className="adm-facts">
