@@ -501,7 +501,6 @@
   "install.welcome.lede": "Cuatro partes que necesita una primera llamada, la mayoría con su propia cuenta, y luego algunos extras opcionales que puedes omitir. Cada paso te dice dónde conseguir la clave y cuánto cuesta, y la prueba de verdad antes de seguir. Entre 15 y 30 minutos; puedes omitir una parte y volver a ella después.",
   "install.welcome.start": "Empezar",
   "install.welcome.title": "Configurar este servidor a mano",
-  "instance.checkFailed": "No se pudo comprobar la configuración de este servidor. <retry>Volver a intentar</retry> o <link>Abrir Proveedores</link>.",
   "instance.failing": "{count, plural, one {{groups} tiene fallas.} many {{groups} tienen fallas.} other {{groups} tienen fallas.}}",
   "instance.missing": "Este servidor todavía no tiene {groups}.",
   "instance.open": "Abrir Proveedores",

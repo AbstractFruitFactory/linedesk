@@ -1728,7 +1728,6 @@
   "testCall.unmuteTip": "Réactiver votre micro",
   "testCall.voiceDown": "{name} ne peut pas encore prendre d'appels : le service vocal n'est pas configuré. Demandez à votre administrateur du serveur.",
   "testCall.voiceDownOperator": "{name} ne peut pas encore prendre d'appels : le service vocal n'est pas configuré. Configurez-le dans Administration du serveur › Fournisseurs.",
-  "testCall.voiceDownOperatorLink": "{name} ne peut pas encore prendre d'appels : le service vocal n'est pas configuré. Configurez-le dans <link>Administration du serveur › Fournisseurs</link>.",
   "testCall.wait.answer": "En attente de la réponse de {name}…",
   "testCall.wait.assistant": "Connexion à {name}…",
   "testCall.wait.microphone": "Connexion de votre micro…",

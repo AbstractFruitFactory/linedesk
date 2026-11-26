@@ -21,7 +21,9 @@ vi.mock('../admin/AdminMode.tsx', () => ({ AdminMode: () => null }))
 vi.mock('./InstanceSetup.tsx', () => ({
   useHash: () => '',
   isInstanceAdmin: () => false,
-  InstanceSetupNotice: () => null,
+  showsServerNotes: () => false,
+  DoneServerNote: () => null,
+  TestCallServerNote: () => null,
 }))
 vi.mock('../settings/settings-api.ts', () => ({
   preloadWorkspaceSettings: async () => {},

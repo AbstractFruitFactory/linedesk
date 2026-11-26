@@ -501,7 +501,6 @@
   "install.welcome.lede": "Quatre éléments nécessaires à un premier appel, la plupart avec leur propre compte, puis quelques extras facultatifs que vous pouvez passer. Chaque étape indique où obtenir la clé et ce qu'elle coûte, et la teste pour de vrai avant de passer à la suite. Environ 15 à 30 minutes ; vous pouvez passer un élément et y revenir plus tard.",
   "install.welcome.start": "Commencer",
   "install.welcome.title": "Configurer ce serveur à la main",
-  "instance.checkFailed": "Impossible de vérifier la configuration de ce serveur. <retry>Réessayer</retry> ou <link>Ouvrir Fournisseurs</link>.",
   "instance.failing": "{count, plural, one {{groups} est en échec.} many {{groups} sont en échec.} other {{groups} sont en échec.}}",
   "instance.missing": "Ce serveur n'a pas encore de {groups}.",
   "instance.open": "Ouvrir Fournisseurs",

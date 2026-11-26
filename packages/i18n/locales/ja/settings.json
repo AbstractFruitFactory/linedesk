@@ -1728,7 +1728,6 @@
   "testCall.unmuteTip": "マイクのミュートを解除",
   "testCall.voiceDown": "{name}はまだ通話を受けられません。音声サービスが設定されていません。サーバー管理者に問い合わせてください。",
   "testCall.voiceDownOperator": "{name}はまだ通話を受けられません。音声サービスが設定されていません。「サーバー管理 › プロバイダー」で設定してください。",
-  "testCall.voiceDownOperatorLink": "{name}はまだ通話を受けられません。音声サービスが設定されていません。<link>サーバー管理 › プロバイダー</link>で設定してください。",
   "testCall.wait.answer": "{name}の応答を待っています…",
   "testCall.wait.assistant": "{name}に接続しています…",
   "testCall.wait.microphone": "マイクに接続しています…",

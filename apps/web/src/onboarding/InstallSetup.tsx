@@ -547,8 +547,9 @@ function Done({
         <h2 className="is-subhead">{t('onboarding.install.done.optional')}</h2>
         <Parts status={status} onOpen={onOpen} steps={optionalSteps} />
       </section>
-      {/* A hint, not a link: the walkthrough never leaves itself (Server admin has no way back to this step). */}
-      <Note tone="info">{t('onboarding.install.done.later')}</Note>
+      {/* A hint, not a link: the walkthrough never leaves itself (Server admin has no way back to this step). Said once:
+          with parts left, the lede names the place already. */}
+      {!open.length && <Note tone="info">{t('onboarding.install.done.later')}</Note>}
       <SetupFoot
         onBack={onBack}
         backTitle={t('onboarding.action.backTip')}

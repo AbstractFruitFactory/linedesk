@@ -39,7 +39,7 @@ import {
   stepsFor,
   URGENT_CONTACT_ID,
 } from './flow.ts'
-import { InstanceSetupNotice, isInstanceAdmin, useHash } from './InstanceSetup.tsx'
+import { DoneServerNote, isInstanceAdmin, showsServerNotes, useHash } from './InstanceSetup.tsx'
 import { NotifyStep } from './NotifyStep.tsx'
 import { PhoneStep } from './PhoneStep.tsx'
 import { PickupStep } from './PickupStep.tsx'
@@ -162,8 +162,6 @@ function OnboardingFlow({ me, state, onDone, onRenamed, onReload, onAgentSetup }
         {me.emailUnconfirmed && !confirmed && (
           <ConfirmEmail onDone={() => setConfirmed(true)} why={t('onboarding.main.confirmWhy')} />
         )}
-        {/* The server's provider setup is for Server admin, never inside a customer's sign-up (billing on). */}
-        {isInstanceAdmin(me) && !me.workspace?.billingState && <InstanceSetupNotice />}
         {step === 'activate' &&
           (activating ? (
             <ActivateStep me={me} onBack={back} onTermsChanged={() => onReload?.()} />
@@ -194,6 +192,7 @@ function OnboardingFlow({ me, state, onDone, onRenamed, onReload, onAgentSetup }
             onDone={finish}
             offerSamples={offersSampleCalls(firstUse)}
             admin={me.permissions.includes('instance:admin')}
+            serverNote={showsServerNotes(me)}
             // A paying Linedesk Cloud customer is not asked for a GitHub star; self-hosted installs keep it.
             askForStar={!me.workspace?.billingState}
           />
@@ -291,6 +290,7 @@ export function StepScreen(p: StepScreenProps) {
           onBack={p.onBack}
           onNext={p.onNext}
           operator={admin || Boolean(p.me.adminSecondFactor)}
+          serverNote={showsServerNotes(p.me)}
         />
       )
     case 'pickup':
@@ -434,6 +434,7 @@ function Done({
   onDone,
   offerSamples,
   admin,
+  serverNote,
   askForStar,
 }: {
   onBack: () => void
@@ -442,6 +443,8 @@ function Done({
   onDone: () => void
   offerSamples: boolean
   admin: boolean
+  /** An instance admin on their own server: what the server still lacks besides the list (InstanceSetup.tsx). */
+  serverNote: boolean
   /** Off a bill (self-hosted): the quiet GitHub star line. Not for a workspace on a bill (Linedesk Cloud). */
   askForStar: boolean
 }) {
@@ -511,6 +514,7 @@ function Done({
             ))}
           </ul>
         )}
+        {serverNote && <DoneServerNote />}
         {sampleError && <Note tone="danger">{sampleError}</Note>}
         {askForStar && <StarLine />}
       </div>

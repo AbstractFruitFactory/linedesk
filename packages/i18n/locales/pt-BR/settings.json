@@ -1728,7 +1728,6 @@
   "testCall.unmuteTip": "Ativar seu microfone",
   "testCall.voiceDown": "{name} ainda não pode atender chamadas: o serviço de voz não está configurado. Fale com o administrador do servidor.",
   "testCall.voiceDownOperator": "{name} ainda não pode atender chamadas: o serviço de voz não está configurado. Configure em Administração do servidor › Provedores.",
-  "testCall.voiceDownOperatorLink": "{name} ainda não pode atender chamadas: o serviço de voz não está configurado. Configure em <link>Administração do servidor › Provedores</link>.",
   "testCall.wait.answer": "Aguardando {name} atender…",
   "testCall.wait.assistant": "Conectando a {name}…",
   "testCall.wait.microphone": "Conectando seu microfone…",

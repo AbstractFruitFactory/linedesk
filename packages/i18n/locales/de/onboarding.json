@@ -501,7 +501,6 @@
   "install.welcome.lede": "Vier Bausteine, die ein erster Anruf braucht, die meisten mit eigenem Konto, dann ein paar optionale Extras, die du überspringen kannst. Jeder Schritt sagt dir, wo du den Schlüssel bekommst und was er kostet, und testet ihn echt, bevor es weitergeht. Etwa 15 bis 30 Minuten; du kannst einen Baustein überspringen und später darauf zurückkommen.",
   "install.welcome.start": "Los geht’s",
   "install.welcome.title": "Diesen Server selbst einrichten",
-  "instance.checkFailed": "Die Einrichtung dieses Servers konnte nicht geprüft werden. <retry>Noch einmal versuchen</retry> oder <link>Anbieter öffnen</link>.",
   "instance.failing": "{count, plural, one {{groups} funktioniert nicht.} other {{groups} funktionieren nicht.}}",
   "instance.missing": "Auf diesem Server fehlt noch: {groups}.",
   "instance.open": "Anbieter öffnen",

@@ -1728,7 +1728,6 @@
   "testCall.unmuteTip": "Stummschaltung deines Mikrofons aufheben",
   "testCall.voiceDown": "{name} kann noch keine Anrufe annehmen: Der Sprachdienst ist nicht eingerichtet. Frag deinen Server-Admin.",
   "testCall.voiceDownOperator": "{name} kann noch keine Anrufe annehmen: Der Sprachdienst ist nicht eingerichtet. Richte ihn unter Server-Admin › Anbieter ein.",
-  "testCall.voiceDownOperatorLink": "{name} kann noch keine Anrufe annehmen: Der Sprachdienst ist nicht eingerichtet. Richte ihn unter <link>Server-Admin › Anbieter</link> ein.",
   "testCall.wait.answer": "Warten, bis {name} annimmt…",
   "testCall.wait.assistant": "Verbindung zu {name} wird aufgebaut…",
   "testCall.wait.microphone": "Dein Mikrofon wird verbunden…",

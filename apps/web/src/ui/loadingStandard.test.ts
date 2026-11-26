@@ -66,7 +66,7 @@ const NO_SKELETON_NEEDED: Record<string, string> = {
   'admin/ShopifySetups.tsx': 'shown only while a Shopify store waits for its own app',
   'call/EvaluationCard.tsx': 'shown only when the call has an evaluation, or for a test call',
   'integrations/ShopifySetup.tsx': 'the not-connected Shopify card shows a short busy line until the request is read',
-  'onboarding/InstanceSetup.tsx': 'the notice shows only when a part of the server is missing or failing',
+  'onboarding/InstanceSetup.tsx': 'the notes show only when a part of the server is missing or failing',
   'partner/ClientSettingsDialog.tsx':
     'the AI keys switch shows only once the partner connected a key; the limit works at once',
   'settings/CarrierNumberInput.tsx': 'the input works at once; the carrier numbers only add suggestions',

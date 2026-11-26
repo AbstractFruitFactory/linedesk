@@ -501,7 +501,6 @@
   "install.welcome.lede": "最初の通話に必要な4つの構成要素（ほとんどは専用のアカウントが必要）と、スキップできる任意の追加項目がいくつかあります。各ステップでキーの入手先と費用を案内し、次に進む前に実際にテストします。所要時間は約15〜30分です。構成要素をスキップして、後で戻ることもできます。",
   "install.welcome.start": "開始",
   "install.welcome.title": "このサーバーを手動でセットアップ",
-  "instance.checkFailed": "このサーバーのセットアップを確認できませんでした。<retry>もう一度試す</retry>か、<link>プロバイダーを開く</link>。",
   "instance.failing": "{count, plural, other {{groups}でエラーが発生しています。}}",
   "instance.missing": "このサーバーにはまだ{groups}がありません。",
   "instance.open": "プロバイダーを開く",

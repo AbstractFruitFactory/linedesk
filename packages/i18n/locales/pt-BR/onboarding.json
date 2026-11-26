@@ -501,7 +501,6 @@
   "install.welcome.lede": "Quatro partes de que uma primeira chamada precisa, a maioria com conta própria, depois alguns extras opcionais que você pode pular. Cada etapa diz onde conseguir a chave e quanto custa, e testa de verdade antes de você seguir. Cerca de 15 a 30 minutos; você pode pular uma parte e voltar a ela depois.",
   "install.welcome.start": "Começar",
   "install.welcome.title": "Configurar este servidor manualmente",
-  "instance.checkFailed": "Não foi possível verificar a configuração deste servidor. <retry>Tentar de novo</retry> ou <link>Abrir Provedores</link>.",
   "instance.failing": "{count, plural, one {{groups} está com falha.} many {{groups} estão com falha.} other {{groups} estão com falha.}}",
   "instance.missing": "Este servidor ainda não tem {groups}.",
   "instance.open": "Abrir Provedores",
