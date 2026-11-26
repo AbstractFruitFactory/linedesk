@@ -63,9 +63,6 @@
   gap: 8px;
   font-weight: 600;
 }
-.as-waiting {
-  color: var(--ink-muted);
-}
 /* One part of the setup (This server, Workspace, Partner account): a group label over its steps, in sentence case. */
 .as-group {
   display: grid;
