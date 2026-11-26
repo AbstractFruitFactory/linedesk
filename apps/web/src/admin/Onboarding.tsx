@@ -15,8 +15,8 @@ import { Loading, Skeleton, SkeletonRows } from '../ui/LoadStates.tsx'
 import { type AtRiskWorkspace, loadAtRisk, runAdmin } from './api.ts'
 import { day, when } from './parts.tsx'
 
-const SETUP_EMAILS = 'admin.setupEmails'
-const loadSetupEmails = async () => (await runAdmin('setupEmails.get', {})) as SetupEmailsData
+export const SETUP_EMAILS = 'admin.setupEmails'
+export const loadSetupEmails = async () => (await runAdmin('setupEmails.get', {})) as SetupEmailsData
 
 /**
  * The one line under the switch while email is not connected (only the log, or nowhere): no setup email goes out
@@ -78,8 +78,8 @@ export function SetupEmails() {
   )
 }
 
-const FOUNDER_EMAIL = 'admin.founderEmail'
-const loadFounderEmail = async () => (await runAdmin('founderEmail.get', {})) as FounderEmailData
+export const FOUNDER_EMAIL = 'admin.founderEmail'
+export const loadFounderEmail = async () => (await runAdmin('founderEmail.get', {})) as FounderEmailData
 const looksLikeAddress = (v: string) => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v)
 
 /**

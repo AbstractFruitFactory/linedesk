@@ -15,6 +15,9 @@ import '../settings/knowledge.css'
 import '../review/review.css'
 
 const ALL = 'all'
+/** Every flagged call, the list's first read (also the count on Call quality's line). */
+export const REVIEWS_ALL = `admin.callReviews.${ALL}`
+export const loadAllReviews = () => loadCallReviews(null)
 
 /** The call in its own workspace, in a new tab (`?ws=` switches to it when the viewer is a member there). */
 const callHref = (r: CallReview) => `#call/${encodeURIComponent(r.call_id)}?ws=${encodeURIComponent(r.workspace_id)}`

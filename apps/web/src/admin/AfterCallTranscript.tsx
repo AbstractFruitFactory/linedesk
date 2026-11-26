@@ -23,11 +23,11 @@ import { StatusMark } from '../ui/StatusMark.tsx'
 import { type AdminData, runAdmin } from './api.ts'
 import { Logo, providerMeta } from './ProviderLogo.tsx'
 
-const AFTER_CALL = 'admin.afterCallTranscript'
+export const AFTER_CALL = 'admin.afterCallTranscript'
 /** ElevenLabs with only the voice's key: that key may not have Speech to Text permission. */
 const voiceOnlyElevenLabs = (option: AfterCallTranscriptOption) =>
   option.service === 'elevenlabs' && option.keyFrom === 'elevenlabs'
-const load = async () => (await runAdmin('afterCallTranscript.get', {})) as AfterCallTranscriptData
+export const loadAfterCall = async () => (await runAdmin('afterCallTranscript.get', {})) as AfterCallTranscriptData
 
 type Props = {
   /** The admin data: read again after a key was saved or removed, so the states here are read again too. */
@@ -36,7 +36,7 @@ type Props = {
 
 export function AfterCallTranscript({ data: admin }: Props) {
   const t = useT()
-  const query = useQuery(AFTER_CALL, load)
+  const query = useQuery(AFTER_CALL, loadAfterCall)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const { reload } = query

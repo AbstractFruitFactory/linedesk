@@ -13,8 +13,8 @@ import { Button } from '../ui/kit.tsx'
 import { Loading, Skeleton } from '../ui/LoadStates.tsx'
 import { runAdmin } from './api.ts'
 
-const SIGNUP_ACCESS = 'admin.signupAccess'
-const load = async () => (await runAdmin('signupAccess.get', {})) as SignupAccessData
+export const SIGNUP_ACCESS = 'admin.signupAccess'
+export const loadSignupAccess = async () => (await runAdmin('signupAccess.get', {})) as SignupAccessData
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MODE_NAMES: Record<SignupMode, MessageKey> = {
   open: msg('admin.system.signupAccess.mode.open'),
@@ -24,7 +24,7 @@ const MODE_NAMES: Record<SignupMode, MessageKey> = {
 
 export function SignupAccess() {
   const t = useT()
-  const query = useQuery(SIGNUP_ACCESS, load)
+  const query = useQuery(SIGNUP_ACCESS, loadSignupAccess)
   const data = query.data
   const [typed, setTyped] = useState('')
   const [problem, setProblem] = useState<string | null>(null)

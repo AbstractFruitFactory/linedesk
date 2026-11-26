@@ -2332,3 +2332,18 @@
     flex-basis: 100%;
   }
 }
+/* Sign-up limits under their line on Sign-up & access: each group a heading in the one form. */
+.adm-rules-sub {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.adm-rules-sub > b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.adm-rules-sub > .help {
+  margin-top: -6px;
+}

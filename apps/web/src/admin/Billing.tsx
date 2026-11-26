@@ -26,12 +26,23 @@ import { PLAN_PRICE_FLOOR, RADAR_RISK_LEVELS } from '@linedesk/actions'
 import { SIGNUP_RULE_RANGES, type SignupCountRule } from '@linedesk/db/types'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { T, useT } from '@linedesk/i18n/react'
-import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from 'react'
+import { type FormEvent, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 import { refreshQuery, setQueryData, useQuery } from '../cachedQuery.ts'
 import { fmt } from '../i18n/format.ts'
 import { AppLink, appLink, LinkButton } from '../ui/AppLink.tsx'
 import { Checkbox, Select, type SelectOption, Switch } from '../ui/controls.tsx'
-import { Card, Dialog, FormField, FormMessage, HelpTip, Input, onSaveKey, SaveBar, Textarea } from '../ui/form.tsx'
+import {
+  Card,
+  CardInline,
+  Dialog,
+  FormField,
+  FormMessage,
+  HelpTip,
+  Input,
+  onSaveKey,
+  SaveBar,
+  Textarea,
+} from '../ui/form.tsx'
 import { Badge, Button, cx, Note } from '../ui/kit.tsx'
 import { List } from '../ui/list.tsx'
 import { Loading, Skeleton, SkeletonRows, SkeletonText } from '../ui/LoadStates.tsx'
@@ -83,9 +94,6 @@ import { day, EMPTY, when } from './parts.tsx'
 import { type BillingTab, billingTab } from './route.ts'
 import { type Row, StatusRow } from './StatusCard.tsx'
 import { Fact } from './WorkspacesPage.tsx'
-import { FounderEmail, SetupEmails } from './Onboarding.tsx'
-import { ProtectedNames } from './ProtectedNames.tsx'
-import { SignupAccess } from './SignupAccess.tsx'
 
 type Translate = ReturnType<typeof useT>
 
@@ -94,7 +102,7 @@ const REVIEW = 'admin.billing.review'
 const RULES = 'admin.billing.rules'
 const SUMMARY = 'admin.billing.summary'
 const TAX_ADDRESS = 'admin.billing.taxAddressMissing'
-const SELF_SERVE = 'admin.billing.selfServe'
+export const SELF_SERVE = 'admin.billing.selfServe'
 const billKey = (id: string) => `admin.billing.bill.${id}`
 const eventsKey = (filter: BillingEventFilter) => `admin.billing.events.${filter}`
 
@@ -110,7 +118,7 @@ const loadSummary = async () => (await runAdmin('billing.adminSummary', {})) as 
 const loadRules = async () => (await runAdmin('billingRules.get', {})) as unknown as BillingRulesData
 const loadTaxAddress = async () =>
   ((await runAdmin('billing.adminTaxAddressMissing', {})) as unknown as TaxAddressMissingData).taxAddressMissing
-const loadSelfServe = async () => (await runAdmin('signup.getSelfServe', {})) as unknown as SelfServeData
+export const loadSelfServe = async () => (await runAdmin('signup.getSelfServe', {})) as unknown as SelfServeData
 type EventsPage = { events: AdminStripeEvent[]; next: string | null }
 const loadEvents = (filter: BillingEventFilter, before?: string) => async () =>
   (await runAdmin('billing.adminEvents', { filter, ...(before ? { before } : {}) })) as unknown as EventsPage
@@ -120,7 +128,7 @@ const loadEvents = (filter: BillingEventFilter, before?: string) => async () =>
  * (per member, forgotten on sign-out), so the page shows them at once and reads them again in the background. Bills
  * and events, which name customers, stay in memory only.
  */
-const KEPT = { persist: true } as const
+export const KEPT = { persist: true } as const
 
 /** After a write: the bill, the list, the review and the status line read again, so the page shows what was just done. */
 async function refreshBill(id: string) {
@@ -404,19 +412,6 @@ function BillingHome() {
  * Server admin › Sign-up & access (was Billing › Sign-up): self-serve sign-up, who may sign up and from where, its
  * limits, the emails new workspaces get, and the names no partner brand may use.
  */
-export function SignupAccessPage({ notify }: { notify: Notify }) {
-  return (
-    <>
-      <SelfServeCard notify={notify} />
-      <SignupAccess />
-      <SignupRulesCard notify={notify} />
-      <SetupEmails />
-      <FounderEmail />
-      <ProtectedNames notify={notify} />
-    </>
-  )
-}
-
 // ---- Bills ----
 
 const billColumns = (t: Translate): Column<AdminBillRow>[] => [
@@ -1123,6 +1118,39 @@ const SIGNUP_GROUP_TITLES: Record<(typeof SIGNUP_GROUPS)[number]['id'], [Message
   trial: [msg('admin.bills.signupRules.group.trial'), msg('admin.bills.signupRules.group.trial.text')],
 }
 
+/**
+ * A group of the sign-up limits: a card of its own, or under the Sign-up limits line (CardInline) a heading in the
+ * form, so the group keeps its name.
+ */
+function RulesGroup({
+  title,
+  text,
+  help,
+  children,
+}: {
+  title: string
+  text: string
+  help?: string
+  children: ReactNode
+}) {
+  if (useContext(CardInline))
+    return (
+      <div className="adm-rules-sub">
+        <b>
+          {title}
+          {help && <HelpTip text={help} />}
+        </b>
+        <span className="help">{text}</span>
+        {children}
+      </div>
+    )
+  return (
+    <Card title={title} description={text} help={help} className="adm-detail">
+      {children}
+    </Card>
+  )
+}
+
 /** The install's sign-up limits (`signup.rules`), in groups, saved together from one bar. */
 export function SignupRulesCard({ notify }: { notify: Notify }) {
   const t = useT()
@@ -1223,7 +1251,7 @@ export function SignupRulesCard({ notify }: { notify: Notify }) {
       {SIGNUP_GROUPS.map(group => {
         const [title, text] = SIGNUP_GROUP_TITLES[group.id]
         return (
-          <Card key={group.id} title={t(title)} description={t(text)} className="adm-detail">
+          <RulesGroup key={group.id} title={t(title)} text={t(text)}>
             <div className="adm-rules-grid">
               {group.fields.map(field => {
                 const [min, max] = SIGNUP_RULE_RANGES[field]
@@ -1245,14 +1273,13 @@ export function SignupRulesCard({ notify }: { notify: Notify }) {
                 )
               })}
             </div>
-          </Card>
+          </RulesGroup>
         )
       })}
-      <Card
+      <RulesGroup
         title={t('admin.bills.signupRules.reviewRiskLevels')}
-        description={t('admin.bills.signupRules.reviewRiskLevels.short')}
+        text={t('admin.bills.signupRules.reviewRiskLevels.short')}
         help={t('admin.bills.signupRules.reviewRiskLevels.help')}
-        className="adm-detail"
       >
         <fieldset className="adm-checks adm-checks-row">
           <legend className="sr-only">{t('admin.bills.signupRules.reviewRiskLevels')}</legend>
@@ -1266,7 +1293,7 @@ export function SignupRulesCard({ notify }: { notify: Notify }) {
             </Checkbox>
           ))}
         </fieldset>
-      </Card>
+      </RulesGroup>
       <SaveBar
         dirty={dirty}
         onCancel={() => {

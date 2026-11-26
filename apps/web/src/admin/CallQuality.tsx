@@ -25,8 +25,8 @@ import { Loading } from '../ui/LoadStates.tsx'
 import { type AdminInputs, runAdmin } from './api.ts'
 import { errorText, type Notify } from './notify.ts'
 
-const KEY = 'admin.callQuality'
-const load = async () => (await runAdmin('callQuality.get', {})) as unknown as CallQualityAdminData
+export const CALL_QUALITY = 'admin.callQuality'
+export const loadCallQuality = async () => (await runAdmin('callQuality.get', {})) as unknown as CallQualityAdminData
 
 type SetInput = AdminInputs['callQuality.set']
 const save = async (input: SetInput) => (await runAdmin('callQuality.set', input)) as unknown as CallQualityAdminData
@@ -64,12 +64,12 @@ export async function changeCallQuality(input: SetInput, offLevel: 'premium' | '
   const t = i18n().t
   try {
     const next = await save(input)
-    setQueryData(KEY, next)
+    setQueryData(CALL_QUALITY, next)
     if (!offLevel) return
     const moved = next.moved?.find(m => m.level === offLevel)?.assistantIds ?? []
     notify(t('admin.callQuality.off', { level: CALL_QUALITY_LABELS[offLevel], count: moved.length }), async () =>
       setQueryData(
-        KEY,
+        CALL_QUALITY,
         await save({
           [offLevel]: true,
           ...(moved.length ? { restore: { level: offLevel, assistantIds: moved } } : {}),
@@ -83,7 +83,7 @@ export async function changeCallQuality(input: SetInput, offLevel: 'premium' | '
 
 export function CallQualityCard({ notify }: { notify: Notify }) {
   const t = useT()
-  const query = useQuery(KEY, load)
+  const query = useQuery(CALL_QUALITY, loadCallQuality)
   const [open, setOpen] = useState(false)
   const data = query.data
   const change = (input: SetInput, offLevel?: 'premium' | 'ultra') => changeCallQuality(input, offLevel, notify)

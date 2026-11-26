@@ -12,8 +12,8 @@ import { Loading, SkeletonRows } from '../ui/LoadStates.tsx'
 import { runAdmin } from './api.ts'
 import { errorText, type Notify } from './notify.ts'
 
-const QUERY = 'admin.partners.protectedNames'
-const load = async () => (await runAdmin('partnerBrand.protectedNames', {})) as ProtectedNamesData
+export const PROTECTED_NAMES = 'admin.partners.protectedNames'
+export const loadProtectedNames = async () => (await runAdmin('partnerBrand.protectedNames', {})) as ProtectedNamesData
 
 /** The names in the box: one per line, blank lines and repeats left out. */
 export const namesOf = (text: string) => [
@@ -28,7 +28,7 @@ export const namesOf = (text: string) => [
 export function ProtectedNames({ notify }: { notify: Notify }) {
   const t = useT()
   const supportAccess = useSupportAccess()
-  const query = useQuery(supportAccess ? null : QUERY, load)
+  const query = useQuery(supportAccess ? null : PROTECTED_NAMES, loadProtectedNames)
   const [text, setText] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
