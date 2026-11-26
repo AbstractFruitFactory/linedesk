@@ -143,6 +143,9 @@ describe('old links (LIN-165)', () => {
     ['#account/notifications', '#account/profile'],
     ['#account/notifications?ws=ws_1', '#account/profile?ws=ws_1'],
     ['#account/preferences', '#account/profile'],
+    // Sessions became the last card of Sign-in & security.
+    ['#account/sessions', '#account/security/sessions'],
+    ['#account/sessions?ws=ws_1', '#account/security/sessions?ws=ws_1'],
     ['#settings/phone', '#workspace/phone'],
     ['#settings/phone/pn_1', '#workspace/phone/pn_1'],
     ['#settings/export', '#workspace/general/export'],

@@ -133,8 +133,6 @@
   "nav.profile.label": "Profil",
   "nav.security.description": "Méthodes de connexion, clés d'accès et mot de passe",
   "nav.security.label": "Connexion et sécurité",
-  "nav.sessions.description": "Là où vous êtes connecté",
-  "nav.sessions.label": "Sessions",
   "notify.blocked": "Bloquées par le navigateur. Autorisez les notifications pour ce site, puis réessayez.",
   "notify.card.assigned": "un e-mail quand un appel vous est attribué",
   "notify.card.deviceOpen": "des notifications sur cet appareil quand {brand} est ouvert",

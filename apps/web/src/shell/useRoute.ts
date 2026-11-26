@@ -157,6 +157,8 @@ const MOVED: Record<string, string> = {
   'account/notifications': 'account/profile',
   // Preferences became a part of Profile (LIN-837).
   'account/preferences': 'account/profile',
+  // Sessions became the last card of Sign-in & security.
+  'account/sessions': 'account/security/sessions',
   team: 'workspace/team',
   // API keys and Zapier left Workspace settings for their own page (LIN-340).
   'settings/developers': 'integrations/api-keys',

@@ -21,7 +21,13 @@ import { Input, onSaveKey, SaveBar, FormField } from '../../ui/form.tsx'
 import { Avatar, Badge, Button, Note } from '../../ui/kit.tsx'
 import { Loading, SkeletonText } from '../../ui/LoadStates.tsx'
 import { SettingRow, SkeletonSettingRow, SkeletonSettingRows } from '../../ui/SettingRow.tsx'
-import { type PageSection, SettingsLayout, sectionParts, useSection } from '../../ui/SettingsLayout.tsx'
+import {
+  type PageSection,
+  SettingsLayout,
+  scrollToWhileSettling,
+  sectionParts,
+  useSection,
+} from '../../ui/SettingsLayout.tsx'
 import { Section, TextInput } from '../fields.tsx'
 import { AvatarField } from './AvatarField.tsx'
 import {
@@ -859,6 +865,13 @@ function Authenticator() {
   )
 }
 
+/**
+ * The sessions card, the last of Sign-in & security: `#account/security/sessions` (and the old `#account/sessions`)
+ * scroll to it.
+ */
+const SESSIONS_CARD = 'ac-sessions'
+const SESSIONS_ITEM = 'sessions'
+
 /** Sessions in the order shown; SignInAgain when the session is too old to list them. */
 async function loadSessionList(): Promise<SessionRow[] | 'signInAgain'> {
   try {
@@ -897,12 +910,24 @@ function AccountSkeleton({ current, error, retry }: { current: SectionId; error:
       </div>
     )
   return (
-    <Section id="ac-signin" title={t('account.nav.security.label')}>
-      <Loading what={t('account.yourAccount')} loading error={error} onRetry={retry} skeleton={skeleton} />
-    </Section>
+    <>
+      <Section id="ac-signin" title={t('account.nav.security.label')}>
+        <Loading what={t('account.yourAccount')} loading error={error} onRetry={retry} skeleton={skeleton} />
+      </Section>
+      <Section id={SESSIONS_CARD} title={t('account.sessions.title')}>
+        <Loading
+          what={t('account.sessions.title')}
+          loading
+          error={error}
+          onRetry={retry}
+          skeleton={<SkeletonSettingRows rows={3} control="button" />}
+        />
+      </Section>
+    </>
   )
 }
 
+/** Where you're signed in: one row per device, each signed out on its own, the others at once from the header. */
 function Sessions() {
   const t = useT()
   const query = useQuery(SESSIONS, loadSessionList)
@@ -922,8 +947,8 @@ function Sessions() {
   const others = sessions ? sessions.length - 1 : 0
   return (
     <Section
-      id="ac-sessions"
-      title={t('account.nav.sessions.label')}
+      id={SESSIONS_CARD}
+      title={t('account.sessions.title')}
       // All the others at once: in the card's header like every card's own action, not a second button under the rows.
       actions={
         others > 0 && (
@@ -942,7 +967,7 @@ function Sessions() {
         <SettingRow title={t('account.sessions.signInAgain')} control={<SignInAgainButton />} />
       )}
       <Loading
-        what={t('account.nav.sessions.label')}
+        what={t('account.sessions.title')}
         loading={!list}
         error={query.error}
         onRetry={() => void load()}
@@ -988,9 +1013,9 @@ function Sessions() {
 }
 
 // Language and notifications are under the profile card (LIN-837; `#account/preferences` and `#account/notifications`
-// open Profile, useRoute.ts MOVED).
-type SectionId = 'profile' | 'security' | 'sessions' | 'apiKeys'
-const SECTION_IDS: readonly SectionId[] = ['profile', 'security', 'sessions', 'apiKeys']
+// open Profile), sessions are the last card of Sign-in & security (`#account/sessions` opens it there; useRoute.ts MOVED).
+type SectionId = 'profile' | 'security' | 'apiKeys'
+const SECTION_IDS: readonly SectionId[] = ['profile', 'security', 'apiKeys']
 
 /** The page's sections in the active language; without a workspace Profile has no notifications. Also listed on Settings (SettingsHome). */
 export function useAccountSections(hasWorkspace: boolean): readonly PageSection<SectionId>[] {
@@ -1121,6 +1146,14 @@ function OwnAccount({ hasWorkspace }: Props) {
   const props = account ? { account, reload } : null
   // On a white-label partner's own address: the install's own, where sign-in methods, sessions and keys are managed.
   const mainOrigin = account?.methods.mainOrigin
+  // `#account/security/sessions` (also where the old Sessions page's links land): Sign-in & security, at the sessions card,
+  // once the cards above it are there.
+  const address = window.location.hash
+  const item = sectionParts('account', movedHash(address) ?? address).item
+  const atSessions = current === 'security' && item === SESSIONS_ITEM && Boolean(props) && !mainOrigin
+  useEffect(() => {
+    if (atSessions) return scrollToWhileSettling(SESSIONS_CARD)
+  }, [atSessions])
   return (
     <div className="page">
       <SettingsLayout
@@ -1142,12 +1175,16 @@ function OwnAccount({ hasWorkspace }: Props) {
           <AccountSkeleton current={current} error={query.error} retry={() => void query.reload()} />
         )}
         {props && current === 'profile' && <ProfilePage {...props} hasWorkspace={hasWorkspace} />}
-        {mainOrigin && (current === 'security' || current === 'sessions' || current === 'apiKeys') ? (
+        {mainOrigin && (current === 'security' || current === 'apiKeys') ? (
           <MainHostOnly section={current} origin={mainOrigin} />
         ) : (
           <>
-            {props && current === 'security' && <SignIn {...props} />}
-            {current === 'sessions' && <Sessions />}
+            {props && current === 'security' && (
+              <>
+                <SignIn {...props} />
+                <Sessions />
+              </>
+            )}
             {current === 'apiKeys' && <PersonalKeys />}
           </>
         )}

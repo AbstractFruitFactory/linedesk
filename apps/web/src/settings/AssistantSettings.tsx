@@ -53,7 +53,14 @@ import { Button, Icon, Note } from '../ui/kit.tsx'
 import { Loading, LoadProblem, Skeleton, useLoading, useLoadState } from '../ui/LoadStates.tsx'
 import { type SearchOption, SearchSelect } from '../ui/SearchSelect.tsx'
 import { SettingRow } from '../ui/SettingRow.tsx'
-import { type PageSection, SettingsLayout, sectionHash, sectionParts, useSection } from '../ui/SettingsLayout.tsx'
+import {
+  type PageSection,
+  SettingsLayout,
+  scrollToWhileSettling,
+  sectionHash,
+  sectionParts,
+  useSection,
+} from '../ui/SettingsLayout.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
 import { useWorkspaceCountry, useWorkspaceLanguage } from '../workspaceLocale.ts'
 import { AgentSetupStrip } from './AgentChange.tsx'
@@ -1412,31 +1419,6 @@ function returnFromCalendarConnect(assistants: Assistant[]) {
   } catch {}
   const assistant = assistants.find(a => a.id === id) ?? assistants[0]
   if (assistant) history.replaceState(null, '', `#assistant/${assistant.id}/booking${query ? `?${query}` : ''}`)
-}
-
-/** What ends the scroll to a linked place: the user moving the page themselves. */
-const USER_MOVES = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
-
-/**
- * Scrolls to the element and keeps it there while the cards around it settle (a load that arrives after the first
- * frame makes the page taller), until the user moves the page or 2 s have passed. Returns the stop.
- */
-function scrollToWhileSettling(id: string): () => void {
-  const element = document.getElementById(id)
-  if (!element) return () => {}
-  const scroll = () => element.scrollIntoView({ block: 'start' })
-  scroll()
-  const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scroll)
-  sizes?.observe(element)
-  if (element.parentElement) sizes?.observe(element.parentElement)
-  const stop = () => {
-    sizes?.disconnect()
-    clearTimeout(timer)
-    for (const type of USER_MOVES) window.removeEventListener(type, stop, true)
-  }
-  const timer = setTimeout(stop, 2000)
-  for (const type of USER_MOVES) window.addEventListener(type, stop, { capture: true, passive: true })
-  return stop
 }
 
 /** Old and short links in place (assistantLinks.ts): the address says what is on screen. */

@@ -197,3 +197,28 @@ function SectionMarks({ section, dirty }: { section: PageSection; dirty: boolean
     </>
   )
 }
+
+/** What ends the scroll to a linked place: the user moving the page themselves. */
+const USER_MOVES = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+
+/**
+ * Scrolls to the element and keeps it there while the cards around it settle (a load that arrives after the first
+ * frame makes the page taller), until the user moves the page or 2 s have passed. Returns the stop.
+ */
+export function scrollToWhileSettling(id: string): () => void {
+  const element = document.getElementById(id)
+  if (!element) return () => {}
+  const scroll = () => element.scrollIntoView({ block: 'start' })
+  scroll()
+  const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scroll)
+  sizes?.observe(element)
+  if (element.parentElement) sizes?.observe(element.parentElement)
+  const stop = () => {
+    sizes?.disconnect()
+    clearTimeout(timer)
+    for (const type of USER_MOVES) window.removeEventListener(type, stop, true)
+  }
+  const timer = setTimeout(stop, 2000)
+  for (const type of USER_MOVES) window.addEventListener(type, stop, { capture: true, passive: true })
+  return stop
+}

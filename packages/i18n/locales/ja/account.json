@@ -133,8 +133,6 @@
   "nav.profile.label": "プロフィール",
   "nav.security.description": "サインイン方法、パスキー、パスワード",
   "nav.security.label": "サインインとセキュリティ",
-  "nav.sessions.description": "サインイン中の場所",
-  "nav.sessions.label": "セッション",
   "notify.blocked": "ブラウザでブロックされています。このサイトの通知を許可してから、もう一度お試しください。",
   "notify.card.assigned": "通話が自分に割り当てられたときのメール",
   "notify.card.deviceOpen": "{brand}を開いている間のこのデバイスへの通知",

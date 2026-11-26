@@ -133,8 +133,6 @@
   "nav.profile.label": "Profil",
   "nav.security.description": "Anmeldemethoden, Passkeys und Passwort",
   "nav.security.label": "Anmeldung & Sicherheit",
-  "nav.sessions.description": "Wo du angemeldet bist",
-  "nav.sessions.label": "Sitzungen",
   "notify.blocked": "Vom Browser blockiert. Erlaube Benachrichtigungen für diese Seite und versuch es dann noch einmal.",
   "notify.card.assigned": "eine E-Mail, wenn dir ein Anruf zugewiesen wird",
   "notify.card.deviceOpen": "Benachrichtigungen auf diesem Gerät, solange {brand} geöffnet ist",
