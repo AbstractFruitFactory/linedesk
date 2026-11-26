@@ -315,7 +315,7 @@ export function eventFilterOfHash(hash: string): BillingEventFilter {
 /** The address of the Stripe events, filtered: a part of Billing (`#admin/billing/events`, LIN-833). */
 export const eventsHref = (filter: BillingEventFilter) => stripeEventsHref(filter)
 
-// ---- Billing's own page: a line per part, under Money and Setup ----
+// ---- Billing's own page: a line per part, under Operations and Setup ----
 
 /** One part of Billing as a line: what it is, its state, and the page its button opens. */
 export type HubLine = {
@@ -328,7 +328,7 @@ export type HubLine = {
   /** The button's word. */
   action: string
 }
-export type HubGroup = { id: 'money' | 'setup'; label: string; lines: HubLine[] }
+export type HubGroup = { id: 'operations' | 'setup'; label: string; lines: HubLine[] }
 
 const CLOSED_BECAUSE: Record<NonNullable<AdminBillingSummary['selfServe']['closedBecause']>, MessageKey> = {
   switched_off: msg('admin.bills.summary.signup.switchedOff'),
@@ -443,7 +443,7 @@ function signupLine(s: AdminBillingSummary): HubLine {
 export function hubGroups(s: AdminBillingSummary): HubGroup[] {
   const { t } = i18n()
   return [
-    { id: 'money', label: t('admin.bills.hub.money'), lines: [billsLine(s), reviewLine(s), eventsLine(s)] },
+    { id: 'operations', label: t('admin.bills.hub.operations'), lines: [billsLine(s), reviewLine(s), eventsLine(s)] },
     {
       id: 'setup',
       label: t('admin.bills.hub.setup'),

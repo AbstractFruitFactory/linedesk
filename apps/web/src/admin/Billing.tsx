@@ -287,7 +287,7 @@ function BillingHome() {
 /** The page while the summary loads: the groups' headings at once, their lines in their shape. */
 function HubSkeleton() {
   const t = useT()
-  return [t('admin.bills.hub.money'), t('admin.bills.hub.setup')].map(label => (
+  return [t('admin.bills.hub.operations'), t('admin.bills.hub.setup')].map(label => (
     <Fragment key={label}>
       <LineGroup>{label}</LineGroup>
       {[0, 1, 2].map(line => (

@@ -299,9 +299,9 @@ const line = (s: AdminBillingSummary, id: string) =>
     .flatMap(g => g.lines)
     .find(l => l.id === id)!
 
-test("Billing's hub: Money (Bills, Review, Stripe events), then Setup (Stripe, Prices and rules, Sign-up)", () => {
+test("Billing's hub: Operations (Bills, Review, Stripe events), then Setup (Stripe, Prices and rules, Sign-up)", () => {
   expect(hubGroups(summary()).map(g => [g.label, g.lines.map(l => l.id)])).toEqual([
-    ['Money', ['bills', 'review', 'events']],
+    ['Operations', ['bills', 'review', 'events']],
     ['Setup', ['stripe', 'rules', 'signup']],
   ])
   // All fine: ok badges, the parts' own summaries, Open everywhere but Prices and rules (Change, no state).
