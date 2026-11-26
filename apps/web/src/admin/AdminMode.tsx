@@ -2,35 +2,35 @@
 // (SettingsLayout: title bar, sections at the left, one column), with a back button where the inbox's menu button is.
 // Sections are routes (`#admin/<section>[/<id>]`). Esc steps back: from a detail to its list, from a list out of
 // admin mode to where the user was.
-import { PasskeyStepUpHost } from './PasskeyStepUp.tsx'
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import { Toast } from '../shell/Toast.tsx'
-import { Button, Icon } from '../ui/kit.tsx'
-import { SettingsLayout } from '../ui/SettingsLayout.tsx'
-import { useFormat, useT } from '@linedesk/i18n/react'
+
 import { type MessageKey, msg } from '@linedesk/i18n'
+import { useFormat, useT } from '@linedesk/i18n/react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import type { AdminSecondFactor } from '../auth.ts'
+import { refreshQuery, useQuery } from '../cachedQuery.ts'
 import { i18n } from '../i18n/index.tsx'
+import { Toast } from '../shell/Toast.tsx'
+import { HelpTip } from '../ui/form.tsx'
+import { helpContent } from '../ui/HelpTip.tsx'
+import { Button, Icon } from '../ui/kit.tsx'
 import { Loading, SkeletonRows } from '../ui/LoadStates.tsx'
+import { SettingsLayout } from '../ui/SettingsLayout.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
 import type { ListKeys } from './AdminList.tsx'
-import { ADMIN_HEALTH, type HealthPart, loadHealth, watchAdminSignIn } from './api.ts'
-import type { AdminSecondFactor } from '../auth.ts'
-import { SecondFactorPrompt } from './SecondFactorPrompt.tsx'
-import { SecondPasskeyNote } from './SecondPasskeyNote.tsx'
 import { AuditLog } from './AuditLog.tsx'
-import { Billing, billingPartTitle, useBillTitle } from './Billing.tsx'
-import { SignupAccessPage } from './SignupAccessPage.tsx'
-import { refreshQuery, useQuery } from '../cachedQuery.ts'
-import { errorText, type Notify } from './notify.ts'
-import { AtRisk } from './Onboarding.tsx'
+import { ADMIN_HEALTH, type HealthPart, loadHealth, watchAdminSignIn } from './api.ts'
+import { Billing, billingPartIntro, billingPartTitle, useBillTitle } from './Billing.tsx'
+import { BrandingSettings } from './Branding.tsx'
+import { Features } from './Features.tsx'
 import { Funnel } from './Funnel.tsx'
 import { NeedsYou } from './NeedsYou.tsx'
+import { errorText, type Notify } from './notify.ts'
+import { AtRisk } from './Onboarding.tsx'
 import { Overview } from './Overview.tsx'
 import { Partners } from './Partners.tsx'
+import { PasskeyStepUpHost } from './PasskeyStepUp.tsx'
 import { Providers } from './Providers.tsx'
 import { useProviderStatus } from './providerStatus.ts'
-import { useAdminData } from './useAdminData.ts'
-import { StatusCard } from './StatusCard.tsx'
 import {
   adminSections,
   isListPlace,
@@ -41,12 +41,15 @@ import {
   tabSwitchesSection,
   useAdminPlace,
 } from './route.ts'
-import { Features } from './Features.tsx'
+import { SecondFactorPrompt } from './SecondFactorPrompt.tsx'
+import { SecondPasskeyNote } from './SecondPasskeyNote.tsx'
 import { CallQualityPage } from './Settings.tsx'
+import { SignupAccessPage } from './SignupAccessPage.tsx'
+import { StatusCard } from './StatusCard.tsx'
 import { SystemPrompt } from './SystemPrompt.tsx'
-import { BrandingSettings } from './Branding.tsx'
 import { Usage } from './Usage.tsx'
 import { UserDetail, UsersList } from './UsersPage.tsx'
+import { useAdminData } from './useAdminData.ts'
 import {
   NewWorkspaceButton,
   useWorkspaceView,
@@ -204,6 +207,8 @@ export function AdminMode({ currentUserId, onExit }: Props) {
   // The crumb names where it goes: a bill goes up to Billing › Bills, everything else to its section.
   const up = placeUp(place)
   const crumb = (place.section === 'billing' && billingPartTitle(t, up?.id ?? null)) || t(meta.label)
+  // A part of Billing that is one card (Review, Stripe events) has its line and help here, not as a second title.
+  const intro = place.section === 'billing' ? billingPartIntro(t, place.id) : null
   const viewerWorkspaces = new Set(lists?.users.find(u => u.id === currentUserId)?.workspaces.map(w => w.id))
 
   function page(): ReactNode {
@@ -229,7 +234,9 @@ export function AdminMode({ currentUserId, onExit }: Props) {
       )
     // Billing loads its own rows (the bills, the Stripe events), and says itself when a bill is not found.
     if (place.section === 'billing')
-      return <Billing id={place.id} onOpen={open} notify={notify} keysRef={listKeys} data={data} />
+      return (
+        <Billing id={place.id} onOpen={open} notify={notify} keysRef={listKeys} data={data} headActions={headActions} />
+      )
     // Pages that load their own data never wait for the lists or the providers.
     if (place.section === 'branding') return <BrandingSettings />
     if (place.section === 'features') return <Features focus={place.id} />
@@ -358,7 +365,14 @@ export function AdminMode({ currentUserId, onExit }: Props) {
                   <Icon name="left" size={13} />
                   {crumb}
                 </button>
-                <h2>{detailTitle}</h2>
+                <div className="adm-head-row">
+                  <h2>
+                    {detailTitle}
+                    {intro && <HelpTip {...helpContent(intro.help)} />}
+                  </h2>
+                  <div className="adm-head-actions" ref={setHeadActions} />
+                </div>
+                {intro && <p>{intro.description}</p>}
               </>
             ) : (
               <>
