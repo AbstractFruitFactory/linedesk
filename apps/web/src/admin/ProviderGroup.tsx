@@ -140,7 +140,8 @@ export function ProviderGroup({ group, data, lines, health, onOpen, onOneKey, em
   const answering = group.id === 'answering'
   const way = pickedWay ?? defaultAnsweringWay(group, data)
   const lists = listsOfGroup(group.id).filter(l => !answering || wayOfCategory(l.category) === way)
-  const note = groupNote(group)
+  // Call audio's rows (LiveKit, SIP) say what is wrong themselves: no second line above them.
+  const note = group.id === 'call-audio' ? null : groupNote(group)
   const help = groupHelp(group, embedded)
   const detail = groupProblem(group)?.detail
   // Only a problem is said here; a group that works shows its marks on the providers in use.

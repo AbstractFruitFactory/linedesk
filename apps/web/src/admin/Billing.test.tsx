@@ -173,7 +173,8 @@ test('with the bot check off, the sign-up limits warn that only the limits prote
 test('open sign-up says so, and its limits are editable with plain labels', () => {
   data['admin.billing.selfServe'] = selfServe({})
   const html = renderSignup()
-  expect(html).toContain('Open')
+  expect(html).toContain('aria-checked="true" aria-label="Self-serve sign-up"')
+  expect(html).not.toContain('>Closed<')
   expect(html).toContain('Anyone can sign up and start a trial now.')
   expect(html).not.toContain('switched on but closed')
   expect(html).toContain('Sign-up limits')
@@ -227,24 +228,22 @@ test("Billing's own page: lines like Features under Operations and Setup, each a
   expect(html).toContain('<h3 class="k-line-group">Operations</h3>')
   expect(html).toContain('<h3 class="k-line-group">Setup</h3>')
   expect(html.indexOf('Operations')).toBeLessThan(html.indexOf('Setup'))
+  // Operations' three lines; Setup: the billing switch, Stripe Tax (both lines here, no Stripe page), Prices and rules.
   expect(html.match(/class="k-card k-feature"/g)).toHaveLength(6)
-  // Each line's button is a link to its page: Connect for Stripe not connected, Change for Prices and rules.
-  expect(html).toContain(
-    '<a class="k-btn k-btn-secondary k-btn-sm" href="#admin/billing/stripe"><span>Connect</span></a>',
-  )
+  expect(html).toContain('aria-label="Bill workspaces through Stripe"')
+  expect(html).toContain('aria-label="Stripe Tax"')
+  expect(html).not.toContain('href="#admin/billing/stripe"')
   expect(html).toContain('href="#admin/billing/rules"><span>Change</span></a>')
   expect(html).toContain('href="#admin/billing/review"><span>Open</span></a>')
   expect(html).toContain('href="#admin/billing/bills?status=')
   expect(html).toContain('href="#admin/billing/events')
-  // Sign-up has one place: Sign-up &amp; access.
-  expect(html).toContain('href="#admin/access"><span>Open</span></a>')
+  // Sign-up has one place, Sign-up &amp; access: no line for it here.
+  expect(html).not.toContain('href="#admin/access"')
   expect(html).not.toContain('href="#admin/billing/signup"')
   // The states, as badges in the marks' tones: failed events need the admin, owing and held bills a look.
-  expect(html).toContain('<span class="k-badge k-badge-neutral">Not connected</span>')
   expect(html).toContain('<span class="k-badge k-badge-warning">1 held</span>')
   expect(html).toContain('<span class="k-badge k-badge-warning">2 owe money</span>')
   expect(html).toContain('<span class="k-badge k-badge-danger">2 need a look</span>')
-  expect(html).toContain('<span class="k-badge k-badge-neutral">Closed</span>')
   expect(html).not.toContain('ib-tab')
   expect(html).not.toContain('Bills by status')
 })

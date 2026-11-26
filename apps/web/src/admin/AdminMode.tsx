@@ -381,7 +381,10 @@ export function AdminMode({ currentUserId, onExit }: Props) {
             ) : (
               <>
                 <div className="adm-head-row">
-                  <h2>{t(meta.label)}</h2>
+                  <h2>
+                    {t(meta.label)}
+                    {'help' in meta && meta.help && <HelpTip text={t(meta.help)} />}
+                  </h2>
                   <div className="adm-head-actions" ref={setHeadActions} />
                 </div>
                 {meta.description && <p>{t(meta.description)}</p>}

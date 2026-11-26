@@ -36,7 +36,7 @@
   "api.billingAdmin.refundWaiting": "Another refund of this bill is still waiting on Stripe: try again in a few minutes.",
   "api.billingAdmin.resumeOnly": "Only a suspended or comped bill is resumed here.",
   "api.billingAdmin.rulesInvalid": "These rules are out of range or unknown: {fields}. Nothing was changed.",
-  "api.billingAdmin.selfServeNeedsStripe": "Self-serve sign-up needs billing through Stripe in effect (Server admin › Billing › Stripe).",
+  "api.billingAdmin.selfServeNeedsStripe": "Self-serve sign-up needs billing through Stripe in effect (Server admin › Billing).",
   "api.billingAdmin.stripeNotInEffect": "Billing through Stripe is not in effect on this install.",
   "api.billingAdmin.writeoffTooLarge": "A write-off forgives at most what the balance is below zero.",
   "api.booking.appointmentTypeNotFound": "appointment type not found",

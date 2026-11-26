@@ -42,6 +42,7 @@ export const adminSections = [
     group: assistant,
     label: msg('admin.sections.prompt.label'),
     description: msg('admin.sections.prompt.description'),
+    help: msg('admin.prompt.intro'),
   },
   {
     id: 'call-quality',
@@ -80,6 +81,8 @@ export const adminSections = [
   group?: MessageKey
   label: MessageKey
   description: MessageKey | null
+  /** Behind a (?) after the section's title: what only some admins need (the Prompt's how-to). */
+  help?: MessageKey
 }[]
 export type AdminSection = (typeof adminSections)[number]['id']
 export type AdminPlace = { section: AdminSection; id: string | null }
@@ -147,7 +150,7 @@ export function useAdminPlace() {
  * Server admin › Billing's sections: `#admin/billing` is its overview, `#admin/billing/<tab>` one section, anything else
  * after `billing/` a bill (`#admin/billing/<bill id>`).
  */
-export const BILLING_TABS = ['overview', 'bills', 'review', 'events', 'rules', 'stripe'] as const
+export const BILLING_TABS = ['overview', 'bills', 'review', 'events', 'rules'] as const
 export type BillingTab = (typeof BILLING_TABS)[number]
 
 /** The section of Billing that `#admin/billing/<id>` shows; null when `id` is a bill. */
@@ -197,6 +200,7 @@ export const stripeEventsHref = (filter = 'all') =>
  * bookmarks) keep working:
  * - LIN-747: Usage and Onboarding are views of Workspaces; Sign-up is a part of Billing; Calls, Phone numbers and Tools
  *   are Features; Server (and System before it) is the call audio group of Providers.
+ * - LIN-843: Billing › Stripe's two switches are lines on Billing's own page.
  * - LIN-833: Stripe events are back under Billing (`#admin/billing/events`); the Audit log's `?kind=stripe` goes there.
  * - The nav groups (2026-11-24): Call reviews is a part of Call quality; Billing's Sign-up is Sign-up & access.
  * - LIN-693: Settings' tabs (`#admin/settings/<tab>`) became sections, which LIN-747 moved again.
@@ -227,6 +231,8 @@ export function movedHash(hash: string): string | null {
       return queryOf(hash).get('kind') === 'stripe' ? stripeEventsHref(queryOf(hash).get('filter') ?? 'all') : null
     case 'billing':
       if (id === 'signup') return '#admin/access'
+      // LIN-843: Billing › Stripe (two switches) is part of Billing's own page.
+      if (id === 'stripe') return '#admin/billing'
       return null
     default:
       return null

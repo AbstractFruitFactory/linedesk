@@ -51,6 +51,7 @@ import { type AdminAction, DetailActions, RowActions, useActionRunner } from './
 import type { AdminData } from './api.ts'
 import { runAdmin } from './api.ts'
 import { BillingSwitch } from './BillingSwitch.tsx'
+import { CALL_QUALITY, loadCallQuality } from './CallQuality.tsx'
 import {
   ago,
   BILL_FILTERS,
@@ -59,7 +60,6 @@ import {
   billsHref,
   blankIsNone,
   changedFields,
-  customFields,
   defaultText,
   eventFilterOfHash,
   eventsHref,
@@ -79,6 +79,7 @@ import {
   reasonProblem,
   rulesForm,
   rulesFromForm,
+  sameText,
   ruleUnit,
   SIGNUP_GROUPS,
   type SignupForm,
@@ -223,7 +224,7 @@ export function Billing({ id, onOpen, notify, keysRef, data, headActions }: Prop
   if (!tab) return <BillDetail id={id!} notify={notify} slot={headActions ?? null} />
   switch (tab) {
     case 'overview':
-      return <BillingHome />
+      return <BillingHome data={data} notify={notify} />
     case 'bills':
       return <BillsList onOpen={onOpen} keysRef={keysRef} />
     case 'review':
@@ -232,13 +233,6 @@ export function Billing({ id, onOpen, notify, keysRef, data, headActions }: Prop
       return <EventsCard notify={notify} />
     case 'rules':
       return <RulesCard notify={notify} />
-    case 'stripe':
-      return (
-        <>
-          <StripeCard data={data} />
-          <TaxCard notify={notify} />
-        </>
-      )
   }
 }
 
@@ -248,7 +242,6 @@ const TAB_LABELS: Record<BillingTab, MessageKey> = {
   review: msg('admin.bills.tab.review'),
   events: msg('admin.bills.tab.events'),
   rules: msg('admin.bills.tab.rules'),
-  stripe: msg('admin.bills.tab.stripe'),
 }
 
 /** The title of a part of Billing (`#admin/billing/<tab>`); null on Billing's own page and for a bill. */
@@ -258,8 +251,8 @@ export function billingPartTitle(t: Translate, id: string | null): string | null
 }
 
 /**
- * The line under a part's title and its help, for the parts that are one card (Review, Stripe events): shown in the
- * page header, so the card does not repeat the title. Null for the other parts and for a bill.
+ * The line under a part's title and its help (Review, Stripe events, Prices and rules): shown in the page header, so the
+ * page does not repeat the title and the (?) sits after it. Null for the other parts and for a bill.
  */
 export function billingPartIntro(t: Translate, id: string | null): { description: string; help: string } | null {
   const tab = billingTab(id)
@@ -267,6 +260,7 @@ export function billingPartIntro(t: Translate, id: string | null): { description
     return { description: t('admin.bills.review.description'), help: t('admin.bills.review.radarHelp') }
   if (tab === 'events')
     return { description: t('admin.bills.events.descriptionShort'), help: t('admin.bills.events.description') }
+  if (tab === 'rules') return { description: t('admin.bills.rules.intro'), help: t('admin.bills.rules.description') }
   return null
 }
 
@@ -275,8 +269,11 @@ export function billingPartIntro(t: Translate, id: string | null): { description
 /** Billing at a glance (also the Overview's Needs you, NeedsYou.tsx). */
 export const useSummary = () => useQuery(SUMMARY, loadSummary, KEPT)
 
-/** Billing's own page: its parts as lines like Features', each opening the part's own page. */
-function BillingHome() {
+/**
+ * Billing's own page: its parts as lines like Features', each opening the part's own page; under Setup the two
+ * switches (billing through Stripe, Stripe Tax) are lines of their own (Billing › Stripe was a page of only them).
+ */
+function BillingHome({ data: admin, notify }: { data: AdminData | null; notify: Notify }) {
   const t = useT()
   const query = useSummary()
   const data = query.data
@@ -293,6 +290,14 @@ function BillingHome() {
         hubGroups(data).map(group => (
           <Fragment key={group.id}>
             <LineGroup>{group.label}</LineGroup>
+            {group.id === 'setup' && (
+              <>
+                <section className="k-card k-feature" aria-label={t('admin.billing.switch')}>
+                  {admin ? <BillingSwitch data={admin} /> : <SkeletonSettingRow control="switch" />}
+                </section>
+                <TaxLine notify={notify} />
+              </>
+            )}
             {group.lines.map(({ id, action, ...line }) => (
               <LinkLine key={id} {...line} label={action} />
             ))}
@@ -305,12 +310,17 @@ function BillingHome() {
 /** The page while the summary loads: the groups' headings at once, their lines in their shape. */
 function HubSkeleton() {
   const t = useT()
-  return [t('admin.bills.hub.operations'), t('admin.bills.hub.setup')].map(label => (
+  const groups: [string, ('button' | 'switch')[]][] = [
+    [t('admin.bills.hub.operations'), ['button', 'button', 'button']],
+    [t('admin.bills.hub.setup'), ['switch', 'switch', 'button']],
+  ]
+  return groups.map(([label, controls]) => (
     <Fragment key={label}>
       <LineGroup>{label}</LineGroup>
-      {[0, 1, 2].map(line => (
+      {controls.map((control, line) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: placeholder lines never reorder
         <section key={line} className="k-card k-feature">
-          <SkeletonSettingRow index={line} control="button" />
+          <SkeletonSettingRow index={line} control={control} />
         </section>
       ))}
     </Fragment>
@@ -740,29 +750,14 @@ function EventsCard({ notify }: { notify: Notify }) {
   )
 }
 
-// ---- Stripe ----
+// ---- Stripe Tax ----
 
 /**
- * Billing › Stripe: the billing switch. Stripe's keys are connected under Providers › Billing like every other
- * service's (LIN-693); the switch reads them from the admin data.
+ * The Stripe Tax switch (`BillingRules.automaticTax`), a line on Billing's page under the billing switch. A change
+ * reaches running subscriptions and every admin is emailed, so it is confirmed with what it means and a reason (kept in
+ * the audit log, security review of #1105) and stored like any billing rule, only this field.
  */
-function StripeCard({ data }: { data: AdminData | null }) {
-  const t = useT()
-  return (
-    <Card
-      title={t('admin.bills.stripe.switchTitle')}
-      description={<T k="admin.bills.stripe.keysWhere" values={{ link: appLink('#admin/providers/billing') }} />}
-    >
-      {data ? <BillingSwitch data={data} /> : <SkeletonRows rows={1} columns={2} className="adm-sk-rows" />}
-    </Card>
-  )
-}
-
-/**
- * The Stripe Tax switch (`BillingRules.automaticTax`), on the Stripe page next to billing itself: a change is confirmed
- * with a reason and stored like any billing rule, only this field (the server keeps the others).
- */
-function TaxCard({ notify }: { notify: Notify }) {
+function TaxLine({ notify }: { notify: Notify }) {
   const t = useT()
   const query = useQuery(RULES, loadRules, KEPT)
   const on = query.data?.effective.automaticTax
@@ -770,7 +765,7 @@ function TaxCard({ notify }: { notify: Notify }) {
   // Asked of Stripe only while the confirm dialog turns tax on, never with the rules (security review of #1105, N-1).
   const taxAddress = useQuery(asking === true ? TAX_ADDRESS : null, loadTaxAddress)
   return (
-    <Card id="adm-stripe-tax" title={t('admin.bills.rules.group.tax')} className="adm-detail">
+    <section id="adm-stripe-tax" className="k-card k-feature" aria-label={t('admin.bills.rules.automaticTax')}>
       <SettingRow
         title={t('admin.bills.rules.automaticTax')}
         help={t('admin.bills.rules.automaticTax.help')}
@@ -809,42 +804,39 @@ function TaxCard({ notify }: { notify: Notify }) {
           {taxChange(asking, taxAddress.error ? null : taxAddress.data, t)}
         </ReasonDialog>
       )}
-    </Card>
+    </section>
   )
 }
 
 // ---- Self-serve sign-up ----
 
 /**
- * The switch and whether sign-up is really open: switched on is not open while something it needs is missing (billing
- * through Stripe, or the Turnstile keys while the bot check is on), and the card says so plainly.
+ * Self-serve sign-up as a line of its own on Sign-up & access: the switch and whether sign-up is really open. Switched
+ * on is not open while something it needs is missing (billing through Stripe, the Turnstile keys while the bot check is
+ * on, the terms), and the line says so plainly under it. Turning it on or off still asks why: every server admin is
+ * emailed with the reason (billing-admin's money check).
  */
 export function SelfServeCard({ notify }: { notify: Notify }) {
   const t = useT()
   const query = useQuery(SELF_SERVE, loadSelfServe, KEPT)
   const [asking, setAsking] = useState<boolean | null>(null)
   const data = query.data
-  const link = { link: appLink('#admin/billing/stripe') }
+  const link = { link: appLink('#admin/billing') }
+  // Switched on but closed (a key or the terms missing) needs the admin: a red badge next to the switch, the reason
+  // below. Its words never say it is open while it is not (they say what the switch does).
+  const closedWhileOn = !!data?.on && !data.open
   return (
-    <Card
-      title={t('admin.bills.selfServe.title')}
-      actions={
-        data && (
-          <Badge tone={data.open ? 'ok' : data.on ? 'danger' : 'neutral'} dot={data.open}>
-            {t(data.open ? 'admin.bills.selfServe.state.open' : 'admin.bills.selfServe.state.closed')}
-          </Badge>
-        )
-      }
-      className="adm-detail"
-    >
+    <section className="k-card k-feature" aria-label={t('admin.bills.selfServe.switch')}>
       <SettingRow
         title={t('admin.bills.selfServe.switch')}
         description={
-          data && !data.billingInEffect && !data.on
-            ? t('admin.bills.selfServe.needsBilling')
-            : data?.open
-              ? t('admin.bills.selfServe.openNow')
-              : t('admin.bills.selfServe.help')
+          data && !data.billingInEffect && !data.on ? (
+            <T k="admin.bills.selfServe.needsBillingLink" values={link} />
+          ) : data?.open ? (
+            t('admin.bills.selfServe.openNow')
+          ) : (
+            t('admin.signupPage.selfServe.summary')
+          )
         }
         control={
           <Loading
@@ -854,6 +846,7 @@ export function SelfServeCard({ notify }: { notify: Notify }) {
             onRetry={() => void query.reload()}
             skeleton={<Skeleton width={34} height={20} className="sk-round" />}
           >
+            {closedWhileOn && <Badge tone="danger">{t('admin.bills.selfServe.state.closed')}</Badge>}
             <Switch
               on={data?.on ?? false}
               onChange={setAsking}
@@ -864,22 +857,26 @@ export function SelfServeCard({ notify }: { notify: Notify }) {
           </Loading>
         }
       />
-      {data?.on && data.closedBecause === 'bot_check_missing' && (
-        <Note tone="danger">
-          <T k="admin.bills.selfServe.closed.botCheck" values={{ link: appLink('#admin/providers/bot_check') }} />
-        </Note>
-      )}
-      {data?.on && data.closedBecause === 'billing_not_in_effect' && (
-        <Note tone="danger">
-          <T k="admin.bills.selfServe.closed.billing" values={link} />
-        </Note>
-      )}
-      {data && data.termsMissing.length > 0 && (
-        <Note tone={data.on ? 'danger' : 'warning'}>
-          {t(data.on ? 'admin.bills.selfServe.termsMissingOn' : 'admin.bills.selfServe.termsMissing', {
-            vars: data.termsMissing.join(', '),
-          })}
-        </Note>
+      {data && (closedWhileOn || data.termsMissing.length > 0) && (
+        <div className="adm-line-notes">
+          {data?.on && data.closedBecause === 'bot_check_missing' && (
+            <Note tone="danger">
+              <T k="admin.bills.selfServe.closed.botCheck" values={{ link: appLink('#admin/providers/bot_check') }} />
+            </Note>
+          )}
+          {data?.on && data.closedBecause === 'billing_not_in_effect' && (
+            <Note tone="danger">
+              <T k="admin.bills.selfServe.closed.billing" values={link} />
+            </Note>
+          )}
+          {data && data.termsMissing.length > 0 && (
+            <Note tone={data.on ? 'danger' : 'warning'}>
+              {t(data.on ? 'admin.bills.selfServe.termsMissingOn' : 'admin.bills.selfServe.termsMissing', {
+                vars: data.termsMissing.join(', '),
+              })}
+            </Note>
+          )}
+        </div>
       )}
       {asking !== null && (
         <ReasonDialog
@@ -896,7 +893,7 @@ export function SelfServeCard({ notify }: { notify: Notify }) {
           onClose={() => setAsking(null)}
         />
       )}
-    </Card>
+    </section>
   )
 }
 
@@ -904,6 +901,8 @@ export function SelfServeCard({ notify }: { notify: Notify }) {
 
 const UNIT_END: Partial<Record<FieldUnit, MessageKey>> = {
   usdPerMinute: msg('admin.bills.unit.perMinute'),
+  usdPerMonth: msg('admin.bills.unit.perMonth'),
+  usdPerYear: msg('admin.bills.unit.perYear'),
   minutes: msg('admin.bills.unit.minutes'),
   days: msg('admin.bills.unit.days'),
   seconds: msg('admin.bills.unit.seconds'),
@@ -933,9 +932,9 @@ type NumberFieldProps = {
 function NumberField(props: NumberFieldProps) {
   const { id, label, help, value, fallback, fallbackText, unit, error, blankIsNone: blankNone, onChange } = props
   const t = useT()
-  const own = (value.trim() !== '' || !!blankNone) && value.trim() !== fallback.trim()
+  const own = (value.trim() !== '' || !!blankNone) && !sameText(value, fallback)
   const end = unit && UNIT_END[unit]
-  const money = unit === 'usd' || unit === 'usdPerMinute'
+  const money = unit === 'usd' || unit === 'usdPerMonth' || unit === 'usdPerYear' || unit === 'usdPerMinute'
   return (
     <FormField
       id={id}
@@ -1175,7 +1174,13 @@ export function SignupRulesCard({ notify }: { notify: Notify }) {
       >
         <fieldset className="adm-checks adm-checks-row">
           <legend className="sr-only">{t('admin.bills.signupRules.reviewRiskLevels')}</legend>
-          {RADAR_RISK_LEVELS.filter(level => level !== 'normal').map(level => (
+          {/* Elevated and Highest; Not assessed and Unknown only while one of them is ticked (so it can be unticked). */}
+          {RADAR_RISK_LEVELS.filter(
+            level =>
+              level === 'elevated' ||
+              level === 'highest' ||
+              (level !== 'normal' && !!saved?.reviewRiskLevels.includes(level)),
+          ).map(level => (
             <Checkbox
               key={level}
               checked={form.reviewRiskLevels.includes(level)}
@@ -1299,6 +1304,10 @@ function RulesCard({ notify }: { notify: Notify }) {
   const t = useT()
   const query = useQuery(RULES, loadRules, KEPT)
   const data = query.data
+  // A level that is off on this server (Call quality) has no price to set: its fields wait until it is on. Shown while
+  // that is not read yet; Standard is always on.
+  const levels = useQuery(CALL_QUALITY, loadCallQuality).data?.levels
+  const levelShown = (level: string) => levels?.find(l => l.level === level)?.enabled ?? true
   const saved = useMemo(() => (data ? rulesForm(data.effective) : null), [data])
   const defaults = useMemo(() => (data ? rulesForm(data.defaults) : null), [data])
   const [form, setForm] = useState<RulesForm>({})
@@ -1329,7 +1338,6 @@ function RulesCard({ notify }: { notify: Notify }) {
         />
       </Card>
     )
-  const own = customFields(form, defaults).length
   const field = (key: string, label: string, help: string, fallbackText?: string) => (
     <NumberField
       key={key}
@@ -1355,10 +1363,6 @@ function RulesCard({ notify }: { notify: Notify }) {
       : ''
   return (
     <form onSubmit={save} onKeyDown={e => onSaveKey(e, dirty)} className="adm-rules">
-      <p className="adm-lede">
-        {t('admin.bills.rules.lede', { count: own })}
-        <HelpTip text={t('admin.bills.rules.description')} />
-      </p>
       {data.problems.length > 0 && (
         <Note tone="warning">{t('admin.bills.rules.ignored', { fields: data.problems.join(', ') })}</Note>
       )}
@@ -1374,24 +1378,26 @@ function RulesCard({ notify }: { notify: Notify }) {
           >
             {group.id === 'minutes' && (
               <div className="adm-rules-levels">
-                {Object.entries(data.defaults.levels).map(([level, fallback]) => {
-                  const name = LEVEL_NAMES[level] ? t(LEVEL_NAMES[level]) : level
-                  return (
-                    <div key={level} className="adm-rules-grid">
-                      {field(
-                        `levels.${level}.price`,
-                        t('admin.bills.rules.levelPrice', { level: name }),
-                        `${t('admin.bills.rules.levelPrice.help', { level: name })}${minPrice}`,
-                        rateOfMicros(fallback.microsPerMinute),
-                      )}
-                      {field(
-                        `levels.${level}.factor`,
-                        t('admin.bills.rules.levelFactor', { level: name }),
-                        t('admin.bills.rules.levelFactor.help', { level: name }),
-                      )}
-                    </div>
-                  )
-                })}
+                {Object.entries(data.defaults.levels)
+                  .filter(([level]) => levelShown(level))
+                  .map(([level, fallback]) => {
+                    const name = LEVEL_NAMES[level] ? t(LEVEL_NAMES[level]) : level
+                    return (
+                      <div key={level} className="adm-rules-grid">
+                        {field(
+                          `levels.${level}.price`,
+                          t('admin.bills.rules.levelPrice', { level: name }),
+                          `${t('admin.bills.rules.levelPrice.help', { level: name })}${minPrice}`,
+                          rateOfMicros(fallback.microsPerMinute),
+                        )}
+                        {field(
+                          `levels.${level}.factor`,
+                          t('admin.bills.rules.levelFactor', { level: name }),
+                          t('admin.bills.rules.levelFactor.help', { level: name }),
+                        )}
+                      </div>
+                    )
+                  })}
               </div>
             )}
             <div className="adm-rules-grid">{group.fields.map(key => ruleField(key))}</div>

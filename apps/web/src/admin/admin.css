@@ -2261,3 +2261,24 @@
     content: "\00a0· " attr(data-label) " ";
   }
 }
+
+/* What a line with a switch needs said under it (self-serve sign-up closed while on, the terms missing). */
+.adm-line-notes {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+/* The founder's name and address, the help under them, the Save bar while the sender changed. */
+.adm-founder-form {
+  display: grid;
+  gap: 8px;
+}
+.adm-founder-form .k-fields-row > .k-input {
+  flex: 1 1 200px;
+}
+/* On top of Providers, outside a card: no line above it. */
+.adm-body > .adm-agent-line {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}

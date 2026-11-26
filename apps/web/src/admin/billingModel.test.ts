@@ -4,6 +4,7 @@ import type { AdminBillingSummary, AdminBillRow } from '@linedesk/actions'
 import { BILLING_DEFAULTS, SIGNUP_DEFAULTS } from '@linedesk/db/types'
 import { expect, test } from 'vitest'
 import {
+  changedFields,
   ago,
   billFilterOfHash,
   billsHref,
@@ -229,8 +230,10 @@ test('the rules and sign-up groups hold every field exactly once', () => {
   expect(signupFields.toSorted()).toEqual([...SIGNUP_COUNT_FIELDS].toSorted())
 })
 
-test('units go inside the field: dollars, dollars per minute for a level price, none for a factor', () => {
-  expect(ruleUnit('workspaceMonthlyCents')).toBe('usd')
+test('units go inside the field: dollars (a month, a year), dollars per minute for a level price, none for a factor', () => {
+  expect(ruleUnit('workspaceMonthlyCents')).toBe('usdPerMonth')
+  expect(ruleUnit('workspaceYearlyCents')).toBe('usdPerYear')
+  expect(ruleUnit('balanceBufferMicros')).toBe('usd')
   expect(ruleUnit('trialDays')).toBe('days')
   expect(ruleUnit('levels.premium.price')).toBe('usdPerMinute')
   expect(ruleUnit('levels.premium.factor')).toBe('times')
@@ -299,25 +302,21 @@ const line = (s: AdminBillingSummary, id: string) =>
     .flatMap(g => g.lines)
     .find(l => l.id === id)!
 
-test("Billing's hub: Operations (Bills, Review, Stripe events), then Setup (Stripe, Prices and rules, Sign-up)", () => {
+test("Billing's hub: Operations (Bills, Review, Stripe events), then Setup (Prices and rules after the two switches)", () => {
   expect(hubGroups(summary()).map(g => [g.label, g.lines.map(l => l.id)])).toEqual([
     ['Operations', ['bills', 'review', 'events']],
-    ['Setup', ['stripe', 'rules', 'signup']],
+    ['Setup', ['rules']],
   ])
   // All fine: ok badges, the parts' own summaries, Open everywhere but Prices and rules (Change, no state).
   const s = summary()
   expect(line(s, 'bills').state).toEqual({ text: '2, none owing', on: true })
   expect(line(s, 'review').state).toEqual({ text: 'Nothing held', on: true })
   expect(line(s, 'events').state).toEqual({ text: 'All processed', on: true })
-  expect(line(s, 'stripe')).toMatchObject({ summary: 'Stripe Tax is on.', action: 'Open' })
   expect(line(s, 'rules')).toMatchObject({ state: undefined, action: 'Change', href: '#admin/billing/rules' })
-  expect(line(s, 'signup')).toMatchObject({ href: '#admin/access', state: { text: 'Open', on: true, danger: false } })
 })
 
 test("Billing's hub: what needs the admin is danger, what needs a look a warning, with the detail as the summary", () => {
   const s = summary({
-    billing: { connected: true, mode: 'live', liveAllowed: true, guardsOk: false, on: true } as never,
-    selfServe: { on: true, open: false, closedBecause: 'terms_missing', termsMissing: [] } as never,
     bills: { pending_payment: 0, trialing: 0, active: 0, past_due: 2, suspended: 0, canceled: 0, comped: 0 },
     held: 1,
     newTrials: 3,
@@ -330,17 +329,12 @@ test("Billing's hub: what needs the admin is danger, what needs a look a warning
   })
   expect(line(s, 'review')).toMatchObject({ summary: '3 new trials in the last 7 days.', state: { warning: true } })
   expect(line(s, 'events').state).toMatchObject({ danger: false, warning: true })
-  expect(line(s, 'stripe').state).toMatchObject({ text: 'Paused', danger: true })
-  expect(line(s, 'signup')).toMatchObject({
-    summary: 'Switched on, but the terms and privacy policy are not set.',
-    state: { text: 'Closed', danger: true },
-  })
-  // Not connected: Connect, and switched-off sign-up is a choice, not a problem.
-  const off = summary({
-    billing: { connected: false } as never,
-    selfServe: { on: false, open: false, closedBecause: 'switched_off', termsMissing: [] } as never,
-  })
-  expect(line(off, 'stripe')).toMatchObject({ action: 'Connect', state: { text: 'Not connected', on: false } })
-  expect(line(off, 'signup')).toMatchObject({ summary: 'Who can create a workspace and start a trial' })
-  expect(line(off, 'signup').state).toMatchObject({ danger: false })
+})
+
+test('dollar amounts show both cents digits ("0.10", never "0.1"); the same value typed shorter is no change', () => {
+  const form = rulesForm(BILLING_DEFAULTS)
+  expect(form['levels.premium.price']).toMatch(/^\d+\.\d\d+$/)
+  expect(
+    changedFields({ ...form, 'levels.premium.price': String(Number(form['levels.premium.price'])) }, form),
+  ).toEqual([])
 })

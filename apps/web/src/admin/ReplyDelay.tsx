@@ -152,11 +152,10 @@ export function ReplyDelay() {
   const inline = useContext(CardInline)
   const data = query.data
   const note = t('admin.replyDelay.note')
-  // Under its line on Call quality the line names it: only the note and the numbers.
+  // Under its line on Call quality the line names it and says what it measures (its ?): only the numbers.
   if (inline)
     return (
       <div className="k-card-inline">
-        <p className="k-card-inline-desc">{note}</p>
         {!data ? (
           <Loading
             what={t('admin.replyDelay.title')}

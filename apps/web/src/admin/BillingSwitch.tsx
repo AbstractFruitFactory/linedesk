@@ -1,13 +1,14 @@
-// Server admin › Billing › Stripe: the install's billing switch below the Stripe provider.
+// Server admin › Billing: the install's billing switch, a line on Billing's own page (Stripe's keys are under Providers).
 // Billing runs only when Stripe has both keys and this switch is on (off by default), so a self-hosted install with
 // keys stored still bills nobody. A dev install (LINEDESK_MODE=dev) refuses live keys; the line under the switch
 // says which mode the stored key is in, or that billing is paused because the ledger's database guards are not intact.
 import type { BillingEnabledData } from '@linedesk/actions'
 import { type MessageKey, msg } from '@linedesk/i18n'
-import { useT } from '@linedesk/i18n/react'
+import { T, useT } from '@linedesk/i18n/react'
 import { useEffect, useState } from 'react'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
 import { useSupportAccess } from '../supportAccess.ts'
+import { adminLink } from '../ui/AppLink.tsx'
 import { Switch } from '../ui/controls.tsx'
 import { Loading, Skeleton } from '../ui/LoadStates.tsx'
 import { SettingRow } from '../ui/SettingRow.tsx'
@@ -16,9 +17,8 @@ import { type AdminData, runAdmin } from './api.ts'
 const BILLING = 'admin.billingEnabled'
 const load = async () => (await runAdmin('billingEnabled.get', {})) as BillingEnabledData
 
-/** The line under the switch: what is missing, or which mode the key is in. */
+/** The line under the switch: what is missing, or which mode the key is in (not connected: `ConnectLine`). */
 function stateLine(data: BillingEnabledData): MessageKey {
-  if (!data.connected) return msg('admin.billing.notConnected')
   if (data.mode === 'live' && !data.liveAllowed) return msg('admin.billing.liveRefused')
   if (!data.guardsOk) return msg('admin.billing.guardsMissing')
   if (data.mode === 'live') return msg('admin.billing.liveMode')
@@ -55,6 +55,19 @@ export function BillingSwitch({ data: admin }: { data: AdminData }) {
   }
 
   const blocked = !!data && (!data.connected || (data.mode === 'live' && !data.liveAllowed))
+  // Not connected: nothing to switch yet; the line says where Stripe's keys go and its button goes there.
+  if (data && !data.connected && !data.on && !supportAccess)
+    return (
+      <SettingRow
+        title={t('admin.billing.switch')}
+        description={<T k="admin.billing.connectFirst" values={{ link: adminLink('#admin/providers/billing') }} />}
+        control={
+          <a className="k-btn k-btn-secondary k-btn-sm" href="#admin/providers/billing">
+            <span>{t('admin.bills.hub.connect')}</span>
+          </a>
+        }
+      />
+    )
   return (
     <SettingRow
       title={t('admin.billing.switch')}

@@ -12,6 +12,7 @@ import { cx } from '../ui/kit.tsx'
 import { LoadProblem, Skeleton, useLoading } from '../ui/LoadStates.tsx'
 import { type AdminOverview, loadOverview } from './api.ts'
 import { Funnel } from './Funnel.tsx'
+import { formatMinutes } from './model.ts'
 import { EMPTY } from './parts.tsx'
 import { ShopifySetups } from './ShopifySetups.tsx'
 import { Card } from '../ui/form.tsx'
@@ -150,16 +151,11 @@ export function Overview({ onOpen }: Props) {
       <div className="adm-stats">
         {o ? (
           <>
-            <Stat
-              label={t('admin.overview.stat.callsToday')}
-              value={count(o.calls.today)}
-              note={t('admin.overview.stat.callsTodayNote')}
-            />
             <Stat label={t('admin.overview.stat.calls7d')} value={count(o.calls.last7d)} />
             <Stat
               label={t('admin.overview.costs.minutes7d')}
-              value={count(o.minutes.last7d)}
-              note={t('admin.overview.stat.minutesMonth', { count: o.minutes.month })}
+              value={formatMinutes(o.minutes.last7d)}
+              note={t('admin.overview.stat.minutesMonthText', { minutes: formatMinutes(o.minutes.month) })}
             />
             <Stat
               label={t('admin.overview.costs.cost7d')}
@@ -168,17 +164,14 @@ export function Overview({ onOpen }: Props) {
             />
           </>
         ) : (
-          [
-            t('admin.overview.stat.callsToday'),
-            t('admin.overview.stat.calls7d'),
-            t('admin.overview.costs.minutes7d'),
-            t('admin.overview.costs.cost7d'),
-          ].map(label => (
-            <div key={label} className={cx('adm-stat', busy)} aria-busy="true">
-              <span>{label}</span>
-              <Skeleton width={56} height={22} className="adm-sk-value" />
-            </div>
-          ))
+          [t('admin.overview.stat.calls7d'), t('admin.overview.costs.minutes7d'), t('admin.overview.costs.cost7d')].map(
+            label => (
+              <div key={label} className={cx('adm-stat', busy)} aria-busy="true">
+                <span>{label}</span>
+                <Skeleton width={56} height={22} className="adm-sk-value" />
+              </div>
+            ),
+          )
         )}
       </div>
       <ShopifySetups />

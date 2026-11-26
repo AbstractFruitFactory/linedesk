@@ -475,9 +475,9 @@ export function StatusCard({ status, keys }: { status: ProviderStatusState; keys
       </button>
       {expanded && <StatusList groups={groups} health={status.health} keys={keys} />}
       {notSetUp ? (
-        <AgentFirst lead={t('admin.status.agentNotSetUpLead')} quiet />
+        <AgentFirst lead={t('admin.status.agentNotSetUpLead')} />
       ) : (
-        <AgentFirst lead={t('admin.status.agentAllSetLead')} quiet complete />
+        <AgentFirst lead={t('admin.status.agentAllSetLead')} complete />
       )}
     </section>
   )

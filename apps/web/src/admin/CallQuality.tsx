@@ -98,9 +98,7 @@ export function CallQualityCard({ notify }: { notify: Notify }) {
       description={
         data?.centsPerMinute ? (
           <T k="admin.callQuality.descriptionBilling" values={{ link: appLink('#admin/billing') }} />
-        ) : (
-          t('admin.callQuality.description')
-        )
+        ) : undefined
       }
     >
       <Loading

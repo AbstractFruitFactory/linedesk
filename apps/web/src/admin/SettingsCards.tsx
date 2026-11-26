@@ -26,7 +26,7 @@ import { agentLabel } from '../onboarding/AgentPicker.tsx'
 import { externalLink } from '../settings/ZapierGuide.tsx'
 import { appLink, ExternalLink, LinkButton } from '../ui/AppLink.tsx'
 import { Switch } from '../ui/controls.tsx'
-import { Card, Input, FormField } from '../ui/form.tsx'
+import { Card, FormField, Input, onSaveKey, SaveBar } from '../ui/form.tsx'
 import { Badge, Button, cx, Note } from '../ui/kit.tsx'
 import { Loading, Skeleton, SkeletonRows } from '../ui/LoadStates.tsx'
 import { SettingRow } from '../ui/SettingRow.tsx'
@@ -402,17 +402,18 @@ export function Zapier({ focused }: { focused?: boolean }) {
         skeleton={<Skeleton shape="text" width={240} />}
       >
         {data && (
-          <>
-            <label className="k-field-label" htmlFor="adm-zapier-app">
-              {t('admin.system.zapierApp')}
-            </label>
-            <form
-              className="ob2-row"
-              noValidate
-              onSubmit={e => {
-                e.preventDefault()
-                if (changed && valid) void save()
-              }}
+          <form
+            noValidate
+            onSubmit={e => {
+              e.preventDefault()
+              if (changed && valid) void save()
+            }}
+            onKeyDown={e => onSaveKey(e, changed && valid && !busy)}
+          >
+            <FormField
+              id="adm-zapier-app"
+              label={t('admin.system.zapierApp')}
+              error={valid ? null : t('admin.system.zapierAppInvalid')}
             >
               <Input
                 id="adm-zapier-app"
@@ -424,18 +425,13 @@ export function Zapier({ focused }: { focused?: boolean }) {
                 invalid={!valid}
                 onChange={e => setTyped(e.target.value)}
               />
-              <Button busy={busy} type="submit" disabled={!changed || !valid}>
-                {t('common.action.save')}
-              </Button>
-            </form>
-            <p className="k-field-msg">
-              {!valid
-                ? t('admin.system.zapierAppInvalid')
-                : value
-                  ? t('admin.system.zapierAppSet')
-                  : t('admin.system.zapierAppNone')}
-            </p>
-          </>
+            </FormField>
+            {/* What the link does now, in grey: no link is a choice, not an error. */}
+            {valid && (
+              <p className="help">{value ? t('admin.system.zapierAppSet') : t('admin.system.zapierAppNone')}</p>
+            )}
+            <SaveBar dirty={changed} saving={busy} disabled={!valid} onCancel={() => setTyped(null)} />
+          </form>
         )}
       </Loading>
       {problem && (

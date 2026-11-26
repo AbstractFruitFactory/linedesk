@@ -93,7 +93,7 @@ describe('the Call quality card', () => {
 
   it('without billing: the same levels without prices', () => {
     const html = render({ ...billed, centsPerMinute: null })
-    expect(html).toContain('What assistants can pick.')
+    expect(html).not.toContain('What assistants can pick.')
     expect(html).not.toContain('Billing')
     expect(html).not.toContain('a minute')
   })

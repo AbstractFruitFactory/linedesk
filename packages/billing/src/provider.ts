@@ -1,6 +1,6 @@
 // The billing provider: what the rest of Linedesk asks of a payment service. An install runs
 // `none` by default; it runs `stripe` once an instance admin connected the install's own Stripe account under Server
-// admin › Billing › Stripe and turned billing on (Linedesk Cloud is one such install). The vendor SDK lives only in its adapter (`./stripe/`), loaded lazily.
+// admin › Providers and turned billing on under Billing (Linedesk Cloud is one such install). The vendor SDK lives only in its adapter (`./stripe/`), loaded lazily.
 
 /** Test keys charge nothing; live keys charge real cards. Read from the key itself, never from a setting. */
 export type KeyMode = 'test' | 'live'

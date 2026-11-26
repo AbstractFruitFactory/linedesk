@@ -4,7 +4,6 @@ import type { AdminBillingSummary, AdminBillRow, AdminBillStatus, BillingEventFi
 import { BILLING_EVENT_FILTERS } from '@linedesk/actions'
 import type { BillingRules, SignupCountRule, SignupRules } from '@linedesk/db/types'
 import { SIGNUP_RULE_RANGES } from '@linedesk/db/types'
-import { type MessageKey, msg } from '@linedesk/i18n'
 import { fmt, intlLocale } from '../i18n/format.ts'
 import { i18n } from '../i18n/index.tsx'
 import type { LineState } from '../ui/FeatureLine.tsx'
@@ -99,14 +98,20 @@ export type RuleField = (typeof RULE_FIELDS)[number][0]
 export type RulesForm = Record<string, string>
 
 const DIVISOR: Record<Unit, number> = { seconds: 1, minutes: 60, count: 1, cents: 100, micros: 1_000_000 }
-const shown = (value: number, unit: Unit) => String(value / DIVISOR[unit])
+/** An amount of dollars as the field shows it: whole dollars as they are ("11"), cents with both digits ("0.10"). */
+const dollars = (value: number) => {
+  const text = String(value)
+  return /\.\d$/.test(text) ? `${text}0` : text
+}
+const shown = (value: number, unit: Unit) =>
+  unit === 'cents' || unit === 'micros' ? dollars(value / DIVISOR[unit]) : String(value / DIVISOR[unit])
 
 /** The form for the rules in effect. */
 export function rulesForm(rules: BillingRules): RulesForm {
   const form: RulesForm = {}
   for (const [field, unit] of RULE_FIELDS) form[field] = shown(rules[field], unit)
   for (const [name, level] of Object.entries(rules.levels)) {
-    form[`levels.${name}.price`] = String(level.microsPerMinute / 1_000_000)
+    form[`levels.${name}.price`] = dollars(level.microsPerMinute / 1_000_000)
     form[`levels.${name}.factor`] = level.allowanceFactor === null ? '' : String(level.allowanceFactor)
   }
   return form
@@ -199,14 +204,23 @@ export const RULE_GROUPS = [
 export type RuleGroupId = (typeof RULE_GROUPS)[number]['id']
 
 /** A rule's unit, as the editor shows it inside the field: money is in dollars, time in the unit the field takes. */
-export type FieldUnit = 'usd' | 'usdPerMinute' | 'minutes' | 'days' | 'seconds' | 'calls' | 'times'
+export type FieldUnit =
+  | 'usd'
+  | 'usdPerMonth'
+  | 'usdPerYear'
+  | 'usdPerMinute'
+  | 'minutes'
+  | 'days'
+  | 'seconds'
+  | 'calls'
+  | 'times'
 const RULE_UNITS: Record<RuleField, FieldUnit> = {
-  workspaceMonthlyCents: 'usd',
-  workspaceYearlyCents: 'usd',
-  partnerMonthlyCents: 'usd',
-  partnerYearlyCents: 'usd',
-  extraNumberCents: 'usd',
-  extraCallCents: 'usd',
+  workspaceMonthlyCents: 'usdPerMonth',
+  workspaceYearlyCents: 'usdPerYear',
+  partnerMonthlyCents: 'usdPerMonth',
+  partnerYearlyCents: 'usdPerYear',
+  extraNumberCents: 'usdPerMonth',
+  extraCallCents: 'usdPerMonth',
   balanceBufferMicros: 'usd',
   rechargeCapPerWorkspaceCents: 'usd',
   includedStandardSeconds: 'minutes',
@@ -239,7 +253,7 @@ export function usdSymbol(): string {
 export function defaultText(key: string, text: string): string {
   const unit = ruleUnit(key)
   if (!text.trim()) return text
-  if (unit === 'usd') return formatUsd(Number(text))
+  if (unit === 'usd' || unit === 'usdPerMonth' || unit === 'usdPerYear') return formatUsd(Number(text))
   if (unit === 'usdPerMinute') return rateOfMicros(Math.round(Number(text) * 1_000_000))
   return fmt().number(Number(text))
 }
@@ -252,7 +266,11 @@ export const blankIsNone = (key: string) => key.endsWith('.factor')
 
 /** Whether a field's text is the install's own value: it differs from the default, and an empty field is the default. */
 export const isOwnValue = (key: string, text: string, fallback: string) =>
-  (text.trim() !== '' || blankIsNone(key)) && text.trim() !== fallback.trim()
+  (text.trim() !== '' || blankIsNone(key)) && !sameText(text, fallback)
+
+/** The same value typed two ways ("0.1" and "0.10") is no change. */
+export const sameText = (a: string, b: string) =>
+  a.trim() === b.trim() || (/^\d+(\.\d+)?$/.test(a.trim()) && Number(a.trim()) === Number(b.trim()) && b.trim() !== '')
 
 /** The fields whose text differs from the defaults: the install's own values. */
 export const customFields = (form: RulesForm, defaults: RulesForm) =>
@@ -260,7 +278,7 @@ export const customFields = (form: RulesForm, defaults: RulesForm) =>
 
 /** The fields whose form text differs from `before`: what Save would change. */
 export const changedFields = (form: RulesForm, before: RulesForm) =>
-  Object.keys(form).filter(key => form[key]!.trim() !== (before[key] ?? '').trim())
+  Object.keys(form).filter(key => !sameText(form[key]!, before[key] ?? ''))
 
 // ---- The bills list ----
 
@@ -319,7 +337,7 @@ export const eventsHref = (filter: BillingEventFilter) => stripeEventsHref(filte
 
 /** One part of Billing as a line: what it is, its state, and the page its button opens. */
 export type HubLine = {
-  id: 'bills' | 'review' | 'events' | 'stripe' | 'rules' | 'signup'
+  id: 'bills' | 'review' | 'events' | 'rules'
   title: string
   summary: string
   /** `undefined`: a part with no state of its own (Prices and rules). */
@@ -329,13 +347,6 @@ export type HubLine = {
   action: string
 }
 export type HubGroup = { id: 'operations' | 'setup'; label: string; lines: HubLine[] }
-
-const CLOSED_BECAUSE: Record<NonNullable<AdminBillingSummary['selfServe']['closedBecause']>, MessageKey> = {
-  switched_off: msg('admin.bills.summary.signup.switchedOff'),
-  billing_not_in_effect: msg('admin.bills.summary.signup.billing'),
-  terms_missing: msg('admin.bills.summary.signup.terms'),
-  bot_check_missing: msg('admin.bills.summary.signup.botCheck'),
-}
 
 /** Bills that owe money (past due or stopped) need a look; the line then says how many of each. */
 function billsLine(s: AdminBillingSummary): HubLine {
@@ -394,61 +405,17 @@ function eventsLine(s: AdminBillingSummary): HubLine {
   }
 }
 
-/** Whether billing through Stripe runs, in which mode, or what stops it; not connected: Connect. */
-function stripeLine(s: AdminBillingSummary): HubLine {
-  const { t } = i18n()
-  const b = s.billing
-  const line = (state: NonNullable<LineState>, summary: string): HubLine => ({
-    id: 'stripe',
-    title: t('admin.bills.tab.stripe'),
-    summary,
-    state,
-    href: '#admin/billing/stripe',
-    action: t(b.connected ? 'admin.bills.hub.open' : 'admin.bills.hub.connect'),
-  })
-  if (!b.connected) return line({ text: t('admin.bills.summary.notConnected'), on: false }, t('admin.bills.hub.stripe'))
-  if (b.mode === 'live' && !b.liveAllowed)
-    return line({ text: t('admin.bills.summary.liveRefused'), on: false, danger: true }, t('admin.billing.liveRefused'))
-  if (!b.guardsOk)
-    return line({ text: t('admin.bills.summary.paused'), on: false, danger: true }, t('admin.billing.guardsMissing'))
-  const mode = t(b.mode === 'live' ? 'admin.bills.summary.live' : 'admin.bills.summary.test')
-  if (!b.on) return line({ text: t('admin.bills.summary.off'), on: false }, t('admin.bills.summary.turnOn', { mode }))
-  // The Stripe page has the Stripe Tax switch, so its line says whether it is on.
-  const tax = t(s.automaticTax ? 'admin.bills.summary.taxOn' : 'admin.bills.summary.taxOff')
-  return line({ text: t('admin.bills.summary.on', { mode }), on: true, warning: b.mode !== 'live' }, tax)
-}
-
-/**
- * Self-serve sign-up, set on Sign-up & access (its one place); the line stays here because closed sign-up stops new
- * trials. Switched on but closed needs the admin; switched off is a choice.
- */
-function signupLine(s: AdminBillingSummary): HubLine {
-  const { t } = i18n()
-  const { on, open, closedBecause } = s.selfServe
-  return {
-    id: 'signup',
-    title: t('admin.bills.tab.signup'),
-    summary: on && closedBecause ? t(CLOSED_BECAUSE[closedBecause]) : t('admin.bills.hub.signup'),
-    state: {
-      text: t(open ? 'admin.bills.selfServe.state.open' : 'admin.bills.selfServe.state.closed'),
-      on: open,
-      danger: on && !open,
-    },
-    href: '#admin/access',
-    action: t('admin.bills.hub.open'),
-  }
-}
-
 /** Billing's own page: the day's work (Money), then how billing is set up (Setup). */
 export function hubGroups(s: AdminBillingSummary): HubGroup[] {
   const { t } = i18n()
   return [
     { id: 'operations', label: t('admin.bills.hub.operations'), lines: [billsLine(s), reviewLine(s), eventsLine(s)] },
+    // Setup's switches (billing through Stripe, Stripe Tax) are lines of their own on the page (Billing.tsx BillingHome);
+    // Stripe's keys are under Providers › Billing, self-serve sign-up under Sign-up & access.
     {
       id: 'setup',
       label: t('admin.bills.hub.setup'),
       lines: [
-        stripeLine(s),
         {
           id: 'rules',
           title: t('admin.bills.tab.rules'),
@@ -457,7 +424,6 @@ export function hubGroups(s: AdminBillingSummary): HubGroup[] {
           href: '#admin/billing/rules',
           action: t('admin.features.change'),
         },
-        signupLine(s),
       ],
     },
   ]

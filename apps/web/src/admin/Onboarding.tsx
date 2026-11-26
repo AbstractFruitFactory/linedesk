@@ -11,8 +11,7 @@ import { setQueryData, useQuery } from '../cachedQuery.ts'
 import { fmt } from '../i18n/format.ts'
 import { Switch } from '../ui/controls.tsx'
 import { FilterChip, FilterChips } from '../ui/FilterChips.tsx'
-import { Card, Input } from '../ui/form.tsx'
-import { Button } from '../ui/kit.tsx'
+import { Card, Input, onSaveKey, SaveBar } from '../ui/form.tsx'
 import { Loading, Skeleton, SkeletonRows } from '../ui/LoadStates.tsx'
 import { SettingRow } from '../ui/SettingRow.tsx'
 import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
@@ -88,7 +87,7 @@ const looksLikeAddress = (v: string) => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(
 
 /**
  * The personal email from a founder (apps/api/src/founder-email.ts): the name and address it comes from, and the
- * switch. Turning it on saves what is typed; while on, Save changes the sender.
+ * switch. Turning it on saves what is typed; while on, a change of the sender saves with the Save bar.
  */
 export function FounderEmail() {
   const t = useT()
@@ -133,36 +132,44 @@ export function FounderEmail() {
         {data && (
           <>
             <form
-              className="ob2-row"
+              className="adm-founder-form"
               noValidate
               onSubmit={e => {
                 e.preventDefault()
                 if (changed && valid) void save(typed)
               }}
+              onKeyDown={e => onSaveKey(e, changed && valid && !busy)}
             >
-              <Input
-                aria-label={t('admin.onboarding.founderName')}
-                placeholder={t('admin.onboarding.founderName')}
-                value={name ?? data.sender?.name ?? ''}
-                disabled={busy}
-                onChange={e => setName(e.target.value)}
+              <div className="k-fields-row">
+                <Input
+                  aria-label={t('admin.onboarding.founderName')}
+                  placeholder={t('admin.onboarding.founderName')}
+                  value={name ?? data.sender?.name ?? ''}
+                  disabled={busy}
+                  onChange={e => setName(e.target.value)}
+                />
+                <Input
+                  aria-label={t('admin.onboarding.founderAddress')}
+                  placeholder={t('admin.onboarding.founderAddress')}
+                  type="email"
+                  value={address ?? data.sender?.email ?? ''}
+                  disabled={busy}
+                  invalid={!!typed.email && !looksLikeAddress(typed.email)}
+                  onChange={e => setAddress(e.target.value)}
+                />
+              </div>
+              <p className="help">{t('admin.onboarding.founderAddressHelp')}</p>
+              {/* While it is on, a changed sender saves with the Save bar; while off, the switch below saves it. */}
+              <SaveBar
+                dirty={changed}
+                saving={busy}
+                disabled={!valid}
+                onCancel={() => {
+                  setName(null)
+                  setAddress(null)
+                }}
               />
-              <Input
-                aria-label={t('admin.onboarding.founderAddress')}
-                placeholder={t('admin.onboarding.founderAddress')}
-                type="email"
-                value={address ?? data.sender?.email ?? ''}
-                disabled={busy}
-                invalid={!!typed.email && !looksLikeAddress(typed.email)}
-                onChange={e => setAddress(e.target.value)}
-              />
-              {on && (
-                <Button busy={busy} type="submit" disabled={!changed || !valid}>
-                  {t('common.action.save')}
-                </Button>
-              )}
             </form>
-            <p className="help">{t('admin.onboarding.founderAddressHelp')}</p>
             <SettingRow
               title={t('admin.onboarding.sendFounderEmail')}
               description={!data.emailConnected && t(notConnectedLine(on))}

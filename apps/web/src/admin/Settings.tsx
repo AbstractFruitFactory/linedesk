@@ -96,6 +96,7 @@ export function CallQualityPage(providers: ProvidersProps) {
       <FeatureLine
         title={t('admin.replyDelay.title')}
         summary={t('admin.callQualityPage.delay.summary')}
+        help={t('admin.replyDelay.note')}
         state={delayState}
         view
         {...line('delay')}

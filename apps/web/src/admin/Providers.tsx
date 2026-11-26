@@ -37,10 +37,10 @@ export const ADMIN_INSTALL_SETUP = 'admin.installSetup'
  * up with AI" ("Edit with AI" once everything is set up; the agent setup page gives it a new link). "Step by step"
  * always opens at its first part, "Continue step by step" (started, not finished, not everything set up) where the
  * admin left it; nothing saved is reset. On Cloud the walkthrough is off (`enabled` false, it would only open Server
- * admin › Providers), so only the agent is offered there. On top of Server admin › Providers as a note; on the
- * overview's card as a quiet line.
+ * admin › Providers), so only the agent is offered there. A quiet line, on top of Server admin › Providers and on the
+ * overview's card (not a note: it is no warning).
  */
-export function AgentFirst({ lead, quiet, complete }: { lead: string; quiet?: boolean; complete?: boolean }) {
+export function AgentFirst({ lead, complete }: { lead: string; complete?: boolean }) {
   const t = useT()
   const install = useQuery(ADMIN_INSTALL_SETUP, () => loadInstallSetup()).data
   const label = agentFirstLabels(install, complete)
@@ -63,17 +63,11 @@ export function AgentFirst({ lead, quiet, complete }: { lead: string; quiet?: bo
       />
     </>
   )
-  if (quiet)
-    return (
-      <div className="adm-agent-line">
-        <span className="help">{lead}</span>
-        {buttons}
-      </div>
-    )
   return (
-    <Note tone="info" action={buttons}>
-      {lead}
-    </Note>
+    <div className="adm-agent-line">
+      <span className="help">{lead}</span>
+      {buttons}
+    </div>
   )
 }
 

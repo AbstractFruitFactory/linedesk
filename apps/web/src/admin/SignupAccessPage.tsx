@@ -1,6 +1,6 @@
 // Server admin › Sign-up & access (the nav groups, 2026-11-24; lines as on Features since 2026-11-26): under Sign-up
-// whether it is open, the countries and the limits; under Emails the setup emails and the personal email from a
-// founder. Each is one line with its state; Change opens its card in place.
+// the self-serve switch (a line with its switch), the countries and the limits; under Emails the setup emails and the
+// personal email from a founder. Each is one line with its state; Change opens its card in place.
 import { useT } from '@linedesk/i18n/react'
 import { useQuery } from '../cachedQuery.ts'
 import { FeatureLine, LineGroup, type LineState, onOff, useOpenLines } from '../ui/FeatureLine.tsx'
@@ -16,7 +16,7 @@ import {
 } from './Onboarding.tsx'
 import { loadSignupAccess, SIGNUP_ACCESS, SignupAccess } from './SignupAccess.tsx'
 
-type LineId = 'selfServe' | 'countries' | 'limits' | 'setupEmails' | 'founderEmail'
+type LineId = 'countries' | 'limits' | 'setupEmails' | 'founderEmail'
 
 export function SignupAccessPage({ notify }: { notify: Notify }) {
   const t = useT()
@@ -26,14 +26,6 @@ export function SignupAccessPage({ notify }: { notify: Notify }) {
   const setupEmails = useQuery(SETUP_EMAILS, loadSetupEmails).data
   const founder = useQuery(FOUNDER_EMAIL, loadFounderEmail).data
 
-  // Switched on but still closed (a key or the terms missing) needs the admin: red, as on the card.
-  const selfServeState: LineState = selfServe
-    ? {
-        text: t(selfServe.open ? 'admin.bills.selfServe.state.open' : 'admin.bills.selfServe.state.closed'),
-        on: selfServe.open,
-        danger: selfServe.on && !selfServe.open,
-      }
-    : null
   const open = access?.countries.filter(c => c.mode === 'open').length ?? 0
   const invited = access?.countries.filter(c => c.mode === 'invited').length ?? 0
   const countriesState: LineState = access
@@ -44,10 +36,13 @@ export function SignupAccessPage({ notify }: { notify: Notify }) {
         on: open + invited > 0,
       }
     : null
+  // On without Turnstile's keys checks nobody (and closes sign-up): a warning, never "on" as if it worked.
   const limitsState: LineState = selfServe
-    ? selfServe.rules.turnstile
-      ? { text: t('admin.signupPage.limits.botCheckOn'), on: true }
-      : { text: t('admin.signupPage.limits.botCheckOff'), on: false, danger: true }
+    ? !selfServe.rules.turnstile
+      ? { text: t('admin.signupPage.limits.botCheckOff'), on: false, danger: true }
+      : selfServe.turnstileReady
+        ? { text: t('admin.signupPage.limits.botCheckOn'), on: true }
+        : { text: t('admin.signupPage.limits.botCheckNoKeys'), on: false, warning: true }
     : null
   const founderState: LineState = founder
     ? founder.sender
@@ -57,14 +52,7 @@ export function SignupAccessPage({ notify }: { notify: Notify }) {
   return (
     <>
       <LineGroup>{t('admin.signupPage.group.signup')}</LineGroup>
-      <FeatureLine
-        title={t('admin.bills.selfServe.switch')}
-        summary={t('admin.signupPage.selfServe.summary')}
-        state={selfServeState}
-        {...line('selfServe')}
-      >
-        <SelfServeCard notify={notify} />
-      </FeatureLine>
+      <SelfServeCard notify={notify} />
       <FeatureLine
         title={t('admin.system.signupAccess.title')}
         summary={t('admin.signupPage.countries.summary')}

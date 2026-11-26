@@ -1,5 +1,5 @@
 // Billing of an install's workspaces through its own Stripe account. The instance switch: billing runs only when Stripe is connected under
-// Server admin › Providers › Stripe and an instance admin turned it on (Server admin › Billing › Stripe). Off by default, so a self-hosted install
+// Server admin › Providers › Stripe and an instance admin turned it on (Server admin › Billing). Off by default, so a self-hosted install
 // never bills anyone, even with keys stored.
 import { msg } from '@linedesk/i18n'
 import { z } from 'zod'

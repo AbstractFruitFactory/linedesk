@@ -66,7 +66,9 @@ test('old addresses land where their things moved (LIN-693, LIN-747, the nav gro
   expect(movedHash('#admin/providers/stripe')).toBeNull()
   expect(movedHash('#admin/workspaces')).toBeNull()
   expect(movedHash('#settings/calls')).toBeNull()
-  expect(billingTab('stripe')).toBe('stripe')
+  expect(billingTab('stripe')).toBeNull()
+  // LIN-843: Billing › Stripe's switches are lines on Billing's own page.
+  expect(movedHash('#admin/billing/stripe')).toBe('#admin/billing')
   expect(billingTab('signup')).toBeNull()
   expect(billingTab('events')).toBe('events')
 })
