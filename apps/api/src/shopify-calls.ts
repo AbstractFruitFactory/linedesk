@@ -376,16 +376,24 @@ export function checkProof(
 
 // --- Handlers ---------------------------------------------------------------------------------
 
+type StoreAccess = { connection: AppConnection; token: TokenSource; store: ShopifyStore }
+
+/** The workspace's connected store and how to reach it; null: none connected. */
+async function storeAccess(ctx: Pick<HandlerCtx, 'tx' | 'apps'>, workspaceId: string): Promise<StoreAccess | null> {
+  const connection = await shopConnection(ctx.tx, workspaceId)
+  if (!connection) return null
+  return { connection, token: appTokenSource(ctx.tx, appServicesOf(ctx), connection), store: storeOf(ctx) }
+}
+
 async function withStore<T>(
   ctx: HandlerCtx,
   input: { callId: string },
-  run: (args: { call: CallRow; connection: AppConnection; token: TokenSource; store: ShopifyStore }) => Promise<T>,
+  run: (args: StoreAccess & { call: CallRow }) => Promise<T>,
 ): Promise<T | 'no_store'> {
   const call = await loadCall(ctx.tx, ctx.actor, input.callId)
-  const connection = await shopConnection(ctx.tx, call.workspace_id)
-  if (!connection) return 'no_store'
-  const token = appTokenSource(ctx.tx, appServicesOf(ctx), connection)
-  return run({ call, connection, token, store: storeOf(ctx) })
+  const access = await storeAccess(ctx, call.workspace_id)
+  if (!access) return 'no_store'
+  return run({ call, ...access })
 }
 
 /**
@@ -405,6 +413,82 @@ export function productQueries(query: string): string[] {
 }
 
 const failed = (what: string, e: unknown) => console.warn(`shopify ${what}: ${errorMessage(e)}`)
+
+const policyViews = (policies: ShopifyPolicy[]) =>
+  policies.map(p => ({
+    title: p.title,
+    text: p.body.length > POLICY_MAX ? `${p.body.slice(0, POLICY_MAX)}…` : p.body,
+  }))
+
+/** Orders by what the caller said; `callerNumber` (the number they call from) only when they asked to search by it. */
+async function findOrders(
+  { token, store }: StoreAccess,
+  input: OrderSearch & { callerNumber?: boolean },
+  fromNumber: string | null,
+): Promise<ShopifyFindOrdersData> {
+  const phone = input.phone ?? (input.callerNumber && fromNumber ? fromNumber : undefined)
+  try {
+    const orders = await searchOrders(store, token, { ...input, phone }, fromNumber)
+    if (orders === null) return { orders: [], problem: 'nothing' }
+    return { orders: orders.map(orderView), problem: null }
+  } catch (e) {
+    failed('find orders', e)
+    return { orders: [], problem: 'failed' }
+  }
+}
+
+async function findProducts({ token, store }: StoreAccess, asked: string): Promise<ShopifyFindProductsData> {
+  try {
+    let products: Awaited<ReturnType<ShopifyStore['findProducts']>> = []
+    for (const query of productQueries(asked)) {
+      products = await store.findProducts(token, query)
+      if (products.length) break
+    }
+    return {
+      products: products.map(p => ({
+        title: p.title,
+        variants: p.variants.map(v => ({
+          title: v.title,
+          price: v.price,
+          available: v.available,
+          inStock: v.inStock,
+        })),
+      })),
+      problem: null,
+    }
+  } catch (e) {
+    failed('find products', e)
+    return { products: [], problem: 'failed' }
+  }
+}
+
+/**
+ * The store for Try a question (knowledge-try.ts, LIN-824): what a call gets from it, without a call. No caller
+ * number, so no customer and no orders at the start; the lookups read only, and nothing can be changed.
+ */
+export type StoreLookups = {
+  setup: ShopifyCallSetup
+  context: ShopifyCallContextData
+  findOrders: (input: OrderSearch) => Promise<ShopifyFindOrdersData>
+  findProducts: (query: string) => Promise<ShopifyFindProductsData>
+}
+
+export async function storeLookups(
+  ctx: Pick<HandlerCtx, 'tx' | 'apps'>,
+  workspaceId: string,
+): Promise<StoreLookups | null> {
+  const [setup, access] = [await shopifyCallSetup(ctx.tx, workspaceId), await storeAccess(ctx, workspaceId)]
+  if (!setup || !access) return null
+  const policies = await policiesOf(access.store, access.token, access.connection).catch(
+    e => (failed('policies', e), [] as ShopifyPolicy[]),
+  )
+  return {
+    setup,
+    context: { connected: true, customer: null, orders: [], policies: policyViews(policies) },
+    findOrders: input => findOrders(access, input, null),
+    findProducts: query => findProducts(access, query),
+  }
+}
 
 export const shopifyCallHandlers: Record<string, Handler> = {
   'shopify.callContext': async (ctx, input: { callId: string }) => {
@@ -429,10 +513,7 @@ export const shopifyCallHandlers: Record<string, Handler> = {
         connected: true,
         customer,
         orders: orders.map(orderView),
-        policies: policies.map(p => ({
-          title: p.title,
-          text: p.body.length > POLICY_MAX ? `${p.body.slice(0, POLICY_MAX)}…` : p.body,
-        })),
+        policies: policyViews(policies),
       }
       return data
     })
@@ -440,45 +521,12 @@ export const shopifyCallHandlers: Record<string, Handler> = {
   },
 
   'shopify.findOrders': async (ctx, input: OrderSearch & { callId: string; callerNumber?: boolean }) => {
-    const result = await withStore(ctx, input, async ({ call, token, store }): Promise<ShopifyFindOrdersData> => {
-      const phone = input.phone ?? (input.callerNumber && call.from_number ? call.from_number : undefined)
-      try {
-        const orders = await searchOrders(store, token, { ...input, phone }, call.from_number)
-        if (orders === null) return { orders: [], problem: 'nothing' }
-        return { orders: orders.map(orderView), problem: null }
-      } catch (e) {
-        failed('find orders', e)
-        return { orders: [], problem: 'failed' }
-      }
-    })
+    const result = await withStore(ctx, input, ({ call, ...access }) => findOrders(access, input, call.from_number))
     return { rows: {}, data: result === 'no_store' ? { orders: [], problem: 'no_store' } : result }
   },
 
   'shopify.findProducts': async (ctx, input: { callId: string; query: string }) => {
-    const result = await withStore(ctx, input, async ({ token, store }): Promise<ShopifyFindProductsData> => {
-      try {
-        let products: Awaited<ReturnType<ShopifyStore['findProducts']>> = []
-        for (const query of productQueries(input.query)) {
-          products = await store.findProducts(token, query)
-          if (products.length) break
-        }
-        return {
-          products: products.map(p => ({
-            title: p.title,
-            variants: p.variants.map(v => ({
-              title: v.title,
-              price: v.price,
-              available: v.available,
-              inStock: v.inStock,
-            })),
-          })),
-          problem: null,
-        }
-      } catch (e) {
-        failed('find products', e)
-        return { products: [], problem: 'failed' }
-      }
-    })
+    const result = await withStore(ctx, input, access => findProducts(access, input.query))
     return { rows: {}, data: result === 'no_store' ? { products: [], problem: 'no_store' } : result }
   },
 
