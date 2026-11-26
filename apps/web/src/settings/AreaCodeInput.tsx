@@ -185,7 +185,7 @@ export function AreaCodeInput({ id, value, onChange, label, country, codes: list
           </div>
         )}
       </div>
-      {listed && listed.length > 0 && <p className="help">{offeredOnlyText(listed)}</p>}
+      {listed && listed.length > 0 && <div className="help">{offeredOnlyText(listed)}</div>}
     </>
   )
 }
