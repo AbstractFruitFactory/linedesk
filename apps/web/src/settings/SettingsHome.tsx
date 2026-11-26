@@ -133,7 +133,9 @@ function AnswerState({
     : presence.kind === 'answering'
       ? (['works', t('settings.home.assistant.answering')] as const)
       : why
-        ? ([why.reason === 'failing' ? 'failing' : 'partly', why.title] as const)
+        ? why.reason === 'failing'
+          ? (['failing', t('settings.home.assistant.cannotAnswer')] as const)
+          : (['partly', t('settings.home.assistant.cannotAnswerYet')] as const)
         : [null, null]
   if (!state) return null
   return (

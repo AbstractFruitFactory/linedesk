@@ -896,6 +896,8 @@
   "holidays.yourDay": "Your day",
   "home.account.line": "Profile, notifications, sign-in and API keys.",
   "home.assistant.answering": "Answering calls",
+  "home.assistant.cannotAnswer": "Can't answer calls",
+  "home.assistant.cannotAnswerYet": "Can't answer calls yet",
   "home.assistant.noNumber": "No number yet",
   "home.group.assistants": "Assistants",
   "home.group.workspace": "Workspace",
