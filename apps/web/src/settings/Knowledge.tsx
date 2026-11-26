@@ -389,7 +389,7 @@ function QuestionLine(props: LineProps) {
     >
       <QuestionEditor {...props} />
       <div className="kn-qedit-foot">
-        <Button size="sm" variant="ghost" icon="trash" disabled={!canEdit} onClick={onRemove}>
+        <Button size="sm" variant="secondary" icon="trash" disabled={!canEdit} onClick={onRemove}>
           {t('settings.knowledge.panel.delete')}
         </Button>
       </div>

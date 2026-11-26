@@ -1,5 +1,5 @@
 // The one row for a setting, everywhere (Server admin, workspace, assistant and account settings): its name (13px,
-// bold), at most one grey line under it, and its control at the right end: a switch, a select, a button, a badge.
+// medium), at most one grey line under it, and its control at the right end: a switch, a select, a button, a badge.
 // Rows in a list are divided by hairlines. FeatureLine (ui/FeatureLine.tsx) is this row in its own card, with Change
 // opening its settings under it. Styles in setting-row.css.
 import type { ReactNode } from 'react'

@@ -193,7 +193,6 @@ function Summary({
   const others = live.some(c => c !== fallback)
   return (
     <SummaryCard
-      icon="calendar"
       label={t('settings.calendar.summary.label')}
       needsYou={
         attention.length > 0

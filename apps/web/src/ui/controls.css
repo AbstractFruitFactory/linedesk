@@ -116,7 +116,7 @@
 }
 .k-radio-text b {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .k-radio-text span {
   font-size: 12.5px;
@@ -126,6 +126,29 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 8px;
+}
+/* A single choice inside a settings card (the assistant's language switch, call quality and voice): plain rows, the
+   picked one highlighted, no card per choice; it works for a long list too (VoiceSettings' .vp-row is the same row
+   with a play button). */
+.k-radio-list {
+  display: grid;
+  gap: 2px;
+}
+.k-radio-list .k-radio {
+  align-items: center;
+  padding: 8px 10px;
+  background: transparent;
+  box-shadow: none;
+}
+.k-radio-list .k-radio:hover {
+  background: var(--surface-hover);
+}
+.k-radio-list .k-radio.on {
+  background: var(--highlight);
+  box-shadow: none;
+}
+.k-radio-list .k-radio-dot {
+  margin-top: 0;
 }
 
 .k-select {

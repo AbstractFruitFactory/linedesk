@@ -81,6 +81,7 @@ export function Funnel({ open, onToggle }: { open: boolean; onToggle: () => void
     ? {
         text: t('admin.funnel.state', { signedUp: data.total.signed_up, paid: data.total.paid }),
         on: false,
+        value: true,
       }
     : null
   return (

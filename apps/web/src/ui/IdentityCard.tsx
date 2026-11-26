@@ -1,6 +1,7 @@
 // The one identity card on top of Workspace settings › General and User settings › Profile (LIN-837): the mark (the
 // workspace's square or the person's round picture, both 48px), the name large, one grey line, and Edit at the right,
 // which opens the fields under a hairline. Styles in identity-card.css.
+import { useT } from '@linedesk/i18n/react'
 import type { ReactNode } from 'react'
 import { CardInline } from './form.tsx'
 import { Button } from './kit.tsx'
@@ -18,9 +19,8 @@ type Props = {
   name: ReactNode
   /** One grey line under the name. */
   line: ReactNode
-  /** The button's words while the fields are closed (Edit, Details) and open (Done). */
+  /** The button's word while the fields are closed (Edit, Details); open, it is Close, as on every line. */
   editLabel: string
-  doneLabel: string
   open: boolean
   onToggle: () => void
   /** The id of the fields' area (the button's aria-controls). */
@@ -37,13 +37,13 @@ export function IdentityCard({
   name,
   line,
   editLabel,
-  doneLabel,
   open,
   onToggle,
   bodyId,
   children,
   cardsInside,
 }: Props) {
+  const t = useT()
   return (
     <section className="k-card k-identity" aria-label={label}>
       <div className="k-identity-head">
@@ -59,7 +59,7 @@ export function IdentityCard({
           aria-controls={bodyId}
           onClick={onToggle}
         >
-          {open ? doneLabel : editLabel}
+          {open ? t('admin.features.close') : editLabel}
         </Button>
       </div>
       {open && (

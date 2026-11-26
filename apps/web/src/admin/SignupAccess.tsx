@@ -123,7 +123,7 @@ export function SignupAccess() {
                         <span>{email}</span>
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="secondary"
                           onClick={() => void save({ invites: data.invites.filter(e => e !== email) })}
                         >
                           {t('admin.system.signupAccess.remove')}

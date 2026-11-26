@@ -471,7 +471,7 @@ span.mono { font-family: var(--font-mono); font-size: 12px; color: var(--ink-mut
 .sec > p { margin: -8px 0 0; font-size: 13px; color: var(--ink-muted); }
 .field { display: grid; gap: 6px; }
 .field label { font-size: 13px; font-weight: 500; }
-.help { font-size: 12px; color: var(--ink-muted); }
+.help { font-size: 12.5px; color: var(--ink-muted); }
 /* A plan's price a month and its yearly note right under it (ui/price.tsx): one group in the plan boxes. */
 .price-line { display: grid; gap: 1px; }
 /* A plain link inside helper text looks like every other link (.k-link), never the browser's blue. */
@@ -635,7 +635,7 @@ body { font-size: 13px; }
 .sec { padding: 14px 16px; gap: 12px; }
 .sec h2 { font-size: 14px; }
 .sec > p, .field label, .opt b { font-size: 12.5px; }
-.help { font-size: 11.5px; }
+.help { font-size: 12px; }
 .opt { padding: 10px; }
 .k-badge { height: 18px; font-size: 11px; }
 .k-cmd-item { height: 32px; font-size: 13px; }
@@ -1307,8 +1307,7 @@ mark { background: rgb(250 204 21 / 0.38); color: inherit; border-radius: 2px; p
 .st-number { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
 .st-number > div { display: grid; gap: 2px; }
 .st-number > .k-badge { margin-left: auto; }
-.st-mono, .st-code code { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.st-mono { font-size: 14px; font-weight: 500; }
+.st-code code { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .st-codes { display: grid; gap: 4px; padding: 12px; border-radius: var(--radius-sm); background: var(--surface-hover); }
 .st-seg { display: inline-flex; justify-self: start; gap: 2px; padding: 2px; margin-bottom: 6px; border-radius: var(--radius-sm); background: var(--surface-strong); }
 .st-seg-b { height: 24px; padding: 0 10px; border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--ink-muted); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }

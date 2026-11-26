@@ -137,7 +137,7 @@ function LogoField({
         {shown && (
           <Button
             size="sm"
-            variant="ghost"
+            variant="secondary"
             onClick={() => onChange(saved.logoUrl ? null : undefined)}
             title={t('admin.branding.removeTip')}
           >

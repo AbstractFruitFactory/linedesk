@@ -124,13 +124,19 @@ const stored = (text: string, unit: Unit): number | null => {
   return Number.isInteger(Math.round(out * 1e6) / 1e6) ? Math.round(out) : null
 }
 
-/** Under a plan fee in the rules editor: the server's floor (a yearly fee: 12 times it, and at most 12 monthly fees). */
-export function planFloorText(field: string, minPlanCents: number): string | undefined {
+/**
+ * After a rules card's lede: the server's floor that Save refuses to go under, once for the card instead of under each
+ * field. Plans: a month, 12 of it a year, and at most 12 monthly fees; call minutes: a minute, when there is one.
+ */
+export function rulesFloorText(group: string, minPlanCents: number, minMicrosPerMinute: number): string | undefined {
   const { t } = i18n()
-  if (field === 'workspaceMonthlyCents' || field === 'partnerMonthlyCents')
-    return t('admin.bills.rules.minPrice', { amount: usdOfCents(minPlanCents) })
-  if (field === 'workspaceYearlyCents' || field === 'partnerYearlyCents')
-    return t('admin.bills.rules.minYearly', { amount: usdOfCents(12 * minPlanCents) })
+  if (group === 'plans')
+    return t('admin.bills.rules.planFloor.line', {
+      monthly: usdOfCents(minPlanCents),
+      yearly: usdOfCents(12 * minPlanCents),
+    })
+  if (group === 'minutes' && minMicrosPerMinute > 0)
+    return t('admin.bills.rules.minuteFloor.line', { amount: rateOfMicros(minMicrosPerMinute) })
   return undefined
 }
 
@@ -361,7 +367,7 @@ function billsLine(s: AdminBillingSummary): HubLine {
       : t('admin.bills.hub.bills'),
     state: owing
       ? { text: t('admin.bills.summary.owing', { count: owing }), on: false, warning: true }
-      : { text: t('admin.bills.summary.billCount', { count: total }), on: total > 0 },
+      : { text: t('admin.bills.summary.billCount', { count: total }), on: total > 0, value: true },
     href: owing ? billsHref(s.bills.past_due ? 'past_due' : 'suspended') : billsHref('current'),
     action: t('admin.bills.hub.open'),
   }
@@ -376,7 +382,7 @@ function reviewLine(s: AdminBillingSummary): HubLine {
     summary: s.newTrials ? t('admin.bills.summary.newTrials', { count: s.newTrials }) : t('admin.bills.hub.review'),
     state: s.held
       ? { text: t('admin.bills.summary.held', { count: s.held }), on: false, warning: true }
-      : { text: t('admin.bills.summary.nothingHeld'), on: true },
+      : { text: t('admin.bills.summary.nothingHeld'), on: true, value: true },
     href: '#admin/billing/review',
     action: t('admin.bills.hub.open'),
   }
@@ -399,7 +405,7 @@ function eventsLine(s: AdminBillingSummary): HubLine {
           danger: s.events.failed > 0,
           warning: true,
         }
-      : { text: t('admin.bills.summary.eventsOk'), on: true },
+      : { text: t('admin.bills.summary.eventsOk'), on: true, value: true },
     href: eventsHref(s.events.failed ? 'failed' : s.events.unhandled ? 'unhandled' : 'all'),
     action: t('admin.bills.hub.open'),
   }

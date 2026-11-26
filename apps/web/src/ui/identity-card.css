@@ -17,6 +17,8 @@
   line-height: 22px;
   overflow-wrap: anywhere;
 }
+/* The fields under it: the same gaps as every edit form (FormField in .k-fields). */
 .k-identity .k-feature-body {
   margin-top: 14px;
+  gap: 14px;
 }

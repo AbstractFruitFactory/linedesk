@@ -811,9 +811,8 @@ a.auth-switch {
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: 6px;
-  min-height: var(--control-h);
-  align-content: center;
-  font-size: 13.5px;
+  font-size: 13px;
+  line-height: 18px;
 }
 .ws-value-source {
   color: var(--ink-muted);

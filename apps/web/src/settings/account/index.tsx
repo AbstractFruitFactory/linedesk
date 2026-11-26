@@ -231,7 +231,6 @@ function ProfilePage({ account, reload, hasWorkspace }: SectionProps & { hasWork
         name={account.user.name}
         line={<span className="help">{account.user.email}</span>}
         editLabel={t('settings.general.edit')}
-        doneLabel={t('settings.general.done')}
         open={editing}
         onToggle={() => setEditing(open => !open)}
         bodyId="ac-profile-fields"
@@ -682,7 +681,7 @@ function Passkeys() {
                   !waiting && (
                     <Button
                       size="sm"
-                      variant="ghost"
+                      variant="secondary"
                       title={t('account.passkeys.removeNamed', { name: p.name })}
                       onClick={() => setConfirming(p.id)}
                     >

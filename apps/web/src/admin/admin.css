@@ -2272,6 +2272,10 @@
   padding-top: 0;
   border-top: 0;
 }
+/* Only the buttons (Providers): at the right end, where the page's actions are. */
+.adm-agent-line.is-bare {
+  justify-content: flex-end;
+}
 
 /* A last word and its (?) that wrap together (StatusCard's WithHelp). */
 .adm-nowrap {

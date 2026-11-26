@@ -16,7 +16,8 @@
   font-size: 12px;
   line-height: 18px;
   white-space: pre-wrap;
-  word-break: break-all;
+  /* A long command wraps at its spaces; only a word longer than the line (an address) breaks inside. */
+  overflow-wrap: anywhere;
   /* The first line centred on the Copy button (28 px) beside it. */
   padding-top: 5px;
 }

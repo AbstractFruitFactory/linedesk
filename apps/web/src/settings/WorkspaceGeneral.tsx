@@ -22,7 +22,8 @@ import { tabWorkspace } from '../tabWorkspace.ts'
 import { LinkButton } from '../ui/AppLink.tsx'
 import { Select } from '../ui/controls.tsx'
 import { FeatureLine, LineGroup, useOpenLines } from '../ui/FeatureLine.tsx'
-import { Input, FormField } from '../ui/form.tsx'
+import { FormField, Input } from '../ui/form.tsx'
+import { IdentityCard } from '../ui/IdentityCard.tsx'
 import { Loading, Skeleton } from '../ui/LoadStates.tsx'
 import { sectionParts } from '../ui/SettingsLayout.tsx'
 import { AppointmentValue } from './AppointmentValue.tsx'
@@ -45,7 +46,6 @@ import { clockIn, timeZoneLabel, zoneCity } from './timeZones.ts'
 import { WorkspaceIconField } from './WorkspaceIconField.tsx'
 import { renameCheck, saveRename } from './workspaceGeneral.ts'
 import { AUTOMATIC, explicitCountryPatch } from './workspaceLocaleModel.ts'
-import { IdentityCard } from '../ui/IdentityCard.tsx'
 
 /** Where an automatic country comes from ("from your assistant's number"); null when there is nothing to name. */
 const countrySourceLabel = (source: WorkspaceCountrySource): string | null =>
@@ -141,16 +141,19 @@ export function WorkspaceGeneral({ canEdit, name, onRenamed, toast }: Props) {
   const [editing, setEditing] = useState(linked.edit)
   const line = useOpenLines<Line>(linked.lines)
   const recording = useRecordingState()
-  // A link to a part while General is already open (Hours' "change the time zone"): it opens too.
+  // A link to a part while General is already open (Hours' "change the time zone"): it opens too. One listener for
+  // the page's life: the app re-renders during the same hashchange, and a listener swapped then would miss it.
+  const lineRef = useRef(line)
+  lineRef.current = line
   useEffect(() => {
     const onHash = () => {
       const part = linkedPart()
       if (part.edit) setEditing(true)
-      for (const id of part.lines) if (!line(id).open) line(id).onToggle()
+      for (const id of part.lines) if (!lineRef.current(id).open) lineRef.current(id).onToggle()
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
-  }, [line])
+  }, [])
   return (
     <div className="ws-general">
       <IdentityCard
@@ -159,7 +162,6 @@ export function WorkspaceGeneral({ canEdit, name, onRenamed, toast }: Props) {
         name={name}
         line={<IdentityLine />}
         editLabel={canEdit ? t('settings.general.edit') : t('settings.general.details')}
-        doneLabel={t('settings.general.done')}
         open={editing}
         onToggle={() => setEditing(open => !open)}
         bodyId="ws-general-fields"

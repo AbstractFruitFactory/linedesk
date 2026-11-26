@@ -256,7 +256,7 @@ export function Holidays({ canEdit, toast }: Props) {
                     (d.kind === 'opened' ? (
                       <Button
                         size="sm"
-                        variant="ghost"
+                        variant="secondary"
                         onClick={() => calendar && setCalendar(withChange(calendar, d.date, null))}
                       >
                         {t('settings.holidays.closeAgain')}

@@ -1,13 +1,12 @@
-// The summary card at the top of a settings page: an icon and what the page's settings do, in one or two plain
-// sentences with the key facts in bold, plus a red "needs you" line when something is broken. Booking & calendar,
-// Hours & holidays, Transfers and Notifications start with one (LIN-355, LIN-392). It reads the same local state
-// as the page below it, so it changes with every edit.
+// The summary at the top of a settings page: what the page's settings do, in one or two plain sentences with the key
+// facts in bold, plus a red "needs you" line when something is broken; a neutral Note, like every other hint on a page
+// (no card of its own). Booking & calendar and Transfers start with one (LIN-355, LIN-392). It reads the same local
+// state as the page below it, so it changes with every edit.
 import type { MessageKey } from '@linedesk/i18n'
 import { T } from '@linedesk/i18n/react'
 import { Fragment, type ReactNode } from 'react'
 import { intlLocale } from '../i18n/format.ts'
-import type { IconName } from './icons.ts'
-import { Badge, Icon } from './kit.tsx'
+import { Badge, Note } from './kit.tsx'
 import './summary-card.css'
 
 /** "A, B and C" in the active language, each name in bold. */
@@ -48,8 +47,7 @@ export function Sentence({
 }
 
 type Props = {
-  icon: IconName
-  /** The card's name for screen readers. */
+  /** The summary's name for screen readers. */
   label: string
   /** The sentences. */
   children: ReactNode
@@ -57,13 +55,10 @@ type Props = {
   needsYou?: { badge: string; text: ReactNode } | null
 }
 
-export function SummaryCard({ icon, label, children, needsYou }: Props) {
+export function SummaryCard({ label, children, needsYou }: Props) {
   return (
     <section className="summary-card" aria-label={label}>
-      <span className="summary-card-mark" aria-hidden="true">
-        <Icon name={icon} size={18} />
-      </span>
-      <div className="summary-card-text">
+      <Note>
         <p>{children}</p>
         {needsYou && (
           <p className="summary-card-warn">
@@ -71,7 +66,7 @@ export function SummaryCard({ icon, label, children, needsYou }: Props) {
             <span>{needsYou.text}</span>
           </p>
         )}
-      </div>
+      </Note>
     </section>
   )
 }

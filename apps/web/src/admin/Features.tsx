@@ -28,10 +28,11 @@ function transfersState(data: OutboundCountriesData | undefined, t: ReturnType<t
   const { limits, countries } = data
   if (!limits.minutesPerWorkspaceDay || !limits.minutesInstallDay || !limits.transferMaxMinutes)
     return { text: t('admin.features.off'), on: false }
-  if (!countries.length) return { text: t('admin.features.transfers.own'), on: true }
+  if (!countries.length) return { text: t('admin.features.transfers.own'), on: true, value: true }
   return {
     text: t('admin.features.transfers.more', { count: countries.length }),
     on: true,
+    value: true,
   }
 }
 
@@ -42,6 +43,7 @@ function calendarState(data: CalendarToolsData | undefined, t: ReturnType<typeof
   return {
     text: t('admin.features.calendar.state', { on, total: modes.length }),
     on: on > 0,
+    value: true,
   }
 }
 
@@ -109,6 +111,7 @@ export function Features({ focus }: { focus?: string | null }) {
             ? {
                 text: zapier.url ? t('admin.features.zapier.linked') : t('admin.features.zapier.none'),
                 on: !!zapier.url,
+                value: true,
               }
             : null
         }

@@ -1,7 +1,11 @@
 /* Integrations (#integrations): search and category chips, then a list of lines per category; detail views below. */
-/* Wider than other settings pages: a line has room for the name, its line and the state side by side. */
+/* The catalog is wider than other settings pages: a line has room for the name, its line and the state side by side. */
 .page-in.ig-page {
   max-width: 960px;
+}
+/* A detail view reads at the width of every settings page (settings-layout.css, .sl-content). */
+.page-in.ig-page.is-detail {
+  max-width: 680px;
 }
 .ig-tools {
   display: flex;
@@ -282,13 +286,6 @@
 .ig-mcp-key-body {
   display: grid;
   gap: 12px;
-  margin-top: 12px;
-}
-.ig-mcp-key > summary {
-  cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 500;
-  width: fit-content;
 }
 .ig-mcp-key-body > .help {
   margin: 0;
@@ -437,7 +434,6 @@
 
 /* Every integration's detail view ends with Done (bottom right): back to all integrations, no way back by hand (LIN-734). */
 .ig-detail-foot {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 24px;
+  margin: 12px 0 0;
+  font-size: 12.5px;
 }

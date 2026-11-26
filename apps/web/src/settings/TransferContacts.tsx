@@ -553,7 +553,7 @@ export function ContactRow(props: RowProps) {
                 />
               </>
             )}
-            <Button size="sm" variant="ghost" icon="trash" onClick={onRemove}>
+            <Button size="sm" variant="secondary" icon="trash" onClick={onRemove}>
               {t('settings.transfer.remove')}
             </Button>
           </span>

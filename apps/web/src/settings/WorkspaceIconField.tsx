@@ -114,7 +114,7 @@ export function WorkspaceIconField({ canEdit, name, readOnlyNote, toast }: Props
             {iconUrl && (
               <Button
                 size="sm"
-                variant="ghost"
+                variant="secondary"
                 busy={busy === 'remove'}
                 disabled={!!busy}
                 onClick={remove}

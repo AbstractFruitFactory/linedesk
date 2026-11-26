@@ -34,6 +34,7 @@ export function SignupAccessPage({ notify }: { notify: Notify }) {
           ? t('admin.signupPage.countries.stateInvited', { open, invited })
           : t('admin.signupPage.countries.state', { open }),
         on: open + invited > 0,
+        value: true,
       }
     : null
   // On without Turnstile's keys checks nobody (and closes sign-up): a warning, never "on" as if it worked.

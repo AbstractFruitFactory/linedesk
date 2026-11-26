@@ -39,7 +39,7 @@ import {
 import type { Assistant, PhoneNumber } from '@linedesk/db/types'
 import { languageInSentence, languageLabel, type MessageKey, msg } from '@linedesk/i18n'
 import { T, useFormat, useLocale, useT } from '@linedesk/i18n/react'
-import { type FormEvent, Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, type FormEvent, Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { i18n } from '../i18n/index.tsx'
 import { BackToIntegrations } from '../integrations/fromIntegrations.tsx'
 import { renameInGreeting } from '../onboarding/flow.ts'
@@ -702,7 +702,7 @@ export function Languages({
       <fieldset className="as-languages-switch">
         <legend className="as-languages-q">{t('settings.assistant.languages.switch.label')}</legend>
         <div
-          className="as-languages-modes"
+          className="as-languages-modes k-radio-list"
           role="radiogroup"
           aria-label={t('settings.assistant.languages.switch.label')}
         >
@@ -879,7 +879,8 @@ function SentenceText({ id, label, value, onChange, invalid, placeholder }: Sent
       id={id}
       size="sm"
       className="as-inline as-inline-text"
-      style={{ width: `calc(${Math.max(6, shown.length)} * 0.5em + 24px)` }}
+      // As wide as its words (a variable, so the phone layout can give it the whole line).
+      style={{ '--as-inline-w': `calc(${Math.max(6, shown.length)} * 0.5em + 24px)` } as CSSProperties}
       aria-label={label}
       invalid={invalid}
       value={value}

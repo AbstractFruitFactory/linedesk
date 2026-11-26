@@ -12,6 +12,7 @@ import { brandName } from '../brand.ts'
 import { pollWhileVisible, useQuery } from '../cachedQuery.ts'
 import { AgentSteps } from '../onboarding/AgentForm.tsx'
 import { AgentPicker, saveClient, savedClient } from '../onboarding/AgentPicker.tsx'
+import { providerAudience } from '../providerAudience.ts'
 import { kindLabel } from '../settings/businessKind.ts'
 import { useCalendarProviders } from '../settings/calendar-providers.ts'
 import type { ProviderId } from '../settings/calendarModel.ts'
@@ -20,18 +21,19 @@ import { useWorkspaceSettings } from '../settings/settings-api.ts'
 import { setPageKeys } from '../shell/keys.ts'
 import { useRows } from '../store.tsx'
 import { AppLink, adminLink, appLink, LinkButton } from '../ui/AppLink.tsx'
-import { providerAudience } from '../providerAudience.ts'
+import { FoldOut } from '../ui/FoldOut.tsx'
 import { Input } from '../ui/form.tsx'
 import { copyText } from '../ui/HelpTip.tsx'
-import { Badge, Button, Kbd, Note } from '../ui/kit.tsx'
+import { Badge, Button, cx, Kbd, Note } from '../ui/kit.tsx'
 import { SkeletonText, useLoadState } from '../ui/LoadStates.tsx'
+import { ListEmpty } from '../ui/list.tsx'
 import { ConnectedApp } from './ConnectedApp.tsx'
 import {
   CATALOG,
-  catalogView,
   CATEGORIES,
   CATEGORY_LABEL,
   type CategoryId,
+  catalogView,
   claudeCodeKeyCommand,
   curlExample,
   type DetailId,
@@ -49,6 +51,7 @@ import {
   searchIntegrations,
   statusOf,
 } from './catalog.ts'
+import { connectPlan } from './connectPlan.ts'
 import {
   API_KEYS,
   ApiKeys,
@@ -62,8 +65,6 @@ import { type DirectConnect, useDirectConnect } from './directConnect.tsx'
 import { markFromIntegrations } from './fromIntegrations.tsx'
 import { IntegrationMark } from './IntegrationMark.tsx'
 import { SupportEmailPage } from './SupportEmail.tsx'
-import { connectPlan } from './connectPlan.ts'
-import { ListEmpty } from '../ui/list.tsx'
 import './integrations.css'
 
 const SEARCH_ID = 'integrations-search'
@@ -90,7 +91,7 @@ export function Integrations({ canManageKeys, toast }: Props) {
   }, [inside])
   return (
     <div className="page">
-      <div className="page-in st-page ig-page">
+      <div className={cx('page-in st-page ig-page', place.view !== 'catalog' && 'is-detail')}>
         {place.view === 'detail' ? (
           <Detail id={place.id} canManageKeys={canManageKeys} toast={toast} />
         ) : place.view === 'missing' ? (
@@ -552,15 +553,12 @@ const CARD_SAYS_WHAT: ReadonlySet<DetailId> = new Set([
 ])
 
 /**
- * A detail view: back to the catalog, the integration's header, and what is set up here. One primary per screen:
- * while the integration is not set up, its card's Connect is the primary and the header's way out is a quiet Back;
- * once it is set up (or has nothing to set up), the header's Done is.
+ * A detail view: back to the catalog (the one way back, also Esc), the integration's header, and what is set up here.
+ * The card's own action (Connect, Create key) is the screen's one primary.
  */
 function Detail({ id, canManageKeys, toast }: { id: DetailId; canManageKeys: boolean; toast: Props['toast'] }) {
   const t = useT()
   const integration = CATALOG.find(i => i.id === id)!
-  const status = statusOf(id, useFacts(canManageKeys)).kind
-  const home = () => (window.location.hash = HOME)
   return (
     <>
       <p className="ig-back">
@@ -574,17 +572,6 @@ function Detail({ id, canManageKeys, toast }: { id: DetailId; canManageKeys: boo
           <h1>{t(nameKey(id))}</h1>
           <p>{t(CARD_SAYS_WHAT.has(id) ? CATEGORY_LABEL[integration.category] : lineKey(id))}</p>
         </div>
-        {status === 'loading' ? (
-          <SkeletonText width={72} height={32} />
-        ) : status === 'connected' || status === 'ready' ? (
-          <Button variant="primary" shortcut={['esc']} onClick={home} title={t('settings.integrations.doneTip')}>
-            {t('settings.integrations.done')}
-          </Button>
-        ) : (
-          <Button variant="ghost" onClick={home} title={t('settings.integrations.doneTip')}>
-            {t('settings.integrations.backButton')}
-          </Button>
-        )}
       </div>
       {id === 'zapier' && <ZapierSubscriptions canEdit={canManageKeys} toast={toast} />}
       {id === 'hubspot' && <ConnectedApp app="hubspot" canEdit={canManageKeys} toast={toast} />}
@@ -646,8 +633,7 @@ function Mcp({ toast }: { toast: Props['toast'] }) {
         <AgentSteps plan={connectPlan(client, origin(), brand, t)} />
       </div>
       <p className="help">{t('settings.integrations.mcp.firstUse')}</p>
-      <details className="ig-mcp-key">
-        <summary>{t('settings.integrations.mcp.withKey')}</summary>
+      <FoldOut summary={t('settings.integrations.mcp.withKey')}>
         <div className="ig-mcp-key-body">
           <p className="help">{t('settings.integrations.mcp.withKeyHelp')}</p>
           <CopyField
@@ -664,7 +650,7 @@ function Mcp({ toast }: { toast: Props['toast'] }) {
             />
           </p>
         </div>
-      </details>
+      </FoldOut>
     </Section>
   )
 }

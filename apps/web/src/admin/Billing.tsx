@@ -31,6 +31,7 @@ import { fmt } from '../i18n/format.ts'
 import { AppLink, appLink, LinkButton } from '../ui/AppLink.tsx'
 import { Checkbox, Select, Switch } from '../ui/controls.tsx'
 import { LineGroup, LinkLine } from '../ui/FeatureLine.tsx'
+import { FilterChip, FilterChips } from '../ui/FilterChips.tsx'
 import {
   Card,
   CardInline,
@@ -45,13 +46,13 @@ import {
 } from '../ui/form.tsx'
 import { Badge, Button, cx, Note } from '../ui/kit.tsx'
 import { Loading, Skeleton, SkeletonRows, SkeletonText } from '../ui/LoadStates.tsx'
+import { ListEmpty } from '../ui/list.tsx'
 import { SettingRow, SkeletonSettingRow } from '../ui/SettingRow.tsx'
 import { AdminList, type Column, ListCard, type ListKeys, ListTable } from './AdminList.tsx'
 import { type AdminAction, DetailActions, RowActions, useActionRunner } from './actions.tsx'
 import type { AdminData } from './api.ts'
 import { runAdmin } from './api.ts'
 import { BillingSwitch } from './BillingSwitch.tsx'
-import { CALL_QUALITY, loadCallQuality } from './CallQuality.tsx'
 import {
   ago,
   BILL_FILTERS,
@@ -70,19 +71,19 @@ import {
   newRequestId,
   parseCount,
   parseDollars,
-  planFloorText,
   RULE_GROUPS,
   type RuleField,
   type RuleGroupId,
   type RulesForm,
   rateOfMicros,
   reasonProblem,
+  rulesFloorText,
   rulesForm,
   rulesFromForm,
-  sameText,
   ruleUnit,
   SIGNUP_GROUPS,
   type SignupForm,
+  sameText,
   signupChanges,
   signupDirty,
   signupForm,
@@ -91,12 +92,11 @@ import {
   usdOfMicros,
   usdSymbol,
 } from './billingModel.ts'
+import { CALL_QUALITY, loadCallQuality } from './CallQuality.tsx'
 import { errorText, type Notify } from './notify.ts'
 import { day, EMPTY, when } from './parts.tsx'
 import { type BillingTab, billingTab } from './route.ts'
 import { Fact } from './WorkspacesPage.tsx'
-import { FilterChips, FilterChip } from '../ui/FilterChips.tsx'
-import { ListEmpty } from '../ui/list.tsx'
 
 type Translate = ReturnType<typeof useT>
 
@@ -726,7 +726,7 @@ function EventsCard({ notify }: { notify: Notify }) {
               }
               empty={
                 filter === 'all' ? (
-                  <T k="admin.bills.events.emptyHow" values={{ link: appLink('#admin/providers/stripe') }} />
+                  <T k="admin.bills.events.emptyHow" values={{ link: appLink('#admin/providers/billing') }} />
                 ) : (
                   <>
                     {t('admin.bills.events.empty')}{' '}
@@ -913,7 +913,7 @@ type NumberFieldProps = {
   id: string
   label: string
   /** The detail behind the (?): what the field does, and the server's limit for it. */
-  help: string
+  help?: string
   value: string
   /** The field's default, as the form holds it ("11"), and as the page says it ("$11.00"). */
   fallback: string
@@ -1225,73 +1225,52 @@ export function SignupRulesCard({ notify }: { notify: Notify }) {
 // ---- Billing rules ----
 
 /** Each rule's plain label and its detail behind the (?). */
-const RULE_LABELS: Record<RuleField, [MessageKey, MessageKey]> = {
-  workspaceMonthlyCents: [
-    msg('admin.bills.rules.field.workspaceMonthlyCents'),
-    msg('admin.bills.rules.field.workspaceMonthlyCents.help'),
-  ],
-  workspaceYearlyCents: [
-    msg('admin.bills.rules.field.workspaceYearlyCents'),
-    msg('admin.bills.rules.field.workspaceYearlyCents.help'),
-  ],
-  partnerMonthlyCents: [
-    msg('admin.bills.rules.field.partnerMonthlyCents'),
-    msg('admin.bills.rules.field.partnerMonthlyCents.help'),
-  ],
-  partnerYearlyCents: [
-    msg('admin.bills.rules.field.partnerYearlyCents'),
-    msg('admin.bills.rules.field.partnerYearlyCents.help'),
-  ],
-  trialDays: [msg('admin.bills.rules.field.trialDays'), msg('admin.bills.rules.field.trialDays.help')],
-  includedStandardSeconds: [
-    msg('admin.bills.rules.field.includedStandardSeconds'),
-    msg('admin.bills.rules.field.includedStandardSeconds.help'),
-  ],
-  balanceBufferMicros: [
-    msg('admin.bills.rules.field.balanceBufferMicros'),
-    msg('admin.bills.rules.field.balanceBufferMicros.help'),
-  ],
-  concurrentCallsBase: [
-    msg('admin.bills.rules.field.concurrentCallsBase'),
-    msg('admin.bills.rules.field.concurrentCallsBase.help'),
-  ],
-  concurrentCallsPerWorkspace: [
-    msg('admin.bills.rules.field.concurrentCallsPerWorkspace'),
-    msg('admin.bills.rules.field.concurrentCallsPerWorkspace.help'),
-  ],
-  concurrentCallsMaxPerWorkspace: [
-    msg('admin.bills.rules.field.concurrentCallsMaxPerWorkspace'),
-    msg('admin.bills.rules.field.concurrentCallsMaxPerWorkspace.help'),
-  ],
-  extraCallCents: [msg('admin.bills.rules.field.extraCallCents'), msg('admin.bills.rules.field.extraCallCents.help')],
-  trialConcurrentCalls: [
-    msg('admin.bills.rules.field.trialConcurrentCalls'),
-    msg('admin.bills.rules.field.trialConcurrentCalls.help'),
-  ],
-  billedTransferCapSeconds: [
-    msg('admin.bills.rules.field.billedTransferCapSeconds'),
-    msg('admin.bills.rules.field.billedTransferCapSeconds.help'),
-  ],
-  callLimitGraceSeconds: [
-    msg('admin.bills.rules.field.callLimitGraceSeconds'),
-    msg('admin.bills.rules.field.callLimitGraceSeconds.help'),
-  ],
-  extraNumberCents: [
-    msg('admin.bills.rules.field.extraNumberCents'),
-    msg('admin.bills.rules.field.extraNumberCents.help'),
-  ],
-  rechargeCapPerWorkspaceCents: [
-    msg('admin.bills.rules.field.rechargeCapPerWorkspaceCents'),
-    msg('admin.bills.rules.field.rechargeCapPerWorkspaceCents.help'),
-  ],
+const RULE_LABELS: Record<RuleField, MessageKey> = {
+  workspaceMonthlyCents: msg('admin.bills.rules.field.workspaceMonthlyCents'),
+  workspaceYearlyCents: msg('admin.bills.rules.field.workspaceYearlyCents'),
+  partnerMonthlyCents: msg('admin.bills.rules.field.partnerMonthlyCents'),
+  partnerYearlyCents: msg('admin.bills.rules.field.partnerYearlyCents'),
+  trialDays: msg('admin.bills.rules.field.trialDays'),
+  includedStandardSeconds: msg('admin.bills.rules.field.includedStandardSeconds'),
+  balanceBufferMicros: msg('admin.bills.rules.field.balanceBufferMicros'),
+  concurrentCallsBase: msg('admin.bills.rules.field.concurrentCallsBase'),
+  concurrentCallsPerWorkspace: msg('admin.bills.rules.field.concurrentCallsPerWorkspace'),
+  concurrentCallsMaxPerWorkspace: msg('admin.bills.rules.field.concurrentCallsMaxPerWorkspace'),
+  extraCallCents: msg('admin.bills.rules.field.extraCallCents'),
+  trialConcurrentCalls: msg('admin.bills.rules.field.trialConcurrentCalls'),
+  billedTransferCapSeconds: msg('admin.bills.rules.field.billedTransferCapSeconds'),
+  callLimitGraceSeconds: msg('admin.bills.rules.field.callLimitGraceSeconds'),
+  extraNumberCents: msg('admin.bills.rules.field.extraNumberCents'),
+  rechargeCapPerWorkspaceCents: msg('admin.bills.rules.field.rechargeCapPerWorkspaceCents'),
 }
 
-const GROUP_TITLES: Record<RuleGroupId, [MessageKey, MessageKey]> = {
-  plans: [msg('admin.bills.rules.group.plans'), msg('admin.bills.rules.group.plans.text')],
-  minutes: [msg('admin.bills.rules.group.minutes'), msg('admin.bills.rules.group.minutes.text')],
-  trial: [msg('admin.bills.rules.group.trial'), msg('admin.bills.rules.group.trial.text')],
-  concurrency: [msg('admin.bills.rules.group.concurrency'), msg('admin.bills.rules.group.concurrency.text')],
-  limits: [msg('admin.bills.rules.group.limits'), msg('admin.bills.rules.group.limits.text')],
+// Each card: its title, its lede and one (?) after the title for what only some admins need (rule 16); no (?) per field.
+const GROUP_TITLES: Record<RuleGroupId, [MessageKey, MessageKey, MessageKey]> = {
+  plans: [
+    msg('admin.bills.rules.group.plans'),
+    msg('admin.bills.rules.group.plans.text'),
+    msg('admin.bills.rules.group.plans.help'),
+  ],
+  minutes: [
+    msg('admin.bills.rules.group.minutes'),
+    msg('admin.bills.rules.group.minutes.text'),
+    msg('admin.bills.rules.group.minutes.help'),
+  ],
+  trial: [
+    msg('admin.bills.rules.group.trial'),
+    msg('admin.bills.rules.group.trial.text'),
+    msg('admin.bills.rules.group.trial.help'),
+  ],
+  concurrency: [
+    msg('admin.bills.rules.group.concurrency'),
+    msg('admin.bills.rules.group.concurrency.text'),
+    msg('admin.bills.rules.group.concurrency.help'),
+  ],
+  limits: [
+    msg('admin.bills.rules.group.limits'),
+    msg('admin.bills.rules.group.limits.text'),
+    msg('admin.bills.rules.group.limits.help'),
+  ],
 }
 
 const LEVEL_NAMES: Record<string, MessageKey> = {
@@ -1338,12 +1317,11 @@ function RulesCard({ notify }: { notify: Notify }) {
         />
       </Card>
     )
-  const field = (key: string, label: string, help: string, fallbackText?: string) => (
+  const field = (key: string, label: string, fallbackText?: string) => (
     <NumberField
       key={key}
       id={`adm-rule-${key}`}
       label={label}
-      help={help}
       value={form[key] ?? ''}
       fallback={defaults[key] ?? ''}
       fallbackText={fallbackText ?? defaultText(key, defaults[key] ?? '')}
@@ -1354,26 +1332,24 @@ function RulesCard({ notify }: { notify: Notify }) {
     />
   )
   const ruleField = (key: RuleField) => {
-    const floor = planFloorText(key, data.minPlanCents)
-    return field(key, t(RULE_LABELS[key][0]), floor ? `${t(RULE_LABELS[key][1])} ${floor}` : t(RULE_LABELS[key][1]))
+    return field(key, t(RULE_LABELS[key]))
   }
-  const minPrice =
-    data.minMicrosPerMinute > 0
-      ? ` ${t('admin.bills.rules.minPrice', { amount: rateOfMicros(data.minMicrosPerMinute) })}`
-      : ''
   return (
     <form onSubmit={save} onKeyDown={e => onSaveKey(e, dirty)} className="adm-rules">
       {data.problems.length > 0 && (
         <Note tone="warning">{t('admin.bills.rules.ignored', { fields: data.problems.join(', ') })}</Note>
       )}
       {RULE_GROUPS.map(group => {
-        const [title, text] = GROUP_TITLES[group.id]
+        const [title, text, help] = GROUP_TITLES[group.id]
+        // The server's floor is a limit Save refuses to go under: in the lede, not behind the (?).
+        const floor = rulesFloorText(group.id, data.minPlanCents, data.minMicrosPerMinute)
         return (
           <Card
             key={group.id}
             id={`adm-rules-${group.id}`}
             title={t(title)}
-            description={t(text)}
+            description={floor ? `${t(text)} ${floor}` : t(text)}
+            help={t(help)}
             className="adm-detail"
           >
             {group.id === 'minutes' && (
@@ -1387,14 +1363,9 @@ function RulesCard({ notify }: { notify: Notify }) {
                         {field(
                           `levels.${level}.price`,
                           t('admin.bills.rules.levelPrice', { level: name }),
-                          `${t('admin.bills.rules.levelPrice.help', { level: name })}${minPrice}`,
                           rateOfMicros(fallback.microsPerMinute),
                         )}
-                        {field(
-                          `levels.${level}.factor`,
-                          t('admin.bills.rules.levelFactor', { level: name }),
-                          t('admin.bills.rules.levelFactor.help', { level: name }),
-                        )}
+                        {field(`levels.${level}.factor`, t('admin.bills.rules.levelFactor', { level: name }))}
                       </div>
                     )
                   })}

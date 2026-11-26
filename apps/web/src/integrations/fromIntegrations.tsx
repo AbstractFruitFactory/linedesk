@@ -1,10 +1,10 @@
 // The way back to Integrations from a place an integration is set up outside it (the assistant's booking page for
 // calendars, Advanced › Webhook for Make, n8n and webhooks) (LIN-735). Integrations marks the trip in sessionStorage
-// before it leaves, so the mark survives a provider's sign-in page; the page shows Done (back to Integrations) while the mark is
-// there, and drops it when the person leaves that page.
+// before it leaves, so the mark survives a provider's sign-in page; the page shows the link back to Integrations while the mark
+// is there, and drops it when the person leaves that page.
 import { useT } from '@linedesk/i18n/react'
 import { useEffect, useState } from 'react'
-import { Button } from '../ui/kit.tsx'
+import { AppLink } from '../ui/AppLink.tsx'
 import './integrations.css'
 
 const KEY = 'linedesk.fromIntegrations'
@@ -32,8 +32,9 @@ function unmark() {
 }
 
 /**
- * Done at the bottom right, back to Integrations, as on every integration's own page; only when the person came from
- * Integrations. At the bottom, since the webhook link scrolls the page down to its card, the last one.
+ * The way back to Integrations at the bottom, the same "All integrations" link as on every integration's own page; only
+ * when the person came from Integrations. At the bottom, since the webhook link scrolls the page down to its card, the
+ * last one.
  */
 export function BackToIntegrations() {
   const t = useT()
@@ -41,14 +42,10 @@ export function BackToIntegrations() {
   useEffect(() => unmark, [])
   if (!shown) return null
   return (
-    <div className="ig-detail-foot">
-      <Button
-        variant="primary"
-        onClick={() => (window.location.hash = HOME)}
-        title={t('settings.integrations.doneBackTip')}
-      >
-        {t('settings.integrations.done')}
-      </Button>
-    </div>
+    <p className="ig-detail-foot">
+      <AppLink to={HOME} title={t('settings.integrations.backTip')}>
+        {t('settings.integrations.back')}
+      </AppLink>
+    </p>
   )
 }

@@ -55,6 +55,7 @@ export function CallQualityPage(providers: ProvidersProps) {
           { type: 'unit', style: 'short' },
         ),
         on: true,
+        value: true,
       }
     : null
   const transcriptState: LineState = transcript
@@ -69,9 +70,10 @@ export function CallQualityPage(providers: ProvidersProps) {
       : {
           text: median ? t('admin.callQualityPage.delay.state', { median }) : t('admin.callQualityPage.none'),
           on: false,
+          value: true,
         }
   const reviewsState: LineState = reviews
-    ? { text: t('admin.callQualityPage.reviews.state', { count: reviews.reviews.length }), on: false }
+    ? { text: t('admin.callQualityPage.reviews.state', { count: reviews.reviews.length }), on: false, value: true }
     : null
   return (
     <>

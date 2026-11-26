@@ -37,10 +37,10 @@ const workspaceColumns = (t: Translate): Column<AdminWorkspace>[] => [
     key: 'numbers',
     label: t('admin.workspaces.column.number'),
     render: w => (
-      <span className="adm-mono">
+      <>
         {w.phone_numbers[0] ? formatNumber(w.phone_numbers[0]) : EMPTY}
         {w.phone_numbers.length > 1 && ` ${t('admin.workspaces.moreNumbers', { count: w.phone_numbers.length - 1 })}`}
-      </span>
+      </>
     ),
   },
   {
@@ -230,11 +230,9 @@ export function WorkspaceDetail({
               : t('admin.workspaces.fact.active')}
           </Fact>
           <Fact label={t('admin.workspaces.fact.phoneNumbers')}>
-            <span className="adm-mono">
-              {w.phone_numbers.length
-                ? fmt().list(w.phone_numbers.map(formatNumber), { type: 'unit', style: 'short' })
-                : t('admin.workspaces.fact.noNumbers')}
-            </span>
+            {w.phone_numbers.length
+              ? fmt().list(w.phone_numbers.map(formatNumber), { type: 'unit', style: 'short' })
+              : t('admin.workspaces.fact.noNumbers')}
           </Fact>
           <Fact label={t('admin.workspaces.fact.calls30d')}>{fmt().number(w.calls_30d)}</Fact>
           <Fact label={t('admin.workspaces.fact.answeredMonth')}>{formatMinutes(w.minutes_this_month)}</Fact>

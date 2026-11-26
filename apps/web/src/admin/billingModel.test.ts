@@ -4,10 +4,10 @@ import type { AdminBillingSummary, AdminBillRow } from '@linedesk/actions'
 import { BILLING_DEFAULTS, SIGNUP_DEFAULTS } from '@linedesk/db/types'
 import { expect, test } from 'vitest'
 import {
-  changedFields,
   ago,
   billFilterOfHash,
   billsHref,
+  changedFields,
   customFields,
   domainList,
   eventFilterOfHash,
@@ -16,10 +16,10 @@ import {
   hubGroups,
   parseCount,
   parseDollars,
-  planFloorText,
   RULE_FIELDS,
   RULE_GROUPS,
   reasonProblem,
+  rulesFloorText,
   rulesForm,
   rulesFromForm,
   ruleUnit,
@@ -132,9 +132,11 @@ test('the plan prices and the trial are dollars and days in the form, cents and 
 })
 
 test('the plan fees show the server floor: a month, and 12 of it a year (security review of #1040, L-6)', () => {
-  expect(planFloorText('workspaceMonthlyCents', 250)).toBe('At least $2.50 on this server')
-  expect(planFloorText('partnerYearlyCents', 250)).toBe('At least $30.00 on this server, and at most 12 monthly fees')
-  expect(planFloorText('trialDays', 250)).toBeUndefined()
+  expect(rulesFloorText('plans', 250, 0)).toBe(
+    'Plan fees here are at least $2.50 a month and $30.00 a year, and a yearly fee at most 12 monthly ones.',
+  )
+  expect(rulesFloorText('minutes', 250, 0)).toBeUndefined()
+  expect(rulesFloorText('trial', 250, 20_000)).toBeUndefined()
 })
 
 test('included minutes and the longest transfer are typed in minutes and stored in seconds', () => {
@@ -307,11 +309,11 @@ test("Billing's hub: Operations (Bills, Review, Stripe events), then Setup (Pric
     ['Operations', ['bills', 'review', 'events']],
     ['Setup', ['rules']],
   ])
-  // All fine: ok badges, the parts' own summaries, Open everywhere but Prices and rules (Change, no state).
+  // All fine: the values as grey text (no badge), the parts' own summaries, Open everywhere but Prices and rules (Change, no state).
   const s = summary()
-  expect(line(s, 'bills').state).toEqual({ text: '2, none owing', on: true })
-  expect(line(s, 'review').state).toEqual({ text: 'Nothing held', on: true })
-  expect(line(s, 'events').state).toEqual({ text: 'All processed', on: true })
+  expect(line(s, 'bills').state).toEqual({ text: '2, none owing', on: true, value: true })
+  expect(line(s, 'review').state).toEqual({ text: 'Nothing held', on: true, value: true })
+  expect(line(s, 'events').state).toEqual({ text: 'All processed', on: true, value: true })
   expect(line(s, 'rules')).toMatchObject({ state: undefined, action: 'Change', href: '#admin/billing/rules' })
 })
 

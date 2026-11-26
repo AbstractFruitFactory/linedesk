@@ -133,7 +133,7 @@ export function AvatarField({
         {avatarUrl && (
           <Button
             size="sm"
-            variant="ghost"
+            variant="secondary"
             busy={busy === 'remove'}
             disabled={!!busy}
             onClick={remove}

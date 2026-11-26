@@ -5,7 +5,7 @@
 .k-card {
   display: grid;
   gap: 12px;
-  padding: 14px 16px;
+  padding: 16px;
   background: var(--surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-1);
@@ -29,7 +29,7 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 20px;
   font-weight: 600;
 }
@@ -92,19 +92,19 @@
 }
 .k-field-aside {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--ink-muted);
 }
 .k-field-desc {
   margin: -2px 0 0;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 12.5px;
+  line-height: 17px;
   color: var(--ink-muted);
 }
 .k-field-msg {
   margin: 0;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 12.5px;
+  line-height: 17px;
   color: var(--danger);
 }
 .k-fields {
@@ -555,7 +555,7 @@
 
 @media (max-width: 560px) {
   .k-card {
-    padding: 12px 14px;
+    padding: 14px;
     gap: 10px;
   }
   .overlay:has(> .k-dialog) {

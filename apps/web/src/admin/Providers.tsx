@@ -8,7 +8,7 @@
 // "Show all providers" at the right of the heading opens every group's short list at once (and "Show fewer" folds
 // them again); each list's own "Show more" still works, and the top button follows what the lists show.
 import { type InstallSetupState, isMultiCategory, type ProviderName, providerCategoryLabel } from '@linedesk/actions'
-import { useFormat, useT } from '@linedesk/i18n/react'
+import { useT } from '@linedesk/i18n/react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery } from '../cachedQuery.ts'
@@ -17,7 +17,7 @@ import { backToInstallAgent } from '../onboarding/setup-choice.ts'
 import { type InstallSetupFrom, openInstallSetup } from '../onboarding/InstallSetup.tsx'
 import { AiButton } from '../settings/AgentChange.tsx'
 import { HelpTip } from '../ui/form.tsx'
-import { Button, Note } from '../ui/kit.tsx'
+import { Button, cx, Note } from '../ui/kit.tsx'
 import { type AdminData, keyUsersOf, loadInstallSetup, runAdmin } from './api.ts'
 import { isConfigured, selectsOnConnect } from './model.ts'
 import { errorText, type Notify } from './notify.ts'
@@ -38,9 +38,10 @@ export const ADMIN_INSTALL_SETUP = 'admin.installSetup'
  * always opens at its first part, "Continue step by step" (started, not finished, not everything set up) where the
  * admin left it; nothing saved is reset. On Cloud the walkthrough is off (`enabled` false, it would only open Server
  * admin › Providers), so only the agent is offered there. A quiet line, on top of Server admin › Providers and on the
- * overview's card (not a note: it is no warning).
+ * overview's card (not a note: it is no warning). `lead`: the sentence before the buttons, on the overview's card only;
+ * Providers shows just the buttons (its groups already say what is not set up, and the overview says the rest).
  */
-export function AgentFirst({ lead, complete }: { lead: string; complete?: boolean }) {
+export function AgentFirst({ lead, complete }: { lead?: string; complete?: boolean }) {
   const t = useT()
   const install = useQuery(ADMIN_INSTALL_SETUP, () => loadInstallSetup()).data
   const label = agentFirstLabels(install, complete)
@@ -64,8 +65,8 @@ export function AgentFirst({ lead, complete }: { lead: string; complete?: boolea
     </>
   )
   return (
-    <div className="adm-agent-line">
-      <span className="help">{lead}</span>
+    <div className={cx('adm-agent-line', !lead && 'is-bare')}>
+      {lead && <span className="help">{lead}</span>}
       {buttons}
     </div>
   )
@@ -184,7 +185,6 @@ function ShowAll({ open, onToggle }: { open: boolean; onToggle: () => void }) {
 
 export function Providers({ data, status, id, onClearId, notify, reload, headActions }: Props) {
   const t = useT()
-  const format = useFormat()
   const target = providersTarget(id)
   // Back from "Connect with OpenRouter": its dialog opens and finishes the connection.
   const [oauthReturn] = useState<OpenRouterReturn | null>(() => peekOpenRouterReturn())
@@ -239,17 +239,7 @@ export function Providers({ data, status, id, onClearId, notify, reload, headAct
           <HelpTip text={t('admin.providers.noSecretsKeyHelp', { command: 'openssl rand -base64 32' })} />
         </Note>
       )}
-      {status.status &&
-        (missing.length > 0 ? (
-          <AgentFirst
-            lead={t('admin.providers.missingLead', {
-              groups: format.list(missing.map(g => g.label)),
-              count: missing.length,
-            })}
-          />
-        ) : (
-          <AgentFirst lead={t('admin.providers.allSetLead')} complete />
-        ))}
+      {status.status && <AgentFirst complete={missing.length === 0} />}
       {status.status &&
         groups.map(g => (
           <ProviderGroup

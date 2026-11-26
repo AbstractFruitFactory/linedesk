@@ -175,7 +175,7 @@ export function PhoneNumbers({ canEdit, status: serverStatus, isInstanceAdmin, e
               {numbers.map(n => (
                 <ListRow
                   key={n.id}
-                  title={<span className="st-mono">{formatNumber(n.e164)}</span>}
+                  title={formatNumber(n.e164)}
                   sub={t('settings.phone.row.sub', {
                     assistant: answeredBy(n, assistants)?.name ?? t('settings.phone.row.theAssistant'),
                     // A number of the business's own phone system: that system decides which calls it sends.
