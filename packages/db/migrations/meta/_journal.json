@@ -1310,6 +1310,13 @@
       "when": 1795667318336,
       "tag": "0187_recording_notice_in_greeting",
       "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1795667319336,
+      "tag": "0188_recording_notice_drop_columns",
+      "breakpoints": true
     }
   ]
 }
