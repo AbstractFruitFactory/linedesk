@@ -576,14 +576,6 @@
   }
 }
 
-/* A switch row's quiet note next to its title ("Team default"). */
-.swrow-aside {
-  margin-left: 8px;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--ink-muted);
-}
-
 /* A danger confirmation's list of what it affects (ui/DangerConfirmDialog.tsx: deleting a workspace). */
 .danger-confirm-list {
   margin: 0;

@@ -7,9 +7,10 @@ import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 import { useEffect, useState } from 'react'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
-import { Switch } from '../ui/controls.tsx'
 import { useSupportAccess } from '../supportAccess.ts'
+import { Switch } from '../ui/controls.tsx'
 import { Loading, Skeleton } from '../ui/LoadStates.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 import { type AdminData, runAdmin } from './api.ts'
 
 const BILLING = 'admin.billingEnabled'
@@ -55,33 +56,35 @@ export function BillingSwitch({ data: admin }: { data: AdminData }) {
 
   const blocked = !!data && (!data.connected || (data.mode === 'live' && !data.liveAllowed))
   return (
-    <div className="swrow">
-      <div>
-        <b>{t('admin.billing.switch')}</b>
-        <span className="help">
-          {supportAccess ? t('settings.readOnly.supportAccess') : data ? t(stateLine(data)) : t('admin.billing.help')}
-        </span>
-        {problem && (
+    <SettingRow
+      title={t('admin.billing.switch')}
+      description={
+        supportAccess ? t('settings.readOnly.supportAccess') : data ? t(stateLine(data)) : t('admin.billing.help')
+      }
+      note={
+        problem && (
           <span className="k-field-msg" role="alert">
             {problem}
           </span>
-        )}
-      </div>
-      <Loading
-        what={t('admin.billing.switch')}
-        loading={!data && !supportAccess}
-        error={query.error}
-        onRetry={() => void query.reload()}
-        skeleton={<Skeleton width={34} height={20} className="sk-round" />}
-      >
-        <Switch
-          on={on}
-          onChange={v => void change(v)}
-          label={t('admin.billing.switch')}
-          // Turning it off always works; on needs usable keys.
-          disabled={supportAccess || !data || (!on && blocked)}
-        />
-      </Loading>
-    </div>
+        )
+      }
+      control={
+        <Loading
+          what={t('admin.billing.switch')}
+          loading={!data && !supportAccess}
+          error={query.error}
+          onRetry={() => void query.reload()}
+          skeleton={<Skeleton width={34} height={20} className="sk-round" />}
+        >
+          <Switch
+            on={on}
+            onChange={v => void change(v)}
+            label={t('admin.billing.switch')}
+            // Turning it off always works; on needs usable keys.
+            disabled={supportAccess || !data || (!on && blocked)}
+          />
+        </Loading>
+      }
+    />
   )
 }

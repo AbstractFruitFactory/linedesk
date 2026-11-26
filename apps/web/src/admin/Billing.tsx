@@ -31,6 +31,7 @@ import { refreshQuery, setQueryData, useQuery } from '../cachedQuery.ts'
 import { fmt } from '../i18n/format.ts'
 import { AppLink, appLink, LinkButton } from '../ui/AppLink.tsx'
 import { Checkbox, Select, type SelectOption, Switch } from '../ui/controls.tsx'
+import { LineGroup, LinkLine } from '../ui/FeatureLine.tsx'
 import {
   Card,
   CardInline,
@@ -45,6 +46,7 @@ import {
 } from '../ui/form.tsx'
 import { Badge, Button, cx, Note } from '../ui/kit.tsx'
 import { Loading, Skeleton, SkeletonRows, SkeletonText } from '../ui/LoadStates.tsx'
+import { SettingRow, SkeletonSettingRow } from '../ui/SettingRow.tsx'
 import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
 import { ActionBar, type AdminAction } from './actions.tsx'
 import type { AdminData } from './api.ts'
@@ -89,7 +91,6 @@ import {
   usdOfMicros,
   usdSymbol,
 } from './billingModel.ts'
-import { LineGroup, LinkLine } from './FeatureLine.tsx'
 import { errorText, type Notify } from './notify.ts'
 import { day, EMPTY, when } from './parts.tsx'
 import { type BillingTab, billingTab } from './route.ts'
@@ -307,14 +308,8 @@ function HubSkeleton() {
     <Fragment key={label}>
       <LineGroup>{label}</LineGroup>
       {[0, 1, 2].map(line => (
-        <section key={line} className="k-card adm-feature">
-          <div className="adm-feature-line">
-            <div className="adm-feature-text">
-              <Skeleton shape="text" width={90} />
-              <Skeleton shape="text" width={200 + line * 30} />
-            </div>
-            <Skeleton width={56} height={28} />
-          </div>
+        <section key={line} className="k-card k-feature">
+          <SkeletonSettingRow index={line} control="button" />
         </section>
       ))}
     </Fragment>
@@ -783,24 +778,22 @@ function TaxCard({ notify }: { notify: Notify }) {
   const taxAddress = useQuery(asking === true ? TAX_ADDRESS : null, loadTaxAddress)
   return (
     <Card id="adm-stripe-tax" title={t('admin.bills.rules.group.tax')} className="adm-detail">
-      <div className="swrow adm-swrow-first">
-        <div>
-          <b>
-            {t('admin.bills.rules.automaticTax')}
-            <HelpTip text={t('admin.bills.rules.automaticTax.help')} />
-          </b>
-          <span className="help">{t('admin.bills.rules.automaticTax.short')}</span>
-        </div>
-        <Loading
-          what={t('admin.bills.rules.automaticTax')}
-          loading={on === undefined}
-          error={query.error}
-          onRetry={() => void query.reload()}
-          skeleton={<Skeleton width={34} height={20} className="sk-round" />}
-        >
-          <Switch on={on ?? false} onChange={setAsking} label={t('admin.bills.rules.automaticTax')} />
-        </Loading>
-      </div>
+      <SettingRow
+        title={t('admin.bills.rules.automaticTax')}
+        help={t('admin.bills.rules.automaticTax.help')}
+        description={t('admin.bills.rules.automaticTax.short')}
+        control={
+          <Loading
+            what={t('admin.bills.rules.automaticTax')}
+            loading={on === undefined}
+            error={query.error}
+            onRetry={() => void query.reload()}
+            skeleton={<Skeleton width={34} height={20} className="sk-round" />}
+          >
+            <Switch on={on ?? false} onChange={setAsking} label={t('admin.bills.rules.automaticTax')} />
+          </Loading>
+        }
+      />
       {asking !== null && query.data && (
         <ReasonDialog
           title={t(asking ? 'admin.bills.tax.confirmOn' : 'admin.bills.tax.confirmOff')}
@@ -851,33 +844,33 @@ export function SelfServeCard({ notify }: { notify: Notify }) {
       }
       className="adm-detail"
     >
-      <div className="swrow">
-        <div>
-          <b>{t('admin.bills.selfServe.switch')}</b>
-          <span className="help">
-            {data && !data.billingInEffect && !data.on
-              ? t('admin.bills.selfServe.needsBilling')
-              : data?.open
-                ? t('admin.bills.selfServe.openNow')
-                : t('admin.bills.selfServe.help')}
-          </span>
-        </div>
-        <Loading
-          what={t('admin.bills.selfServe.switch')}
-          loading={!data}
-          error={query.error}
-          onRetry={() => void query.reload()}
-          skeleton={<Skeleton width={34} height={20} className="sk-round" />}
-        >
-          <Switch
-            on={data?.on ?? false}
-            onChange={setAsking}
-            label={t('admin.bills.selfServe.switch')}
-            // Off always works; on needs billing through Stripe in effect and the terms set (A9).
-            disabled={!data || (!data.on && (!data.billingInEffect || data.termsMissing.length > 0))}
-          />
-        </Loading>
-      </div>
+      <SettingRow
+        title={t('admin.bills.selfServe.switch')}
+        description={
+          data && !data.billingInEffect && !data.on
+            ? t('admin.bills.selfServe.needsBilling')
+            : data?.open
+              ? t('admin.bills.selfServe.openNow')
+              : t('admin.bills.selfServe.help')
+        }
+        control={
+          <Loading
+            what={t('admin.bills.selfServe.switch')}
+            loading={!data}
+            error={query.error}
+            onRetry={() => void query.reload()}
+            skeleton={<Skeleton width={34} height={20} className="sk-round" />}
+          >
+            <Switch
+              on={data?.on ?? false}
+              onChange={setAsking}
+              label={t('admin.bills.selfServe.switch')}
+              // Off always works; on needs billing through Stripe in effect and the terms set (A9).
+              disabled={!data || (!data.on && (!data.billingInEffect || data.termsMissing.length > 0))}
+            />
+          </Loading>
+        }
+      />
       {data?.on && data.closedBecause === 'bot_check_missing' && (
         <Note tone="danger">
           <T k="admin.bills.selfServe.closed.botCheck" values={{ link: appLink('#admin/providers/bot_check') }} />
@@ -1119,27 +1112,26 @@ export function SignupRulesCard({ notify }: { notify: Notify }) {
         {data.problems.length > 0 && (
           <Note tone="warning">{t('admin.bills.signupRules.ignored', { fields: data.problems.join(', ') })}</Note>
         )}
-        <div className="swrow adm-swrow-first">
-          <div>
-            <b>
-              {t('admin.bills.signupRules.turnstile')}
-              <HelpTip text={t('admin.bills.signupRules.turnstile.help')} />
-            </b>
-            {form.turnstile && !data.turnstileReady && (
-              <span className="help">
-                <T
-                  k="admin.bills.signupRules.turnstile.noKeys"
-                  values={{ link: appLink('#admin/providers/bot_check') }}
-                />
-              </span>
-            )}
-          </div>
-          <Switch
-            on={form.turnstile}
-            onChange={on => setForm(f => f && { ...f, turnstile: on })}
-            label={t('admin.bills.signupRules.turnstile')}
-          />
-        </div>
+        <SettingRow
+          title={t('admin.bills.signupRules.turnstile')}
+          help={t('admin.bills.signupRules.turnstile.help')}
+          description={
+            form.turnstile &&
+            !data.turnstileReady && (
+              <T
+                k="admin.bills.signupRules.turnstile.noKeys"
+                values={{ link: appLink('#admin/providers/bot_check') }}
+              />
+            )
+          }
+          control={
+            <Switch
+              on={form.turnstile}
+              onChange={on => setForm(f => f && { ...f, turnstile: on })}
+              label={t('admin.bills.signupRules.turnstile')}
+            />
+          }
+        />
         {!form.turnstile && <Note tone="warning">{t('admin.bills.signupRules.turnstile.offWarning')}</Note>}
         <FormField
           id="adm-signup-domains"

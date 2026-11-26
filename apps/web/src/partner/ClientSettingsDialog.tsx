@@ -12,10 +12,11 @@ import {
 import { useFormat, useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { useQuery } from '../cachedQuery.ts'
-import { SwitchRow } from '../settings/fields.tsx'
 import { callAction } from '../settings/settings-api.ts'
+import { Switch } from '../ui/controls.tsx'
 import { Dialog, FormField, Input } from '../ui/form.tsx'
 import { Button, cx, Note } from '../ui/kit.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 import { barWidth, usageTone } from './clientModel.ts'
 import { keysErrorText, PARTNER_KEYS_QUERY } from './PartnerKeys.tsx'
 
@@ -121,17 +122,21 @@ export function ClientSettingsDialog({ partnerId, client, owner, onClose, onSave
           onChange={e => setLimit(e.target.value)}
         />
       </FormField>
-      <SwitchRow
+      <SettingRow
         title={t('team.partner.clients.callQuality.title')}
         description={
           owner || client.clientCallQuality
             ? t('team.partner.clients.callQuality.help')
             : t('team.partner.clients.callQuality.helpAdmin')
         }
-        on={clientQuality}
-        onChange={setClientQuality}
-        // Giving it to the client is the partner's owner's; anyone on the team takes it back.
-        disabled={!owner && !client.clientCallQuality}
+        control={
+          <Switch
+            label={t('team.partner.clients.callQuality.title')}
+            on={clientQuality}
+            onChange={setClientQuality}
+            disabled={!owner && !client.clientCallQuality}
+          />
+        }
       />
       {owner && client.billed && <OwnKeys partnerId={partnerId} client={client} on={ownKeys} onChange={setOwnKeys} />}
       {problem && (
@@ -207,7 +212,7 @@ function OwnKeys({
   if (!anyKey && !client.ownKeys) return null
   const ready = !!keys && (keys.ready.threeStage || keys.ready.realtime)
   return (
-    <SwitchRow
+    <SettingRow
       title={t('team.partner.clients.ownKeys.title')}
       description={
         !ready
@@ -216,9 +221,14 @@ function OwnKeys({
             ? t('team.partner.clients.ownKeys.help')
             : t('team.partner.clients.ownKeys.needsCarrier')
       }
-      on={on}
-      onChange={onChange}
-      disabled={!!keys?.disabled && !on}
+      control={
+        <Switch
+          label={t('team.partner.clients.ownKeys.title')}
+          on={on}
+          onChange={onChange}
+          disabled={!!keys?.disabled && !on}
+        />
+      }
     />
   )
 }

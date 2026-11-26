@@ -13,6 +13,7 @@ import { Select, Switch } from '../ui/controls.tsx'
 import { Card, Input } from '../ui/form.tsx'
 import { Button } from '../ui/kit.tsx'
 import { Loading, Skeleton, SkeletonRows } from '../ui/LoadStates.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
 import { type AtRiskWorkspace, loadAtRisk, runAdmin } from './api.ts'
 import { day, when } from './parts.tsx'
@@ -51,26 +52,26 @@ export function SetupEmails() {
       title={t('admin.onboarding.setupEmails')}
       help={t('admin.onboarding.setupEmailsHelp', { partner: data?.partnerDirectoryUrl ? 'yes' : 'no' })}
     >
-      <div className="swrow">
-        <div>
-          <b>{t('admin.onboarding.sendSetupEmails')}</b>
-          {note && <span className="help">{t(note)}</span>}
-        </div>
-        <Loading
-          what={t('admin.onboarding.setupEmails')}
-          loading={!data}
-          error={query.error}
-          onRetry={() => void query.reload()}
-          skeleton={<Skeleton width={34} height={20} className="sk-round" />}
-        >
-          <Switch
-            on={on}
-            onChange={v => void change(v)}
-            label={t('admin.onboarding.sendSetupEmails')}
-            disabled={!data || (!on && !data.emailConnected)}
-          />
-        </Loading>
-      </div>
+      <SettingRow
+        title={t('admin.onboarding.sendSetupEmails')}
+        description={note && t(note)}
+        control={
+          <Loading
+            what={t('admin.onboarding.setupEmails')}
+            loading={!data}
+            error={query.error}
+            onRetry={() => void query.reload()}
+            skeleton={<Skeleton width={34} height={20} className="sk-round" />}
+          >
+            <Switch
+              on={on}
+              onChange={v => void change(v)}
+              label={t('admin.onboarding.sendSetupEmails')}
+              disabled={!data || (!on && !data.emailConnected)}
+            />
+          </Loading>
+        }
+      />
       {problem && (
         <p className="k-field-msg" role="alert">
           {problem}
@@ -161,18 +162,18 @@ export function FounderEmail() {
               )}
             </form>
             <p className="help">{t('admin.onboarding.founderAddressHelp')}</p>
-            <div className="swrow">
-              <div>
-                <b>{t('admin.onboarding.sendFounderEmail')}</b>
-                {!data.emailConnected && <span className="help">{t(notConnectedLine(on))}</span>}
-              </div>
-              <Switch
-                on={on}
-                onChange={v => void save(v ? typed : null)}
-                label={t('admin.onboarding.sendFounderEmail')}
-                disabled={busy || (!on && (!valid || !data.emailConnected))}
-              />
-            </div>
+            <SettingRow
+              title={t('admin.onboarding.sendFounderEmail')}
+              description={!data.emailConnected && t(notConnectedLine(on))}
+              control={
+                <Switch
+                  on={on}
+                  onChange={v => void save(v ? typed : null)}
+                  label={t('admin.onboarding.sendFounderEmail')}
+                  disabled={busy || (!on && (!valid || !data.emailConnected))}
+                />
+              }
+            />
           </>
         )}
       </Loading>

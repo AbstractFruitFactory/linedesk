@@ -2,41 +2,42 @@ import { appConnectErrors } from '@linedesk/actions'
 import { appErrorCodes } from '@linedesk/db/types'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import en from '@linedesk/i18n/locales/en/settings.json'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, test } from 'vitest'
+import { Switch } from '../ui/controls.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 import {
   appConnectErrorKey,
-  catalogView,
-  SUGGESTED_FOR_TRAIT,
-  SUGGESTED_MAX,
-  suggestedFor,
   appConnectResult,
   appPushErrorKey,
   appSettingsWith,
   byCategory,
   CATALOG,
   CATEGORIES,
+  catalogView,
   claudeCodeCommand,
   claudeCodeKeyCommand,
-  codexCommand,
   claudeInstallLink,
+  codexCommand,
   cursorInstallLink,
-  geminiCommand,
-  vscodeInstallLink,
   DETAIL_IDS,
-  IN_PROGRESS_IDS,
   type Facts,
+  geminiCommand,
+  IN_PROGRESS_IDS,
   lineKey,
+  mailConnectResult,
   mcpJson,
   nameKey,
   placeOf,
-  searchIntegrations,
   type Status,
+  SUGGESTED_FOR_TRAIT,
+  SUGGESTED_MAX,
+  searchIntegrations,
   statusOf,
-  mailConnectResult,
+  suggestedFor,
+  vscodeInstallLink,
 } from './catalog.ts'
-import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
-import { SwitchRow } from '../settings/fields.tsx'
 
 const text = (key: MessageKey) => (en as Record<string, string>)[key.replace(/^settings\./, '')] ?? key
 const ids = (list: readonly { id: string }[]) => list.map(i => i.id)
@@ -389,17 +390,20 @@ describe('What Linedesk does (app switches, LIN-367)', () => {
 
   it('each switch is a keyboard-reachable button with its tooltip; the options under logging are nested', () => {
     const html = renderToStaticMarkup(
-      createElement(SwitchRow, {
+      createElement(SettingRow, {
         title: 'Add new callers as contacts',
-        tip: 'Turn adding new callers to HubSpot on or off',
-        on: false,
-        onChange: () => {},
         nested: true,
+        control: createElement(Switch, {
+          label: 'Add new callers as contacts',
+          title: 'Turn adding new callers to HubSpot on or off',
+          on: false,
+          onChange: () => {},
+        }),
       }),
     )
     expect(html).toContain('<button type="button" role="switch" class="sw" aria-checked="false"')
     expect(html).toContain('title="Turn adding new callers to HubSpot on or off"')
-    expect(html).toContain('swrow is-nested')
+    expect(html).toContain('k-setrow is-nested')
   })
 
   it('a skipped call says why', () => {

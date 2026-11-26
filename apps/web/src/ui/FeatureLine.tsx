@@ -1,13 +1,14 @@
-// One line per setting, as on Server admin › Features (LIN-810), also used by Call quality, Sign-up & access and
-// Workspace settings › General (Calls, LIN-837): its name, what it does and its state, with Change opening its
-// settings in place. The settings are the cards they always were, shown without their own title (CardInline). Billing's own page uses the same line as a link to a page of its
-// own (`LinkLine`).
+// One line per setting in its own card, as on Server admin › Features (LIN-810), Call quality, Sign-up & access,
+// Billing and Workspace and User settings (LIN-837): a SettingRow (its name, what it does, its state as a badge) with
+// Change opening its settings in place. The settings are the cards they always were, shown without their own title
+// (CardInline). A line that opens a page of its own is a `LinkLine`; an area's label above its lines a `LineGroup`.
 import { useT } from '@linedesk/i18n/react'
 import { type ReactNode, useId, useState } from 'react'
-import { CardInline, type HelpContent, HelpTip } from '../ui/form.tsx'
-import { helpContent } from '../ui/HelpTip.tsx'
-import { Badge, Button } from '../ui/kit.tsx'
-import { Skeleton } from '../ui/LoadStates.tsx'
+import { CardInline } from './form.tsx'
+import { type HelpContent, HelpTip, helpContent } from './HelpTip.tsx'
+import { Badge, Button } from './kit.tsx'
+import { Skeleton } from './LoadStates.tsx'
+import { SettingRow } from './SettingRow.tsx'
 
 /**
  * A line's state in a word or two; null while it loads. `danger` for a state that needs the admin (sign-up closed),
@@ -27,24 +28,24 @@ type HeadProps = {
   action: ReactNode
 }
 
-/** The line itself: name and what it does, its state as a badge, and its button at the right. */
+/** The line itself: a SettingRow with its state as a badge and its button at the right. */
 function LineHead({ title, summary, help, state, action }: HeadProps) {
   return (
-    <div className="adm-feature-line">
-      <div className="adm-feature-text">
-        <b>
-          {title}
-          {help && <HelpTip {...helpContent(help)} />}
-        </b>
-        <span className="help">{summary}</span>
-      </div>
-      {state ? (
-        <Badge tone={stateTone(state)}>{state.text}</Badge>
-      ) : (
-        state === null && <Skeleton width={72} height={20} className="sk-round" />
-      )}
-      {action}
-    </div>
+    <SettingRow
+      title={title}
+      description={summary}
+      help={help}
+      control={
+        <>
+          {state ? (
+            <Badge tone={stateTone(state)}>{state.text}</Badge>
+          ) : (
+            state === null && <Skeleton width={72} height={20} className="sk-round" />
+          )}
+          {action}
+        </>
+      }
+    />
   )
 }
 
@@ -68,7 +69,7 @@ export function FeatureLine({ title, summary, help, state, open, onToggle, view,
   const t = useT()
   const bodyId = useId()
   return (
-    <section className="k-card adm-feature" aria-label={title}>
+    <section className="k-card k-feature" aria-label={title}>
       <LineHead
         title={title}
         summary={summary}
@@ -89,7 +90,7 @@ export function FeatureLine({ title, summary, help, state, open, onToggle, view,
         }
       />
       {open && (
-        <div id={bodyId} className="adm-feature-body">
+        <div id={bodyId} className="k-feature-body">
           <CardInline.Provider value={true}>{children}</CardInline.Provider>
         </div>
       )}
@@ -107,7 +108,7 @@ type LinkLineProps = Omit<HeadProps, 'action'> & {
 /** A line that opens a page of its own instead of settings in place (Billing's parts): its button is a link. */
 export function LinkLine({ href, label, ...head }: LinkLineProps) {
   return (
-    <section className="k-card adm-feature" aria-label={head.title}>
+    <section className="k-card k-feature" aria-label={head.title}>
       <LineHead
         {...head}
         action={
@@ -120,8 +121,29 @@ export function LinkLine({ href, label, ...head }: LinkLineProps) {
   )
 }
 
-/** An area's heading above its lines (Phone, Voice, …). */
-export const LineGroup = ({ children }: { children: ReactNode }) => <h3 className="adm-feature-group">{children}</h3>
+/**
+ * An area's label above its lines or cards (Phone, Voice, …; Providers' categories, the Prompt's groups): quiet words,
+ * never capitals. `after`: a status in normal weight after the label; `help`: a (?) at the end.
+ */
+export function LineGroup({
+  children,
+  after,
+  help,
+  as: Tag = 'h3',
+}: {
+  children: ReactNode
+  after?: ReactNode
+  help?: HelpContent
+  as?: 'h2' | 'h3'
+}) {
+  return (
+    <Tag className="k-line-group">
+      {after || help ? <span>{children}</span> : children}
+      {after && <span className="k-line-group-after">{after}</span>}
+      {help && <HelpTip {...helpContent(help)} />}
+    </Tag>
+  )
+}
 
 /** Which lines of a page are open; `first` opens some on arrival (a link to one setting). */
 export function useOpenLines<Id extends string>(first: readonly Id[] = []) {

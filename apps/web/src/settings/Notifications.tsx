@@ -3,23 +3,24 @@
 // permission itself) and setup emails. Call emails (also for assigned calls) are set in one place for the whole team, Assistant ›
 // Email notifications (CallEmails.tsx); the line under the switches links there.
 import type { NotificationSettingsData } from '@linedesk/actions'
+import { T, useT } from '@linedesk/i18n/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { brandName } from '../brand.ts'
+import { i18n } from '../i18n/index.tsx'
 import { currentSubscription, pushSupport, subscribeThisBrowser, thisDeviceId } from '../push.ts'
 import {
   browserNotificationsSupported,
   setNotificationSettings,
   useNotificationQuery,
 } from '../shell/useCallNotifications.ts'
+import { useWorkspaces } from '../shell/WorkspaceSwitcher.tsx'
 import { useRun } from '../store.tsx'
 import { changedByLabel } from '../team/team-model.ts'
-import { useWorkspaces } from '../shell/WorkspaceSwitcher.tsx'
-import { Loading } from '../ui/LoadStates.tsx'
-import { SkeletonSwitchRows, SwitchRow } from './fields.tsx'
-import { permissionText, useNotificationPermission } from './notificationPermission.ts'
-import { T, useT } from '@linedesk/i18n/react'
 import { appLink } from '../ui/AppLink.tsx'
-import { i18n } from '../i18n/index.tsx'
+import { Switch } from '../ui/controls.tsx'
+import { Loading } from '../ui/LoadStates.tsx'
+import { SettingRow, SkeletonSettingRows } from '../ui/SettingRow.tsx'
+import { permissionText, useNotificationPermission } from './notificationPermission.ts'
 
 /** Where call emails are set for the whole team: Assistant › Email notifications (the first assistant's). */
 export const WHO_HEARS_HASH = '#assistant/emails'
@@ -167,7 +168,7 @@ export function Notifications() {
         loading
         error={error}
         onRetry={() => void query.reload()}
-        skeleton={<SkeletonSwitchRows rows={2} />}
+        skeleton={<SkeletonSettingRows rows={2} />}
       >
         {null}
       </Loading>
@@ -218,24 +219,34 @@ export function NotificationSwitches({
 }) {
   const t = useT()
   return (
-    <div className="st-swlist">
+    <div className="k-setrows">
       {device}
       {pushOn && (
-        <SwitchRow
-          nested={!!device}
+        <SettingRow
           title={them ? t('account.notify.summaryThem') : t('account.notify.summaryMe')}
           description={them ? t('account.notify.summaryThemDescription') : t('account.notify.summaryMeDescription')}
-          on={settings.push.summary}
-          onChange={pushSummary => onChange({ pushSummary })}
-          disabled={pushSummaryOffOnly && !settings.push.summary}
+          nested={!!device}
+          control={
+            <Switch
+              label={them ? t('account.notify.summaryThem') : t('account.notify.summaryMe')}
+              on={settings.push.summary}
+              onChange={pushSummary => onChange({ pushSummary })}
+              disabled={pushSummaryOffOnly && !settings.push.summary}
+            />
+          }
         />
       )}
       {settings.setupEmails !== null && (
-        <SwitchRow
+        <SettingRow
           title={t('account.notify.setupEmails')}
           description={them ? t('account.notify.setupEmailsThem') : t('account.notify.setupEmailsMe')}
-          on={settings.setupEmails}
-          onChange={setupEmails => onChange({ setupEmails })}
+          control={
+            <Switch
+              label={t('account.notify.setupEmails')}
+              on={settings.setupEmails}
+              onChange={setupEmails => onChange({ setupEmails })}
+            />
+          }
         />
       )}
     </div>
@@ -263,13 +274,18 @@ function OwnNotifications({ settings }: { settings: NotificationSettingsData }) 
         pushOn={device.pushOn}
         onChange={change}
         device={
-          <SwitchRow
+          <SettingRow
             title={t('account.notify.thisDevice')}
             description={device.note}
-            on={device.on}
-            onChange={on => void device.set(on)}
-            disabled={device.disabled}
             dimmed={device.disabled}
+            control={
+              <Switch
+                label={t('account.notify.thisDevice')}
+                on={device.on}
+                onChange={on => void device.set(on)}
+                disabled={device.disabled}
+              />
+            }
           />
         }
       />

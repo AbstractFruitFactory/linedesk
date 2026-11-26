@@ -26,6 +26,7 @@ import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { i18n } from '../i18n/index.tsx'
+import { LineGroup } from '../ui/FeatureLine.tsx'
 import { HelpTip } from '../ui/form.tsx'
 import { Button, cx } from '../ui/kit.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
@@ -132,7 +133,7 @@ type Props = {
 }
 
 export function ProviderGroup({ group, data, lines, health, onOpen, onOneKey, embedded, folds }: Props) {
-  const t = useT()
+  const _t = useT()
   // Answering shows one of its two ways at a time (tabs); the other groups all their lists.
   const [pickedWay, setPickedWay] = useState<VoicePipeline | null>(null)
   const answering = group.id === 'answering'
@@ -151,11 +152,9 @@ export function ProviderGroup({ group, data, lines, health, onOpen, onOneKey, em
   return (
     <section id={groupAnchor(group.id)} className="adm-provcat" aria-label={group.label}>
       {!embedded && (
-        <h2>
-          <span className="adm-provcat-label">{group.label}</span>
-          {status}
-          {help && <HelpTip text={help} />}
-        </h2>
+        <LineGroup as="h2" after={status} help={help || undefined}>
+          {group.label}
+        </LineGroup>
       )}
       {embedded && status && <p className="adm-group-status">{status}</p>}
       {note && (

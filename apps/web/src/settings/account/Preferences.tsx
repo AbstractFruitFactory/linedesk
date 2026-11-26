@@ -17,10 +17,9 @@ import {
   LanguageSelect,
   useLanguageOptions,
 } from '../../i18n/LanguageSelect.tsx'
-import { FeatureLine, LineGroup } from '../../admin/FeatureLine.tsx'
-import '../../admin/admin.css'
 import { browserLanguages, missingBrowserLanguage } from '../../i18n/locale.ts'
 import { chooseLocale } from '../../i18n/user.ts'
+import { FeatureLine, LineGroup } from '../../ui/FeatureLine.tsx'
 import { Button, Note } from '../../ui/kit.tsx'
 import { Notifications } from '../Notifications.tsx'
 

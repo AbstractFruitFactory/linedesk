@@ -3,8 +3,8 @@
 // founder. Each is one line with its state; Change opens its card in place.
 import { useT } from '@linedesk/i18n/react'
 import { useQuery } from '../cachedQuery.ts'
+import { FeatureLine, LineGroup, type LineState, onOff, useOpenLines } from '../ui/FeatureLine.tsx'
 import { KEPT, loadSelfServe, SELF_SERVE, SelfServeCard, SignupRulesCard } from './Billing.tsx'
-import { FeatureLine, LineGroup, type LineState, onOff, useOpenLines } from './FeatureLine.tsx'
 import type { Notify } from './notify.ts'
 import {
   FOUNDER_EMAIL,

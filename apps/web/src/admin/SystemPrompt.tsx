@@ -16,6 +16,7 @@ import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 import { type FocusEvent, type FormEvent, type KeyboardEvent, useRef, useState } from 'react'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
+import { LineGroup } from '../ui/FeatureLine.tsx'
 import { Badge, Button, cx, Icon, Note } from '../ui/kit.tsx'
 import { Loading, SkeletonRows } from '../ui/LoadStates.tsx'
 import { runAdmin } from './api.ts'
@@ -395,7 +396,7 @@ export function SystemPrompt() {
       >
         {GROUPS.map(group => (
           <div key={group.label} className="adm-prompt-group">
-            <h2 className="adm-prompt-group-label">{t(group.label)}</h2>
+            <LineGroup as="h2">{t(group.label)}</LineGroup>
             {group.sections.map(section => {
               const keys = PROMPT_TEXT_KEYS.filter(key => PROMPT_TEXTS[key].section === section)
               const edited = keys.filter(key => edits.has(key)).length

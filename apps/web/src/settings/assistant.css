@@ -807,16 +807,6 @@ a.as-chip:hover {
   }
 }
 
-/* Calls & transfers: the behaviour checklist, one switch per line */
-.as-checklist {
-  display: grid;
-  gap: 10px;
-}
-.as-checklist > .swrow:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
 /* Hours & holidays: add a day, vacation mode */
 .hd-add {
   margin-top: 4px;
@@ -884,46 +874,6 @@ a.as-chip:hover {
 /* Under it, the workspace's time zone with a link to Workspace settings › General */
 .bh-zone {
   margin: 0;
-}
-
-/* A setting with a dropdown in place of a switch (SelectRow): AI disclosure, communication style */
-.selrow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-.as-checklist > .selrow:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.selrow-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.selrow-text b {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 500;
-}
-.selrow > .k-select {
-  flex: none;
-}
-.selrow-note {
-  margin-top: 2px;
-  font-style: italic;
-}
-@media (max-width: 560px) {
-  .selrow {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-  }
 }
 
 /* Settings > Assistant > History: versions on the left, what one differs from now on the right. */
@@ -1221,10 +1171,6 @@ a.as-chip:hover {
 .hd-calendar {
   margin-bottom: 16px;
 }
-/* Its one-line description wraps instead of ending in "…" on a phone (one row, nothing below to keep in line). */
-.hd-calendar .k-row-sub {
-  white-space: normal;
-}
 .hd-heading {
   margin: 0 0 4px;
   font-size: 13px;
@@ -1298,4 +1244,3 @@ a.as-chip:hover {
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
-

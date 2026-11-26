@@ -1,10 +1,11 @@
 // Settings pages build on the kit's form pieces (ui/form.tsx); these keep the short names they use.
-import { type ReactNode, useCallback, useState } from 'react'
+
 import { useT } from '@linedesk/i18n/react'
+import { type ReactNode, useCallback, useState } from 'react'
 import { LinkButton } from '../ui/AppLink.tsx'
-import { Select, type SelectOption, Switch } from '../ui/controls.tsx'
+import type { SelectOption } from '../ui/controls.tsx'
 import { Card, FormField, Input, Textarea } from '../ui/form.tsx'
-import { type HelpContent, HelpTip, helpContent } from '../ui/HelpTip.tsx'
+import type { HelpContent } from '../ui/HelpTip.tsx'
 import { Note } from '../ui/kit.tsx'
 import { Skeleton, SkeletonFields } from '../ui/LoadStates.tsx'
 import { useReadOnlySection } from './readOnly.ts'
@@ -109,62 +110,6 @@ export function TextArea({ id, value, onChange, placeholder, label, tall, invali
   )
 }
 
-type SwitchRowProps = {
-  title: string
-  description?: string
-  /** A quiet line under the description: where the value comes from (FollowsLine). */
-  note?: ReactNode
-  /** Quiet note next to the title, e.g. "Team default". */
-  aside?: string
-  /** Detail behind a (?) next to the title. */
-  help?: HelpContent
-  on: boolean
-  onChange: (on: boolean) => void
-  disabled?: boolean
-  /** Greyed out: it has no effect yet (browser notifications before the browser allows them). */
-  dimmed?: boolean
-  /** An option of the row above: indented under it, without the line between them. */
-  nested?: boolean
-  /** The switch's hover tooltip. */
-  tip?: string
-  /** Before the words: a 24px avatar where the row is a person (Email notifications). */
-  lead?: ReactNode
-}
-
-export function SwitchRow({
-  title,
-  description,
-  note,
-  aside,
-  help,
-  on,
-  onChange,
-  disabled,
-  dimmed,
-  nested,
-  tip,
-  lead,
-}: SwitchRowProps) {
-  const className = ['swrow', dimmed && 'is-dimmed', nested && 'is-nested', lead && 'has-lead']
-    .filter(Boolean)
-    .join(' ')
-  return (
-    <div className={className}>
-      {lead}
-      <div>
-        <b>
-          {title}
-          {help && <HelpTip {...helpContent(help)} />}
-          {aside && <span className="swrow-aside">{aside}</span>}
-        </b>
-        {description && <span className="help">{description}</span>}
-        {note}
-      </div>
-      <Switch on={on} onChange={onChange} label={title} disabled={disabled} title={tip} />
-    </div>
-  )
-}
-
 /**
  * A settings card whose title is not known yet (a whole section waits for data): the card itself, a short
  * grey title and `fields` labelled controls, each as tall as a Field with its input.
@@ -175,52 +120,6 @@ export function SkeletonSection({ fields = 2 }: { fields?: number }) {
       <Skeleton shape="title" />
       <SkeletonFields fields={fields} />
     </Card>
-  )
-}
-
-/**
- * A SelectRow whose value is not read yet: its title at once (words that don't need the data), the description's line
- * and the dropdown as grey shapes, the same height as the row that comes.
- */
-export function SkeletonSelectRow({ title, description = true }: { title: ReactNode; description?: boolean }) {
-  return (
-    <div className="selrow">
-      <div className="selrow-text">
-        <b>{title}</b>
-        {description && <Skeleton shape="text" width={260} />}
-      </div>
-      <Skeleton width={150} height={28} />
-    </div>
-  )
-}
-
-/**
- * SwitchRows while they load (ui/LoadStates.tsx): the same rows and gaps, the switch a grey pill; `lead`: each row
- * starts with a 24px avatar (SwitchRow's `lead`).
- */
-export function SkeletonSwitchRows({
-  rows = 2,
-  description = true,
-  lead = false,
-}: {
-  rows?: number
-  description?: boolean
-  lead?: boolean
-}) {
-  return (
-    <div className="st-swlist" aria-hidden="true">
-      {Array.from({ length: rows }, (_, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows never reorder
-        <div key={i} className={lead ? 'swrow has-lead' : 'swrow'}>
-          {lead && <Skeleton width={24} height={24} className="sk-round" />}
-          <div>
-            <Skeleton shape="text" width={120 + ((i * 37) % 60)} />
-            {description && <Skeleton shape="text" width={220 + ((i * 53) % 90)} />}
-          </div>
-          <Skeleton width={34} height={20} className="sk-round" />
-        </div>
-      ))}
-    </div>
   )
 }
 
@@ -245,45 +144,6 @@ export function useRemembered(key: string): [boolean, (open: boolean) => void] {
     [key],
   )
   return [open, remember]
-}
-
-type SelectRowProps<T extends string> = {
-  id: string
-  title: string
-  description?: string
-  /** More about the setting: a "?" next to the title. */
-  help?: HelpContent
-  /** A quiet line under the description (e.g. what callers hear). */
-  note?: ReactNode
-  value: T
-  options: readonly SelectOption<T>[]
-  onChange: (value: T) => void
-}
-
-/** Like SwitchRow, with a dropdown at the right; on a phone the dropdown goes under the text. */
-export function SelectRow<T extends string>({
-  id,
-  title,
-  description,
-  help,
-  note,
-  value,
-  options,
-  onChange,
-}: SelectRowProps<T>) {
-  return (
-    <div className="selrow">
-      <div className="selrow-text">
-        <b>
-          {title}
-          {help && <HelpTip {...helpContent(help)} />}
-        </b>
-        {description && <span className="help">{description}</span>}
-        {note && <span className="help selrow-note">{note}</span>}
-      </div>
-      <Select id={id} size="sm" align="end" value={value} options={options} onChange={onChange} label={title} />
-    </div>
-  )
 }
 
 /**
@@ -315,7 +175,7 @@ type FollowsLineProps = {
   what?: 'currency'
   /** Goes back to following; none: the viewer can't change it, and the line says what the default is instead. */
   onReset?: () => void
-  /** In a SwitchRow: a span under its description. */
+  /** In a SettingRow: a span under its description. */
   inline?: boolean
   /** The field's control: it gets the focus after the reset (the reset button itself goes away). */
   controlId?: string

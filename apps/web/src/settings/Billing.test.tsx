@@ -674,7 +674,7 @@ test('a partner bill speaks of client workspaces: numbers, calls at the same tim
   expect(pastDue).toContain('Each 5 more cost $5 a month; you can add them once your plan is paid.')
   expect(pastDue).not.toContain('after the trial')
   expect(html).not.toContain('Your assistant answers')
-  expect(html).toContain('<b>Brightwater Plumbing &amp; Heating</b>')
+  expect(html).toContain('<b class="k-setrow-title">Brightwater Plumbing &amp; Heating</b>')
   expect(html).toContain('Calls at the same time in Brightwater Plumbing &amp; Heating')
   // Free of charge: counted in client workspaces.
   const comped = render({ billingOn: true, bill: partner({ status: 'comped', workspaces: 2 }) })

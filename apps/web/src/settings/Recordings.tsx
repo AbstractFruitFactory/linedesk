@@ -2,18 +2,19 @@
 // recordings are deleted by a daily job on the server; the call itself, its transcript and summary stay. With recording
 // off on the server (no recording store) the choice stays as saved but greyed out: nothing is recorded until recording
 // is turned on. The notice the assistant says after the greeting is each assistant's own (Assistant › Rules, LIN-710).
-import { useReadOnlyNote } from './readOnly.ts'
+
 import { inEeaOrUk, RECORDINGS_NOT_KEPT, recordingRetentionChoices } from '@linedesk/actions'
 import { T, useT } from '@linedesk/i18n/react'
-import { appLink } from '../ui/AppLink.tsx'
 import { providerAudience } from '../providerAudience.ts'
 import { useRun } from '../store.tsx'
+import { appLink } from '../ui/AppLink.tsx'
 import { Select, type SelectOption } from '../ui/controls.tsx'
+import type { LineState } from '../ui/FeatureLine.tsx'
 import { Note } from '../ui/kit.tsx'
 import { Loading, Skeleton } from '../ui/LoadStates.tsx'
 import { Field } from './fields.tsx'
+import { useReadOnlyNote } from './readOnly.ts'
 import { patchWorkspaceSettings, useWorkspaceSettings } from './settings-api.ts'
-import type { LineState } from '../admin/FeatureLine.tsx'
 
 type Days = (typeof recordingRetentionChoices)[number]
 type Choice = `${Days}` | 'forever'

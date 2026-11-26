@@ -15,13 +15,13 @@ import { T, useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
 import { i18n } from '../i18n/index.tsx'
-import { SelectRow, SkeletonSelectRow, SwitchRow } from '../settings/fields.tsx'
 import { pricePerMinute } from '../settings/levelModel.ts'
 import { appLink } from '../ui/AppLink.tsx'
-import type { SelectOption } from '../ui/controls.tsx'
+import { Select, type SelectOption, Switch } from '../ui/controls.tsx'
 import { Card } from '../ui/form.tsx'
 import { Badge, Icon } from '../ui/kit.tsx'
 import { Loading } from '../ui/LoadStates.tsx'
+import { SettingRow, SkeletonSettingRow } from '../ui/SettingRow.tsx'
 import { type AdminInputs, runAdmin } from './api.ts'
 import { errorText, type Notify } from './notify.ts'
 
@@ -109,41 +109,56 @@ export function CallQualityCard({ notify }: { notify: Notify }) {
         onRetry={() => void query.reload()}
         skeleton={
           <>
-            <SkeletonSelectRow title={CALL_QUALITY_LABELS.standard} />
-            <SkeletonSelectRow title={CALL_QUALITY_LABELS.premium} />
-            <SkeletonSelectRow title={CALL_QUALITY_LABELS.ultra} />
+            <SkeletonSettingRow title={CALL_QUALITY_LABELS.standard} control="none" />
+            <SkeletonSettingRow title={CALL_QUALITY_LABELS.premium} />
+            <SkeletonSettingRow title={CALL_QUALITY_LABELS.ultra} />
           </>
         }
       >
         {data && (
           <>
-            <div className="swrow">
-              <div>
-                <b>{CALL_QUALITY_LABELS.standard}</b>
-                <span className="help">{lineOf(data, 'standard')}</span>
-              </div>
-              <span className="adm-cq-always">{t('admin.callQuality.alwaysOn')}</span>
-            </div>
-            <SwitchRow
+            <SettingRow
+              title={CALL_QUALITY_LABELS.standard}
+              description={lineOf(data, 'standard')}
+              control={<span className="adm-cq-always">{t('admin.callQuality.alwaysOn')}</span>}
+            />
+            <SettingRow
               title={CALL_QUALITY_LABELS.premium}
               description={lineOf(data, 'premium')}
-              on={data.settings.premium}
-              onChange={on => void change({ premium: on }, on ? undefined : 'premium')}
+              control={
+                <Switch
+                  label={CALL_QUALITY_LABELS.premium}
+                  on={data.settings.premium}
+                  onChange={on => void change({ premium: on }, on ? undefined : 'premium')}
+                />
+              }
             />
-            <SwitchRow
+            <SettingRow
               title={CALL_QUALITY_LABELS.ultra}
               description={data.realtimeSetUp ? lineOf(data, 'ultra') : t('admin.callQuality.ultraNeedsRealtime')}
-              on={data.realtimeSetUp && data.settings.ultra}
-              disabled={!data.realtimeSetUp}
-              onChange={on => void change({ ultra: on }, on ? undefined : 'ultra')}
+              control={
+                <Switch
+                  label={CALL_QUALITY_LABELS.ultra}
+                  on={data.realtimeSetUp && data.settings.ultra}
+                  onChange={on => void change({ ultra: on }, on ? undefined : 'ultra')}
+                  disabled={!data.realtimeSetUp}
+                />
+              }
             />
-            <SelectRow
-              id="adm-cq-default"
+            <SettingRow
               title={t('admin.callQuality.newAssistants')}
               description={t('admin.callQuality.newAssistantsHelp')}
-              value={data.settings.default}
-              options={enabledLevels.map(l => ({ value: l, label: CALL_QUALITY_LABELS[l] }))}
-              onChange={next => void change({ default: next })}
+              control={
+                <Select
+                  id="adm-cq-default"
+                  size="sm"
+                  align="end"
+                  value={data.settings.default}
+                  options={enabledLevels.map(l => ({ value: l, label: CALL_QUALITY_LABELS[l] }))}
+                  onChange={next => void change({ default: next })}
+                  label={t('admin.callQuality.newAssistants')}
+                />
+              }
             />
             <details className="vp-more adm-cq-models" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
               <summary>
@@ -188,35 +203,60 @@ function StageModels({ level, change }: ModelsProps) {
     <div className="adm-cq-group">
       <GroupHead level={level} />
       {level.models.length > 0 && (
-        <SelectRow
-          id={`adm-cq-${l}-llm`}
+        <SettingRow
           title={t('admin.callQuality.languageModel')}
-          value={level.defaults.llm ?? ''}
-          options={choices(level.models, level.defaults.llm)}
-          onChange={llm => void change({ models: { [l]: { llm } } })}
+          control={
+            <Select
+              id={`adm-cq-${l}-llm`}
+              size="sm"
+              align="end"
+              value={level.defaults.llm ?? ''}
+              options={choices(level.models, level.defaults.llm)}
+              onChange={llm => void change({ models: { [l]: { llm } } })}
+              label={t('admin.callQuality.languageModel')}
+            />
+          }
         />
       )}
       {voices.map(([provider, list]) => (
-        <SelectRow
+        <SettingRow
           key={provider}
-          id={`adm-cq-${l}-voice-${provider}`}
           title={
             voices.length > 1
               ? t('admin.callQuality.voiceModelOf', { provider: providerLabel(provider) })
               : t('admin.callQuality.voiceModel')
           }
-          value={level.defaults.voice[provider] ?? ''}
-          options={choices(list, level.defaults.voice[provider] ?? null)}
-          onChange={model => void change({ models: { [l]: { voice: { [provider]: model } } } })}
+          control={
+            <Select
+              id={`adm-cq-${l}-voice-${provider}`}
+              size="sm"
+              align="end"
+              value={level.defaults.voice[provider] ?? ''}
+              options={choices(list, level.defaults.voice[provider] ?? null)}
+              onChange={model => void change({ models: { [l]: { voice: { [provider]: model } } } })}
+              label={
+                voices.length > 1
+                  ? t('admin.callQuality.voiceModelOf', { provider: providerLabel(provider) })
+                  : t('admin.callQuality.voiceModel')
+              }
+            />
+          }
         />
       ))}
       {level.sttModels.length > 0 && (
-        <SelectRow
-          id={`adm-cq-${l}-stt`}
+        <SettingRow
           title={t('admin.callQuality.speechRecognition')}
-          value={level.defaults.stt ?? ''}
-          options={choices(level.sttModels, level.defaults.stt)}
-          onChange={stt => void change({ models: { [l]: { stt } } })}
+          control={
+            <Select
+              id={`adm-cq-${l}-stt`}
+              size="sm"
+              align="end"
+              value={level.defaults.stt ?? ''}
+              options={choices(level.sttModels, level.defaults.stt)}
+              onChange={stt => void change({ models: { [l]: { stt } } })}
+              label={t('admin.callQuality.speechRecognition')}
+            />
+          }
         />
       )}
     </div>
@@ -230,12 +270,19 @@ function UltraModels({ level, change }: ModelsProps) {
   return (
     <div className="adm-cq-group">
       <GroupHead level={level} />
-      <SelectRow
-        id="adm-cq-ultra-realtime"
+      <SettingRow
         title={t('admin.callQuality.realtimeModel')}
-        value={level.defaults.realtime ?? ''}
-        options={choices(level.realtimeModels, level.defaults.realtime)}
-        onChange={realtime => void change({ models: { ultra: { realtime } } })}
+        control={
+          <Select
+            id="adm-cq-ultra-realtime"
+            size="sm"
+            align="end"
+            value={level.defaults.realtime ?? ''}
+            options={choices(level.realtimeModels, level.defaults.realtime)}
+            onChange={realtime => void change({ models: { ultra: { realtime } } })}
+            label={t('admin.callQuality.realtimeModel')}
+          />
+        }
       />
     </div>
   )

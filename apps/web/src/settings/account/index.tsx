@@ -3,24 +3,25 @@
 // not go through the outbox; notifications are per workspace (settings/Notifications.tsx).
 import type { MessageKey } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
-import { type FormEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { auth, fetchMe, passkeySupported } from '../../auth.ts'
 import { removeAuthenticator } from '../../authenticator-api.ts'
 import { ConfirmEmail } from '../../ConfirmEmail.tsx'
 import { refreshQuery, useQuery } from '../../cachedQuery.ts'
 import { signInAgain } from '../../localData.ts'
-import { CODE_LENGTH, normalizeCode, RESEND_AFTER_S } from '../../sign-in-code.ts'
+import { movedHash } from '../../shell/useRoute.ts'
 import { useLegalLinks } from '../../shell/WorkspaceMenu.tsx'
+import { CODE_LENGTH, normalizeCode, RESEND_AFTER_S } from '../../sign-in-code.ts'
 import { useImpersonating } from '../../supportAccess.ts'
 import { refreshTeam } from '../../team/team-api.ts'
 import { changedByLabel } from '../../team/team-model.ts'
 import { dateTimeLabel } from '../../time.ts'
+import { DangerConfirmDialog } from '../../ui/DangerConfirmDialog.tsx'
 import { CardInline, Input, onSaveKey, SaveBar } from '../../ui/form.tsx'
 import { Avatar, Badge, Button, Note } from '../../ui/kit.tsx'
-import { HelpTip } from '../../ui/HelpTip.tsx'
 import { Loading, Skeleton, SkeletonText } from '../../ui/LoadStates.tsx'
+import { SettingRow, SkeletonSettingRow, SkeletonSettingRows } from '../../ui/SettingRow.tsx'
 import { type PageSection, SettingsLayout, sectionParts, useSection } from '../../ui/SettingsLayout.tsx'
-import { movedHash } from '../../shell/useRoute.ts'
 import { Field, Section, TextInput } from '../fields.tsx'
 import { AvatarField } from './AvatarField.tsx'
 import {
@@ -241,7 +242,7 @@ function ProfilePage({ account, reload, hasWorkspace }: SectionProps & { hasWork
           </Button>
         </div>
         {editing && (
-          <div id="ac-profile-fields" className="adm-feature-body">
+          <div id="ac-profile-fields" className="k-feature-body">
             <CardInline.Provider value={true}>
               <Profile account={account} reload={reload} hasWorkspace={hasWorkspace} />
             </CardInline.Provider>
@@ -491,38 +492,6 @@ function ChangeEmail({
   )
 }
 
-/**
- * One sign-in method's header line: its name (a badge, the "?"), its state under it, and its one button at the right.
- * Sign-in & security is a list of these, each with what it opens below it (LIN-766).
- */
-function MethodHead({
-  title,
-  badge,
-  tip,
-  state,
-  action,
-}: {
-  title: string
-  badge?: ReactNode
-  tip?: string
-  state?: ReactNode
-  action?: ReactNode
-}) {
-  return (
-    <div className="ac-method-head">
-      <div className="ac-method-text">
-        <span className="ac-method-title">
-          <h3>{title}</h3>
-          {badge}
-          {tip && <HelpTip text={tip} />}
-        </span>
-        {state && <span className="help">{state}</span>}
-      </div>
-      {action && <div className="ac-actions">{action}</div>}
-    </div>
-  )
-}
-
 /** Password: Set or Not set, and Change (or Set password) opening the form in place; Esc or Cancel closes it. */
 function PasswordForm({ account, reload }: SectionProps) {
   const t = useT()
@@ -553,12 +522,13 @@ function PasswordForm({ account, reload }: SectionProps) {
   }
   return (
     <div className="ac-form ac-divided">
-      <MethodHead
+      <SettingRow
         title={t('account.password.title')}
-        state={exists ? t('account.password.stateSet') : t('account.password.stateNotSet')}
-        action={
+        description={exists ? t('account.password.stateSet') : t('account.password.stateNotSet')}
+        control={
           !open && (
             <Button
+              size="sm"
               title={exists ? t('account.password.changeTitle') : t('account.password.setTitle')}
               onClick={() => {
                 request.dismiss()
@@ -681,14 +651,15 @@ function Passkeys() {
 
   return (
     <div className="ac-form">
-      <MethodHead
+      <SettingRow
         title={t('account.passkeys.title')}
-        tip={t('account.passkeys.tip')}
-        badge={<Badge>{t('account.passkeys.recommended')}</Badge>}
-        state={none ? t('auth.addPasskey.why') : undefined}
-        action={
+        help={t('account.passkeys.tip')}
+        aside={t('account.passkeys.recommended')}
+        description={none ? t('auth.addPasskey.why') : undefined}
+        control={
           !waiting && (
             <Button
+              size="sm"
               variant={none ? 'primary' : undefined}
               title={t('account.passkeys.addTitle')}
               disabled={request.busy}
@@ -704,41 +675,19 @@ function Passkeys() {
         loading={!list}
         error={passkeys.error}
         onRetry={() => void load()}
-        skeleton={<ListSkeleton rows={1} quiet />}
+        skeleton={<SkeletonSettingRow control="button" />}
       >
         {list && list.length > 0 && (
-          <ul className="ac-list ac-quiet-list">
+          <ul className="ac-list">
             {list.map(p => (
-              <li key={p.id} className="ac-session">
-                <div>
-                  <b>{p.name}</b>
-                  {p.added && (
-                    <span className="help">{t('account.passkeys.addedAt', { when: dateTimeLabel(p.added) })}</span>
-                  )}
-                </div>
-                <div className="ac-row-actions">
-                  {waiting ? null : confirming === p.id ? (
-                    <>
-                      <span className="help">{t('account.passkeys.removeQuestion')}</span>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        title={t('account.passkeys.keep')}
-                        onClick={() => setConfirming(null)}
-                      >
-                        {t('common.action.cancel')}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        title={t('account.passkeys.removeTitle')}
-                        disabled={request.busy}
-                        onClick={() => void remove(p.id)}
-                      >
-                        {t('account.passkeys.remove')}
-                      </Button>
-                    </>
-                  ) : (
+              <SettingRow
+                as="li"
+                key={p.id}
+                nested
+                title={p.name}
+                description={p.added && t('account.passkeys.addedAt', { when: dateTimeLabel(p.added) })}
+                control={
+                  !waiting && (
                     <Button
                       size="sm"
                       variant="ghost"
@@ -747,13 +696,25 @@ function Passkeys() {
                     >
                       {t('account.passkeys.remove')}
                     </Button>
-                  )}
-                </div>
-              </li>
+                  )
+                }
+              />
             ))}
           </ul>
         )}
       </Loading>
+      {confirming && (
+        <DangerConfirmDialog
+          confirm={{
+            text: t('account.passkeys.removeQuestion'),
+            action: t('account.passkeys.remove'),
+            dismiss: t('account.passkeys.keep'),
+            variant: 'danger',
+          }}
+          run={async () => void remove(confirming)}
+          onClose={() => setConfirming(null)}
+        />
+      )}
       {needsCode && (
         <Field label={t('account.passkeys.enrolmentCode')} tip={t('account.passkeys.enrolmentTip')}>
           <TextInput
@@ -811,21 +772,22 @@ function Authenticator() {
 
   return (
     <div className="ac-form ac-divided">
-      <MethodHead
+      <SettingRow
         title={t('account.authenticator.title')}
-        tip={t('account.authenticator.tip')}
-        state={
+        help={t('account.authenticator.tip')}
+        description={
           data.hasAuthenticator
             ? t('account.authenticator.stateOn', { hours: AUTHENTICATOR_HOURS })
             : noPasskey
               ? t('account.authenticator.stateNeedsPasskey')
               : t('account.authenticator.stateNone')
         }
-        action={
+        control={
           idle && (
             <>
               {!data.hasAuthenticator && !noPasskey && (
                 <Button
+                  size="sm"
                   title={t('account.authenticator.addTitle')}
                   disabled={request.busy || setup.busy}
                   onClick={() => void start()}
@@ -833,31 +795,30 @@ function Authenticator() {
                   {t('account.authenticator.setUp')}
                 </Button>
               )}
-              {data.hasAuthenticator && !confirming && (
-                <Button title={t('account.authenticator.removeTitle')} onClick={() => setConfirming(true)}>
+              {data.hasAuthenticator && (
+                <Button size="sm" title={t('account.authenticator.removeTitle')} onClick={() => setConfirming(true)}>
                   {t('account.authenticator.remove')}
                 </Button>
-              )}
-              {data.hasAuthenticator && confirming && (
-                <>
-                  <span className="help">{t('account.authenticator.removeQuestion')}</span>
-                  <Button variant="ghost" title={t('account.authenticator.keep')} onClick={() => setConfirming(false)}>
-                    {t('common.action.cancel')}
-                  </Button>
-                  <Button
-                    variant="danger"
-                    title={t('account.authenticator.removeTitle')}
-                    disabled={request.busy}
-                    onClick={() => void remove()}
-                  >
-                    {t('account.authenticator.remove')}
-                  </Button>
-                </>
               )}
             </>
           )
         }
       />
+      {confirming && (
+        <DangerConfirmDialog
+          confirm={{
+            text: t('account.authenticator.removeQuestion'),
+            action: t('account.authenticator.remove'),
+            dismiss: t('account.authenticator.keep'),
+            variant: 'danger',
+          }}
+          run={async () => {
+            setConfirming(false)
+            void remove()
+          }}
+          onClose={() => setConfirming(false)}
+        />
+      )}
       {setup.started && (
         <form
           className="ac-form"
@@ -907,32 +868,6 @@ function Authenticator() {
   )
 }
 
-/** A question with Cancel and a confirming button, in place of the button that asked it. */
-function Confirm({
-  question,
-  busy,
-  onCancel,
-  onConfirm,
-}: {
-  question: string
-  busy: boolean
-  onCancel: () => void
-  onConfirm: () => void
-}) {
-  const t = useT()
-  return (
-    <>
-      <span className="help">{question}</span>
-      <Button size="sm" variant="ghost" title={t('account.sessions.keep')} onClick={onCancel}>
-        {t('common.action.cancel')}
-      </Button>
-      <Button size="sm" variant="primary" title={t('account.sessions.signOutNow')} disabled={busy} onClick={onConfirm}>
-        {t('account.sessions.signOut')}
-      </Button>
-    </>
-  )
-}
-
 /** Sessions in the order shown; SignInAgain when the session is too old to list them. */
 async function loadSessionList(): Promise<SessionRow[] | 'signInAgain'> {
   try {
@@ -943,43 +878,15 @@ async function loadSessionList(): Promise<SessionRow[] | 'signInAgain'> {
   }
 }
 
-/** Grey rows where a list of sessions or passkeys will be: the rows' own name, line under it and button. */
-function ListSkeleton({ rows = 3, quiet = false }: { rows?: number; quiet?: boolean }) {
-  return (
-    <ul className={quiet ? 'ac-list ac-quiet-list' : 'ac-list'} aria-hidden="true">
-      {Array.from({ length: rows }, (_, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows never reorder
-        <li key={i} className="ac-session">
-          <div>
-            <Skeleton shape="text" width={110 + ((i * 29) % 40)} />
-            <Skeleton shape="text" width={150} />
-          </div>
-          <Skeleton width={64} height={28} />
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 /** A section of the account while the account itself loads: its title at once, its fields in grey. */
 function AccountSkeleton({ current, error, retry }: { current: SectionId; error: string | null; retry: () => void }) {
   const t = useT()
   const skeleton =
     current === 'security' ? (
       <div className="ac-methods">
-        <div className="ac-method-head">
-          <div className="ac-method-text">
-            <Skeleton shape="text" width={120} />
-            <Skeleton shape="text" width={220} />
-          </div>
-          <Skeleton width={96} height={32} />
-        </div>
-        <div className="ac-method-head ac-divided">
-          <div className="ac-method-text">
-            <Skeleton shape="text" width={80} />
-            <Skeleton shape="text" width={40} />
-          </div>
-          <Skeleton width={72} height={32} />
+        <SkeletonSettingRow control="button" />
+        <div className="ac-divided">
+          <SkeletonSettingRow index={1} control="button" />
         </div>
       </div>
     ) : null
@@ -1018,17 +925,15 @@ function Sessions() {
   const t = useT()
   const query = useQuery(SESSIONS, loadSessionList)
   const list = query.data
-  /** A session id, or 'others'. */
-  const [confirming, setConfirming] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
   const request = useRequest()
   const load = query.reload
   const sessions = Array.isArray(list) ? list : null
 
+  // Signing a device out acts at once (rule 5): it is signed in again with its next sign-in.
   const signOut = (action: () => Promise<void>, doneText: string) =>
     request.run(async () => {
       await action()
-      setConfirming(null)
       await load()
     }, doneText)
 
@@ -1036,49 +941,38 @@ function Sessions() {
   return (
     <Section id="ac-sessions" title={t('account.nav.sessions.label')}>
       {list === 'signInAgain' && (
-        <div className="ac-inline">
-          <span className="help">{t('account.sessions.signInAgain')}</span>
-          <SignInAgainButton />
-        </div>
+        <SettingRow title={t('account.sessions.signInAgain')} control={<SignInAgainButton />} />
       )}
       <Loading
         what={t('account.nav.sessions.label')}
         loading={!list}
         error={query.error}
         onRetry={() => void load()}
-        skeleton={<ListSkeleton rows={3} />}
+        skeleton={<SkeletonSettingRows rows={3} control="button" />}
       >
         {sessions && (
           <ul className="ac-list">
             {(showAll ? sessions : sessions.slice(0, SESSIONS_SHOWN)).map(s => (
-              <li key={s.id} className="ac-session">
-                <div>
-                  <b>{s.device}</b>
-                  <span className="help">
-                    {t('account.sessions.lastActive', { when: dateTimeLabel(s.lastActive) })}
-                  </span>
-                </div>
-                <div className="ac-row-actions">
-                  {s.current ? (
+              <SettingRow
+                as="li"
+                key={s.id}
+                title={s.device}
+                description={t('account.sessions.lastActive', { when: dateTimeLabel(s.lastActive) })}
+                control={
+                  s.current ? (
                     <Badge>{t('account.sessions.thisDevice')}</Badge>
-                  ) : confirming === s.id ? (
-                    <Confirm
-                      question={t('account.sessions.signOutQuestion')}
-                      busy={request.busy}
-                      onCancel={() => setConfirming(null)}
-                      onConfirm={() => void signOut(() => signOutSession(s.id), t('account.sessions.signedOut'))}
-                    />
                   ) : (
                     <Button
                       size="sm"
                       title={t('account.sessions.signOutDevice', { device: s.device })}
-                      onClick={() => setConfirming(s.id)}
+                      disabled={request.busy}
+                      onClick={() => void signOut(() => signOutSession(s.id), t('account.sessions.signedOut'))}
                     >
                       {t('account.sessions.signOut')}
                     </Button>
-                  )}
-                </div>
-              </li>
+                  )
+                }
+              />
             ))}
           </ul>
         )}
@@ -1093,18 +987,14 @@ function Sessions() {
       <FormStatus request={request} />
       {others > 0 && (
         <div className="ac-actions">
-          {confirming === 'others' ? (
-            <Confirm
-              question={t('account.sessions.signOutOthersQuestion', { count: others })}
-              busy={request.busy}
-              onCancel={() => setConfirming(null)}
-              onConfirm={() => void signOut(signOutOtherSessions, t('account.sessions.othersSignedOut'))}
-            />
-          ) : (
-            <Button title={t('account.sessions.signOutOthersTitle')} onClick={() => setConfirming('others')}>
-              {t('account.sessions.signOutOthers')}
-            </Button>
-          )}
+          <Button
+            size="sm"
+            title={t('account.sessions.signOutOthersTitle')}
+            disabled={request.busy}
+            onClick={() => void signOut(signOutOtherSessions, t('account.sessions.othersSignedOut'))}
+          >
+            {t('account.sessions.signOutOthers')}
+          </Button>
         </div>
       )}
     </Section>

@@ -13,8 +13,9 @@ import { useRun } from '../store.tsx'
 import { Checkbox, Select, Switch } from '../ui/controls.tsx'
 import { DateInput, Dialog, Input } from '../ui/form.tsx'
 import { Button } from '../ui/kit.tsx'
-import { List, ListEmpty, ListRow, MenuButton, type MenuItem } from '../ui/list.tsx'
 import { Loading, SkeletonList } from '../ui/LoadStates.tsx'
+import { List, ListEmpty, ListRow, MenuButton, type MenuItem } from '../ui/list.tsx'
+import { SettingRow, SkeletonSettingRow } from '../ui/SettingRow.tsx'
 import { endTimeOptions, startTimeOptions } from './businessHoursModel.ts'
 import {
   addDays,
@@ -213,16 +214,14 @@ export function Holidays({ canEdit, toast }: Props) {
       <Loading
         what={t('settings.holidays.publicHolidays')}
         loading={!loaded}
-        skeleton={<SkeletonList rows={1} action />}
+        skeleton={<SkeletonSettingRow control="button" />}
       >
-        <List label={t('settings.holidays.publicHolidays')} className="hd-calendar">
-          <CalendarRow
-            calendar={calendar}
-            canEdit={canEdit}
-            onChoose={() => setChoosing(true)}
-            onToggle={on => calendar && setCalendar({ ...calendar, on })}
-          />
-        </List>
+        <CalendarRow
+          calendar={calendar}
+          canEdit={canEdit}
+          onChoose={() => setChoosing(true)}
+          onToggle={on => calendar && setCalendar({ ...calendar, on })}
+        />
       </Loading>
       {choosing && (
         <CalendarDialog
@@ -308,10 +307,11 @@ function CalendarRow({
   const names = usePlaceNames(calendar)
   if (!calendar) {
     return (
-      <ListRow
+      <SettingRow
+        className="hd-calendar"
         title={t('settings.holidays.publicHolidays')}
-        sub={t('settings.holidays.calendar.notSet')}
-        actions={
+        description={t('settings.holidays.calendar.notSet')}
+        control={
           canEdit && (
             <Button size="sm" icon="calendar" onClick={onChoose}>
               {t('settings.holidays.calendar.choose')}
@@ -322,17 +322,18 @@ function CalendarRow({
     )
   }
   return (
-    <ListRow
-      off={!calendar.on}
+    <SettingRow
+      className="hd-calendar"
+      dimmed={!calendar.on}
       title={t('settings.holidays.publicHolidays')}
-      sub={
+      description={
         calendar.on
           ? names
             ? calendarSummary(calendar, names.country, names.state)
             : '…'
           : t('settings.holidays.calendar.off')
       }
-      actions={
+      control={
         <>
           {canEdit && (
             <Button size="sm" variant="ghost" onClick={onChoose}>
@@ -446,11 +447,13 @@ function AddDay({
         min={today}
         onChange={setDate}
         aria-label={t('settings.holidays.add.day')}
+        size="sm"
         className="hd-date"
       />
       <Input
         value={name}
         onChange={e => setName(e.target.value)}
+        size="sm"
         placeholder={t('settings.holidays.add.namePlaceholder')}
         aria-label={t('settings.holidays.add.name')}
         maxLength={80}
@@ -458,7 +461,7 @@ function AddDay({
       <Checkbox checked={yearly} onChange={setYearly} className="hd-yearly">
         {t('settings.holidays.everyYear')}
       </Checkbox>
-      <Button type="submit" disabled={!date}>
+      <Button size="sm" type="submit" disabled={!date}>
         {t('settings.holidays.add.button')}
       </Button>
     </form>

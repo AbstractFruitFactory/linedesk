@@ -10,7 +10,6 @@ import {
   type AiDisclosure,
   type AssistantLanguages,
   aiDisclosureRisk,
-  answeredQuestionLine,
   BEHAVIOURS,
   type BehaviourId,
   COMMUNICATION_STYLES,
@@ -48,11 +47,12 @@ import { useOutboundCountries } from '../onboarding/outbound-number.ts'
 import { openGroupCount } from '../review/reviewModel.ts'
 import { useAssistants, useRows, useRun } from '../store.tsx'
 import { appLink } from '../ui/AppLink.tsx'
-import { RadioCard } from '../ui/controls.tsx'
+import { RadioCard, Select, Switch } from '../ui/controls.tsx'
 import { FormMessage, Input, onSaveKey, SaveBar, Textarea } from '../ui/form.tsx'
 import { Button, Icon, Note } from '../ui/kit.tsx'
 import { Loading, LoadProblem, Skeleton, useLoading, useLoadState } from '../ui/LoadStates.tsx'
 import { type SearchOption, SearchSelect } from '../ui/SearchSelect.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 import { type PageSection, SettingsLayout, sectionHash, sectionParts, useSection } from '../ui/SettingsLayout.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
 import { useWorkspaceCountry, useWorkspaceLanguage } from '../workspaceLocale.ts'
@@ -105,9 +105,7 @@ import {
   FollowsLine,
   ReadOnlyNote,
   Section,
-  SelectRow,
   SkeletonSection,
-  SwitchRow,
   TextArea,
   TextInput,
 } from './fields.tsx'
@@ -423,23 +421,35 @@ function Behaviours({ draft, set }: SectionProps) {
       description={t('settings.assistant.rules.description')}
       help={t('settings.assistant.rules.help', { name: assistantName(draft, t) })}
     >
-      <div className="as-checklist">
+      <div className="k-setrows as-checklist">
         <AiDisclosureRow draft={draft} set={set} />
-        <SelectRow
-          id="as-style"
+        <SettingRow
           title={t('settings.assistant.rules.style')}
           description={t('settings.assistant.rules.styleDescription', { name: nameInSentence(draft, t) })}
-          value={draft.communication_style}
-          options={COMMUNICATION_STYLES.map(style => ({ value: style, label: t(STYLE_LABELS[style]) }))}
-          onChange={style => set('communication_style', style)}
+          control={
+            <Select
+              id="as-style"
+              size="sm"
+              align="end"
+              value={draft.communication_style}
+              options={COMMUNICATION_STYLES.map(style => ({ value: style, label: t(STYLE_LABELS[style]) }))}
+              onChange={style => set('communication_style', style)}
+              label={t('settings.assistant.rules.style')}
+            />
+          }
         />
         {BEHAVIOURS.map(b => (
-          <SwitchRow
+          <SettingRow
             key={b.id}
             title={t(BEHAVIOUR_LABELS[b.id])}
             aside={draft.behaviours[b.id] === b.on ? undefined : t('settings.assistant.rules.changed')}
-            on={draft.behaviours[b.id]}
-            onChange={on => set('behaviours', { ...draft.behaviours, [b.id]: on })}
+            control={
+              <Switch
+                label={t(BEHAVIOUR_LABELS[b.id])}
+                on={draft.behaviours[b.id]}
+                onChange={on => set('behaviours', { ...draft.behaviours, [b.id]: on })}
+              />
+            }
           />
         ))}
       </div>
@@ -560,14 +570,21 @@ export function AiDisclosureRow({ draft, set }: SectionProps) {
       : null
   return (
     <>
-      <SelectRow
-        id="as-ai-disclosure"
+      <SettingRow
         title={t('settings.assistant.disclosure.title')}
         description={t('settings.assistant.disclosure.description', { name })}
         note={lawHint}
-        value={draft.ai_disclosure}
-        options={AI_DISCLOSURE_MODES.map(mode => ({ value: mode, label: t(DISCLOSURE_LABELS[mode]) }))}
-        onChange={pick}
+        control={
+          <Select
+            id="as-ai-disclosure"
+            size="sm"
+            align="end"
+            value={draft.ai_disclosure}
+            options={AI_DISCLOSURE_MODES.map(mode => ({ value: mode, label: t(DISCLOSURE_LABELS[mode]) }))}
+            onChange={pick}
+            label={t('settings.assistant.disclosure.title')}
+          />
+        }
       />
       {risk.level === 'strong' && (
         <Note tone="warning">

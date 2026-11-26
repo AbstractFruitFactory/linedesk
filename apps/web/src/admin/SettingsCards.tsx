@@ -22,18 +22,17 @@ import { T, useFormat, useT } from '@linedesk/i18n/react'
 import { type ReactNode, useState } from 'react'
 import { brandName } from '../brand.ts'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
+import { agentLabel } from '../onboarding/AgentPicker.tsx'
+import { Field } from '../settings/fields.tsx'
 import { externalLink } from '../settings/ZapierGuide.tsx'
 import { appLink, ExternalLink, LinkButton } from '../ui/AppLink.tsx'
 import { Switch } from '../ui/controls.tsx'
-import { Field } from '../settings/fields.tsx'
 import { Card, Input } from '../ui/form.tsx'
 import { Badge, Button, cx } from '../ui/kit.tsx'
 import { Loading, Skeleton, SkeletonRows } from '../ui/LoadStates.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
-import { type LivekitStatus, loadLivekitStatus, runAdmin, type ServiceStatus } from './api.ts'
-import { agentLabel } from '../onboarding/AgentPicker.tsx'
-import { InternationalTransfers } from './InternationalTransfers.tsx'
-import { SignupAccess } from './SignupAccess.tsx'
+import { runAdmin } from './api.ts'
 
 export const CLONING = 'admin.voiceCloning'
 export const loadCloning = async () => (await runAdmin('voiceCloning.get', {})) as VoiceCloningData
@@ -56,25 +55,25 @@ export function VoiceCloning() {
   }
   return (
     <Card title={t('admin.system.cloning')} help={t('admin.system.cloningHelp', { brand: brandName() })}>
-      <div className="swrow">
-        <div>
-          <b>{t('admin.system.cloningAllow')}</b>
-        </div>
-        <Loading
-          what={t('admin.system.cloning')}
-          loading={!query.data}
-          error={query.error}
-          onRetry={() => void query.reload()}
-          skeleton={<Skeleton width={34} height={20} className="sk-round" />}
-        >
-          <Switch
-            on={on}
-            onChange={v => void change(v)}
-            label={t('admin.system.cloningAllow')}
-            disabled={!query.data}
-          />
-        </Loading>
-      </div>
+      <SettingRow
+        title={t('admin.system.cloningAllow')}
+        control={
+          <Loading
+            what={t('admin.system.cloning')}
+            loading={!query.data}
+            error={query.error}
+            onRetry={() => void query.reload()}
+            skeleton={<Skeleton width={34} height={20} className="sk-round" />}
+          >
+            <Switch
+              on={on}
+              onChange={v => void change(v)}
+              label={t('admin.system.cloningAllow')}
+              disabled={!query.data}
+            />
+          </Loading>
+        }
+      />
       {problem && (
         <p className="k-field-msg" role="alert">
           {problem}
@@ -271,28 +270,26 @@ export function GermanNumbers() {
       (askCodes && typedCodes.join(',') !== data.savedAreaCodes.join(',')))
   return (
     <Card title={t('admin.system.germanNumbers')} help={t('admin.system.germanNumbersHelp')}>
-      <div className="swrow">
-        <div>
-          <b>{t('admin.system.germanNumbersOn')}</b>
-          {data?.on && !data.requirementGroupId && (
-            <span className="help">{t('admin.system.germanNumbersNoGroup')}</span>
-          )}
-        </div>
-        <Loading
-          what={t('admin.system.germanNumbers')}
-          loading={!data}
-          error={query.error}
-          onRetry={() => void query.reload()}
-          skeleton={<Skeleton width={34} height={20} className="sk-round" />}
-        >
-          <Switch
-            on={data?.on ?? false}
-            onChange={v => void save({ on: v })}
-            label={t('admin.system.germanNumbersOn')}
-            disabled={!data || saving}
-          />
-        </Loading>
-      </div>
+      <SettingRow
+        title={t('admin.system.germanNumbersOn')}
+        description={data?.on && !data.requirementGroupId && t('admin.system.germanNumbersNoGroup')}
+        control={
+          <Loading
+            what={t('admin.system.germanNumbers')}
+            loading={!data}
+            error={query.error}
+            onRetry={() => void query.reload()}
+            skeleton={<Skeleton width={34} height={20} className="sk-round" />}
+          >
+            <Switch
+              on={data?.on ?? false}
+              onChange={v => void save({ on: v })}
+              label={t('admin.system.germanNumbersOn')}
+              disabled={!data || saving}
+            />
+          </Loading>
+        }
+      />
       {data && (
         <form
           className="adm-german-numbers"

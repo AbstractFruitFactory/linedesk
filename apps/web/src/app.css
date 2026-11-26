@@ -540,7 +540,7 @@ a.auth-switch {
   padding-top: 14px;
   border-top: 1px solid var(--line);
 }
-/* Sign-in & security: one block per method, its name and state at the left, its one button at the right (LIN-766). */
+/* Sign-in & security: one block per method, its SettingRow on top and what it opens below it (LIN-766). */
 .ac-methods {
   display: grid;
   gap: 14px;
@@ -548,49 +548,6 @@ a.auth-switch {
 .ac-methods > .ac-divided:first-child {
   padding-top: 0;
   border-top: 0;
-}
-.ac-method-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 32px;
-}
-.ac-method-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.ac-method-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.ac-method-title h3 {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-}
-.ac-method-head > .ac-actions {
-  flex: none;
-}
-/* The passkeys under their header: quiet grey rows, Remove as a ghost button. */
-.ac-quiet-list {
-  gap: 4px;
-}
-.ac-quiet-list .ac-session,
-.ac-quiet-list .ac-session:first-child {
-  min-height: 0;
-  padding: 8px 6px 8px 12px;
-  border-top: 0;
-  border-radius: var(--radius-sm);
-  background: var(--surface-hover);
-}
-@media (max-width: 640px) {
-  .ac-method-head {
-    flex-wrap: wrap;
-  }
 }
 .ac-inline {
   display: flex;
@@ -614,8 +571,7 @@ a.auth-switch {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ac-actions,
-.ac-row-actions {
+.ac-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -631,28 +587,7 @@ a.auth-switch {
   margin: 0;
   padding: 0;
   display: grid;
-}
-.ac-session {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 48px;
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
-}
-.ac-session:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-.ac-session > div:first-child {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.ac-session b {
-  font-size: 13.5px;
-  font-weight: 500;
+  gap: 10px;
 }
 /* "Show N more" under the sessions: the ghost button's label starts at the list's left edge. */
 #ac-sessions > div:not([class]) > .k-btn-ghost:only-child {
@@ -2995,9 +2930,9 @@ button.k-link {
   line-height: 22px;
   overflow-wrap: anywhere;
 }
-.ws-identity .adm-feature-body {
+.ws-identity .k-feature-body {
   margin-top: 14px;
 }
-.ws-general > .adm-feature-group {
+.ws-general > .k-line-group {
   margin-top: 12px;
 }

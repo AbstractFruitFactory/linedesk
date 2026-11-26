@@ -17,10 +17,11 @@ import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { i18n } from '../i18n/index.tsx'
 import { LinkButton } from '../ui/AppLink.tsx'
-import { RadioCard, type SelectOption } from '../ui/controls.tsx'
+import { RadioCard, Select, type SelectOption } from '../ui/controls.tsx'
 import { Badge, Icon } from '../ui/kit.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 import type { Draft } from './assistantDraft.ts'
-import { Section, SelectRow } from './fields.tsx'
+import { Section } from './fields.tsx'
 import { DEFAULT_CHOICE, levelName, levelPrice, pricePerMinute } from './levelModel.ts'
 import { useVoiceOptions } from './VoiceSettings.tsx'
 
@@ -141,38 +142,59 @@ export function CallQualitySettings({ picks, onChange, name, savedLevel }: Props
           </summary>
           <div className="vp-more-body">
             {level === 'ultra' ? (
-              <SelectRow
-                id="as-realtime-model"
+              <SettingRow
                 title={t('settings.voice.quality.realtimeModel')}
                 description={t('settings.voice.quality.realtimeModelHelp')}
-                value={picks.realtime_model}
-                options={modelOptions(current.realtimeModels, current.defaults.realtime, picks.realtime_model)}
-                onChange={realtime_model => onChange({ ...picks, realtime_model })}
+                control={
+                  <Select
+                    id="as-realtime-model"
+                    size="sm"
+                    align="end"
+                    value={picks.realtime_model}
+                    options={modelOptions(current.realtimeModels, current.defaults.realtime, picks.realtime_model)}
+                    onChange={realtime_model => onChange({ ...picks, realtime_model })}
+                    label={t('settings.voice.quality.realtimeModel')}
+                  />
+                }
               />
             ) : (
               <>
                 {current.models.length > 0 && (
-                  <SelectRow
-                    id="as-llm-model"
+                  <SettingRow
                     title={t('settings.voice.quality.languageModel')}
                     description={t('settings.voice.quality.languageModelHelp', { name })}
-                    value={picks.llm_model}
-                    options={modelOptions(current.models, current.defaults.llm, picks.llm_model)}
-                    onChange={llm_model => onChange({ ...picks, llm_model })}
+                    control={
+                      <Select
+                        id="as-llm-model"
+                        size="sm"
+                        align="end"
+                        value={picks.llm_model}
+                        options={modelOptions(current.models, current.defaults.llm, picks.llm_model)}
+                        onChange={llm_model => onChange({ ...picks, llm_model })}
+                        label={t('settings.voice.quality.languageModel')}
+                      />
+                    }
                   />
                 )}
                 {voiceChoices.length > 0 && (
-                  <SelectRow
-                    id="as-voice-model"
+                  <SettingRow
                     title={t('settings.voice.quality.voiceModel')}
                     description={t('settings.voice.quality.voiceModelHelp')}
-                    value={picks.voice.model}
-                    options={modelOptions(
-                      voiceChoices,
-                      current.defaults.voice[picks.voice.provider],
-                      picks.voice.model,
-                    )}
-                    onChange={model => onChange({ ...picks, voice: { ...picks.voice, model } })}
+                    control={
+                      <Select
+                        id="as-voice-model"
+                        size="sm"
+                        align="end"
+                        value={picks.voice.model}
+                        options={modelOptions(
+                          voiceChoices,
+                          current.defaults.voice[picks.voice.provider],
+                          picks.voice.model,
+                        )}
+                        onChange={model => onChange({ ...picks, voice: { ...picks.voice, model } })}
+                        label={t('settings.voice.quality.voiceModel')}
+                      />
+                    }
                   />
                 )}
               </>

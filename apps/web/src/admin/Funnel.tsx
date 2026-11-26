@@ -5,9 +5,9 @@ import { useFormat, useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { useQuery } from '../cachedQuery.ts'
 import { Select } from '../ui/controls.tsx'
+import { FeatureLine } from '../ui/FeatureLine.tsx'
 import { Loading, Skeleton, SkeletonRows } from '../ui/LoadStates.tsx'
 import { type FunnelCounts, loadFunnel } from './api.ts'
-import { FeatureLine } from './FeatureLine.tsx'
 
 const RANGES = ['4', '8', '12', '26'] as const
 type Range = (typeof RANGES)[number]

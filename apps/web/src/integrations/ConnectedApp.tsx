@@ -27,13 +27,14 @@ import { useFormat, useT } from '@linedesk/i18n/react'
 import { useEffect, useState } from 'react'
 import { refreshQuery, useQuery } from '../cachedQuery.ts'
 import { refreshOnReturn } from '../refreshOnReturn.ts'
-import { Section, SwitchRow } from '../settings/fields.tsx'
+import { Section } from '../settings/fields.tsx'
 import { callAction, readAction, useWriteAction } from '../settings/settings-api.ts'
 import { useRows, useRun } from '../store.tsx'
-import { Checkbox } from '../ui/controls.tsx'
+import { Checkbox, Switch } from '../ui/controls.tsx'
 import { Badge, Button, Icon } from '../ui/kit.tsx'
 import { Loading, SkeletonList, useLoadState } from '../ui/LoadStates.tsx'
 import { List, ListEmpty, ListRow } from '../ui/list.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 import { appConnectErrorKey, appConnectResult, appPushErrorKey, appSettingsWith, nameKey } from './catalog.ts'
 import { SHOPIFY_SETUP, ShopifyNotConnected, shopToConnect, withoutConnect } from './ShopifySetup.tsx'
 
@@ -481,16 +482,21 @@ function AppSettings({
     const text = settingText(app, id)
     const inverted = INVERTED.includes(id)
     return (
-      <SwitchRow
+      <SettingRow
         key={id}
         title={t(text.title)}
         description={t(text.help, { name })}
-        tip={t(text.tip, { name })}
-        on={inverted ? !on(id) : on(id)}
-        onChange={value => set(id, inverted ? !value : value)}
-        disabled={!canEdit}
-        nested={AFTER_LOG_CALLS.includes(id)}
         dimmed={AFTER_LOG_CALLS.includes(id) && !logging}
+        nested={AFTER_LOG_CALLS.includes(id)}
+        control={
+          <Switch
+            label={t(text.title)}
+            on={inverted ? !on(id) : on(id)}
+            onChange={value => set(id, inverted ? !value : value)}
+            disabled={!canEdit}
+            title={t(text.tip, { name })}
+          />
+        }
       />
     )
   }
@@ -551,7 +557,7 @@ function AppSettings({
             <section key={g.title} className="ig-swgroup" aria-label={t(g.title)}>
               <h3>{t(g.title)}</h3>
               {g.help && <p className="help">{t(g.help, { name })}</p>}
-              <div className="st-swlist">{g.ids.map(row)}</div>
+              <div className="k-setrows">{g.ids.map(row)}</div>
             </section>
           ))}
           {app === 'shopify' && (
@@ -569,7 +575,7 @@ function AppSettings({
           )}
         </div>
       ) : (
-        <div className="st-swlist">{APP_SETTINGS[app].map(row)}</div>
+        <div className="k-setrows">{APP_SETTINGS[app].map(row)}</div>
       )}
       {app === 'shopify' && (
         <div className="ig-setup-done">

@@ -7,7 +7,7 @@ import { SIGNUP_RULE_RANGES } from '@linedesk/db/types'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { fmt, intlLocale } from '../i18n/format.ts'
 import { i18n } from '../i18n/index.tsx'
-import type { LineState } from './FeatureLine.tsx'
+import type { LineState } from '../ui/FeatureLine.tsx'
 import { formatUsd } from './model.ts'
 import { stripeEventsHref } from './route.ts'
 

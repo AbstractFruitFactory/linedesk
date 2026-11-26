@@ -218,10 +218,10 @@ test("Billing's own page: lines like Features under Operations and Setup, each a
     automaticTax: false,
   }
   const html = renderList(null)
-  expect(html).toContain('<h3 class="adm-feature-group">Operations</h3>')
-  expect(html).toContain('<h3 class="adm-feature-group">Setup</h3>')
+  expect(html).toContain('<h3 class="k-line-group">Operations</h3>')
+  expect(html).toContain('<h3 class="k-line-group">Setup</h3>')
   expect(html.indexOf('Operations')).toBeLessThan(html.indexOf('Setup'))
-  expect(html.match(/class="k-card adm-feature"/g)).toHaveLength(6)
+  expect(html.match(/class="k-card k-feature"/g)).toHaveLength(6)
   // Each line's button is a link to its page: Connect for Stripe not connected, Change for Prices and rules.
   expect(html).toContain(
     '<a class="k-btn k-btn-secondary k-btn-sm" href="#admin/billing/stripe"><span>Connect</span></a>',

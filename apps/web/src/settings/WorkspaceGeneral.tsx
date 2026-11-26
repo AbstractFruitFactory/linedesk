@@ -6,18 +6,34 @@
 // change them; members see them, with one note on top saying why they can't. Under Calls, lines as on Server admin ›
 // Features: Recordings and, for owners and admins, Export calls. `#workspace/general/edit`, `…/recordings` and
 // `…/export` open the part they name.
-import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+
+import { type BusinessKind, phoneCountryName, type WorkspaceCountrySource } from '@linedesk/actions'
 import { useT } from '@linedesk/i18n/react'
+import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { i18n } from '../i18n/index.tsx'
+import { refreshGoLiveChecklist } from '../inbox/GoLiveChecklist.tsx'
 import { showAppointmentValue } from '../insights/Insights.tsx'
+import { rejectionText } from '../shell/rejections.ts'
+import { movedHash } from '../shell/useRoute.ts'
+import { WorkspaceMark, workspaceIconOf } from '../shell/WorkspaceMark.tsx'
+import { useWorkspaces } from '../shell/WorkspaceSwitcher.tsx'
 import { useRun } from '../store.tsx'
-import { Input } from '../ui/form.tsx'
+import { tabWorkspace } from '../tabWorkspace.ts'
 import { LinkButton } from '../ui/AppLink.tsx'
+import { Select } from '../ui/controls.tsx'
+import { FeatureLine, LineGroup, useOpenLines } from '../ui/FeatureLine.tsx'
+import { Input } from '../ui/form.tsx'
+import { Button } from '../ui/kit.tsx'
 import { Loading, Skeleton } from '../ui/LoadStates.tsx'
+import { sectionParts } from '../ui/SettingsLayout.tsx'
 import { AppointmentValue } from './AppointmentValue.tsx'
 import { useAppointmentsInUse } from './appointmentsInUse.ts'
 import { TimeZoneSelect } from './BusinessHours.tsx'
+import { kindLabel, kindOptions } from './businessKind.ts'
+import { CountrySelect } from './CountrySelect.tsx'
+import { ExportCalls } from './ExportCalls.tsx'
 import { Field, FollowsLine, ReadOnlyNote } from './fields.tsx'
-import { rejectionText } from '../shell/rejections.ts'
+import { Recordings, useRecordingState } from './Recordings.tsx'
 import {
   callAction,
   patchWorkspaceSettings,
@@ -25,28 +41,11 @@ import {
   useWorkspaceSettings,
   useWriteAction,
 } from './settings-api.ts'
-import { renameCheck, saveRename } from './workspaceGeneral.ts'
-import { CountrySelect } from './CountrySelect.tsx'
-import { clockIn, timeZoneLabel } from './timeZones.ts'
-import { AUTOMATIC, explicitCountryPatch } from './workspaceLocaleModel.ts'
-import { WorkspaceIconField } from './WorkspaceIconField.tsx'
-import { refreshGoLiveChecklist } from '../inbox/GoLiveChecklist.tsx'
-import { Select } from '../ui/controls.tsx'
-import { kindLabel, kindOptions } from './businessKind.ts'
-import { type BusinessKind, phoneCountryName, type WorkspaceCountrySource } from '@linedesk/actions'
-import { i18n } from '../i18n/index.tsx'
 import { useNow } from './TimeZonePicker.tsx'
-import { FeatureLine, LineGroup, useOpenLines } from '../admin/FeatureLine.tsx'
-import '../admin/admin.css'
-import { WorkspaceMark, workspaceIconOf } from '../shell/WorkspaceMark.tsx'
-import { useWorkspaces } from '../shell/WorkspaceSwitcher.tsx'
-import { tabWorkspace } from '../tabWorkspace.ts'
-import { Button } from '../ui/kit.tsx'
-import { sectionParts } from '../ui/SettingsLayout.tsx'
-import { movedHash } from '../shell/useRoute.ts'
-import { ExportCalls } from './ExportCalls.tsx'
-import { Recordings, useRecordingState } from './Recordings.tsx'
-import { zoneCity } from './timeZones.ts'
+import { clockIn, timeZoneLabel, zoneCity } from './timeZones.ts'
+import { WorkspaceIconField } from './WorkspaceIconField.tsx'
+import { renameCheck, saveRename } from './workspaceGeneral.ts'
+import { AUTOMATIC, explicitCountryPatch } from './workspaceLocaleModel.ts'
 
 /** Where an automatic country comes from ("from your assistant's number"); null when there is nothing to name. */
 const countrySourceLabel = (source: WorkspaceCountrySource): string | null =>
@@ -176,7 +175,7 @@ export function WorkspaceGeneral({ canEdit, name, onRenamed, toast }: Props) {
           </Button>
         </div>
         {editing && (
-          <div id="ws-general-fields" className="adm-feature-body">
+          <div id="ws-general-fields" className="k-feature-body">
             <GeneralFields canEdit={canEdit} name={name} onRenamed={onRenamed} toast={toast} />
           </div>
         )}

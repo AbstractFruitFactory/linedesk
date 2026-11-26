@@ -6,9 +6,10 @@ import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
-import { SelectRow, SkeletonSelectRow } from '../settings/fields.tsx'
-import { Loading } from '../ui/LoadStates.tsx'
 import type { SelectOption } from '../ui/controls.tsx'
+import { Select } from '../ui/controls.tsx'
+import { Loading } from '../ui/LoadStates.tsx'
+import { SettingRow, SkeletonSettingRow } from '../ui/SettingRow.tsx'
 import { runAdmin } from './api.ts'
 
 export const TOOLS_QUERY = 'admin.calendarTools'
@@ -107,24 +108,25 @@ export function CalendarTools() {
         loading={!data}
         error={query.error}
         onRetry={() => void query.reload()}
-        skeleton={
-          <>
-            {tools.map(tool => (
-              <SkeletonSelectRow key={tool} title={t(TOOL[tool].title)} />
-            ))}
-          </>
-        }
+        skeleton={tools.map(tool => <SkeletonSettingRow key={tool} title={t(TOOL[tool].title)} control="select" />)}
       >
         {data &&
           tools.map(tool => (
-            <SelectRow
+            <SettingRow
               key={tool}
-              id={`adm-calendar-${tool}`}
               title={t(TOOL[tool].title)}
               description={describe(t, tool, data.modes[tool])}
-              value={data.modes[tool]}
-              options={optionsOf(t, tool, data.apps.includes(tool))}
-              onChange={mode => void change(tool, mode)}
+              control={
+                <Select
+                  id={`adm-calendar-${tool}`}
+                  size="sm"
+                  align="end"
+                  value={data.modes[tool]}
+                  options={optionsOf(t, tool, data.apps.includes(tool))}
+                  onChange={mode => void change(tool, mode)}
+                  label={t(TOOL[tool].title)}
+                />
+              }
             />
           ))}
       </Loading>

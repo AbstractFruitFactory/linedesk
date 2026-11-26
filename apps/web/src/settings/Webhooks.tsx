@@ -19,19 +19,20 @@ import { useT } from '@linedesk/i18n/react'
 import { type FormEvent, Fragment, useEffect, useState } from 'react'
 import { useRows, useRun } from '../store.tsx'
 import { useSupportAccess } from '../supportAccess.ts'
-import { Loading, SkeletonList, SkeletonRows, useLoadState } from '../ui/LoadStates.tsx'
 import { Checkbox, Switch } from '../ui/controls.tsx'
+import { DangerConfirmDialog } from '../ui/DangerConfirmDialog.tsx'
 import { Dialog, Input } from '../ui/form.tsx'
 import type { HelpContent } from '../ui/HelpTip.tsx'
 import { Badge, Button } from '../ui/kit.tsx'
-import { StatusMark } from '../ui/StatusMark.tsx'
-import { DangerConfirmDialog } from '../ui/DangerConfirmDialog.tsx'
+import { Loading, SkeletonList, SkeletonRows, useLoadState } from '../ui/LoadStates.tsx'
 import { List, ListEmpty, ListRow, MenuButton } from '../ui/list.tsx'
-import { Field, Section, SwitchRow } from './fields.tsx'
+import { StatusMark } from '../ui/StatusMark.tsx'
+import { Field, Section } from './fields.tsx'
 import { callAction, readAction, useWriteAction } from './settings-api.ts'
 import { lookupTestText, WebhookLookups } from './WebhookLookups.tsx'
 import './webhooks.css'
 import { fmt } from '../i18n/format.ts'
+import { SettingRow } from '../ui/SettingRow.tsx'
 
 /** Each hook's name (the switch, the Send checkbox) and its test item in the row's menu. */
 const HOOK_LABEL: Record<WebhookHook, MessageKey> = {
@@ -149,12 +150,13 @@ function HookSwitches({ endpoint, toast }: { endpoint: WebhookEndpoint; toast: P
     <div className="wh-hooks">
       {webhookHooks.map(hook => (
         <Fragment key={hook}>
-          <SwitchRow
+          <SettingRow
             title={t(HOOK_LABEL[hook])}
             description={hookLine(t, hook)}
             help={hookTip(t, hook)}
-            on={endpoint.hooks.includes(hook)}
-            onChange={on => set(hook, on)}
+            control={
+              <Switch label={t(HOOK_LABEL[hook])} on={endpoint.hooks.includes(hook)} onChange={on => set(hook, on)} />
+            }
           />
           {hook === 'during_call' && endpoint.hooks.includes(hook) && (
             <WebhookLookups endpoint={endpoint} toast={toast} />

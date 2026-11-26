@@ -38,7 +38,7 @@ import { useAssistantNameIfAny } from '../store.tsx'
 import { tabWorkspace } from '../tabWorkspace.ts'
 import { readTrialLink, takeAlreadyRunning } from '../trialLink.ts'
 import { appLink, ExternalLink, LinkButton } from '../ui/AppLink.tsx'
-import { Select } from '../ui/controls.tsx'
+import { Select, Switch } from '../ui/controls.tsx'
 import { DangerConfirmDialog } from '../ui/DangerConfirmDialog.tsx'
 import { Dialog, FormField, Input } from '../ui/form.tsx'
 import { Badge, Button, Note } from '../ui/kit.tsx'
@@ -46,6 +46,7 @@ import { Loading, Skeleton } from '../ui/LoadStates.tsx'
 import { List, ListEmpty, ListRow } from '../ui/list.tsx'
 import { PlanCard, usePlanPrice } from '../ui/PlanCard.tsx'
 import { PriceLine, usePrice } from '../ui/price.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 import {
   ADD_CALLS_PARAM,
   AMOUNT_CHOICES,
@@ -80,7 +81,7 @@ import {
   yearlyRefundLine,
 } from './billingModel.ts'
 import { loadOverview, loadState, loadWorkspaceUsage, OVERVIEW, STATE, WORKSPACE_USAGE } from './billingQueries.ts'
-import { Section, SwitchRow } from './fields.tsx'
+import { Section } from './fields.tsx'
 import { callAction } from './settings-api.ts'
 import { zoneCity } from './timeZones.ts'
 import './billing.css'
@@ -903,45 +904,50 @@ function CallsCard({ bill, toast }: { bill: BillingOverviewBill; toast: (text: s
       }
     >
       {calls.workspaces.map(w => (
-        <div className="swrow billing-calls-row" key={w.workspaceId}>
-          <div>
-            <b>{several ? w.name : t('settings.billing.calls.rowTitle')}</b>
-            <span className="help">
-              {w.extraCalls
-                ? t(
-                    // Added at activation in a trial: charged with the plan, and in use, from the trial's end.
-                    bill.status === 'trialing'
-                      ? 'settings.billing.calls.rowExtraTrial'
-                      : 'settings.billing.calls.rowExtra',
-                    { count: w.limit, price: price(w.extraCalls) },
-                  )
-                : t('settings.billing.calls.rowIncluded', { count: w.limit })}
-            </span>
-            {w.busyCallers > 0 && (
+        <SettingRow
+          key={w.workspaceId}
+          title={several ? w.name : t('settings.billing.calls.rowTitle')}
+          description={
+            w.extraCalls
+              ? t(
+                  // Added at activation in a trial: charged with the plan, and in use, from the trial's end.
+                  bill.status === 'trialing'
+                    ? 'settings.billing.calls.rowExtraTrial'
+                    : 'settings.billing.calls.rowExtra',
+                  { count: w.limit, price: price(w.extraCalls) },
+                )
+              : t('settings.billing.calls.rowIncluded', { count: w.limit })
+          }
+          note={
+            w.busyCallers > 0 && (
               <span className="help">
                 {t('settings.billing.calls.busyCallers', { count: w.busyCallers, days: BUSY_WINDOW_DAYS })}
               </span>
-            )}
-          </div>
-          <Select
-            id={`billing-calls-${w.workspaceId}`}
-            size="sm"
-            align="end"
-            value={String(w.extraCalls)}
-            disabled={!editable}
-            label={several ? t('settings.billing.calls.labelFor', { name: w.name }) : t('settings.billing.calls.label')}
-            options={extraCallChoices(calls, w.extraCalls).map(extra => ({
-              value: String(extra),
-              label: t('settings.billing.calls.option', { count: calls.includedPerWorkspace + extra }),
-              description:
-                extra === 0
-                  ? t('settings.billing.calls.optionIncluded')
-                  : t('settings.billing.calls.optionPrice', { price: price(extra) }),
-              disabled: extra > w.extraCalls && !calls.canAdd,
-            }))}
-            onChange={v => setAsking({ workspaceId: w.workspaceId, name: w.name, from: w.extraCalls, to: Number(v) })}
-          />
-        </div>
+            )
+          }
+          control={
+            <Select
+              id={`billing-calls-${w.workspaceId}`}
+              size="sm"
+              align="end"
+              value={String(w.extraCalls)}
+              disabled={!editable}
+              label={
+                several ? t('settings.billing.calls.labelFor', { name: w.name }) : t('settings.billing.calls.label')
+              }
+              options={extraCallChoices(calls, w.extraCalls).map(extra => ({
+                value: String(extra),
+                label: t('settings.billing.calls.option', { count: calls.includedPerWorkspace + extra }),
+                description:
+                  extra === 0
+                    ? t('settings.billing.calls.optionIncluded')
+                    : t('settings.billing.calls.optionPrice', { price: price(extra) }),
+                disabled: extra > w.extraCalls && !calls.canAdd,
+              }))}
+              onChange={v => setAsking({ workspaceId: w.workspaceId, name: w.name, from: w.extraCalls, to: Number(v) })}
+            />
+          }
+        />
       ))}
       {!calls.canAdd && editable && (
         <span className="help">
@@ -1586,7 +1592,7 @@ function AutoRechargeCard({ bill, toast }: { bill: BillingOverviewBill; toast: (
 
   return (
     <Section id="billing-auto" title={t('settings.billing.auto.title')}>
-      <SwitchRow
+      <SettingRow
         title={t('settings.billing.auto.switch')}
         description={
           auto.on
@@ -1596,9 +1602,14 @@ function AutoRechargeCard({ bill, toast }: { bill: BillingOverviewBill; toast: (
               })
             : terms
         }
-        on={auto.on}
-        disabled={!editable}
-        onChange={on => void save({ ...auto, on })}
+        control={
+          <Switch
+            label={t('settings.billing.auto.switch')}
+            on={auto.on}
+            onChange={on => void save({ ...auto, on })}
+            disabled={!editable}
+          />
+        }
       />
       {auto.on && (
         <div className="billing-row">
@@ -1634,25 +1645,23 @@ function AutoRechargeCard({ bill, toast }: { bill: BillingOverviewBill; toast: (
           </FormField>
         </div>
       )}
-      <div className="swrow">
-        <div>
-          <b>{t('settings.billing.cap.title')}</b>
-          <span className="help">
-            {t(bill.taxed ? 'settings.billing.cap.textTaxed' : 'settings.billing.cap.text', {
-              cap: money(bill.cap.effectiveCents),
-              used: money(bill.cap.usedThisMonthCents),
-            })}
-          </span>
-        </div>
-        <Button
-          size="sm"
-          disabled={!editable}
-          title={t('settings.billing.cap.buttonTip')}
-          onClick={() => setCapOpen(true)}
-        >
-          {t('settings.billing.cap.button')}
-        </Button>
-      </div>
+      <SettingRow
+        title={t('settings.billing.cap.title')}
+        description={t(bill.taxed ? 'settings.billing.cap.textTaxed' : 'settings.billing.cap.text', {
+          cap: money(bill.cap.effectiveCents),
+          used: money(bill.cap.usedThisMonthCents),
+        })}
+        control={
+          <Button
+            size="sm"
+            disabled={!editable}
+            title={t('settings.billing.cap.buttonTip')}
+            onClick={() => setCapOpen(true)}
+          >
+            {t('settings.billing.cap.button')}
+          </Button>
+        }
+      />
       {capOpen && <CapDialog bill={bill} onClose={() => setCapOpen(false)} toast={toast} />}
     </Section>
   )
