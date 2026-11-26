@@ -64,7 +64,7 @@ test('the stats: one row for the last 24 hours and one per limit', () => {
     { label: 'Last 24 hours', value: '4 transfers · 6 min · 0 forwarding checks' },
     { label: 'Limit per workspace', value: '120 min a day' },
     { label: 'Limit for the server', value: '2,000 min a day' },
-    { label: 'Longest transfer', value: '30 min' },
+    { label: 'Longest call abroad', value: '30 min' },
   ])
 })
 

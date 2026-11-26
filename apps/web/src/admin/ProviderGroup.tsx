@@ -5,7 +5,8 @@
 // it opens dialogs in place. Call audio is read-only: LiveKit and its SIP bridge are set in .env on the server.
 // Status stays quiet: a working provider shows only its mark (the words are its tooltip), words only for a state that
 // needs attention, and a group's heading shows a status only while the group has a problem (groupAttention).
-// Help on demand: why the group is there sits behind the (?) next to its heading; only a problem is a visible line.
+// The heading reads like the Features area labels (small capitals), its status in normal case next to it (LIN-833).
+// Help on demand: why the group is there sits behind the (?) at the end of the heading; only a problem is a visible line.
 import {
   callAudioGuide,
   callAudioStep,
@@ -24,6 +25,7 @@ import {
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
+import { i18n } from '../i18n/index.tsx'
 import { HelpTip } from '../ui/form.tsx'
 import { Button, cx } from '../ui/kit.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
@@ -38,13 +40,12 @@ import {
   defaultAnsweringWay,
   keepShown,
   listsOfGroup,
+  pinnedOfList,
   visibleProviders,
   wayAfterKey,
   wayOfCategory,
-  pinnedOfList,
 } from './providerList.ts'
 import { groupAttention, groupHelp, groupNote, groupProblem, rowStatus } from './providerStatus.ts'
-import { i18n } from '../i18n/index.tsx'
 
 /** "Works", "Failing: Key rejected", "Partly works: voice missing", in red only when it fails. */
 export function StatusWords({ status }: { status: { state: StatusState; detail: string | null } }) {
@@ -151,9 +152,9 @@ export function ProviderGroup({ group, data, lines, health, onOpen, onOneKey, em
     <section id={groupAnchor(group.id)} className="adm-provcat" aria-label={group.label}>
       {!embedded && (
         <h2>
-          {group.label}
-          {help && <HelpTip text={help} />}
+          <span className="adm-provcat-label">{group.label}</span>
           {status}
+          {help && <HelpTip text={help} />}
         </h2>
       )}
       {embedded && status && <p className="adm-group-status">{status}</p>}

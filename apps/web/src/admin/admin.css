@@ -619,16 +619,27 @@
 .adm-provlists > * {
   min-width: 0;
 }
-/* A group's label: sentence case, 13 px, medium, muted, as every group label in the app (no uppercase eyebrows). */
+/* A group's heading: its label looks like the Features area labels (.adm-feature-group, LIN-833); the status note
+   and the (?) after it stay in normal case. */
 .adm-provcat h2 {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 500;
+  gap: 4px 8px;
+  margin: 8px 2px 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
   color: var(--ink-muted);
+}
+.adm-provcat:first-of-type h2 {
+  margin-top: 0;
+}
+.adm-provcat-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .adm-provcat-note {
   display: inline-flex;
@@ -1409,9 +1420,9 @@
 }
 .adm-provsub {
   margin: 4px 0 0;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
 }
 .adm-recommended {
   font-size: 11.5px;
