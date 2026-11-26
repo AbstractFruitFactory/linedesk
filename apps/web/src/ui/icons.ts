@@ -192,9 +192,9 @@ export const icons = {
     ],
   ],
   server: [
-    ['rect', { x: 2, y: 2, width: 20, height: 8, rx: 2 }],
-    ['rect', { x: 2, y: 14, width: 20, height: 8, rx: 2 }],
-    ['path', { d: 'M6 6h.01M6 18h.01' }],
+    ['rect', { x: 3.5, y: 3.5, width: 17, height: 7, rx: 2 }],
+    ['rect', { x: 3.5, y: 13.5, width: 17, height: 7, rx: 2 }],
+    ['path', { d: 'M7.5 7h.01M7.5 17h.01' }],
   ],
   // pencil and copy follow Lucide (pencil, copy; ISC license).
   pencil: [

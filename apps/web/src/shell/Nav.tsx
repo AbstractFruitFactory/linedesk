@@ -129,7 +129,7 @@ export function Nav({ open, docked = false, collapsed = false, onToggleCollapsed
       <hr className="nav-sep" />
       <NavItem label={pages.settings.title} icon="gear" keys={['G', 'S']} current={isSettingsRoute(route)} onClick={go(() => on.onPage('settings'))}
         count={reviewCount} badge={reviewCount ? <span className="nav-n" title={t('shell.nav.reviewTip')}>{reviewCount}</span> : null} />
-      {isInstanceAdmin && <NavItem muted label={pages.admin.title} icon="shield" keys={['G', 'D']}
+      {isInstanceAdmin && <NavItem muted label={pages.admin.title} icon="server" keys={['G', 'D']}
         title={t('shell.nav.adminTip')} onClick={go(() => on.onPage('admin'))} />}
       <div className="nav-foot">
         <HelpMenu navOpen={open} onReport={kind => go(() => openReport(kind))()} />

@@ -456,7 +456,7 @@ export function commandGroups(c: CommandContext): CommandGroup<Command>[] {
           ? [
               {
                 label: t('shell.command.goToServerAdmin'),
-                icon: 'shield',
+                icon: 'server',
                 shortcut: ['G', 'D'],
                 run: () => c.goPage('admin'),
               } satisfies Command,
