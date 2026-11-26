@@ -280,7 +280,6 @@
   "partner.error.calls_running": "In diesem Workspace laufen Anrufe. Versuche es erneut, wenn sie beendet sind.",
   "partner.error.client_bill_inactive": "Die Abrechnung dieses Workspace ist überfällig oder gesperrt. Er kann den Partner wechseln, sobald die Abrechnung bezahlt oder fortgesetzt ist.",
   "partner.error.client_has_owner": "Dieser Kunden-Workspace hat schon einen Inhaber.",
-  "partner.error.client_limit": "Du hast so viele Kunden-Workspaces, wie dieser Server erlaubt. Bitte seinen Administrator, das Limit zu erhöhen.",
   "partner.error.client_needs_bill": "Kunden-Workspaces brauchen auf diesem Server einen Partner-Tarif, und dieses Partnerkonto hat keinen. Frag den Administrator des Servers.",
   "partner.error.client_no_owner": "Der Kunde hat noch keinen Inhaber. Lade zuerst seinen Inhaber ein und übergib dann den Workspace.",
   "partner.error.client_not_billed": "Dieser Kunden-Workspace ist nicht in deinem Partner-Tarif, daher hat er hier kein Nutzungslimit und keinen Premium-Schalter.",

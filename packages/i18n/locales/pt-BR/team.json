@@ -280,7 +280,6 @@
   "partner.error.calls_running": "Há chamadas em andamento neste espaço de trabalho. Tente de novo quando terminarem.",
   "partner.error.client_bill_inactive": "A fatura deste espaço de trabalho está vencida ou suspensa. Ele pode mudar de parceiro quando a fatura for paga ou retomada.",
   "partner.error.client_has_owner": "Este espaço de trabalho de cliente já tem proprietário.",
-  "partner.error.client_limit": "Você tem tantos espaços de trabalho de clientes quanto este servidor permite. Peça ao administrador dele para aumentar o limite.",
   "partner.error.client_needs_bill": "Os espaços de trabalho de clientes precisam de um plano de parceiro neste servidor, e esta conta de parceiro não tem nenhum. Pergunte ao administrador do servidor.",
   "partner.error.client_no_owner": "O cliente ainda não tem proprietário. Convide primeiro o proprietário dele e depois entregue o espaço de trabalho.",
   "partner.error.client_not_billed": "Este espaço de trabalho de cliente não está no seu plano de parceiro, então não tem limite de uso nem chave de Premium aqui.",

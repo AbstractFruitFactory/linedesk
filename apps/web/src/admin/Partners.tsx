@@ -7,7 +7,7 @@
 // calls then run on the install's keys and are billed until they are turned on again. A partner's own address (S5)
 // is removed here at once with a reason its owner is emailed (no approval before: every new address is emailed to the
 // instance admins, D3).
-import { type AdminPartnerList, PARTNER_CLIENT_LIMIT_MAX } from '@linedesk/actions'
+import type { AdminPartnerList, PartnerBrandReview } from '@linedesk/actions'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { useFormat, useT } from '@linedesk/i18n/react'
 import { type FormEvent, useMemo, useState } from 'react'
@@ -20,10 +20,10 @@ import { Loading, SkeletonRows } from '../ui/LoadStates.tsx'
 import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
 import { type AdminAction, RowActions, useActionRunner } from './actions.tsx'
 import { runAdmin } from './api.ts'
-import { FeatureLine, LineGroup, type LineState, useOpenLines } from './FeatureLine.tsx'
 import { errorText, type Notify } from './notify.ts'
-import { BRAND_REVIEWS, loadBrandReviews, PartnerBrands } from './PartnerBrands.tsx'
+import { BRAND_REVIEWS, BrandDialog, loadBrandReviews } from './PartnerBrands.tsx'
 import {
+  brandsByPartner,
   offersKeysSwitch,
   PARTNER_STATUS_ORDER,
   waitingBrands,
@@ -35,6 +35,7 @@ import { day, EMPTY } from './parts.tsx'
 export const PARTNERS = 'admin.partners'
 export const loadPartners = async () => (await runAdmin('partner.adminList', {})) as AdminPartnerList
 type AdminPartner = AdminPartnerList['partners'][number]
+type BrandOf = (partnerId: string) => PartnerBrandReview | undefined
 type Translate = ReturnType<typeof useT>
 
 /** The partner bill's status, in the words of Server admin › Billing. */
@@ -49,8 +50,8 @@ const BILL_STATUS: Record<NonNullable<AdminPartner['billStatus']>, MessageKey> =
 }
 
 /**
- * What waits for an instance admin here: partners to approve plus brands to review (the tab's number and Overview ›
- * Needs you). Null until both have loaded.
+ * What waits for an instance admin here: partners to approve or with a brand to review, one each (the view's number
+ * and Overview › Needs you). Null until both have loaded.
  */
 export function usePartnersWaiting(): number | null {
   const supportAccess = useSupportAccess()
@@ -97,18 +98,27 @@ export function PartnerOwner({ partner: p }: { partner: Pick<AdminPartner, 'owne
   return EMPTY
 }
 
-/** The Status cell: approved, suspended or waiting, and whether its own AI keys are turned off. */
-function PartnerStatus({ partner: p }: { partner: AdminPartner }) {
+/**
+ * The Status cell: approved, suspended or waiting, and whether its own AI keys are turned off. An approved partner whose
+ * brand waits for review shows that instead of Approved (one badge says what waits).
+ */
+function PartnerStatus({ partner: p, brand }: { partner: AdminPartner; brand: PartnerBrandReview | undefined }) {
   const t = useT()
+  const brandWaits = !!brand && waitingBrands([brand]).length > 0
   return (
     <span className="adm-partner-status">
       {p.status === 'approved' ? (
-        <Badge tone="ok">{t('admin.partners.statusApproved')}</Badge>
+        brandWaits ? (
+          <Badge tone="info">{t('admin.partners.brandWaiting')}</Badge>
+        ) : (
+          <Badge tone="ok">{t('admin.partners.statusApproved')}</Badge>
+        )
       ) : p.status === 'suspended' ? (
         <Badge tone="danger">{t('admin.partners.statusSuspended')}</Badge>
       ) : (
         <Badge tone="outline">{t('admin.partners.statusPending')}</Badge>
       )}
+      {brandWaits && p.status !== 'approved' && <Badge tone="info">{t('admin.partners.brandWaiting')}</Badge>}
       {p.ownKeysDisabled && (
         <Badge tone="danger" title={p.ownKeysDisabled.reason}>
           {t('admin.partners.keysOff')}
@@ -120,7 +130,7 @@ function PartnerStatus({ partner: p }: { partner: AdminPartner }) {
 
 const ownerText = (p: AdminPartner) => p.owner?.name || p.owner?.email || p.ownerInvitation?.email || ''
 
-const partnerColumns = (t: Translate): Column<AdminPartner>[] => [
+const partnerColumns = (t: Translate, brandOf: BrandOf): Column<AdminPartner>[] => [
   {
     key: 'name',
     label: t('admin.partners.column.partner'),
@@ -176,12 +186,21 @@ const partnerColumns = (t: Translate): Column<AdminPartner>[] => [
     key: 'status',
     label: t('admin.partners.column.status'),
     sort: p => PARTNER_STATUS_ORDER[p.status],
-    render: p => <PartnerStatus partner={p} />,
+    render: p => <PartnerStatus partner={p} brand={brandOf(p.id)} />,
   },
 ]
 
-/** A partner row's actions: approve (or reinstate) or suspend, its own AI keys, its own address and sender. */
-function partnerActions(p: AdminPartner, t: Translate, reload: () => Promise<void>): AdminAction[] {
+/**
+ * A partner row's actions: its brand (first while it waits for review), approve (or reinstate) or suspend, its own AI
+ * keys, its own address and sender.
+ */
+function partnerActions(
+  p: AdminPartner,
+  t: Translate,
+  reload: () => Promise<void>,
+  brand: PartnerBrandReview | undefined,
+  reloadBrands: () => Promise<void>,
+): AdminAction[] {
   const run = (action: 'partner.approve' | 'partner.suspend') => async () => {
     await runAdmin(action, { partnerId: p.id })
     await reload()
@@ -205,6 +224,29 @@ function partnerActions(p: AdminPartner, t: Translate, reload: () => Promise<voi
           done: t('admin.partners.approved', { name: p.name }),
         },
   ]
+  if (brand) {
+    const toReview = waitingBrands([brand]).length > 0
+    const review: AdminAction = {
+      id: 'brand',
+      label: toReview ? t('admin.partners.brandReview') : t('admin.partners.brandShow'),
+      icon: 'eye',
+      tip: t('admin.partners.brandTip', { name: p.name }),
+      run: async () => {},
+      dialog: (close, notify) => (
+        <BrandDialog
+          brand={brand}
+          onClose={close}
+          onDone={async text => {
+            notify(text)
+            close()
+            await reloadBrands()
+          }}
+        />
+      ),
+    }
+    if (toReview) actions.unshift(review)
+    else actions.push(review)
+  }
   if (offersKeysSwitch(p))
     actions.push(
       p.ownKeysDisabled
@@ -291,16 +333,21 @@ export function Partners({ notify, waiting = false, keysRef, headActions }: Prop
   const query = useQuery(supportAccess ? null : PARTNERS, loadPartners)
   const [creating, setCreating] = useState(false)
   const runner = useActionRunner(notify)
-  const columns = useMemo(() => partnerColumns(t), [t])
+  const brandsQuery = useQuery(supportAccess ? null : BRAND_REVIEWS, loadBrandReviews)
+  const brandOf = useMemo(() => {
+    const byPartner = brandsByPartner(brandsQuery.data?.brands ?? [])
+    return (partnerId: string) => byPartner.get(partnerId)
+  }, [brandsQuery.data])
+  const columns = useMemo(() => partnerColumns(t, brandOf), [t, brandOf])
   const all = query.data?.partners ?? []
-  const pending = waitingPartners(all)
+  const pending = waitingPartners(all, brandsQuery.data?.brands ?? [])
   const shown = waiting ? pending : all
-  const waitingNow = usePartnersWaiting()
   const reload = async () => {
     await query.reload()
   }
-  // On the waiting view the partner list is there while partners wait, or as the one "nothing waits" line.
-  const showList = !waiting || !query.data || pending.length > 0 || waitingNow === 0
+  const reloadBrands = async () => {
+    await brandsQuery.reload()
+  }
 
   return (
     <>
@@ -318,152 +365,41 @@ export function Partners({ notify, waiting = false, keysRef, headActions }: Prop
           </Button>,
           headActions,
         )}
-      <PartnerViews waiting={waiting} count={waitingNow ?? pending.length} />
-      {showList &&
-        (query.data || supportAccess ? (
-          <AdminList
-            rows={shown}
-            rowId={p => p.id}
-            columns={columns}
-            initialSort={{ key: 'name', dir: 'asc' }}
-            className="adm-partner-list"
-            searchText={p =>
-              [p.name, p.owner?.name, p.owner?.email, p.ownerInvitation?.email, p.domain?.hostname].join(' ')
-            }
-            searchLabel={t('admin.partners.search')}
-            label={t('admin.sections.partners.label')}
-            keysRef={keysRef}
-            empty={waiting ? t('admin.partners.noneWaiting') : t('admin.partners.empty')}
-            rowActions={p =>
-              supportAccess ? null : <RowActions actions={partnerActions(p, t, reload)} onPick={runner.pick} />
-            }
-          />
-        ) : (
-          <div className="adm-card adm-listcard">
-            <Loading
-              what={t('admin.sections.partners.label')}
-              loading
-              error={query.error}
-              onRetry={() => void query.reload()}
-              skeleton={<SkeletonRows rows={3} columns={5} className="adm-sk-rows" />}
-            />
-          </div>
-        ))}
-      {waiting ? (
-        <PartnerBrands notify={notify} waiting />
+      <PartnerViews waiting={waiting} count={pending.length} />
+      {(query.data && (brandsQuery.data || brandsQuery.error)) || supportAccess ? (
+        <AdminList
+          rows={shown}
+          rowId={p => p.id}
+          columns={columns}
+          initialSort={{ key: 'name', dir: 'asc' }}
+          className="adm-partner-list"
+          searchText={p =>
+            [p.name, p.owner?.name, p.owner?.email, p.ownerInvitation?.email, p.domain?.hostname].join(' ')
+          }
+          searchLabel={t('admin.partners.search')}
+          label={t('admin.sections.partners.label')}
+          keysRef={keysRef}
+          empty={waiting ? t('admin.partners.noneWaiting') : t('admin.partners.empty')}
+          rowActions={p =>
+            supportAccess ? null : (
+              <RowActions actions={partnerActions(p, t, reload, brandOf(p.id), reloadBrands)} onPick={runner.pick} />
+            )
+          }
+        />
       ) : (
-        <PartnerSettings notify={notify} clientLimit={query.data?.clientLimit ?? null} reload={reload} />
+        <div className="adm-card adm-listcard">
+          <Loading
+            what={t('admin.sections.partners.label')}
+            loading
+            error={query.error}
+            onRetry={() => void query.reload()}
+            skeleton={<SkeletonRows rows={3} columns={5} className="adm-sk-rows" />}
+          />
+        </div>
       )}
       {runner.dialog}
       {creating && <NewPartnerDialog notify={notify} onClose={() => setCreating(false)} reload={reload} />}
     </>
-  )
-}
-
-/** "Settings for all partners": the client workspace limit and the partner brands, one line each (as on Features). */
-function PartnerSettings({
-  notify,
-  clientLimit,
-  reload,
-}: {
-  notify: Notify
-  clientLimit: number | null
-  reload: () => Promise<void>
-}) {
-  const t = useT()
-  const format = useFormat()
-  const supportAccess = useSupportAccess()
-  const line = useOpenLines<'limit' | 'brands'>()
-  const brands = useQuery(supportAccess ? null : BRAND_REVIEWS, loadBrandReviews).data
-  const toReview = brands ? waitingBrands(brands.brands).length : null
-  const brandsState: LineState =
-    toReview === null
-      ? null
-      : toReview > 0
-        ? { text: t('admin.partners.brands.toReview', { count: toReview }), on: false, danger: true }
-        : { text: t('admin.partners.brands.noneToReview'), on: false }
-  return (
-    <>
-      <LineGroup>{t('admin.partners.settingsGroup')}</LineGroup>
-      <FeatureLine
-        title={t('admin.partners.limitTitle')}
-        summary={t('admin.partners.limitSummary')}
-        state={clientLimit === null ? null : { text: format.number(clientLimit), on: false }}
-        {...line('limit')}
-      >
-        <ClientLimitForm notify={notify} clientLimit={clientLimit} reload={reload} />
-      </FeatureLine>
-      <FeatureLine
-        title={t('admin.partners.brands.title')}
-        summary={t('admin.partners.brands.summary')}
-        state={brandsState}
-        view
-        {...line('brands')}
-      >
-        <PartnerBrands notify={notify} />
-      </FeatureLine>
-    </>
-  )
-}
-
-/** How many client workspaces each partner can make while billing is off. */
-function ClientLimitForm({
-  notify,
-  clientLimit,
-  reload,
-}: {
-  notify: Notify
-  clientLimit: number | null
-  reload: () => Promise<void>
-}) {
-  const t = useT()
-  const supportAccess = useSupportAccess()
-  const [limit, setLimit] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
-  const shownLimit = limit || String(clientLimit ?? '')
-
-  async function save(e: FormEvent) {
-    e.preventDefault()
-    const value = Number(shownLimit)
-    if (!Number.isInteger(value) || value < 1 || value > PARTNER_CLIENT_LIMIT_MAX || busy) return
-    setBusy(true)
-    setProblem(null)
-    try {
-      await runAdmin('partner.setClientLimit', { limit: value })
-      notify(t('admin.partners.limitSaved', { count: value }))
-      setLimit('')
-      await reload()
-    } catch (err) {
-      setProblem(errorText(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Card description={t('admin.partners.limitDescription')}>
-      <form className="adm-form" onSubmit={e => void save(e)}>
-        <FormField id="adm-partner-limit" label={t('admin.partners.limit')} error={problem}>
-          <Input
-            id="adm-partner-limit"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={PARTNER_CLIENT_LIMIT_MAX}
-            value={shownLimit}
-            onChange={e => setLimit(e.target.value)}
-          />
-        </FormField>
-        <Button
-          type="submit"
-          busy={busy}
-          disabled={supportAccess || clientLimit === null || !limit || Number(limit) === clientLimit}
-        >
-          {t('admin.partners.limitSave')}
-        </Button>
-      </form>
-    </Card>
   )
 }
 

@@ -381,7 +381,6 @@ describe('tenancy: nothing of another partner', () => {
       ['partner.create', { name: 'X', ownerEmail: newEmail() }],
       ['partner.approve', { partnerId: a.id }],
       ['partner.suspend', { partnerId: b.id }],
-      ['partner.setClientLimit', { limit: 500 }],
     ] as const)
       expect(await act(a.owner, name, input), name).toMatchObject({ status: 403 })
     const listed = await asServerAdmin(admin, () => act(admin, 'partner.adminList', {}))
@@ -515,30 +514,10 @@ describe('client memberships follow the team', () => {
     expect(await partnerMembership(c, p.owner.userId)).toMatchObject({ partnerId: p.id })
   })
 
-  test('without billing, a partner makes at most the client workspaces the server admin allows', async () => {
-    const listed = await asServerAdmin(admin, () => act(admin, 'partner.adminList', {}))
-    expect(listed.body.data.clientLimit).toBe(25)
-    const p = await makePartner('Limited Partner')
-    await createClient(p, 'First Client')
-    expect(await asServerAdmin(admin, () => act(admin, 'partner.setClientLimit', { limit: 2 }))).toMatchObject({
-      status: 200,
-    })
-    try {
-      // Below the limit nothing stops a new client; at it, Partner › Clients says so before the form (B3, LIN-776).
-      expect((await act(p.owner, 'partner.get', { partnerId: p.id })).body.data.newClientRefused).toBeNull()
-      await createClient(p, 'Second Client')
-      expect((await act(p.owner, 'partner.get', { partnerId: p.id })).body.data.newClientRefused).toBe('client_limit')
-      expect(await act(p.owner, 'workspace.createForClient', { partnerId: p.id, name: 'Third' })).toMatchObject({
-        status: 409,
-        body: { code: 'client_limit' },
-      })
-      expect((await asServerAdmin(admin, () => act(admin, 'partner.adminList', {}))).body.data.clientLimit).toBe(2)
-      expect(await asServerAdmin(admin, () => act(admin, 'partner.setClientLimit', { limit: 0 }))).toMatchObject({
-        status: 422,
-      })
-    } finally {
-      await db.delete(instance_settings).where(eq(instance_settings.key, 'partners.client_limit'))
-    }
+  test('without billing, an approved partner makes client workspaces without a server ceiling', async () => {
+    const p = await makePartner('Unlimited Partner')
+    for (let i = 0; i < 3; i++) await createClient(p, `Client ${i + 1}`)
+    expect((await act(p.owner, 'partner.get', { partnerId: p.id })).body.data.newClientRefused).toBeNull()
   })
 
   test('a removed partner admin keeps no way back in: the invitations they sent end, and they never made admins', async () => {
@@ -2412,7 +2391,7 @@ describe('Server admin › Workspaces: a workspace changes partner (LIN-530)', (
 })
 
 describe('Server admin › Workspaces: without billing, a partner takes at most the clients allowed (LIN-530)', () => {
-  test('the ceiling and a pending partner refuse an added workspace; nothing about bills', async () => {
+  test('a pending partner refuses an added workspace; nothing about bills', async () => {
     const pending = await makePartner('Pending Taker', false)
     const plain = await createWorkspace('Unbilled Shop')
     const add = (partnerId: string) =>
@@ -2425,17 +2404,10 @@ describe('Server admin › Workspaces: without billing, a partner takes at most 
         }),
       )
     expect(await add(pending.id)).toMatchObject({ status: 409, body: { code: 'partner_pending' } })
-    const full = await makePartner('Full Taker')
-    await createClient(full, 'Only Client')
-    await asServerAdmin(admin, () => act(admin, 'partner.setClientLimit', { limit: 1 }))
-    try {
-      expect(await add(full.id)).toMatchObject({ status: 409, body: { code: 'client_limit' } })
-      await asServerAdmin(admin, () => act(admin, 'partner.setClientLimit', { limit: 25 }))
-      expect(await add(full.id)).toMatchObject({ status: 200, body: { data: { billId: null } } })
-      expect(await orgRow(plain.id)).toMatchObject({ partnerId: full.id, billingAccountId: null })
-    } finally {
-      await db.delete(instance_settings).where(eq(instance_settings.key, 'partners.client_limit'))
-    }
+    const taker = await makePartner('Approved Taker')
+    await createClient(taker, 'Only Client')
+    expect(await add(taker.id)).toMatchObject({ status: 200, body: { data: { billId: null } } })
+    expect(await orgRow(plain.id)).toMatchObject({ partnerId: taker.id, billingAccountId: null })
   })
 })
 

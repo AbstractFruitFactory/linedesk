@@ -388,7 +388,6 @@ const all = [
   partner.partnerCreate,
   partner.partnerApprove,
   partner.partnerSuspend,
-  partner.partnerSetClientLimit,
   partner.partnerAdminMoveClient,
   partner.partnerListClients,
   partner.partnerSetClientUsageLimit,

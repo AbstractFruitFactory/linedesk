@@ -1,4 +1,4 @@
-// Server admin › Partners: what waits (partners to approve plus brands to review, one number) and when a partner row
+// Server admin › Partners: what waits (partners to approve or with a brand to review, one row each) and when a partner row
 // offers its AI keys switch.
 import { expect, test } from 'vitest'
 import {
@@ -9,18 +9,26 @@ import {
   waitingPartners,
 } from './partnersModel.ts'
 
-const partner = (status: 'pending' | 'approved' | 'suspended') => ({ status })
-const brand = (state: 'none' | 'pending' | 'approved') => ({ state })
+const partner = (id: string, status: 'pending' | 'approved' | 'suspended') => ({ id, status })
+const brand = (partnerId: string, state: 'none' | 'pending' | 'approved') => ({ partnerId, state })
 
-test('the waiting number counts partners to approve and brands to review', () => {
-  const partners = [partner('pending'), partner('approved'), partner('suspended'), partner('pending')]
-  const brands = [brand('none'), brand('approved'), brand('pending')]
-  expect(waitingPartners(partners)).toHaveLength(2)
+test('a partner waits while it is to approve or its brand is to review, one row even when both wait', () => {
+  const partners = [
+    partner('a', 'pending'),
+    partner('b', 'approved'),
+    partner('c', 'suspended'),
+    partner('d', 'approved'),
+  ]
   // Never approved and changed since approval both wait; an approved brand does not.
-  expect(waitingBrands(brands)).toEqual([brand('none'), brand('pending')])
-  expect(waitingCount(partners, brands)).toBe(4)
-  // A brand alone waits too: the count is not only partners (B2).
-  expect(waitingCount([partner('approved')], [brand('pending')])).toBe(1)
+  expect(waitingBrands([brand('a', 'none'), brand('b', 'approved'), brand('d', 'pending')])).toEqual([
+    brand('a', 'none'),
+    brand('d', 'pending'),
+  ])
+  const brands = [brand('a', 'pending'), brand('b', 'approved'), brand('d', 'pending')]
+  expect(waitingPartners(partners, brands).map(p => p.id)).toEqual(['a', 'd'])
+  expect(waitingCount(partners, brands)).toBe(2)
+  // A brand alone puts an approved partner on the list (B2).
+  expect(waitingCount([partner('b', 'approved')], [brand('b', 'none')])).toBe(1)
   expect(waitingCount([], [])).toBe(0)
 })
 

@@ -240,7 +240,6 @@ describe('access', () => {
       'partner.adminMoveClient',
       'partner.approve',
       'partner.create',
-      'partner.setClientLimit',
       'partner.suspend',
       'partnerBrand.approve',
       'partnerBrand.reset',

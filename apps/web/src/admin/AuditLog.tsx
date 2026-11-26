@@ -356,8 +356,6 @@ export function auditLabel(
       return t('admin.audit.partnerRenamed', name)
     case 'partner.adminMoveClient':
       return input.toPartnerId == null ? t('admin.audit.clientPartnerRemoved') : t('admin.audit.clientPartnerMoved')
-    case 'partner.setClientLimit':
-      return t('admin.audit.partnerClientLimit', { count: Number(input.limit) })
     case 'partnerMember.invite':
       return t('admin.audit.partnerInvite', who)
     case 'partnerMember.revokeInvite':

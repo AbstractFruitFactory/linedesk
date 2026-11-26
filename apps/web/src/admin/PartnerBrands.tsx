@@ -1,7 +1,7 @@
-// Server admin › Partners › Brands (docs/white-label.md, S4; security review of #1111, M-2): every white-label partner's
-// brand, the change it waits to have reviewed next to the version its clients see now. An instance admin approves a
-// change (clients and their emails get it from then on) or removes the brand (clients see this server's again), each
-// with a reason for the audit log. On the "Waiting for approval" tab only the brands that wait for a review.
+// Server admin › Partners, a partner row's "Review brand…" (docs/white-label.md, S4; security review of #1111, M-2): the
+// partner's brand, the change it waits to have reviewed next to the version its clients see now. An instance admin
+// approves a change (clients and their emails get it from then on) or removes the brand (clients see this server's
+// again), each with a reason for the audit log. A brand that waits puts its partner on the "Waiting for approval" view.
 import {
   PARTNER_BRAND_REVIEW_CODES,
   type PartnerBrand,
@@ -11,16 +11,13 @@ import {
 import type { MessageKey } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 import { type FormEvent, useState } from 'react'
-import { useQuery } from '../cachedQuery.ts'
 import { changedFields, type ReviewedField } from '../partner/brandChanges.ts'
 import { useSupportAccess } from '../supportAccess.ts'
-import { Card, Dialog, FormField, FormMessage, Textarea } from '../ui/form.tsx'
+import { Dialog, FormField, FormMessage, Textarea } from '../ui/form.tsx'
 import { Badge, Button, cx } from '../ui/kit.tsx'
-import { Loading, SkeletonRows } from '../ui/LoadStates.tsx'
 import { runAdmin } from './api.ts'
 import { reasonProblem } from './billingModel.ts'
-import { errorText, type Notify } from './notify.ts'
-import { waitingBrands } from './partnersModel.ts'
+import { errorText } from './notify.ts'
 import { day, EMPTY } from './parts.tsx'
 import './partner-brands.css'
 
@@ -36,90 +33,67 @@ function reviewErrorText(err: unknown, t: ReturnType<typeof useT>) {
   return errorText(err)
 }
 
-/** `waiting`: only the brands that wait for a review (the "Waiting for approval" tab); gone when none waits. */
-export function PartnerBrands({ notify, waiting = false }: { notify: Notify; waiting?: boolean }) {
+/**
+ * One partner's brand in a dialog: what waits for review next to what clients see now, with Approve and Remove brand.
+ * Both ask why (ReviewDialog) and close this one when done.
+ */
+export function BrandDialog({
+  brand,
+  onClose,
+  onDone,
+}: {
+  brand: PartnerBrandReview
+  onClose: () => void
+  onDone: (text: string) => Promise<void>
+}) {
   const t = useT()
   const supportAccess = useSupportAccess()
-  const query = useQuery(supportAccess ? null : BRAND_REVIEWS, loadBrandReviews)
-  const [asking, setAsking] = useState<{ brand: PartnerBrandReview; action: 'approve' | 'reset' } | null>(null)
-  const all = query.data?.brands ?? []
-  const brands = waiting ? waitingBrands(all) : all
-  if (waiting && (!query.data || brands.length === 0) && !asking) return null
-  const title = waiting ? t('admin.partners.brands.waitingTitle') : t('admin.partners.brands.title')
-
+  const [asking, setAsking] = useState<'approve' | 'reset' | null>(null)
+  if (asking) return <ReviewDialog brand={brand} action={asking} onClose={() => setAsking(null)} onDone={onDone} />
   return (
-    <Card
-      title={title}
-      description={waiting ? t('admin.partners.brands.waitingDescription') : t('admin.partners.brands.description')}
+    <Dialog
+      size="lg"
+      title={t('admin.partners.brandTitle', { name: brand.partner })}
+      description={t('admin.partners.brandDescription')}
+      onClose={onClose}
+      footer={
+        <>
+          <Button
+            variant="ghost"
+            disabled={supportAccess}
+            title={t('admin.partners.brands.resetTip', { name: brand.partner })}
+            onClick={() => setAsking('reset')}
+          >
+            {t('admin.partners.brands.reset')}
+          </Button>
+          {brand.state !== 'approved' && (
+            <Button
+              variant="primary"
+              disabled={supportAccess}
+              title={t('admin.partners.brands.approveTip', { name: brand.partner })}
+              onClick={() => setAsking('approve')}
+            >
+              {t('admin.partners.brands.approve')}
+            </Button>
+          )}
+        </>
+      }
     >
-      <Loading
-        what={title}
-        loading={!query.data && !supportAccess}
-        error={query.error}
-        onRetry={() => void query.reload()}
-        skeleton={<SkeletonRows rows={2} columns={1} />}
-      >
-        {query.data && brands.length === 0 ? (
-          <p className="adm-notice">{t('admin.partners.brands.empty')}</p>
-        ) : (
-          <ul className="apb-list">
-            {brands.map(brand => (
-              <li key={brand.partnerId} className="apb-item">
-                <div className="apb-head">
-                  <strong>{brand.partner}</strong>
-                  <StateBadge brand={brand} />
-                  <span className="adm-sub">{t('admin.partners.brands.changedAt', { day: day(brand.updatedAt) })}</span>
-                </div>
-                <div className="apb-versions">
-                  {brand.state !== 'approved' && (
-                    <Version
-                      title={t('admin.partners.brands.draft')}
-                      brand={brand.draft}
-                      changed={new Set(changedFields(brand.draft, brand.approved))}
-                    />
-                  )}
-                  <Version title={t('admin.partners.brands.approved')} brand={brand.approved} at={brand.approvedAt} />
-                </div>
-                <div className="adm-actbar">
-                  {brand.state !== 'approved' && (
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      disabled={supportAccess}
-                      title={t('admin.partners.brands.approveTip', { name: brand.partner })}
-                      onClick={() => setAsking({ brand, action: 'approve' })}
-                    >
-                      {t('admin.partners.brands.approve')}
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={supportAccess}
-                    title={t('admin.partners.brands.resetTip', { name: brand.partner })}
-                    onClick={() => setAsking({ brand, action: 'reset' })}
-                  >
-                    {t('admin.partners.brands.reset')}
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
+      <div className="apb-head">
+        <StateBadge brand={brand} />
+        <span className="adm-sub">{t('admin.partners.brands.changedAt', { day: day(brand.updatedAt) })}</span>
+      </div>
+      <div className="apb-versions">
+        {brand.state !== 'approved' && (
+          <Version
+            title={t('admin.partners.brands.draft')}
+            brand={brand.draft}
+            changed={new Set(changedFields(brand.draft, brand.approved))}
+          />
         )}
-      </Loading>
-      {asking && (
-        <ReviewDialog
-          brand={asking.brand}
-          action={asking.action}
-          onClose={() => setAsking(null)}
-          onDone={async text => {
-            setAsking(null)
-            notify(text)
-            await query.reload()
-          }}
-        />
-      )}
-    </Card>
+        <Version title={t('admin.partners.brands.approved')} brand={brand.approved} at={brand.approvedAt} />
+      </div>
+    </Dialog>
   )
 }
 

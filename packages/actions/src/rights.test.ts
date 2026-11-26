@@ -334,7 +334,6 @@ const expectedRights: Record<Right, readonly string[]> = {
     'partner.create',
     'partner.approve',
     'partner.suspend',
-    'partner.setClientLimit',
     'partner.adminMoveClient',
     // Server admin › Partners › Brands: a partner's brand reaches clients and emails once approved (security review of #1111, M-2).
     'partnerBrand.reviews',

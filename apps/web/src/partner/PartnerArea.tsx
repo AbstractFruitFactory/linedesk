@@ -301,7 +301,7 @@ function ActivateCard({ data, primary }: { data: PartnerData; primary: boolean }
 /**
  * Why Add client cannot be used now, said next to it before anyone fills in the form (never a disabled button alone,
  * never a refusal after the form): a pending partner without billing waits for approval; a server that bills and a
- * partner without a partner plan, or the server's limit reached (`newClientRefused`, B3); before the Checkout, the
+ * partner without a partner plan (`newClientRefused`, B3); before the Checkout, the
  * drafts used up. Null: Add client works (or the note above the sections says why not: suspended, plan not running).
  */
 export function addClientBlock(data: PartnerData, frozen: boolean): { key: MessageKey; limit?: number } | null {
@@ -313,7 +313,6 @@ export function addClientBlock(data: PartnerData, frozen: boolean): { key: Messa
 
 const CLIENT_REFUSED: Record<NonNullable<PartnerData['newClientRefused']>, MessageKey> = {
   client_needs_bill: msg('team.partner.clients.needsPlan'),
-  client_limit: msg('team.partner.error.client_limit'),
 }
 
 /** After a change: the partner as the server has it now, and the person's workspace list (a new client). */

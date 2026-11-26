@@ -280,7 +280,6 @@
   "partner.error.calls_running": "Des appels sont en cours dans cet espace de travail. Réessayez une fois qu'ils sont terminés.",
   "partner.error.client_bill_inactive": "La facture de cet espace de travail est en retard ou suspendue. Il pourra changer de partenaire une fois la facture payée ou réactivée.",
   "partner.error.client_has_owner": "Cet espace de travail client a déjà un propriétaire.",
-  "partner.error.client_limit": "Vous avez autant d'espaces de travail clients que ce serveur le permet. Demandez à son administrateur de relever la limite.",
   "partner.error.client_needs_bill": "Les espaces de travail clients nécessitent un forfait partenaire sur ce serveur, et ce compte partenaire n'en a pas. Demandez à l'administrateur du serveur.",
   "partner.error.client_no_owner": "Le client n'a pas encore de propriétaire. Invitez d'abord son propriétaire, puis remettez l'espace de travail.",
   "partner.error.client_not_billed": "Cet espace de travail client n'est pas sur votre forfait partenaire, il n'a donc ici ni limite d'utilisation ni interrupteur Premium.",

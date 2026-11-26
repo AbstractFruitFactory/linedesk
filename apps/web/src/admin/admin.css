@@ -2327,7 +2327,7 @@ a.adm-chip {
 }
 /* Partner, Owner, Partner bill, Client workspaces, Status, then the row's actions. */
 .adm-list-acts.adm-partner-list > .adm-row:has(> .adm-cell) {
-  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1.7fr) minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 0.9fr) var(
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.4fr) minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 1.2fr) var(
       --adm-acts-w
     );
 }
