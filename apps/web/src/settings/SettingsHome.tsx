@@ -1,23 +1,19 @@
 // Settings (#settings, G S): the one place every setting starts from. Three areas, each saying whom it is for: the
 // assistant (what callers hear) large on top, with its sections as tiles and a switcher when the workspace has more
-// than one; Workspace settings (everyone in the workspace) and User settings (only you) below, their sections as rows.
+// than one; Workspace settings (everyone in the workspace) and User settings (only you) below: a general icon, one
+// sentence on what is in there and whom it is for, and the sections as short rows.
 // Every tile and row opens that section directly (#assistant/<id>/<section>, #workspace/<section>, #account/<section>).
 // Server admin stays its own entry in the navigation.
 import type { Assistant, PhoneNumber } from '@linedesk/db/types'
 import { useT } from '@linedesk/i18n/react'
 import { type ReactNode, useState } from 'react'
-import { auth } from '../auth.ts'
 import { notAnsweringWhy } from '../inbox/goLive.ts'
 import { formatNumber } from '../onboarding/flow.ts'
 import { usePresence } from '../shell/presence.ts'
 import { pages } from '../shell/pages.tsx'
-import { WorkspaceMark, workspaceIconOf } from '../shell/WorkspaceMark.tsx'
-import { useWorkspaces } from '../shell/WorkspaceSwitcher.tsx'
 import { useAssistants, useRows } from '../store.tsx'
-import { tabWorkspace } from '../tabWorkspace.ts'
-import { memberAvatar, useMember } from '../team/members.ts'
 import type { IconName } from '../ui/icons.ts'
-import { Avatar, cx, Icon, Kbd } from '../ui/kit.tsx'
+import { cx, Icon, Kbd } from '../ui/kit.tsx'
 import { type PageSection, sectionHash } from '../ui/SettingsLayout.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
 import { useAccountSections } from './account/index.tsx'
@@ -245,15 +241,15 @@ function WorkspaceArea({
 }) {
   const t = useT()
   const sections = useWorkspaceSections(canEdit, billing)
-  const iconUrl = workspaceIconOf(useWorkspaces(), tabWorkspace() ?? '')
   return (
     <section className="sh-card" aria-labelledby="sh-workspace-title">
       <AreaHead
         id="sh-workspace-title"
-        mark={<WorkspaceMark name={workspaceName} iconUrl={iconUrl} size="lg" />}
-        scope={t('settings.home.workspace.scope', { workspace: workspaceName })}
+        mark={<AreaMark icon="building" />}
         title={pages.workspace.title}
-        line={t('settings.home.workspace.line')}
+        line={t(billing ? 'settings.home.workspace.line' : 'settings.home.workspace.lineNoBilling', {
+          workspace: workspaceName,
+        })}
         href="#workspace"
       />
       <SectionRows page="workspace" sections={sections} icons={WORKSPACE_ICONS} />
@@ -264,15 +260,11 @@ function WorkspaceArea({
 function AccountArea() {
   const t = useT()
   const sections = useAccountSections(true)
-  const user = auth.useSession().data?.user
-  const me = useMember(user?.id ?? null)
-  const name = user?.name || user?.email || ''
   return (
     <section className="sh-card" aria-labelledby="sh-account-title">
       <AreaHead
         id="sh-account-title"
-        mark={<Avatar name={name} size={56} src={me ? memberAvatar(me) : null} />}
-        scope={t('settings.home.account.scope')}
+        mark={<AreaMark icon="user" />}
         title={pages.account.title}
         line={t('settings.home.account.line')}
         href="#account"
@@ -282,7 +274,16 @@ function AccountArea() {
   )
 }
 
-/** An area's head: its mark, whom it is for, its name (a link to the area) and one line on what is set there. */
+/** Workspace and User settings: a general icon on a quiet square, the same for every workspace and person. */
+function AreaMark({ icon }: { icon: IconName }) {
+  return (
+    <span className="sh-mark sh-mark-md" aria-hidden="true">
+      <Icon name={icon} size={22} />
+    </span>
+  )
+}
+
+/** An area's head: its mark, whom it is for (assistant only), its name (a link to the area) and one line. */
 function AreaHead({
   id,
   mark,
@@ -296,7 +297,7 @@ function AreaHead({
 }: {
   id: string
   mark: ReactNode
-  scope: string
+  scope?: string
   title: string
   extra?: ReactNode
   line: string
@@ -308,7 +309,7 @@ function AreaHead({
     <div className={cx('sh-head', big && 'is-big')}>
       {mark}
       <div className="sh-head-text">
-        <span className="sh-scope">{scope}</span>
+        {scope && <span className="sh-scope">{scope}</span>}
         <span className="sh-title-row">
           <a id={id} className="sh-title" href={href}>
             {title}
@@ -338,7 +339,6 @@ function SectionRows({
           <a className="sh-row" href={sectionHash(page, s.id)}>
             <Icon name={icons[s.id] ?? 'gear'} size={16} />
             <b>{s.label}</b>
-            <span className="sh-row-line">{s.description}</span>
             <Icon name="right" size={15} className="sh-row-go" />
           </a>
         </li>

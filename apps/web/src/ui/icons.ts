@@ -121,6 +121,10 @@ export const icons = {
     ['rect', { x: 3, y: 4, width: 18, height: 5, rx: 1 }],
     ['path', { d: 'M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4' }],
   ],
+  building: [
+    ['path', { d: 'M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M15 9h3a1 1 0 0 1 1 1v11M3 21h18' }],
+    ['path', { d: 'M8.5 8h3M8.5 11.5h3M8.5 15h3' }],
+  ],
   user: [
     ['circle', { cx: 12, cy: 8, r: 4 }],
     ['path', { d: 'M4 20a8 8 0 0 1 16 0' }],

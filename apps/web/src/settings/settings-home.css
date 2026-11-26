@@ -5,7 +5,7 @@
 .sh-card { background: var(--surface-raised); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 24px 24px 14px; min-width: 0; }
 .sh-assistant { padding: 26px 28px 28px; }
 
-/* An area's head: mark, whom it is for, its name, one line. */
+/* An area's head: mark, whom it is for (assistant), its name, one line. */
 .sh-head { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
 .sh-head.is-big { gap: 22px; margin-bottom: 22px; }
 .sh-head-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
@@ -16,12 +16,11 @@
 .sh-title:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .sh-line { font-size: 14px; line-height: 20px; color: var(--ink-muted); margin-top: 2px; }
 .sh-keys { align-self: flex-start; }
-.sh-head .k-avatar { flex: none; }
-.sh-head .ws-initial.is-lg { width: 56px; height: 56px; border-radius: var(--radius-lg); font-size: 22px; }
 
 /* The assistant's mark: the waveform on the dark square (the nav's Assistant icon, large). */
 .sh-mark { display: grid; place-items: center; flex: none; background: var(--signal); color: var(--on-signal); }
 .sh-mark-lg { width: 80px; height: 80px; border-radius: 18px; }
+.sh-mark-md { width: 48px; height: 48px; border-radius: 12px; background: var(--surface-hover); color: var(--ink); align-self: flex-start; }
 .sh-mark-sm { width: 30px; height: 30px; border-radius: 9px; }
 
 .sh-state { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -47,13 +46,12 @@
 .sh-tile-head b { font-weight: 600; }
 .sh-tile-line { font-size: 12.5px; line-height: 17px; color: var(--ink-muted); }
 
-/* Workspace settings and User settings: one row per section. */
+/* Workspace settings and User settings: one short row per section (the head's sentence says what is in there). */
 .sh-rows { list-style: none; margin: 0 -10px; padding: 0; }
 .sh-rows li + li .sh-row { box-shadow: 0 -1px 0 var(--line); }
-.sh-row { box-sizing: border-box; display: grid; grid-template-columns: 16px 140px minmax(0, 1fr) 15px; align-items: center; gap: 12px; padding: 10px; border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; font-size: 14px; }
+.sh-row { box-sizing: border-box; display: grid; grid-template-columns: 16px minmax(0, 1fr) 15px; align-items: center; gap: 12px; padding: 8px 10px; border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; font-size: 14px; }
 .sh-row > svg:first-child { color: var(--ink-muted); }
 .sh-row b { font-weight: 500; }
-.sh-row-line { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
 .sh-row-go { color: var(--ink-muted); }
 .sh-row:hover { background: var(--surface-hover); box-shadow: none; }
 .sh-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
@@ -73,6 +71,4 @@
   .sh-tiles { grid-template-columns: 1fr; gap: 0; margin: 0 -10px; }
   .sh-tiles li + li .sh-tile { box-shadow: 0 -1px 0 var(--line); }
   .sh-tile { background: none; border-radius: var(--radius-sm); padding: 10px; }
-  .sh-row { grid-template-columns: 16px minmax(0, 1fr) 15px; }
-  .sh-row-line { display: none; }
 }
