@@ -24,6 +24,10 @@ body,
   align-items: center;
   gap: 24px;
 }
+/* A card that waits for data (sign-in link) keeps the column's width instead of shrinking to its text. */
+.auth-column > .ld {
+  align-self: stretch;
+}
 .auth-mark {
   width: 40px;
   height: 40px;
