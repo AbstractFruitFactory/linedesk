@@ -12,6 +12,7 @@
   "areaCode.nearby.search": "Search nearby area codes",
   "areaCode.nearby.searchTip": "Looks for a free number in {codes}. Buys nothing.",
   "areaCode.noMatch": "No area code matches. Try a nearby city, the state or the province.",
+  "areaCode.offeredOnly": "For now, new numbers are only available in {areas}. Other kinds of numbers aren't available yet.",
   "areaCode.search": "Search a city, state, province or area code",
   "assistant.answering.title": "Answering calls",
   "assistant.behaviour.askBookingName": "Ask for the booking name before changing an appointment",

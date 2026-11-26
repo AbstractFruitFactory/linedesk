@@ -1985,7 +1985,7 @@ const handlers: Record<string, Handler> = {
     const free: NearbyNumbersData['free'] = []
     for (const [i, result] of found.entries()) {
       const a = candidates[i]!
-      if (result.status === 'fulfilled' && (await firstFreeNumber(tx, result.value)))
+      if (result.status === 'fulfilled' && (await firstFreeNumber(tx, null, result.value)))
         free.push({ code: a.code, sameArea: a.sameArea })
     }
     const data: NearbyNumbersData = { areaCode: input.areaCode, searched: candidates.map(a => a.code), free }
@@ -2055,10 +2055,14 @@ const handlers: Record<string, Handler> = {
     // The search is in the area code's own country (US, CA or PR: the carriers file Puerto Rico's numbers under PR),
     // else the offer's (Germany).
     const searchCountry = (input.areaCode && buyableAreaCode(input.areaCode)?.country) || offer?.country || 'US'
+    // The carrier's search can list a number its account already holds (one a workspace released here, kept at the
+    // carrier): taking it attaches it, which only an instance admin may (attachRefused). For everyone else such a
+    // number is passed over, so a purchase buys a new one instead of being refused.
     const e164: string | undefined =
       input.e164 ??
       (await firstFreeNumber(
         tx,
+        attachRefused(actor, attachRule) ? provider : null,
         await atCarrier(() =>
           provider.searchNumbers({
             country: searchCountry,
@@ -2323,8 +2327,15 @@ export function runHandler(ctx: HandlerCtx, def: ActionDef, input: unknown) {
   return VERSIONED_ACTIONS.has(def.name) ? withVersion(ctx, input as { assistantId?: string }, run) : run()
 }
 
-/** The first of the carrier's candidates that no workspace has set up yet. */
-async function firstFreeNumber(tx: Tx, candidates: { e164: string }[]): Promise<string | undefined> {
+/**
+ * The first of the carrier's candidates that no workspace has set up yet. With `notIn`, also one that carrier's
+ * account does not hold yet (a purchase by someone who may not attach one, attachRefused).
+ */
+async function firstFreeNumber(
+  tx: Tx,
+  notIn: TelephonyProvider | null,
+  candidates: { e164: string }[],
+): Promise<string | undefined> {
   if (!candidates.length) return undefined
   const taken = await tx
     .select({ e164: phone_numbers.e164 })
@@ -2336,5 +2347,9 @@ async function firstFreeNumber(tx: Tx, candidates: { e164: string }[]): Promise<
       ),
     )
   const used = new Set(taken.map(t => t.e164))
-  return candidates.find(c => !used.has(c.e164))?.e164
+  for (const { e164 } of candidates) {
+    if (used.has(e164)) continue
+    if (!notIn || !(await atCarrier(() => notIn.findNumber(e164)))) return e164
+  }
+  return undefined
 }
