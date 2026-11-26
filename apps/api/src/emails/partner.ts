@@ -55,7 +55,7 @@ export function partnerDomainEmail(
 
 /**
  * A white-label partner added its own address (S5): its clients will sign in there once its DNS records are in.
- * Look-alike names are refused by the protected names; this is the human check (decision D3: no approval per address,
+ * This is the human check of the name (decision D3: no approval per address,
  * Server admin › Partners removes it at once).
  */
 export const partnerDomainAddedAlert =

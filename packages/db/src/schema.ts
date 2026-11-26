@@ -2963,7 +2963,7 @@ export const partner_branding = pgTable(
     partner_id: text('partner_id')
       .primaryKey()
       .references(() => partners.id, { onDelete: 'cascade' }),
-    /** The product name the partner's clients see (1 to 40 characters, brandingInput's rules, no protected name). */
+    /** The product name the partner's clients see (1 to 40 characters, brandingInput's rules). */
     name: text('name').notNull(),
     /** #rrggbb, or null for the default. */
     color: text('color'),

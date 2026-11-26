@@ -38,7 +38,6 @@ import { usePrice } from '../ui/price.tsx'
 import { InviteOwnerDialog, NewClientDialog, roomForClient, unpaidPartner } from './PartnerArea.tsx'
 import {
   BRAND_QUERY,
-  brandErrorText,
   type Draft,
   draftOf,
   EmailSample,
@@ -271,7 +270,7 @@ function AgencyStep({
       onSaved(await callAction<PartnerBrandData>('partnerBrand.set', inputOf(data.partner.id, draft)))
       onNext()
     } catch (err) {
-      setProblem(brandErrorText(err, t))
+      setProblem(partnerErrorText(err))
       setBusy(false)
     }
   }

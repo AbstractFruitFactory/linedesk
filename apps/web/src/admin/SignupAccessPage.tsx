@@ -1,9 +1,8 @@
 // Server admin › Sign-up & access (the nav groups, 2026-11-24; lines as on Features since 2026-11-26): under Sign-up
 // whether it is open, the countries and the limits; under Emails the setup emails and the personal email from a
-// founder; under Partners the protected names. Each is one line with its state; Change opens its card in place.
+// founder. Each is one line with its state; Change opens its card in place.
 import { useT } from '@linedesk/i18n/react'
 import { useQuery } from '../cachedQuery.ts'
-import { useSupportAccess } from '../supportAccess.ts'
 import { KEPT, loadSelfServe, SELF_SERVE, SelfServeCard, SignupRulesCard } from './Billing.tsx'
 import { FeatureLine, LineGroup, type LineState, onOff, useOpenLines } from './FeatureLine.tsx'
 import type { Notify } from './notify.ts'
@@ -15,10 +14,9 @@ import {
   SETUP_EMAILS,
   SetupEmails,
 } from './Onboarding.tsx'
-import { loadProtectedNames, PROTECTED_NAMES, ProtectedNames } from './ProtectedNames.tsx'
 import { loadSignupAccess, SIGNUP_ACCESS, SignupAccess } from './SignupAccess.tsx'
 
-type LineId = 'selfServe' | 'countries' | 'limits' | 'setupEmails' | 'founderEmail' | 'protectedNames'
+type LineId = 'selfServe' | 'countries' | 'limits' | 'setupEmails' | 'founderEmail'
 
 export function SignupAccessPage({ notify }: { notify: Notify }) {
   const t = useT()
@@ -27,8 +25,6 @@ export function SignupAccessPage({ notify }: { notify: Notify }) {
   const access = useQuery(SIGNUP_ACCESS, loadSignupAccess).data
   const setupEmails = useQuery(SETUP_EMAILS, loadSetupEmails).data
   const founder = useQuery(FOUNDER_EMAIL, loadFounderEmail).data
-  // Support access cannot read the protected names (ProtectedNames says so when opened).
-  const names = useQuery(useSupportAccess() ? null : PROTECTED_NAMES, loadProtectedNames).data
 
   // Switched on but still closed (a key or the terms missing) needs the admin: red, as on the card.
   const selfServeState: LineState = selfServe
@@ -58,10 +54,6 @@ export function SignupAccessPage({ notify }: { notify: Notify }) {
       ? { text: founder.sender.name, on: true }
       : { text: t('admin.features.off'), on: false }
     : null
-  const namesState: LineState = names
-    ? { text: t('admin.signupPage.names.state', { count: names.names.length }), on: names.names.length > 0 }
-    : null
-
   return (
     <>
       <LineGroup>{t('admin.signupPage.group.signup')}</LineGroup>
@@ -108,15 +100,6 @@ export function SignupAccessPage({ notify }: { notify: Notify }) {
         {...line('founderEmail')}
       >
         <FounderEmail />
-      </FeatureLine>
-      <LineGroup>{t('admin.signupPage.group.partners')}</LineGroup>
-      <FeatureLine
-        title={t('admin.partners.protected.title')}
-        summary={t('admin.signupPage.names.summary')}
-        state={namesState}
-        {...line('protectedNames')}
-      >
-        <ProtectedNames notify={notify} />
       </FeatureLine>
     </>
   )

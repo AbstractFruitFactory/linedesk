@@ -336,9 +336,6 @@ const expectedRights: Record<Right, readonly string[]> = {
     'partner.suspend',
     'partner.setClientLimit',
     'partner.adminMoveClient',
-    // Server admin › Partners › Protected names (docs/white-label.md, S4).
-    'partnerBrand.protectedNames',
-    'partnerBrand.setProtectedNames',
     // Server admin › Partners › Brands: a partner's brand reaches clients and emails once approved (security review of #1111, M-2).
     'partnerBrand.reviews',
     'partnerBrand.approve',

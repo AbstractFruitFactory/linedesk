@@ -121,15 +121,9 @@ describe('domains a partner may not send from', () => {
     const env = { WEB_ORIGIN: 'https://app.linedesk.ai', EMAIL_FROM: 'Linedesk <notify@mail.linedesk.ai>' }
     expect(installDomains(env).sort()).toEqual(['app.linedesk.ai', 'linedesk.ai', 'mail.linedesk.ai'])
     expect(installDomains({ WEB_ORIGIN: 'https://desk.example.co.uk' })).not.toContain('co.uk')
-    expect(domainRefusal('linedesk.ai', [], env)).toBe('domain_install')
-    expect(domainRefusal('partners.mail.linedesk.ai', [], env)).toBe('domain_install')
-    expect(domainRefusal('notlinedesk.ai', [], env)).toBeNull()
-  })
-
-  test('a protected name in any label, also split by hyphens', () => {
-    expect(domainRefusal('mail.paypal-billing.com', ['PayPal'], {})).toBe('domain_protected')
-    expect(domainRefusal('pay.pal.example', ['PayPal'], {})).toBe('domain_protected')
-    expect(domainRefusal('mail.cascade.example', ['PayPal'], {})).toBeNull()
+    expect(domainRefusal('linedesk.ai', env)).toBe('domain_install')
+    expect(domainRefusal('partners.mail.linedesk.ai', env)).toBe('domain_install')
+    expect(domainRefusal('notlinedesk.ai', env)).toBeNull()
   })
 
   test("only the provider's `verified` counts", () => {
@@ -197,7 +191,6 @@ describe('who may read and change the sender', () => {
       ['not an address', 'address_invalid'],
       ['notify@localhost', 'address_invalid'],
       ['no tify@mail.cascade.example', 'address_invalid'],
-      ['notify@mail.paypal-help.example', 'domain_protected'],
     ] as const)
       expect(await act(a.owner, 'partnerSender.add', { partnerId: a.id, address }), address).toMatchObject({
         status: 409,
@@ -565,17 +558,9 @@ describe('security review of #1291', () => {
     ).toMatchObject({ status: 200 })
   })
 
-  test('L-5: punycode look-alikes are decoded before the protected-name check', async () => {
-    // pаypal with a Cyrillic а.
-    expect(domainRefusal('mail.xn--pypal-4ve.com', ['PayPal'], {})).toBe('domain_protected')
-    expect(domainRefusal(new URL('https://mail.pаypal.com').hostname, ['PayPal'], {})).toBe('domain_protected')
-    // A real IDN without a protected name is fine; one that does not decode is not an address.
-    expect(domainRefusal('mail.xn--mnchen-3ya.de', ['PayPal'], {})).toBeNull()
-    expect(domainRefusal('mail.xn--a.example', ['PayPal'], {})).toBe('address_invalid')
-    // PayPal is on the built-in list.
-    const p = await brandedPartner('Lookalike')
-    const res = await act(p.owner, 'partnerSender.add', { partnerId: p.id, address: 'notify@mail.xn--pypal-4ve.com' })
-    expect(res).toMatchObject({ status: 409, body: { code: 'domain_protected' } })
+  test('a punycode label that does not decode is not an address', () => {
+    expect(domainRefusal('mail.xn--mnchen-3ya.de', {})).toBeNull()
+    expect(domainRefusal('mail.xn--a.example', {})).toBe('address_invalid')
   })
 
   test('I-1: "Check now" asks the provider after the partner row is let go', async () => {

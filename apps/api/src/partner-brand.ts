@@ -17,25 +17,21 @@
 // - Links: appOrigin(workspaceId), the partner's own address while it is live and its emails carry its brand, else the
 //   install's WEB_ORIGIN. Read from the database, never from a request.
 //
-// Names on the install's protected list (instance setting, Server admin › Partners) are refused. Every change lands in
-// the command log ("Partners"); instance admins approve a revision or reset the brand (partnerBrand.approve, .reset).
+// Every change lands in the command log ("Partners"); instance admins approve a revision or reset the brand
+// (partnerBrand.approve, .reset).
 import { createHash } from 'node:crypto'
 import { isIP } from 'node:net'
-import {
-  type Branding,
-  DEFAULT_PROTECTED_NAMES,
-  type PartnerBrand,
-  type PartnerBrandData,
-  type PartnerBrandInput,
-  type PartnerBrandReview,
-  type PartnerBrandReviewState,
-  type ProtectedNamesData,
-  protectedNameIn,
+import type {
+  Branding,
+  PartnerBrand,
+  PartnerBrandData,
+  PartnerBrandInput,
+  PartnerBrandReview,
+  PartnerBrandReviewState,
 } from '@linedesk/actions'
 import {
   billing_accounts,
   billing_invoices,
-  instance_settings,
   organization,
   partner_branding,
   partner_domains,
@@ -61,7 +57,6 @@ import { isMainHost, normaliseHost, type RequestHost } from './request-host.ts'
 import type { LegalLinks } from './auth-types.ts'
 
 const WEB_ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:5173'
-const PROTECTED_NAMES_KEY = 'partner.protectedNames'
 
 type PartnerRow = typeof partners.$inferSelect
 type BrandRow = typeof partner_branding.$inferSelect
@@ -388,21 +383,6 @@ async function mayReviewDraft(partnerId: string, userId: string): Promise<boolea
   return !!account && isInstanceAdmin(account)
 }
 
-/** The install's protected names: an instance admin's list, else the built-in one. */
-export async function protectedNames(tx: Tx | typeof db): Promise<ProtectedNamesData> {
-  const [row] = await tx.select().from(instance_settings).where(eq(instance_settings.key, PROTECTED_NAMES_KEY))
-  if (row) {
-    try {
-      const names = JSON.parse(row.value) as unknown
-      if (Array.isArray(names) && names.every(n => typeof n === 'string')) return { names, builtIn: false }
-    } catch {
-      // Unreadable: the built-in list below, so a broken setting never lets every name through.
-    }
-    console.error('the stored protected names cannot be read; using the built-in list')
-  }
-  return { names: [...DEFAULT_PROTECTED_NAMES], builtIn: true }
-}
-
 /** The partner for a caller on its team (403 otherwise, the same whether or not it exists), as partners.ts checks. */
 export async function partnerOnTeam(tx: Tx, actor: Actor, partnerId: string, write: boolean) {
   if (write) await tx.select({ id: partners.id }).from(partners).where(eq(partners.id, partnerId)).for('update')
@@ -505,13 +485,6 @@ export const partnerBrandHandlers: Record<string, Handler> = {
 
   'partnerBrand.set': async ({ tx, actor, now, onCommit }, input: PartnerBrandInput) => {
     const { partner, role } = await partnerOnTeam(tx, actor, input.partnerId, true)
-    const hit = protectedNameIn(input.name, (await protectedNames(tx)).names)
-    // i18n-ignore: API error body for logs and API clients; the web app shows team.partner.brand.error.name_protected
-    if (hit)
-      throw new Reject(
-        `"${input.name}" is or contains a protected name (${hit}); choose another name`,
-        'name_protected',
-      )
     const previous = await brandRow(tx, partner.id, true)
     const logo =
       input.logo === undefined
@@ -566,25 +539,6 @@ export const partnerBrandHandlers: Record<string, Handler> = {
     return { rows: {}, data: { ...(await brandData(tx, partner, role)), subject } }
   },
 
-  'partnerBrand.protectedNames': async ({ tx }) => ({ rows: {}, data: await protectedNames(tx) }),
-
-  'partnerBrand.setProtectedNames': async ({ tx, actor, now }, input: { names: string[] | null }) => {
-    if (input.names === null) {
-      await tx.delete(instance_settings).where(eq(instance_settings.key, PROTECTED_NAMES_KEY))
-    } else {
-      const names = [...new Set(input.names.map(n => n.trim()).filter(Boolean))]
-      const value = JSON.stringify(names)
-      await tx
-        .insert(instance_settings)
-        .values({ key: PROTECTED_NAMES_KEY, value, updated_at: now, updated_by: actor.actorId })
-        .onConflictDoUpdate({
-          target: instance_settings.key,
-          set: { value, updated_at: now, updated_by: actor.actorId },
-        })
-    }
-    return { rows: {}, data: { ...(await protectedNames(tx)), subject } }
-  },
-
   'partnerBrand.reviews': async ({ tx }) => {
     const rows = await tx
       .select({ brand: partner_branding, partner: partners })
@@ -606,10 +560,6 @@ export const partnerBrandHandlers: Record<string, Handler> = {
     // The version the admin saw, by number and by content, checked under the row's lock.
     if (row.revision !== input.revision || contentHashOf(row) !== input.contentHash)
       throw new Reject(BRAND_CHANGED, 'brand_changed')
-    // The protected list may have grown since the partner saved the name.
-    const hit = protectedNameIn(row.name, (await protectedNames(tx)).names)
-    // i18n-ignore: API error body for logs and API clients; the admin page shows admin.partners.brands.error.name_protected
-    if (hit) throw new Reject(`"${row.name}" is or contains a protected name (${hit})`, 'name_protected')
     await tx
       .update(partner_branding)
       .set({

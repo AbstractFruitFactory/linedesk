@@ -9,8 +9,8 @@
 // - Checks: at once on "Check now" (rate limited), and by the job every 5 minutes for the first hour, then every 30
 //   minutes up to 72 hours (then `stopped` until "Check now"). A verified domain is checked once a day; two failed
 //   checks in a row turn it `failed` (fallback), and its owner is emailed.
-// - Refused: a domain of the install's own, one with a protected name in a label (as brand names, IDN labels decoded
-//   first), one another partner holds. Adding needs the brand approved and the first invoice paid (brandGate), like the
+// - Refused: a domain of the install's own, one with a punycode label that does not decode, one another partner
+//   holds. Adding needs the brand approved and the first invoice paid (brandGate), like the
 //   brand in emails.
 // - Claims end (security review of #1291, L-1 and L-3): one that never verified is removed 7 days after it was added,
 //   one that verified once and then failed 30 days after it failed, and a suspended partner's at once. Each is deleted
@@ -24,7 +24,6 @@ import {
   type PartnerSenderData,
   type PartnerSenderState,
   parseSenderAddress,
-  protectedNameIn,
   type SenderRecord,
 } from '@linedesk/actions'
 import {
@@ -52,7 +51,7 @@ import {
   supportEmailCodeEmail,
 } from './emails/alerts.ts'
 import { type Handler, type Preparer, Reject } from './handler-context.ts'
-import { brandGate, brandingOf, partnerOnTeam, protectedNames, supportEmailVerified } from './partner-brand.ts'
+import { brandGate, brandingOf, partnerOnTeam, supportEmailVerified } from './partner-brand.ts'
 import { createRateLimiter } from './rate-limit.ts'
 
 const WEB_ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:5173'
@@ -84,7 +83,6 @@ const REFUSALS: Record<PartnerSenderCode, string> = {
   no_sender: 'this partner has no sender address',
   address_invalid: 'not an address a sender can use, like notify@mail.yourcompany.com',
   domain_install: "this domain is the server's own",
-  domain_protected: 'this domain contains a protected name',
   domain_taken: 'another partner uses this domain',
   provider_failed: 'the email provider did not accept this: try again in a moment',
   too_many_checks: 'too many checks: try again in a few minutes',
@@ -137,22 +135,16 @@ export function installDomains(env: Record<string, string | undefined> = process
 }
 
 /**
- * Why a domain cannot be a partner's sender, or null: the install's own, or a protected name in a label. Punycode
- * labels (`xn--pypal-4ve`) are decoded first, so the look-alike folding of brand names sees `pаypal` (security review of
- * #1291, L-5); one that does not decode is not an address a sender can use.
+ * Why a domain cannot be a partner's sender, or null: the install's own, or a punycode label (`xn--…`) that does not
+ * decode, which is not an address a sender can use.
  */
 export function domainRefusal(
   domain: string,
-  protectedList: readonly string[],
   env: Record<string, string | undefined> = process.env,
-): 'domain_install' | 'domain_protected' | 'address_invalid' | null {
+): 'domain_install' | 'address_invalid' | null {
   if (installDomains(env).some(own => domain === own || domain.endsWith(`.${own}`))) return 'domain_install'
   const unicode = domain.split('.').some(label => label.startsWith('xn--')) ? domainToUnicode(domain) : domain
   if (!unicode || unicode.split('.').some(label => label.startsWith('xn--'))) return 'address_invalid'
-  // Every label but the top-level one, as words ("paypal-billing" → "paypal billing"), as a brand name is checked.
-  const labels = unicode.split('.').slice(0, -1)
-  if (labels.some(label => protectedNameIn(label.replace(/-/g, ' '), protectedList))) return 'domain_protected'
-  if (protectedNameIn(labels.join(' '), protectedList)) return 'domain_protected'
   return null
 }
 
@@ -465,7 +457,7 @@ export const partnerSenderPreparers: Record<string, Preparer> = {
       const data = await senderData(tx, team.partner, team.role)
       if (data.locked) throw refuse('sender_locked')
       if (data.sender) throw refuse('sender_exists')
-      const refusal = domainRefusal(parsed.domain, (await protectedNames(tx)).names)
+      const refusal = domainRefusal(parsed.domain)
       if (refusal) throw refuse(refusal)
       const [taken] = await tx
         .select({ id: partner_sender_domains.id })

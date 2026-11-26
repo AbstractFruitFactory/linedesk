@@ -395,8 +395,6 @@ const all = [
   partner.partnerSetClientCallQuality,
   partnerBrand.partnerBrandGet,
   partnerBrand.partnerBrandSet,
-  partnerBrand.partnerBrandProtectedNames,
-  partnerBrand.partnerBrandSetProtectedNames,
   partnerBrand.partnerBrandReviews,
   partnerBrand.partnerBrandApprove,
   partnerBrand.partnerBrandReset,

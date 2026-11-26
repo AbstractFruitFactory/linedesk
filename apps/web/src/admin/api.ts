@@ -405,8 +405,6 @@ export type AdminInputs = {
   'partner.suspend': { partnerId: string }
   'partner.setClientLimit': { limit: number }
   'partner.adminMoveClient': { workspaceId: string; toPartnerId: string | null; confirmName: string; reason: string }
-  'partnerBrand.protectedNames': Record<string, never>
-  'partnerBrand.setProtectedNames': { names: string[] | null }
   'partnerBrand.reviews': Record<string, never>
   'partnerBrand.approve': { partnerId: string; revision: number; contentHash: string; reason: string }
   'partnerBrand.reset': { partnerId: string; reason: string }
@@ -476,7 +474,6 @@ const stepUpLabels: Partial<Record<keyof AdminInputs, MessageKey>> = {
   'partner.suspend': msg('admin.stepUp.what.partner'),
   'partner.setClientLimit': msg('admin.stepUp.what.partnerLimit'),
   'partner.adminMoveClient': msg('admin.stepUp.what.clientPartner'),
-  'partnerBrand.setProtectedNames': msg('admin.stepUp.what.protectedNames'),
   'partnerBrand.approve': msg('admin.stepUp.what.partnerBrand'),
   'partnerBrand.reset': msg('admin.stepUp.what.partnerBrand'),
   'partnerKeys.adminDisable': msg('admin.stepUp.what.partner'),

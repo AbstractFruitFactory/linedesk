@@ -197,7 +197,7 @@ export const partnerBrandChangedAlert =
 
 /**
  * A white-label partner added a sender domain (S6): its clients' emails will come from it once the provider verified
- * its DNS records. Look-alike domains are refused by the protected names, this is the human check.
+ * its DNS records. This is the human check of the domain.
  */
 export const partnerSenderAddedAlert =
   (added: { partner: string; address: string; brandName: string | null; reviewUrl: string }): AdminAlertText =>

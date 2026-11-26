@@ -376,7 +376,6 @@ export const AUDITED_ACTIONS: Record<string, AuditKind> = {
   'partner.setClientCallQuality': 'partners',
   'workspace.removePartner': 'partners',
   'partnerBrand.set': 'partners',
-  'partnerBrand.setProtectedNames': 'partners',
   'partnerBrand.approve': 'partners',
   'partnerBrand.reset': 'partners',
   // A partner's own provider keys (S7): never the key itself (the command log redacts `apiKey`).

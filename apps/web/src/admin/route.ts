@@ -17,7 +17,7 @@ import { useEffect, useState } from 'react'
 // round): one place for each thing. Usage and Onboarding are views of Workspaces; Calls, Phone numbers and Tools one
 // Features page; Server status the call audio group of Providers; Stripe events and setup reports kinds of the Audit
 // log (LIN-747). Call quality holds the quality levels, the reply delay, after-call transcription and the call reviews;
-// Sign-up & access who may sign up, its limits and emails, and the protected names. The number keys follow this order
+// Sign-up & access who may sign up, its limits and emails. The number keys follow this order
 // (1 to 9, then 0); the sections past the tenth have none.
 const customers = msg('admin.sections.group.customers')
 const assistant = msg('admin.sections.group.assistant')

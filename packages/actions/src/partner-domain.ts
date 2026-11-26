@@ -47,7 +47,6 @@ export const PARTNER_DOMAIN_CODES = [
   'domain_apex',
   'domain_ours',
   'domain_taken',
-  'name_protected',
   'provider_failed',
   'too_many_checks',
 ] as const

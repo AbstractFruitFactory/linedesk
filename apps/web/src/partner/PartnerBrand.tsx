@@ -4,13 +4,11 @@
 // Emails carry the brand once the partner is approved and has paid once; the note above the form says which is missing.
 import {
   DEFAULT_PRODUCT_NAME,
-  PARTNER_BRAND_CODES,
   type PartnerBrand as PartnerBrandVersion,
   type PartnerBrandData,
   type PartnerBrandInput,
   readableOn,
 } from '@linedesk/actions'
-import type { MessageKey } from '@linedesk/i18n'
 import { useFormat, useT } from '@linedesk/i18n/react'
 import { type FormEvent, useRef, useState } from 'react'
 import { ColorField, logoAsPng, nameProblem, parsedColor } from '../admin/Branding.tsx'
@@ -75,14 +73,6 @@ export function inputOf(partnerId: string, draft: Draft): PartnerBrandInput {
   }
   if (draft.logo !== undefined) input.logo = draft.logo
   return input
-}
-
-// i18n-dynamic: team.partner.brand.error.*
-export function brandErrorText(err: unknown, t: ReturnType<typeof useT>) {
-  const code = (err as { code?: string }).code
-  if (code && (PARTNER_BRAND_CODES as readonly string[]).includes(code))
-    return t(`team.partner.brand.error.${code}` as MessageKey)
-  return partnerErrorText(err)
 }
 
 export function PartnerBrand({ partnerId, partnerName }: { partnerId: string; partnerName: string }) {
@@ -179,7 +169,7 @@ export function BrandForm({
     try {
       onSaved(await callAction<PartnerBrandData>('partnerBrand.set', inputOf(partnerId, draft)))
     } catch (err) {
-      setProblem(brandErrorText(err, t))
+      setProblem(partnerErrorText(err))
     } finally {
       setSaving(false)
     }

@@ -22,8 +22,8 @@ const hexColor = z
  * Characters a product name never has: control characters (newlines, tabs, escapes), line and paragraph separators,
  * format characters (the bidi overrides that reorder text, the soft hyphen, zero-width spaces and joiners) and every
  * other character that renders as nothing. The name goes into emails, the app and the Stripe products and invoice
- * lines (security review of #1040, I-2); an invisible character would also split a protected name so the check
- * misses it ("Cha\u00ADse" shows as Chase; security review of #1111, M-1).
+ * lines (security review of #1040, I-2); an invisible character would also hide what a name really says from an
+ * instance admin reviewing it ("Cha\u00ADse" shows as Chase; security review of #1111, M-1).
  */
 export const NAME_CONTROL_CHARACTERS = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/u
 

@@ -91,7 +91,6 @@ describe('calendar.findSlots', () => {
       'partner.get',
       'partner.listClients',
       'partnerBrand.get',
-      'partnerBrand.protectedNames',
       'partnerBrand.reviews',
       'partnerDomain.get',
       'partnerInvitation.listMine',

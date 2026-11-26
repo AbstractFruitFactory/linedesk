@@ -243,10 +243,8 @@ describe('access', () => {
       'partner.setClientLimit',
       'partner.suspend',
       'partnerBrand.approve',
-      'partnerBrand.protectedNames',
       'partnerBrand.reset',
       'partnerBrand.reviews',
-      'partnerBrand.setProtectedNames',
       'partnerDomain.adminRemove',
       'partnerKeys.adminDisable',
       'partnerKeys.adminEnable',
@@ -2620,8 +2618,7 @@ describe('impersonation', () => {
       'partner.listClients',
       // Read-only and `partner`, as above: a partner's brand stays the partner's (partner-brand.ts).
       'partnerBrand.get',
-      // Read-only and instance:admin, as above (Server admin › Partners › Protected names).
-      'partnerBrand.protectedNames',
+      // Read-only and instance:admin, as above (Server admin › Partners › Brands).
       'partnerBrand.reviews',
       // Read-only and `partner`, as above: the partner's own address and its records (partner-domain.ts).
       'partnerDomain.get',

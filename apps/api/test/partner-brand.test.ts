@@ -1,7 +1,6 @@
-// A white-label partner's brand (docs/white-label.md, slice S4): who may read and change it, the protected names, the
-// brand in the app per active workspace, and the gate for emails (approved, and a paid invoice where the install
-// bills). Makes an instance admin, switches billing on and sets the protected names: an instance-wide file
-// (vitest.config.ts).
+// A white-label partner's brand (docs/white-label.md, slice S4): who may read and change it, the brand in the app per
+// active workspace, and the gate for emails (approved, and a paid invoice where the install bills). Makes an instance
+// admin and switches billing on: an instance-wide file (vitest.config.ts).
 import {
   billing_accounts,
   billing_invoices,
@@ -160,7 +159,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await setBilling(false)
-  await db.delete(instance_settings).where(eq(instance_settings.key, 'partner.protectedNames'))
 })
 
 describe('who may read and change the brand', () => {
@@ -249,35 +247,6 @@ describe('who may read and change the brand', () => {
     ]) {
       expect((await act(a.owner, 'partnerBrand.set', brandInput(a.id, bad))).status, JSON.stringify(bad)).toBe(422)
     }
-  })
-})
-
-describe('protected names', () => {
-  test('a protected name, or one that contains it, is refused', async () => {
-    for (const name of ['Linedesk', 'PayPal Desk', 'G00gle Voice', 'Bank of America Line']) {
-      expect(await act(a.owner, 'partnerBrand.set', brandInput(a.id, { name }))).toMatchObject({
-        status: 409,
-        body: { code: 'name_protected' },
-      })
-    }
-  })
-
-  test('an instance admin sets the list; the next change is checked against it; null brings back the built-in one', async () => {
-    expect((await act(a.owner, 'partnerBrand.setProtectedNames', { names: ['Acme'] })).status).toBe(403)
-    expect((await act(a.owner, 'partnerBrand.protectedNames', {})).status).toBe(403)
-    const set = await asServerAdmin(admin, () =>
-      act(admin, 'partnerBrand.setProtectedNames', { names: ['Acme', ' Acme ', 'Globex'] }),
-    )
-    expect(set).toMatchObject({ status: 200, body: { data: { names: ['Acme', 'Globex'], builtIn: false } } })
-    expect(await act(a.owner, 'partnerBrand.set', brandInput(a.id, { name: 'Acme Calls' }))).toMatchObject({
-      status: 409,
-      body: { code: 'name_protected' },
-    })
-    expect((await act(a.owner, 'partnerBrand.set', brandInput(a.id, { name: 'PayPal Desk' }))).status).toBe(200)
-    const reset = await asServerAdmin(admin, () => act(admin, 'partnerBrand.setProtectedNames', { names: null }))
-    expect(reset.body.data).toMatchObject({ builtIn: true })
-    expect(reset.body.data.names).toContain('PayPal')
-    expect((await act(a.owner, 'partnerBrand.set', brandInput(a.id))).status).toBe(200)
   })
 })
 
@@ -599,19 +568,9 @@ describe('review of brand changes (security review of #1111, M-2)', () => {
     expect(await emailBrandOf(clientA)).toMatchObject({ branding: { name: 'Cascade Phones' } })
   })
 
-  test('approve checks the name against the protected names as they are now (#1111, N-3)', async () => {
+  test('approving the current revision puts it in the emails', async () => {
     const review = await reviewOf(a.id)
     expect(review.draft.name).toBe('Cascade Calls')
-    await asServerAdmin(admin, () => act(admin, 'partnerBrand.setProtectedNames', { names: ['Cascade Calls'] }))
-    try {
-      expect(await approveAs(review, a.id, 'looks fine')).toMatchObject({
-        status: 409,
-        body: { code: 'name_protected' },
-      })
-      expect(await emailBrandOf(clientA)).toMatchObject({ branding: { name: 'Cascade Phones' } })
-    } finally {
-      await asServerAdmin(admin, () => act(admin, 'partnerBrand.setProtectedNames', { names: null }))
-    }
     expect(await approveAs(review, a.id, 'looks fine')).toMatchObject({ status: 200 })
     expect(await emailBrandOf(clientA)).toMatchObject({ branding: { name: 'Cascade Calls' } })
   })
