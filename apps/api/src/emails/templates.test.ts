@@ -248,7 +248,7 @@ describe('call summary', () => {
     expect(everyCall.text).toContain('You get one email per call to Brightwater Plumbing & Heating.')
     const byRule = callEmail({ ...call, byRule: true }, ORIGIN)
     expect(byRule.text).toContain(
-      'You get emails for some calls to Brightwater Plumbing & Heating, because a call email rule names you.',
+      'You get emails for some calls to Brightwater Plumbing & Heating, because you are under a topic in its email notifications.',
     )
     expect(byRule.text).not.toContain('one email per call')
     expect(byRule.text).toContain('Change email notifications')

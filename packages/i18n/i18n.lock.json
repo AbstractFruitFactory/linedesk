@@ -690,26 +690,6 @@
       "out": "024d47abf2a0b4d5273888b70674c95152ed04d3ab1763e665a4b693d732fd84",
       "src": "6fa3cbf451b2a1d54159d42c3ea5ab8725b0c8620d831f8c1602676b38ab00e6"
     },
-    "account.notify.assignedMe": {
-      "by": "ai",
-      "out": "c9abd250be437643bd0ba5b16f31c3f67451b1834dc8b597e739cba962b535e4",
-      "src": "db09166bbcbf658bec991b97dce1383cf2df7efcc84fcf0943f0f4104a0fcf3c"
-    },
-    "account.notify.assignedMeDescription": {
-      "by": "ai",
-      "out": "350e28cc7bea6d1a64f8f58a13a3ca0f44272ab49c6303ae03554bc6a6502c2a",
-      "src": "c0d11d112a1fc57f7526ed0809e5e8c686313a102480229d191fc66977a710e7"
-    },
-    "account.notify.assignedThem": {
-      "by": "ai",
-      "out": "e60c8415d82297ea3a05251aeca479b096011f88e11e677dd44ff1aa9a6cfbb0",
-      "src": "b70ac4cdd4afcebd2db81835183a70295bddc523f4bf1a6073707e453b4b549e"
-    },
-    "account.notify.assignedThemDescription": {
-      "by": "ai",
-      "out": "21c57ec08308cda9f20014ddc5bc14c624acc079f485bf0d79f72d459dbc6505",
-      "src": "ad413dd4ae606268235e4aec117b56f72aa3e3bd79eb5cc4d87579aeb117e24c"
-    },
     "account.notify.blocked": {
       "by": "ai",
       "out": "4b516ca868671d5505e28dee088ce13f7b79c30921a3b217db12458f91c9fa49",
@@ -26895,11 +26875,6 @@
       "out": "dccb561084eca431a8e4c17388d15d64f4329b88936336be198d11dd9f6d36f2",
       "src": "f6c16bced8c14169311aa5e239dfc6e6628e9d5d644c723328573e731a744b98"
     },
-    "settings.assistant.emails.descriptionNoRules": {
-      "by": "ai",
-      "out": "70ae2b1adb21dc49ccef012150a13eeae96edd13a7970e81df5a8c2524ea021b",
-      "src": "0fc0d7313f992b5d7ac46fce6f7f30fae13003f5ad659aaae9c772fd24368d9c"
-    },
     "settings.assistant.emails.help": {
       "by": "ai",
       "out": "2725720e2e9f013714ceda40a7acd8e6f8cd3943f11c169908cd0448de788128",
@@ -26915,55 +26890,10 @@
       "out": "f2ec7e0466a9065a8cc57c66e05c99508bf79732e062c46e15328982e0e45a01",
       "src": "245c108762e2060a8b0e11979d754a116f7f9e5bdc7cde3c0fa2cc7593201253"
     },
-    "settings.assistant.emails.member.everyCall": {
-      "by": "ai",
-      "out": "f83ae0a0e5790b42ab73ba5131ae1775e128fb0ebd4b7b3e0722c7344458b7e7",
-      "src": "af215988aeb66cf15cbeec8d61c19645df654bae51bca4dafc208537e027755f"
-    },
-    "settings.assistant.emails.member.none": {
-      "by": "ai",
-      "out": "d815b68f83c6f389d9f098d9e27595338268e69b4ef4a8a51849c237aa4e4a07",
-      "src": "8b5e004d839da04fb701a75a893b086fb579cda02f46a533d3d9d666872cd3e2"
-    },
-    "settings.assistant.emails.member.notYours": {
-      "by": "ai",
-      "out": "612858756408004feca8c6d7df7005ef51bf91f709eea4a798f9b633a77f774a",
-      "src": "8e5992057172e5bb70cd7f9b152a0fa2209bb21b1761fe4d37436ff696cbb7d9"
-    },
-    "settings.assistant.emails.member.onlyRules": {
-      "by": "ai",
-      "out": "f90f46c6f1cbb1742f3248dc9a051f39fb7c7c9532149196043af0d57dfb21b7",
-      "src": "0eb3b4d4ac5f4999b2de52b59b1d67a011e303576147f8013714ded5235ddd05"
-    },
-    "settings.assistant.emails.member.ownerOnly": {
-      "by": "ai",
-      "out": "582a057f513fd186bb0077e8df2413d576da53ffda31379e7e0e144a25d1f3bf",
-      "src": "8774a1cdb73e71694248f61dd624ac42634f5202a6429f0fe059e8f31b3db00b"
-    },
     "settings.assistant.emails.member.you": {
       "by": "ai",
       "out": "51e2c9a7707db94018bfebc1e192e46093eb21cfeb2a4064b9aaf8fed7678355",
       "src": "f252b85f1209d8e350e6f82d05a934ca9774e9e443888f6dcedc012cb189e722"
-    },
-    "settings.assistant.emails.newTeammates.everyCall": {
-      "by": "ai",
-      "out": "d8d30da051640bdf721fd540aeea02c56d18886cba59b4cc774fcc4f1b541113",
-      "src": "1cd572b85fc975a693e15b2f3c38614b7f8116df9da84abf31948d9cddaaedc5"
-    },
-    "settings.assistant.emails.newTeammates.none": {
-      "by": "ai",
-      "out": "d73e3c6b045e36631b229f9cc55c1f0ad9f2ed84b71211296208f6d5b7d028eb",
-      "src": "83b61edf63478894823c5ac25b9c35d1aba8c6e370093c56c5f5e6ee4163c0c4"
-    },
-    "settings.assistant.emails.newTeammates.onlyRules": {
-      "by": "ai",
-      "out": "49cda84f99d3f8d503731115a7a34391e153d66c2dcda9b6cf23912ee6664592",
-      "src": "c009254fd9f7c6171b1180b16947cec1a58689f97df44ed61dd8006df9528a85"
-    },
-    "settings.assistant.emails.newTeammates.title": {
-      "by": "ai",
-      "out": "c72397bdfe0e1c88c445e4b3aadaf30c4de592f14724d4f670b76340f34afc01",
-      "src": "41e7860f2a224e6d3fe3e202bd2f990922c94c9a15c6e323c5c2575047593fde"
     },
     "settings.assistant.emails.readOnly": {
       "by": "ai",
@@ -41931,26 +41861,6 @@
       "by": "ai",
       "out": "272378aa56d86aa8888d7f290e0de3e3338340c35ee98f9bf658f0b40a9d552f",
       "src": "6fa3cbf451b2a1d54159d42c3ea5ab8725b0c8620d831f8c1602676b38ab00e6"
-    },
-    "account.notify.assignedMe": {
-      "by": "ai",
-      "out": "bacd0bbb578017b8423b65e30851d6a608816935e52f6a5a4bc85096138c6612",
-      "src": "db09166bbcbf658bec991b97dce1383cf2df7efcc84fcf0943f0f4104a0fcf3c"
-    },
-    "account.notify.assignedMeDescription": {
-      "by": "ai",
-      "out": "a41cb16fcd732d5fb54043a92d917f3b64c4d56e9f7dfdcecc122a428d3758e9",
-      "src": "c0d11d112a1fc57f7526ed0809e5e8c686313a102480229d191fc66977a710e7"
-    },
-    "account.notify.assignedThem": {
-      "by": "ai",
-      "out": "a1575d182c9e87fd5dd9a05faa3c36b1b7c0d54b81533267a731755b8a07f0d3",
-      "src": "b70ac4cdd4afcebd2db81835183a70295bddc523f4bf1a6073707e453b4b549e"
-    },
-    "account.notify.assignedThemDescription": {
-      "by": "ai",
-      "out": "d7a7f62746febfac42aef76f923aad4e6466d91a5bbc8410176181e3b712d82d",
-      "src": "ad413dd4ae606268235e4aec117b56f72aa3e3bd79eb5cc4d87579aeb117e24c"
     },
     "account.notify.blocked": {
       "by": "ai",
@@ -68137,11 +68047,6 @@
       "out": "125f56fa111702d8d120c35afee0b21b0b40a66ee0551c8fe301ae8222221a01",
       "src": "f6c16bced8c14169311aa5e239dfc6e6628e9d5d644c723328573e731a744b98"
     },
-    "settings.assistant.emails.descriptionNoRules": {
-      "by": "ai",
-      "out": "0f627ebbd0e5d2717c79bbd4e7857cd5cd85322987b1fb0ab3eae13704a3a0ab",
-      "src": "0fc0d7313f992b5d7ac46fce6f7f30fae13003f5ad659aaae9c772fd24368d9c"
-    },
     "settings.assistant.emails.help": {
       "by": "ai",
       "out": "7f3e06eeaf796907d649eb6f5e595daee19f1ebe56e54c8d7a64e0a844007abf",
@@ -68157,55 +68062,10 @@
       "out": "849586973f6af47f06957852d2fbfcc4d502e44395448c15951a93c9648fe760",
       "src": "245c108762e2060a8b0e11979d754a116f7f9e5bdc7cde3c0fa2cc7593201253"
     },
-    "settings.assistant.emails.member.everyCall": {
-      "by": "ai",
-      "out": "0bf774eb3efffb02ab9335de843d51cd98ad6b9b9a9f4b4b88ff38dbe067cfb9",
-      "src": "af215988aeb66cf15cbeec8d61c19645df654bae51bca4dafc208537e027755f"
-    },
-    "settings.assistant.emails.member.none": {
-      "by": "ai",
-      "out": "831e58d479c0fb1c6cb79b46aa6100b6307754c0d3f38c1f9ff7e83bf249d509",
-      "src": "8b5e004d839da04fb701a75a893b086fb579cda02f46a533d3d9d666872cd3e2"
-    },
-    "settings.assistant.emails.member.notYours": {
-      "by": "ai",
-      "out": "daa4faad3050397d42b8f8eebfb40dfbbbf3882f1e102752f56fc235f7af22f3",
-      "src": "8e5992057172e5bb70cd7f9b152a0fa2209bb21b1761fe4d37436ff696cbb7d9"
-    },
-    "settings.assistant.emails.member.onlyRules": {
-      "by": "ai",
-      "out": "b82de07062f2ec96c93d2fd59929aa113005f516339d042abd162763d641b045",
-      "src": "0eb3b4d4ac5f4999b2de52b59b1d67a011e303576147f8013714ded5235ddd05"
-    },
-    "settings.assistant.emails.member.ownerOnly": {
-      "by": "ai",
-      "out": "0b07460cfb9098b912b6e081c05a2c00a8eddae7c4cb844e3d9e807b2fdb6aaa",
-      "src": "8774a1cdb73e71694248f61dd624ac42634f5202a6429f0fe059e8f31b3db00b"
-    },
     "settings.assistant.emails.member.you": {
       "by": "ai",
       "out": "2c43255a5e6bc7c4edbc3c61cc242c82b6dbb4009b5232c9279fd22377f877fe",
       "src": "f252b85f1209d8e350e6f82d05a934ca9774e9e443888f6dcedc012cb189e722"
-    },
-    "settings.assistant.emails.newTeammates.everyCall": {
-      "by": "ai",
-      "out": "e41bbd0b4e2341c8592813780bcb6f996c6dd2ff4b1ad1df698d36b4b0c0d080",
-      "src": "1cd572b85fc975a693e15b2f3c38614b7f8116df9da84abf31948d9cddaaedc5"
-    },
-    "settings.assistant.emails.newTeammates.none": {
-      "by": "ai",
-      "out": "9602874996795935a33f7519299f2a58f4a6634a6859ae4ca9896f03beb7ac23",
-      "src": "83b61edf63478894823c5ac25b9c35d1aba8c6e370093c56c5f5e6ee4163c0c4"
-    },
-    "settings.assistant.emails.newTeammates.onlyRules": {
-      "by": "ai",
-      "out": "f168daef7c47cbf3a25402634483b25eaaea9f14fba8f67722d6924fd7f516cf",
-      "src": "c009254fd9f7c6171b1180b16947cec1a58689f97df44ed61dd8006df9528a85"
-    },
-    "settings.assistant.emails.newTeammates.title": {
-      "by": "ai",
-      "out": "302cf63985131e3fc47a24a9529e1493171d58a66b4bc809d22e25fa6ba1c633",
-      "src": "41e7860f2a224e6d3fe3e202bd2f990922c94c9a15c6e323c5c2575047593fde"
     },
     "settings.assistant.emails.readOnly": {
       "by": "ai",
@@ -83163,26 +83023,6 @@
       "by": "ai",
       "out": "6fa3cbf451b2a1d54159d42c3ea5ab8725b0c8620d831f8c1602676b38ab00e6",
       "src": "6fa3cbf451b2a1d54159d42c3ea5ab8725b0c8620d831f8c1602676b38ab00e6"
-    },
-    "account.notify.assignedMe": {
-      "by": "ai",
-      "out": "ffd111fc65676cfc3e560ed751b984682d44ae000c739a2943c365f4b46a73dc",
-      "src": "db09166bbcbf658bec991b97dce1383cf2df7efcc84fcf0943f0f4104a0fcf3c"
-    },
-    "account.notify.assignedMeDescription": {
-      "by": "ai",
-      "out": "479ea33f42ddaa091ac6912b1db80cb50cde5e6b9d31caa0fa18be1084ebd5d7",
-      "src": "c0d11d112a1fc57f7526ed0809e5e8c686313a102480229d191fc66977a710e7"
-    },
-    "account.notify.assignedThem": {
-      "by": "ai",
-      "out": "ebe66be2ad93b7c42932904995f5ec698a17a2c102dac701765fd1f53d99a7f2",
-      "src": "b70ac4cdd4afcebd2db81835183a70295bddc523f4bf1a6073707e453b4b549e"
-    },
-    "account.notify.assignedThemDescription": {
-      "by": "ai",
-      "out": "f85c8725297b1ad7adc6e312e773aac12bb286d13da43bd0f6bb02cf6576bb65",
-      "src": "ad413dd4ae606268235e4aec117b56f72aa3e3bd79eb5cc4d87579aeb117e24c"
     },
     "account.notify.blocked": {
       "by": "ai",
@@ -109369,11 +109209,6 @@
       "out": "39e5e8162e2ea76bb9220ed97450262df7ac3c389cd5e2b9662c2a7e201a7571",
       "src": "f6c16bced8c14169311aa5e239dfc6e6628e9d5d644c723328573e731a744b98"
     },
-    "settings.assistant.emails.descriptionNoRules": {
-      "by": "ai",
-      "out": "9e6e111b1dcaca0b537c20d0dd6752637d624f2970b0fc449300e967780e28f4",
-      "src": "0fc0d7313f992b5d7ac46fce6f7f30fae13003f5ad659aaae9c772fd24368d9c"
-    },
     "settings.assistant.emails.help": {
       "by": "ai",
       "out": "146e293e451880e4acdc781e817e7d607316d36496f1615e349a02ed34e4dfe4",
@@ -109389,55 +109224,10 @@
       "out": "bd5af1bc6332831b579ba9133d6b6bfe66d33621f13868a05118b5c1ab925ed3",
       "src": "245c108762e2060a8b0e11979d754a116f7f9e5bdc7cde3c0fa2cc7593201253"
     },
-    "settings.assistant.emails.member.everyCall": {
-      "by": "ai",
-      "out": "098976878055a27ed54d013bb45a08d3b19bdc73f8dab25104f31536316fe401",
-      "src": "af215988aeb66cf15cbeec8d61c19645df654bae51bca4dafc208537e027755f"
-    },
-    "settings.assistant.emails.member.none": {
-      "by": "ai",
-      "out": "968bf4dd08e7d406a43948e25faaf662303b072fbc80386f2c62f3c7b3176462",
-      "src": "8b5e004d839da04fb701a75a893b086fb579cda02f46a533d3d9d666872cd3e2"
-    },
-    "settings.assistant.emails.member.notYours": {
-      "by": "ai",
-      "out": "e8ae111eb67bb1b87b89a9d8a6da6a952cd16aa54c6299f993f0f5dfba08a0e5",
-      "src": "8e5992057172e5bb70cd7f9b152a0fa2209bb21b1761fe4d37436ff696cbb7d9"
-    },
-    "settings.assistant.emails.member.onlyRules": {
-      "by": "ai",
-      "out": "7d284ad56466a39612b0e45aca67c9e73c98547a8280d992c30846e8c80695ea",
-      "src": "0eb3b4d4ac5f4999b2de52b59b1d67a011e303576147f8013714ded5235ddd05"
-    },
-    "settings.assistant.emails.member.ownerOnly": {
-      "by": "ai",
-      "out": "cbfcb20578a8ea6d6a856708e19a5dab6c6c4332aa85f1340a99c3dae36287c3",
-      "src": "8774a1cdb73e71694248f61dd624ac42634f5202a6429f0fe059e8f31b3db00b"
-    },
     "settings.assistant.emails.member.you": {
       "by": "ai",
       "out": "2f2956387976028f0cfc34ba13e9c52182f3e38709f7617a5ee57385145ca5af",
       "src": "f252b85f1209d8e350e6f82d05a934ca9774e9e443888f6dcedc012cb189e722"
-    },
-    "settings.assistant.emails.newTeammates.everyCall": {
-      "by": "ai",
-      "out": "1d6d9671bf50607399f5d910f6647fc82a1441c0ed7d28db2c2a1d48ece24349",
-      "src": "1cd572b85fc975a693e15b2f3c38614b7f8116df9da84abf31948d9cddaaedc5"
-    },
-    "settings.assistant.emails.newTeammates.none": {
-      "by": "ai",
-      "out": "2d37db8c3d916c2a5da62b975fc4624b84370788240167cedb5c98304e43ec81",
-      "src": "83b61edf63478894823c5ac25b9c35d1aba8c6e370093c56c5f5e6ee4163c0c4"
-    },
-    "settings.assistant.emails.newTeammates.onlyRules": {
-      "by": "ai",
-      "out": "7187f0eaea70c138b068ecf1e2c5f903bac0f0706b79fb2f2a8e50aedb47ff27",
-      "src": "c009254fd9f7c6171b1180b16947cec1a58689f97df44ed61dd8006df9528a85"
-    },
-    "settings.assistant.emails.newTeammates.title": {
-      "by": "ai",
-      "out": "b5279fcd87e36d80ad8402a594ecf331869bd50fea208f82963d30f573df3112",
-      "src": "41e7860f2a224e6d3fe3e202bd2f990922c94c9a15c6e323c5c2575047593fde"
     },
     "settings.assistant.emails.readOnly": {
       "by": "ai",
@@ -124395,26 +124185,6 @@
       "by": "ai",
       "out": "fbb0bd6e70e2c8466a99176d78ce1a70b015edc5cd9eb80ef89832634adb59cc",
       "src": "6fa3cbf451b2a1d54159d42c3ea5ab8725b0c8620d831f8c1602676b38ab00e6"
-    },
-    "account.notify.assignedMe": {
-      "by": "ai",
-      "out": "02df3001888237e850895e117f599de1ae4ec78c18e5dac6e64d2e8564911646",
-      "src": "db09166bbcbf658bec991b97dce1383cf2df7efcc84fcf0943f0f4104a0fcf3c"
-    },
-    "account.notify.assignedMeDescription": {
-      "by": "ai",
-      "out": "77fe5eb9c531424971314911b2d321ba6bb4d649a983cc73e311de141919262a",
-      "src": "c0d11d112a1fc57f7526ed0809e5e8c686313a102480229d191fc66977a710e7"
-    },
-    "account.notify.assignedThem": {
-      "by": "ai",
-      "out": "d8f6ba6711882b73d24b039565b2741833312f6c6a869222aaf3196b47629a30",
-      "src": "b70ac4cdd4afcebd2db81835183a70295bddc523f4bf1a6073707e453b4b549e"
-    },
-    "account.notify.assignedThemDescription": {
-      "by": "ai",
-      "out": "4a0738c9b45e5a73d3628c936c9f79bc553dbb2ed606caeb47b4135b3ccb4fcb",
-      "src": "ad413dd4ae606268235e4aec117b56f72aa3e3bd79eb5cc4d87579aeb117e24c"
     },
     "account.notify.blocked": {
       "by": "ai",
@@ -150601,11 +150371,6 @@
       "out": "bd7e2d0168d9281ae90350918b5969d1bc601b751ba9909996b40c1aa54d0155",
       "src": "f6c16bced8c14169311aa5e239dfc6e6628e9d5d644c723328573e731a744b98"
     },
-    "settings.assistant.emails.descriptionNoRules": {
-      "by": "ai",
-      "out": "a701487cc857e51d22ac37c4fc3e7fbdd7b4f25bcfee699872850c890d3da83a",
-      "src": "0fc0d7313f992b5d7ac46fce6f7f30fae13003f5ad659aaae9c772fd24368d9c"
-    },
     "settings.assistant.emails.help": {
       "by": "ai",
       "out": "fb1aad80f454559d34c914d93401ccf62d89dea3ab35fee68841b334057a56b9",
@@ -150621,55 +150386,10 @@
       "out": "ed4584cbfce6df0b4d9b2e94283cb85c32d82952db507cdf179160b41625bf88",
       "src": "245c108762e2060a8b0e11979d754a116f7f9e5bdc7cde3c0fa2cc7593201253"
     },
-    "settings.assistant.emails.member.everyCall": {
-      "by": "ai",
-      "out": "3e9a6a3d50a40af9e5c912c58b99a7f230b27313f754f30cd39e7dd3467282ad",
-      "src": "af215988aeb66cf15cbeec8d61c19645df654bae51bca4dafc208537e027755f"
-    },
-    "settings.assistant.emails.member.none": {
-      "by": "ai",
-      "out": "3a0ce5a05cc4fa4b1441d8e76333b5f82b931c18de04364bd292c9f9d23e2dee",
-      "src": "8b5e004d839da04fb701a75a893b086fb579cda02f46a533d3d9d666872cd3e2"
-    },
-    "settings.assistant.emails.member.notYours": {
-      "by": "ai",
-      "out": "e71f807c7cbe175933c85054ea6548a03d8955c9a7176a4335f3e1a50f6ea14c",
-      "src": "8e5992057172e5bb70cd7f9b152a0fa2209bb21b1761fe4d37436ff696cbb7d9"
-    },
-    "settings.assistant.emails.member.onlyRules": {
-      "by": "ai",
-      "out": "e9d7842645a075512eb293e9c0c6ccbd6a409b0719a7615447e3168f89cebe0d",
-      "src": "0eb3b4d4ac5f4999b2de52b59b1d67a011e303576147f8013714ded5235ddd05"
-    },
-    "settings.assistant.emails.member.ownerOnly": {
-      "by": "ai",
-      "out": "dcb30181c318c091a661274f4f813af5c3634cd353ff61cb4bdcf4de0eddf1c5",
-      "src": "8774a1cdb73e71694248f61dd624ac42634f5202a6429f0fe059e8f31b3db00b"
-    },
     "settings.assistant.emails.member.you": {
       "by": "ai",
       "out": "340e8e699b84219f233e2f8b61b347a06bb7117209f7fe64481090d532d36e13",
       "src": "f252b85f1209d8e350e6f82d05a934ca9774e9e443888f6dcedc012cb189e722"
-    },
-    "settings.assistant.emails.newTeammates.everyCall": {
-      "by": "ai",
-      "out": "25ae1e7ab1ace82dd2c4349974978272c6f74b70d4742a8854650832902e85e4",
-      "src": "1cd572b85fc975a693e15b2f3c38614b7f8116df9da84abf31948d9cddaaedc5"
-    },
-    "settings.assistant.emails.newTeammates.none": {
-      "by": "ai",
-      "out": "0bd6d184c209426dc6f84313ee3fa4f5c47f46271d04ef6455188d9200aaf4a4",
-      "src": "83b61edf63478894823c5ac25b9c35d1aba8c6e370093c56c5f5e6ee4163c0c4"
-    },
-    "settings.assistant.emails.newTeammates.onlyRules": {
-      "by": "ai",
-      "out": "5a43021410b2be9ba122cb4df352b1567ce381fbab4e01616f64c6db95e3bc4e",
-      "src": "c009254fd9f7c6171b1180b16947cec1a58689f97df44ed61dd8006df9528a85"
-    },
-    "settings.assistant.emails.newTeammates.title": {
-      "by": "ai",
-      "out": "0bc9ff97eea00bcb28017ba7703e01a98365043e91e721026fb80a05ac909f77",
-      "src": "41e7860f2a224e6d3fe3e202bd2f990922c94c9a15c6e323c5c2575047593fde"
     },
     "settings.assistant.emails.readOnly": {
       "by": "ai",
@@ -165627,26 +165347,6 @@
       "by": "ai",
       "out": "549a96da6ff6f41d05ad5a5a1298331aabafc38ab7ddf31abc812d371a1f1286",
       "src": "6fa3cbf451b2a1d54159d42c3ea5ab8725b0c8620d831f8c1602676b38ab00e6"
-    },
-    "account.notify.assignedMe": {
-      "by": "ai",
-      "out": "0cb06bf2af2dc2f104bbf7d2b250cd3cef7e51466d72d60c10e8c424e93d6e4f",
-      "src": "db09166bbcbf658bec991b97dce1383cf2df7efcc84fcf0943f0f4104a0fcf3c"
-    },
-    "account.notify.assignedMeDescription": {
-      "by": "ai",
-      "out": "2eedf61c92cc7a2841713cb872381b70a87aa7a69a3e414e6325f1f7aa0d7422",
-      "src": "c0d11d112a1fc57f7526ed0809e5e8c686313a102480229d191fc66977a710e7"
-    },
-    "account.notify.assignedThem": {
-      "by": "ai",
-      "out": "abdb5ae59aa2f8d13ad6c68029f4a204ca1b2f1f8ca51992b9bc17953631c885",
-      "src": "b70ac4cdd4afcebd2db81835183a70295bddc523f4bf1a6073707e453b4b549e"
-    },
-    "account.notify.assignedThemDescription": {
-      "by": "ai",
-      "out": "b353a2ee6ca138f00f226d76fea1e3a6e0bd60bde64ee65ad7d2ec152a58f852",
-      "src": "ad413dd4ae606268235e4aec117b56f72aa3e3bd79eb5cc4d87579aeb117e24c"
     },
     "account.notify.blocked": {
       "by": "ai",
@@ -191833,11 +191533,6 @@
       "out": "a3258cbdba85932fcc50c4e0f99d2f4f003f6428d7108a1bda5914a37fae7985",
       "src": "f6c16bced8c14169311aa5e239dfc6e6628e9d5d644c723328573e731a744b98"
     },
-    "settings.assistant.emails.descriptionNoRules": {
-      "by": "ai",
-      "out": "8d4fdf96eab5e82088e22d9d7df3a960045f63d72e69eb52a284ba541e5da713",
-      "src": "0fc0d7313f992b5d7ac46fce6f7f30fae13003f5ad659aaae9c772fd24368d9c"
-    },
     "settings.assistant.emails.help": {
       "by": "ai",
       "out": "1bcaecaa1d5a789d51698791ca39088bc0ccc68a76447be9b565dc003f27d100",
@@ -191853,55 +191548,10 @@
       "out": "12fd53d219f40b4a456d282cdae3578c3c14709a18e595577f327c764b01efa0",
       "src": "245c108762e2060a8b0e11979d754a116f7f9e5bdc7cde3c0fa2cc7593201253"
     },
-    "settings.assistant.emails.member.everyCall": {
-      "by": "ai",
-      "out": "fe28134aa12adf137e6e03634d671485eb4bb99da515d43dbaaf89e8d47549c1",
-      "src": "af215988aeb66cf15cbeec8d61c19645df654bae51bca4dafc208537e027755f"
-    },
-    "settings.assistant.emails.member.none": {
-      "by": "ai",
-      "out": "7c88d915361b466d7ee4f6601cec72ccd739e4acc8c4c95d707208b2d4b284f6",
-      "src": "8b5e004d839da04fb701a75a893b086fb579cda02f46a533d3d9d666872cd3e2"
-    },
-    "settings.assistant.emails.member.notYours": {
-      "by": "ai",
-      "out": "dfc0552b4c6fd90ad63bce4121f5d0a2331513116f03e72dc7b819250cc2ebad",
-      "src": "8e5992057172e5bb70cd7f9b152a0fa2209bb21b1761fe4d37436ff696cbb7d9"
-    },
-    "settings.assistant.emails.member.onlyRules": {
-      "by": "ai",
-      "out": "89402203c90a80ec5a44535a6479bef035ca63348f307a65b833b83962dfc400",
-      "src": "0eb3b4d4ac5f4999b2de52b59b1d67a011e303576147f8013714ded5235ddd05"
-    },
-    "settings.assistant.emails.member.ownerOnly": {
-      "by": "ai",
-      "out": "03ba1167e568068839ceff041c12f4998fe13d870f490723482f00ddb191d8cd",
-      "src": "8774a1cdb73e71694248f61dd624ac42634f5202a6429f0fe059e8f31b3db00b"
-    },
     "settings.assistant.emails.member.you": {
       "by": "ai",
       "out": "aa97bc65143eb76e2b2296412a939c1d76d6b5ed26d42f5977aacf33cdb3f785",
       "src": "f252b85f1209d8e350e6f82d05a934ca9774e9e443888f6dcedc012cb189e722"
-    },
-    "settings.assistant.emails.newTeammates.everyCall": {
-      "by": "ai",
-      "out": "b1cb20ef7f34f842ec8bb757fe50ca8bc1665d5d459ad0f3c3f6af8c796038c8",
-      "src": "1cd572b85fc975a693e15b2f3c38614b7f8116df9da84abf31948d9cddaaedc5"
-    },
-    "settings.assistant.emails.newTeammates.none": {
-      "by": "ai",
-      "out": "caf2911b0e6c5d71d5acea227fbdcc6e66bd56815c5a7a2cfe4f634fe0ccdb5c",
-      "src": "83b61edf63478894823c5ac25b9c35d1aba8c6e370093c56c5f5e6ee4163c0c4"
-    },
-    "settings.assistant.emails.newTeammates.onlyRules": {
-      "by": "ai",
-      "out": "61feb45c9898693c0c122f54aebcde639e5f0c69fb69be614c4b7572ecae9baf",
-      "src": "c009254fd9f7c6171b1180b16947cec1a58689f97df44ed61dd8006df9528a85"
-    },
-    "settings.assistant.emails.newTeammates.title": {
-      "by": "ai",
-      "out": "57f8d09749e818220a71fd20411e00e2b702ae0be2e0320bbfa8c28c1f76f1ef",
-      "src": "41e7860f2a224e6d3fe3e202bd2f990922c94c9a15c6e323c5c2575047593fde"
     },
     "settings.assistant.emails.readOnly": {
       "by": "ai",

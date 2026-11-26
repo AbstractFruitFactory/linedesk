@@ -181,7 +181,6 @@ function MemberEditForm({
         <NotificationSwitches
           them
           settings={data.notifications}
-          canAssign={data.canAssign}
           pushOn={data.notifications.push.devices.length > 0}
           pushSummaryOffOnly
           onChange={change => void changeNotifications(change)}

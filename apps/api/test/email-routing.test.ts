@@ -112,9 +112,9 @@ describe('routing a call email', () => {
       return sent.find(e => e.to === address)!.text
     }
     expect(await textTo(mike)).toContain('You get one email per call to')
-    expect(await textTo(mike)).not.toContain('because a call email rule names you')
+    expect(await textTo(mike)).not.toContain('because you are under a topic in its email notifications')
     for (const who of [dave, sarah]) {
-      expect(await textTo(who)).toContain('because a call email rule names you')
+      expect(await textTo(who)).toContain('because you are under a topic in its email notifications')
       expect(await textTo(who)).not.toContain('one email per call')
     }
     // The approved prompt, with the workspace's language; the rules and the call each inside their own tags.
@@ -447,6 +447,13 @@ describe('saving the rules', () => {
     const read = await act(dave, 'callEmails.get', {})
     expect(read.body.data.members.find((m: { userId: string }) => m.userId === dave.userId).everyCall).toBe(true)
     expect(read.body.data.members.find((m: { userId: string }) => m.userId === ws.owner.userId).everyCall).toBe(true)
+    // Calls assigned to them: on until changed; an admin takes a member off, everyone reads it.
+    expect(read.body.data.members.find((m: { userId: string }) => m.userId === dave.userId).assigned).toBe(true)
+    expect(
+      (await act(admin, 'team.updateMemberNotifications', { memberId: daveId, assignedEmail: false })).status,
+    ).toBe(200)
+    const after = await act(dave, 'callEmails.get', {})
+    expect(after.body.data.members.find((m: { userId: string }) => m.userId === dave.userId).assigned).toBe(false)
   })
 })
 

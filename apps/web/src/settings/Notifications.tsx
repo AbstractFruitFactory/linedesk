@@ -1,6 +1,6 @@
 // User settings › Preferences, under Language: your own notifications in this workspace: one switch for notifications
 // on this device (push where the browser and server can, else while Linedesk is open; it asks for the browser's
-// permission itself), assigned-call and setup emails. Call emails are set in one place for the whole team, Assistant ›
+// permission itself) and setup emails. Call emails (also for assigned calls) are set in one place for the whole team, Assistant ›
 // Email notifications (CallEmails.tsx); the line under the switches links there.
 import type { NotificationSettingsData } from '@linedesk/actions'
 import { type ReactNode, useEffect, useState } from 'react'
@@ -12,7 +12,6 @@ import {
   useNotificationQuery,
 } from '../shell/useCallNotifications.ts'
 import { useRun } from '../store.tsx'
-import { useCanAssign } from '../team/members.ts'
 import { changedByLabel } from '../team/team-model.ts'
 import { useWorkspaces } from '../shell/WorkspaceSwitcher.tsx'
 import { Loading } from '../ui/LoadStates.tsx'
@@ -181,17 +180,15 @@ export function Notifications() {
 
 /** The settings a member keeps per workspace that NotificationSwitches changes (call emails: Email notifications). */
 export type NotificationChange = {
-  assignedEmail?: boolean
   setupEmails?: boolean
   pushSummary?: boolean
 }
 
 /** `settings` with `change` applied, as the page shows it before the server answers. */
 export function withChange(settings: NotificationSettingsData, change: NotificationChange): NotificationSettingsData {
-  const { assignedEmail, setupEmails, pushSummary } = change
+  const { setupEmails, pushSummary } = change
   return {
     ...settings,
-    ...(assignedEmail === undefined ? {} : { assignedEmail }),
     ...(setupEmails === undefined ? {} : { setupEmails }),
     ...(pushSummary === undefined ? {} : { push: { ...settings.push, summary: pushSummary } }),
   }
@@ -205,7 +202,6 @@ export function withChange(settings: NotificationSettingsData, change: Notificat
  */
 export function NotificationSwitches({
   settings,
-  canAssign,
   pushOn,
   device,
   them,
@@ -213,7 +209,6 @@ export function NotificationSwitches({
   onChange,
 }: {
   settings: NotificationSettingsData
-  canAssign: boolean
   pushOn: boolean
   device?: ReactNode
   them?: boolean
@@ -235,14 +230,6 @@ export function NotificationSwitches({
           disabled={pushSummaryOffOnly && !settings.push.summary}
         />
       )}
-      {canAssign && (
-        <SwitchRow
-          title={them ? t('account.notify.assignedThem') : t('account.notify.assignedMe')}
-          description={them ? t('account.notify.assignedThemDescription') : t('account.notify.assignedMeDescription')}
-          on={settings.assignedEmail}
-          onChange={assignedEmail => onChange({ assignedEmail })}
-        />
-      )}
       {settings.setupEmails !== null && (
         <SwitchRow
           title={t('account.notify.setupEmails')}
@@ -258,7 +245,6 @@ export function NotificationSwitches({
 function OwnNotifications({ settings }: { settings: NotificationSettingsData }) {
   const t = useT()
   const run = useRun()
-  const canAssign = useCanAssign()
   const device = useDeviceNotifications(settings)
   // Someone in several workspaces changes another's notifications there.
   const several = (useWorkspaces()?.length ?? 1) > 1
@@ -274,7 +260,6 @@ function OwnNotifications({ settings }: { settings: NotificationSettingsData }) 
       {/* No sentence above the switches repeating what they say (UI cleanup S8): the switches are the summary. */}
       <NotificationSwitches
         settings={settings}
-        canAssign={canAssign}
         pushOn={device.pushOn}
         onChange={change}
         device={

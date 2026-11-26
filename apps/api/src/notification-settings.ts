@@ -153,7 +153,13 @@ async function loadCallEmails(
   const [fallback, rows, model] = await Promise.all([
     emailDefault(tx, workspaceId),
     tx
-      .select({ userId: member.userId, name: user.name, email: user.email, own: member_notification_settings.email })
+      .select({
+        userId: member.userId,
+        name: user.name,
+        email: user.email,
+        own: member_notification_settings.email,
+        assigned: member_notification_settings.assigned_email,
+      })
       .from(member)
       .innerJoin(user, eq(user.id, member.userId))
       .leftJoin(
@@ -172,6 +178,7 @@ async function loadCallEmails(
     members: rows.map(r => ({
       userId: r.userId,
       everyCall: r.own ?? fallback,
+      assigned: r.assigned ?? true,
       ...(r.name?.trim() ? {} : { email: r.email }),
     })),
     newTeammates: fallback,

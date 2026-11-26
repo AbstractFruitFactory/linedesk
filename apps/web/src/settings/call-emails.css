@@ -1,19 +1,99 @@
 /* Settings › Assistant › Call emails (CallEmails.tsx) and the call view's "Emailed after the call" (EmailedAfterCall.tsx). */
 
-/* Who hears about calls: the row for new teammates starts with a plus where the others have an avatar. */
-.ce-lead-new {
-  display: inline-grid;
-  place-items: center;
+/* One list of "which calls → who": a bordered block for every call, for assigned calls and per topic. */
+.ce-blocks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.ce-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+}
+.ce-block + .ce-block {
+  border-top: 1px solid var(--line);
+}
+.ce-block-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+}
+.ce-block-title {
   flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-full);
-  background: var(--surface-hover);
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+h3.ce-block-title {
+  flex: 1;
+}
+.ce-rule-when {
+  flex: 1;
+  min-width: 0;
+}
+.ce-rule-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--danger);
+}
+/* Label column (the same width in every block) and value column; a label stays on the first line when chips wrap. */
+.ce-block-body {
+  display: grid;
+  grid-template-columns: minmax(64px, max-content) minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 12px;
+}
+.ce-rule-label {
+  font-size: 12px;
+  line-height: 32px;
+  white-space: nowrap;
   color: var(--ink-muted);
 }
-/* The rules sit under the people, apart from them. */
-.ce-people + .ce-rules {
-  margin-top: 16px;
+.ce-rule-assign {
+  justify-self: start;
+  min-width: 180px;
+}
+.ce-new {
+  justify-self: start;
+  margin-top: -2px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.ce-none {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+@media (max-width: 560px) {
+  /* Phone: label and remove on the first line, the topic field at full width under them. */
+  .ce-block-head {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  label.ce-block-title {
+    flex: 1;
+  }
+  .ce-rule-when {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .ce-block-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ce-block-body > span:empty {
+    display: none;
+  }
+  .ce-rule-label {
+    line-height: 18px;
+  }
 }
 
 /* Member chips with a remove button, and the picker to add one. */
@@ -22,6 +102,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  min-height: 32px;
 }
 .ce-chip {
   display: inline-flex;
@@ -40,10 +121,6 @@
 }
 .ce-chip:has(.ce-chip-x) {
   padding-right: 2px;
-}
-.ce-chip-email {
-  color: var(--ink-muted);
-  font-size: 11.5px;
 }
 .ce-chip-x {
   display: inline-grid;
@@ -71,91 +148,6 @@
 /* The picker's list shows each member's name and email address on one line (listWidth). */
 .ce-add .k-select-opt-l {
   overflow-wrap: normal;
-}
-
-/* The rules: a bordered list, one block per rule. */
-.ce-rules {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-}
-.ce-rule {
-  display: grid;
-  gap: 8px;
-  padding: 10px;
-}
-.ce-rule + .ce-rule {
-  border-top: 1px solid var(--line);
-}
-.ce-rule-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.ce-rule-n {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-full);
-  background: var(--surface-hover);
-  color: var(--ink-muted);
-  font-size: 12px;
-  line-height: 20px;
-  text-align: center;
-}
-.ce-rule-head > .ce-rule-label {
-  flex: none;
-}
-.ce-rule-when {
-  flex: 1;
-  min-width: 0;
-}
-.ce-rule-error {
-  margin: 0 0 0 30px;
-  font-size: 12px;
-  color: var(--danger);
-}
-/* Label column and value column, lined up after the number. */
-.ce-rule-body {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
-  gap: 8px 12px;
-  margin-left: 30px;
-}
-.ce-rule-label {
-  font-size: 12px;
-  color: var(--ink-muted);
-}
-.ce-rule-assign {
-  justify-self: start;
-  min-width: 180px;
-}
-/* A rule is never wider than its list: the field's own width must not set the grid column. */
-.ce-rules,
-.ce-rule {
-  grid-template-columns: minmax(0, 1fr);
-}
-@media (max-width: 560px) {
-  /* Phone: number, label and remove on the first line, the topic field at full width under them. */
-  .ce-rule-head {
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
-  .ce-rule-head > .ce-rule-label {
-    flex: 1;
-  }
-  .ce-rule-when {
-    order: 1;
-    flex-basis: 100%;
-  }
-  .ce-rule-body {
-    grid-template-columns: minmax(0, 1fr);
-    margin-left: 0;
-  }
 }
 
 /* Call view, side panel. */

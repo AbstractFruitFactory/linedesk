@@ -365,7 +365,7 @@
   "call.open": "Open the call",
   "call.preheader": "{assistant} answered a call from {from}.",
   "call.reason": "You get one email per call to {workspace}.",
-  "call.reasonRule": "You get emails for some calls to {workspace}, because a call email rule names you.",
+  "call.reasonRule": "You get emails for some calls to {workspace}, because you are under a topic in its email notifications.",
   "call.recording": "The recording and the transcript are in {brand}.",
   "call.recordingOnly": "The recording is in {brand}.",
   "call.subject": "{topic} · {from}",
