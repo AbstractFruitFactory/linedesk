@@ -102,7 +102,6 @@ test('sets up the workspace and its assistants for demo calls, and a second run 
     greeting: 'Thanks for calling Ridgeline Auto Care. This is Maya, the AI assistant. How can I help?',
     ai_disclosure: 'at_start',
     record_calls: false,
-    recording_notice_on: false,
     max_call_minutes: 2,
     transfers: [],
     languages: { main: 'en', mode: 'english', allowed: [] },

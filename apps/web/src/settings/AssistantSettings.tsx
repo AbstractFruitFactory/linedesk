@@ -20,8 +20,8 @@ import {
   greetingWithDisclosure,
   inEeaOrUk,
   type Language,
-  localizedDefault,
   mainLanguageOf,
+  mentionsRecording,
   otherLanguagesOf,
   type PipelinesSetUp,
   phoneCountryName,
@@ -34,7 +34,8 @@ import {
   withDisclosure,
   withoutConsentQuestion,
   withoutDisclosure,
-  withSentenceBeforeQuestion,
+  withoutRecordingSentence,
+  withRecordingSentence,
 } from '@linedesk/actions'
 import type { Assistant, PhoneNumber } from '@linedesk/db/types'
 import { languageInSentence, languageLabel, type MessageKey, msg } from '@linedesk/i18n'
@@ -78,8 +79,6 @@ import {
   outsideToSave,
   pickedOthers,
   profileOf,
-  recordingNoticeProblem,
-  recordingNoticeToSave,
   type SilenceField,
   silenceIssue,
   silenceProblem,
@@ -212,7 +211,7 @@ const sectionFields: Record<Exclude<SectionId, OwnSection>, (keyof Draft)[]> = {
     'realtime_voice',
     'realtime_model',
   ],
-  rules: ['ai_disclosure', 'communication_style', 'behaviours', 'recording_notice_on', 'recording_notice'],
+  rules: ['ai_disclosure', 'communication_style', 'behaviours'],
   transfers: ['transfers'],
   emails: ['email_rules'],
   advanced: [
@@ -330,7 +329,7 @@ function Greeting({
           invalid={!draft.greeting.trim()}
           placeholder={t('settings.assistant.greeting.placeholder', { name })}
         />
-        <HeardGreeting greeting={heardGreeting(draft.greeting, draft, recorded)} unless={draft.greeting} />
+        <RecordingHint greeting={draft.greeting} recorded={recorded} onChange={v => set('greeting', v)} draft={draft} />
         <CallerDetailsHint greeting={draft.greeting} />
         {stale && (
           <span className="help as-stale">
@@ -369,9 +368,11 @@ function Greeting({
           {!draft.greeting_outside.trim() && (
             <span className="help">{t('settings.assistant.greeting.outsideEmpty')}</span>
           )}
-          <HeardGreeting
-            greeting={heardGreeting(draft.greeting_outside, draft, recorded)}
-            unless={draft.greeting_outside}
+          <RecordingHint
+            greeting={draft.greeting_outside}
+            recorded={recorded}
+            onChange={v => set('greeting_outside', v)}
+            draft={draft}
           />
           <CallerDetailsHint greeting={draft.greeting_outside} />
         </Field>
@@ -398,9 +399,8 @@ function CallerDetailsHint({ greeting }: { greeting: string }) {
 }
 
 /** The behaviour checklist: plain-language switches that add a line to the assistant's instructions. */
-function Behaviours({ draft, set, recordCalls }: SectionProps & { recordCalls: boolean }) {
+function Behaviours({ draft, set }: SectionProps) {
   const t = useT()
-  const recorded = useCallsRecorded(recordCalls)
   return (
     <Section
       id="as-behaviour"
@@ -427,10 +427,9 @@ function Behaviours({ draft, set, recordCalls }: SectionProps & { recordCalls: b
             onChange={on => set('behaviours', { ...draft.behaviours, [b.id]: on })}
           />
         ))}
-        <RecordingNoticeRow draft={draft} set={set} recordCalls={recordCalls} />
       </div>
-      {/* The whole opening as a call says it: greeting, AI note and recording notice (below the rules that shape it). */}
-      <HeardGreeting greeting={heardGreeting(draft.greeting, draft, recorded)} />
+      {/* The whole opening as a call says it, with the AI note the rules above put in (below the rules that shape it). */}
+      <HeardGreeting greeting={draft.greeting.trim()} />
     </Section>
   )
 }
@@ -441,79 +440,66 @@ function useCallsRecorded(recordCalls: boolean): boolean {
   return recordCalls && (settings?.recordingOn ?? true) && settings?.recordingRetentionDays !== RECORDINGS_NOT_KEPT
 }
 
-/**
- * What callers hear first: the greeting with the recording notice before its closing question, as a call says it
- * (withRecordingNotice in apps/agent/src/call-session.ts), while the notice is on and calls are recorded.
- */
-export function heardGreeting(greeting: string, draft: Draft, recorded: boolean): string {
-  const notice = draft.recording_notice.trim()
-  if (!greeting.trim() || !recorded || !draft.recording_notice_on || !notice) return greeting.trim()
-  return withSentenceBeforeQuestion(greeting, localizedDefault(notice, mainOf(draft)))
-}
-
-/** "Callers hear: …", the whole opening of a call; `unless`: nothing while it is just that text (the field above). */
-function HeardGreeting({ greeting, unless }: { greeting: string; unless?: string }) {
+/** "Callers hear: …", the whole opening of a call. */
+function HeardGreeting({ greeting }: { greeting: string }) {
   const t = useT()
-  if (!greeting || greeting === unless?.trim()) return null
+  if (!greeting) return null
   return <span className="help as-heard">{t('settings.assistant.disclosure.heard', { greeting })}</span>
 }
 
 /**
- * The recording notice, the last row of the checklist: a switch, and under it the sentence said right after the
- * greeting. Said only while the assistant's calls are recorded (the server records, the workspace keeps recordings, the
- * assistant records its calls); otherwise one help line in its place says why, with a link to Recordings. Off while calls are recorded: a
- * warning (legal review 2026-11-17, A4).
+ * The recording notice is part of the greeting text (LIN-819): what the field says is what callers hear. While calls
+ * are recorded and the greeting does not say so, a warning offers to add the sentence before its closing question
+ * (legal review 2026-11-17, A4: callers must be told); while they are not and it still says so, a quiet line offers to
+ * take it out. An empty greeting (the outside-hours one: the same as during hours) shows nothing.
  */
-function RecordingNoticeRow({ draft, set, recordCalls }: SectionProps & { recordCalls: boolean }) {
+function RecordingHint({
+  greeting,
+  recorded,
+  onChange,
+  draft,
+}: {
+  greeting: string
+  recorded: boolean
+  onChange: (greeting: string) => void
+  draft: Draft
+}) {
   const t = useT()
-  const settings = useWorkspaceSettings().data
-  const recorded = useCallsRecorded(recordCalls)
-  const problem = recordingNoticeProblem(draft)
-  // Nothing to say while calls are not recorded: one quiet line says so, with the place that turns recording on. The
-  // stored switch and sentence stay as they are and apply again once calls are recorded.
-  if (!recorded)
+  const country = useWorkspaceSettings().data?.resolvedCountry
+  if (!greeting.trim()) return null
+  const says = mentionsRecording(greeting)
+  if (recorded && !says)
     return (
-      <p className="help as-not-recorded">
-        <T
-          k="settings.assistant.notice.notRecordedLine"
-          values={{ name: nameInSentence(draft, t), link: appLink(sectionHash('workspace', 'recordings')) }}
-        />
-      </p>
+      <Note
+        tone="warning"
+        className="as-recording-hint"
+        action={
+          <Button size="sm" onClick={() => onChange(withRecordingSentence(greeting, mainOf(draft)))}>
+            {t('settings.assistant.greeting.addRecordingNotice')}
+          </Button>
+        }
+      >
+        {t(
+          inEeaOrUk(country)
+            ? 'settings.assistant.greeting.noRecordingNoticeEu'
+            : 'settings.assistant.greeting.noRecordingNotice',
+        )}
+      </Note>
     )
-  return (
-    <>
-      <SwitchRow
-        title={t('settings.recordings.noticeSwitch')}
-        on={draft.recording_notice_on}
-        onChange={on => set('recording_notice_on', on)}
-      />
-      {draft.recording_notice_on && (
-        <div className="as-notice">
-          <TextInput
-            id="as-recording-notice"
-            size="sm"
-            value={draft.recording_notice}
-            onChange={v => set('recording_notice', v)}
-            label={t('settings.recordings.noticeLabel')}
-            invalid={Boolean(problem)}
-          />
-          {problem && <span className="help as-notice-error">{problem}</span>}
-        </div>
-      )}
-      {!draft.recording_notice_on && (
-        <Note tone="warning">
-          {inEeaOrUk(settings?.resolvedCountry)
-            ? t('settings.recordings.noticeOffWarningEu')
-            : t('settings.recordings.noticeOffWarning')}
-        </Note>
-      )}
-    </>
-  )
+  if (!recorded && says)
+    return (
+      <span className="help as-recording-hint">
+        <T
+          k="settings.assistant.greeting.notRecorded"
+          values={{ link: appLink(sectionHash('workspace', 'recordings')) }}
+        />{' '}
+        <Button size="sm" variant="ghost" onClick={() => onChange(withoutRecordingSentence(greeting))}>
+          {t('settings.assistant.greeting.removeRecordingNotice')}
+        </Button>
+      </span>
+    )
+  return null
 }
-
-/** The fields of `next` that differ from `before`. */
-const changedFields = <T extends Record<string, unknown>>(next: T, before: T): Partial<T> =>
-  Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== before[k])) as Partial<T>
 
 /** The checklist's switches as the page names them. */
 const BEHAVIOUR_LABELS: Record<BehaviourId, MessageKey> = {
@@ -1160,7 +1146,6 @@ function Form({
     }
     if (silenceProblem(draft)) return goTo('advanced', 'as-silence-gap')
     if (languagesProblem(draft)) return goTo('general', 'as-languages-mode')
-    if (recordingNoticeProblem(draft)) return goTo('rules', 'as-recording-notice')
     const noTopic = draft.email_rules.rules.findIndex(r => !r.when.trim())
     if (noTopic >= 0) {
       setEmailSaveTried(true)
@@ -1193,8 +1178,6 @@ function Form({
         // Only when changed: an API of the release before does not know it.
         ...(clean.realtime_voice !== normalized(saved).realtime_voice ? { realtime_voice: clean.realtime_voice } : {}),
         talking_speed_pct: clean.talking_speed_pct,
-        // Only what changed: each change is listed in the audit log.
-        ...changedFields(recordingNoticeToSave(clean), recordingNoticeToSave(normalized(saved))),
         // Only when changed: an API of the release before does not know it.
         ...(JSON.stringify(clean.email_rules) !== JSON.stringify(normalized(saved).email_rules)
           ? { email_rules: clean.email_rules }
@@ -1302,7 +1285,7 @@ function Form({
         {current === 'rules' && (
           <>
             <RulesSummary name={assistantName(draft, t)} draft={draft} />
-            <Behaviours draft={draft} set={set} recordCalls={assistant.record_calls !== false} />
+            <Behaviours draft={draft} set={set} />
           </>
         )}
         {current === 'transfers' && (

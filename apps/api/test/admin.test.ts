@@ -2736,7 +2736,7 @@ describe('impersonation', () => {
       })
       expect((await act(as, 'workspace.updateSettings', { businessHoursOn: true })).status).toBe(200)
 
-      // As the user (LIN-708): call emails and the recording notice too.
+      // As the user (LIN-708): call emails and the greeting too.
       expect(
         (await act(as, 'assistant.update', { assistantId: other.assistant.id, email_rules: { rules: [] } })).status,
       ).toBe(200)
@@ -2744,7 +2744,7 @@ describe('impersonation', () => {
         (
           await act(as, 'assistant.update', {
             assistantId: other.assistant.id,
-            recording_notice: 'Dieses Gespräch kann aufgezeichnet werden.',
+            greeting: 'Hallo! Dieses Gespräch kann aufgezeichnet werden.',
           })
         ).status,
       ).toBe(200)

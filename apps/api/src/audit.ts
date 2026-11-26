@@ -576,13 +576,15 @@ export const LEVEL_RAISE_REFUSED_TEXT =
 const usageLevelChangeSql = sql`(c.action in (${transferChangeActions}) and (jsonb_typeof(c.result->'data'->'usageLevelChange') = 'object' or (c.rejected and (c.input ? 'call_quality' or c.result->>'reason' in (${LEVEL_RAISE_REFUSED}, ${LEVEL_CHANGE_REFUSED}) or (c.action = 'assistant.restoreVersion' and starts_with(c.result->>'error', ${LEVEL_RAISE_REFUSED_TEXT}))))))`
 
 /**
- * A change of the recording notice (assistant.update with `recording_notice_on` or `recording_notice`; before LIN-710
- * workspace.updateSettings with `recordingNoticeOn` or `recordingNotice`): turned off or on, or its text changed (legal review 2026-11-17, A4: callers in all-party-consent states must be told).
- * Read from the input, whose keys and booleans the 90-day prune keeps (command-log.ts), so the entry stays listed.
+ * A change of the recording notice (legal review 2026-11-17, A4: callers in all-party-consent states must be told):
+ * since LIN-819 a greeting that starts or stops saying the call may be recorded (assistant.update's
+ * `data.recordingNoticeChange`, which the 90-day prune keeps, command-log.ts); before, assistant.update with
+ * `recording_notice_on` or `recording_notice` (LIN-710) and workspace.updateSettings with `recordingNoticeOn` or
+ * `recordingNotice`, read from the input, whose keys and booleans the prune keeps, so those entries stay listed.
  * Kind `team`, like the owner's other decisions about the workspace.
  */
 export const RECORDING_NOTICE_CHANGE_KIND: AuditKind = 'team'
-const recordingNoticeChangeSql = sql`((c.action = 'assistant.update' and (c.input ? 'recording_notice_on' or c.input ? 'recording_notice')) or (c.action = 'workspace.updateSettings' and (c.input ? 'recordingNoticeOn' or c.input ? 'recordingNotice')))`
+const recordingNoticeChangeSql = sql`((c.action = 'assistant.update' and (jsonb_typeof(c.result->'data'->'recordingNoticeChange') = 'object' or c.input ? 'recording_notice_on' or c.input ? 'recording_notice')) or (c.action = 'workspace.updateSettings' and (c.input ? 'recordingNoticeOn' or c.input ? 'recordingNotice')))`
 
 /**
  * Whom a team or membership change was about, put in the action's result (`data.subject`) by its
@@ -651,6 +653,8 @@ export type AuditEntry = {
   emailRoutingChanges?: EmailRoutingChangeNames
   /** The voice model, language model or pipeline a change set, before and after (assistant.update, restoreVersion). */
   usageLevelChange?: AuditedLevelChange
+  /** A greeting that started (true) or stopped (false) saying the call may be recorded (LIN-819). */
+  recordingNoticeChange?: { greeting?: boolean; greeting_outside?: boolean }
   /** signup.setRules: each sign-up rule it changed, with the value before and after (security review of #1097, L-1). */
   ruleChanges?: SignupRuleChange[]
   /** apiKey.revoke: the revoked key's name (its input has only the id). */
@@ -732,7 +736,7 @@ export async function listAudit(tx: Db, f: AuditFilter): Promise<{ entries: Audi
         case when c.action = 'signup.setRules' then c.result->'data'->'ruleChanges' end as rule_changes,
         case when c.action in ('partner.releaseClient', 'workspace.removePartner')
           then c.result->'data'->'removedPeople' end as removed_people,
-        ${recordingNoticeChangeSql} as notice_change,
+        ${recordingNoticeChangeSql} as notice_change, c.result->'data'->'recordingNoticeChange' as recording_notice_change,
         case when c.action = 'apiKey.revoke' then (select k.name from api_keys k
           where k.id = c.input->>'apiKeyId' and k.workspace_id = c.workspace_id) end as api_key_name,
         c.rejected as refused, null::text as ip_address, 'command' as source
@@ -746,7 +750,7 @@ export async function listAudit(tx: Db, f: AuditFilter): Promise<{ entries: Audi
         (select s.email from "user" s where s.id = e.subject_id) as subject_email, null::jsonb as transfer_changes, false as transfer_change,
         null::jsonb as email_routing_changes, false as routing_change,
         null::jsonb as usage_level_change, false as level_change, null::jsonb as rule_changes,
-        null::jsonb as removed_people, false as notice_change,
+        null::jsonb as removed_people, false as notice_change, null::jsonb as recording_notice_change,
         null::text as api_key_name, false as refused, e.ip_address, 'auth' as source
         from auth_events e where e.event in (${sql.join(
           kindEvents.map(e => sql`${e}`),
@@ -821,6 +825,9 @@ export async function listAudit(tx: Db, f: AuditFilter): Promise<{ entries: Audi
         : {}),
       ...(r.usage_level_change && typeof r.usage_level_change === 'object'
         ? { usageLevelChange: r.usage_level_change as AuditedLevelChange }
+        : {}),
+      ...(r.recording_notice_change && typeof r.recording_notice_change === 'object'
+        ? { recordingNoticeChange: r.recording_notice_change as AuditEntry['recordingNoticeChange'] }
         : {}),
       ...(Array.isArray(r.rule_changes) ? { ruleChanges: r.rule_changes as SignupRuleChange[] } : {}),
       ...(r.api_key_name ? { apiKeyName: String(r.api_key_name) } : {}),

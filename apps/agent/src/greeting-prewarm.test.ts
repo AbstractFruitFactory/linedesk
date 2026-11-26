@@ -42,20 +42,9 @@ test('an assistant without a greeting opens with the fallback greeting', () => {
   expect(openingOf({ ...maya, greeting: '' })).not.toBe('')
 })
 
-test('variants: open and closed, each with the recording notice when the call is recorded', () => {
+test('variants: open and closed, as the greetings say them (the recording notice is part of their text)', () => {
   const plain = greetingVariants({ assistant: maya, workspaceLanguage: 'en' }).map(a => a.greeting)
   expect(plain).toEqual([maya.greeting, maya.greeting_outside])
-  const recorded = greetingVariants({
-    assistant: maya,
-    recordingNotice: 'This call may be recorded.',
-    keepRecording: true,
-  })
-  expect(recorded).toHaveLength(4)
-  expect(recorded[2]!.greeting).toContain('This call may be recorded.')
-  // A workspace that keeps no recordings records nothing, so no call says the notice.
-  expect(
-    greetingVariants({ assistant: maya, recordingNotice: 'This call may be recorded.', keepRecording: false }),
-  ).toHaveLength(2)
   // A closure running now: its own greeting instead of the outside-hours one.
   const closure = greetingVariants({
     assistant: maya,

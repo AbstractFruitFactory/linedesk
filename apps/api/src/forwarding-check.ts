@@ -274,7 +274,6 @@ export const forwardingCheckStart = (check: Check) => ({
     assistant: null,
     businessHours: null,
     booking: null,
-    recordingNotice: null,
     keepRecording: false,
     callerHistory: null,
     lookups: [],

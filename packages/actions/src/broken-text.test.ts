@@ -26,13 +26,13 @@ test('the registry boundary refuses broken text with a clear error, and keeps um
   const def = actions.get('assistant.update')!
   const schema = guardedInput(def.input)
   expect(guardedInput(def.input)).toBe(schema) // cached
-  for (const text of WHOLE) expect(schema.safeParse({ assistantId: 'as_1', recording_notice: text }).success).toBe(true)
+  for (const text of WHOLE) expect(schema.safeParse({ assistantId: 'as_1', greeting: text }).success).toBe(true)
   const bad = schema.safeParse({
     assistantId: 'as_1',
-    recording_notice: `Dieses Gespr${R}ch kann aufgezeichnet werden.`,
+    greeting: `Dieses Gespr${R}ch kann aufgezeichnet werden.`,
   })
   expect(bad.success).toBe(false)
-  expect(inputErrorText(bad.error!, {})).toMatch(/^Recording notice: it holds "\uFFFD" \(U\+FFFD\).*right letters\.$/)
+  expect(inputErrorText(bad.error!, {})).toMatch(/^Greeting: it holds "\uFFFD" \(U\+FFFD\).*right letters\.$/)
   // The plain schema stays extendable for the MCP servers.
   expect(() => (def.input as z.ZodObject).extend({ workspaceId: z.string() })).not.toThrow()
 })

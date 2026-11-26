@@ -7,13 +7,7 @@
 import { fillTemplate, mainLanguageOf, spokenLines, templateNames } from '@linedesk/actions'
 import type { Assistant } from '@linedesk/db/types'
 import type { ApiClient } from './api-client.ts'
-import {
-  type BusinessHours,
-  callWantsRecording,
-  inMainLanguage,
-  withRecordingNotice,
-  withWorkspaceLanguage,
-} from './call-session.ts'
+import { type BusinessHours, inMainLanguage, withWorkspaceLanguage } from './call-session.ts'
 import { type CallConfig, configForAssistant, isRealtime, pipelineOfAssistant } from './config.ts'
 import { createGreetingCache, greetingKey, synthesize } from './greeting-cache.ts'
 import { createTts, greetingVoice, spokeWithBackup, talkingSpeedOf } from './pipeline.ts'
@@ -32,8 +26,6 @@ export const GREETING_PREWARM_MS = 60_000
 export type GreetingEntry = {
   assistant: Assistant
   workspaceLanguage?: string | null
-  recordingNotice?: string | null
-  keepRecording?: boolean
   businessHours?: BusinessHours | null
 }
 
@@ -49,20 +41,14 @@ export const storedGreetingText = (opening: string) =>
   templateNames(opening).length ? fillTemplate(opening, null) : opening
 
 /**
- * Every assistant a call of this entry can open with, as startCall and announceRecording build it: in its main
- * language, open or closed (the outside-hours greeting, or the closure's while one runs), with and without the
- * recording notice (a call says it only when it is recorded). Duplicates are left to the key.
+ * Every assistant a call of this entry can open with, as startCall builds it: in its main language, open or closed
+ * (the outside-hours greeting, or the closure's while one runs). Duplicates are left to the key.
  */
 export function greetingVariants(entry: GreetingEntry): Assistant[] {
   const own = inMainLanguage(withWorkspaceLanguage(entry.assistant, entry.workspaceLanguage))
   if (!own) return []
   const closed: BusinessHours = entry.businessHours?.closure ? entry.businessHours : { openNow: false, summary: '' }
-  const greeted = [forHours(own, null), forHours(own, closed)].filter((a): a is Assistant => a !== null)
-  const recorded =
-    entry.recordingNotice && callWantsRecording({ assistant: own, keepRecording: entry.keepRecording })
-      ? greeted.map(a => withRecordingNotice(a, entry.recordingNotice)).filter((a): a is Assistant => a !== null)
-      : []
-  return [...greeted, ...recorded]
+  return [forHours(own, null), forHours(own, closed)].filter((a): a is Assistant => a !== null)
 }
 
 /** The greetings of `entries` on this install's voices: text, store key, and the assistant to make it with. */

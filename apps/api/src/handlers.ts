@@ -47,8 +47,8 @@ import {
   languageModelLevel,
   realtimeModelLevel,
   voiceModelLevel,
-  recordingNoticeOf,
   type SipTrunkSecretData,
+  mentionsRecording,
 } from '@linedesk/actions'
 import { addDays, businessHoursContext, type BusinessHoursContext, dateLabel, localDate } from '@linedesk/calendar'
 import {
@@ -644,8 +644,6 @@ async function openCall(
         contactId: known ? (contact?.row.id ?? null) : null,
         assistantId: assistant?.id ?? null,
       })
-  // Said right after the greeting, the assistant's own notice; the agent appends it (null: off).
-  const recordingNotice = blocked || !assistant ? null : recordingNoticeOf(assistant)
   // "Don't keep" recordings: the agent does not record at all (the transcript comes from live speech recognition).
   const keepRecording = await keepsRecordings(tx, workspace_id)
   // A returning caller's last calls and upcoming bookings: only a phone caller matched to a contact, and only when the
@@ -679,7 +677,6 @@ async function openCall(
       refused,
       businessHours,
       booking,
-      recordingNotice,
       keepRecording,
       callerHistory: history,
       timeZone,
@@ -1111,6 +1108,26 @@ export const teamNotesOf = (stored: ActionItem[], finished: { text: string }[]) 
 const attachRefused = (actor: Actor, { account, provider }: { account: 'install' | 'workspace'; provider: string }) =>
   account === 'install' && provider !== 'dev' && !actor.permissions.includes('instance:admin')
 
+/**
+ * Whether a save makes the greeting or the outside-hours greeting start or stop saying that the call may be recorded
+ * (LIN-819: the recording notice is part of the greeting text): `{ greeting: true }` it says it now, false it no longer
+ * does; null: no change. Only booleans, so the audit log keeps it past the 90-day prune and shows no greeting text.
+ */
+function recordingNoticeChange(
+  before: Pick<Assistant, 'greeting' | 'greeting_outside'>,
+  input: { greeting?: string; greeting_outside?: string | null },
+): { greeting?: boolean; greeting_outside?: boolean } | null {
+  const change: { greeting?: boolean; greeting_outside?: boolean } = {}
+  for (const field of ['greeting', 'greeting_outside'] as const) {
+    const next = input[field]
+    if (next === undefined) continue
+    const was = mentionsRecording(before[field] ?? '')
+    const is = mentionsRecording(next ?? '')
+    if (was !== is) change[field] = is
+  }
+  return Object.keys(change).length ? change : null
+}
+
 const handlers: Record<string, Handler> = {
   // The patch, plus: a voice must be one the workspace may use, and a clone it stops using is released.
   'assistant.update': async (ctx, input) => {
@@ -1148,6 +1165,10 @@ const handlers: Record<string, Handler> = {
       if (isActiveContact(contact))
         await checkOnCallNotLinedesk(ctx.tx, ctx.actor.workspaceId, contact.number!, contact.name)
     const before = input.transfers ? await assistantTransfers(ctx.tx, ctx.actor.workspaceId, input.assistantId) : null
+    const greetingsBefore =
+      input.greeting !== undefined || input.greeting_outside !== undefined
+        ? await assistantIn(ctx.tx, ctx.actor.workspaceId, input.assistantId)
+        : null
     const rulesBefore =
       input.email_rules !== undefined
         ? ((await assistantIn(ctx.tx, ctx.actor.workspaceId, input.assistantId))?.email_rules ?? null)
@@ -1164,11 +1185,14 @@ const handlers: Record<string, Handler> = {
     // And a change of the call email rules (audit.ts, emailRoutingChanges): who they added and removed, no text.
     const routingChanges =
       rulesBefore !== undefined ? await emailRoutingChangesIn(ctx.tx, rulesBefore, input.email_rules) : null
-    if (!changes && !levelChange && !routingChanges) return result
+    // And a greeting that starts or stops saying the call may be recorded (audit.ts, recordingNoticeChange; A4).
+    const noticeChange = greetingsBefore && recordingNoticeChange(greetingsBefore, input)
+    if (!changes && !levelChange && !routingChanges && !noticeChange) return result
     return {
       ...result,
       data: {
         ...(changes ? { transferChanges: changes } : {}),
+        ...(noticeChange ? { recordingNoticeChange: noticeChange } : {}),
         ...(levelChange ? { usageLevelChange: levelChange } : {}),
         ...(routingChanges ? { emailRoutingChanges: routingChanges } : {}),
       },

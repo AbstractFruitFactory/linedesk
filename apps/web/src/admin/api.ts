@@ -584,6 +584,8 @@ export type AuditEntry = {
   transferChanges?: { added: string[]; changed: string[]; removed: string[] }
   /** An assistant change of what its calls cost on Linedesk Cloud: voice model, language model, pipeline, before and after. */
   usageLevelChange?: { before: LevelFields; after: LevelFields }
+  /** A greeting that started (true) or stopped (false) saying the call may be recorded (LIN-819). */
+  recordingNoticeChange?: { greeting?: boolean; greeting_outside?: boolean }
   /** An assistant change of its call email instruction: the members and outside addresses it added and removed. */
   emailRoutingChanges?: { added: string[]; removed: string[] }
   /** apiKey.revoke: the revoked key's name. */

@@ -143,6 +143,7 @@ export function auditLabel(
     | 'subject'
     | 'transferChanges'
     | 'usageLevelChange'
+    | 'recordingNoticeChange'
     | 'emailRoutingChanges'
     | 'apiKeyName'
     | 'ruleChanges'
@@ -487,7 +488,12 @@ export function auditLabel(
       if (e.emailRoutingChanges) return emailRoutingLabel(e.emailRoutingChanges)
       // A refused change (no result): its input had the contacts, or the call email rules.
       if (Array.isArray(input.transfers)) return t('admin.audit.transferContactsEdited')
-      // The recording notice (audit.ts, RECORDING_NOTICE_CHANGE_KIND); the text itself shows within 90 days.
+      // The recording notice (audit.ts, RECORDING_NOTICE_CHANGE_KIND): since LIN-819 part of the greeting text; before,
+      // its own switch and sentence (the text itself shows within 90 days).
+      if (e.recordingNoticeChange)
+        return Object.values(e.recordingNoticeChange).some(Boolean)
+          ? t('admin.audit.recordingNoticeAdded')
+          : t('admin.audit.recordingNoticeRemoved')
       if (input.recording_notice_on === false) return t('admin.audit.recordingNoticeOff')
       if (input.recording_notice_on === true) return t('admin.audit.recordingNoticeOn')
       if ('recording_notice' in input) return t('admin.audit.recordingNoticeChanged')

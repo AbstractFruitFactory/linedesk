@@ -115,11 +115,6 @@ export interface CallSession {
   /** false: the workspace keeps no recordings (Settings, Recordings: Don't keep), so the call is not recorded. Missing: record. */
   keepRecording?: boolean
   /**
-   * The workspace's recording notice from call.start (null: off). Not in the greeting yet: it is added only once the
-   * worker knows this agent records (announceRecording), so nobody hears it on a server that records nothing.
-   */
-  recordingNotice?: string | null
-  /**
    * The matched contact with their last calls and upcoming bookings, and whether the greeting used their first
    * name (then it is not the cached greeting); null: no contact (withheld number).
    */
@@ -185,8 +180,6 @@ type StartData = Pick<CallSession, 'callId' | 'workspaceId' | 'assistant' | 'con
   refused?: string | null
   businessHours?: BusinessHours | null
   booking?: BookingContext | null
-  /** The workspace's recording notice, said right after the greeting; null or missing: off. */
-  recordingNotice?: string | null
   /** Missing (older API): recordings are kept. */
   keepRecording?: boolean
   /** A phone caller matched to a contact: their last calls and upcoming bookings; null or missing (older API): none. */
@@ -260,18 +253,6 @@ export function inMainLanguage(assistant: Assistant | null): Assistant | null {
   }
 }
 
-/**
- * The greeting with the recording notice (the English default in the main language) right after it, before its
- * closing question, said and cached as one opening. An assistant without a greeting opens with the fallback greeting, as it would without the notice.
- */
-export function withRecordingNotice(assistant: Assistant | null, notice: string | null | undefined): Assistant | null {
-  const language = mainLanguageOf(assistant?.languages)
-  const sentence = notice?.trim() ? localizedDefault(notice.trim(), language) : null
-  if (!assistant || !sentence) return assistant
-  const greeting = assistant.greeting?.trim() || spokenLines(language).fallbackGreeting
-  return { ...assistant, greeting: withSentenceBeforeQuestion(greeting, sentence) }
-}
-
 /** A test call from the web app ends by itself after this long, so a forgotten browser tab does not run up provider minutes. */
 export const TEST_CALL_LIMIT_MS = 5 * 60_000
 
@@ -311,17 +292,6 @@ export function withDemoOpening(assistant: Assistant | null): Assistant | null {
  */
 export const callWantsRecording = (call: Pick<CallSession, 'assistant' | 'keepRecording'>): boolean =>
   call.assistant?.record_calls !== false && call.keepRecording !== false
-
-/**
- * The call with the recording notice after its greeting when the call is recorded: this agent can record (a recording
- * store is set up, in Linedesk or in RECORDING_STORE) and the call wants a recording (callWantsRecording). Otherwise
- * nothing is recorded, so the assistant does not say the call may be; the workspace's notice setting stays as saved
- * and applies once calls are recorded.
- */
-export function announceRecording(call: CallSession, canRecord: boolean): CallSession {
-  if (!canRecord || !callWantsRecording(call) || !call.recordingNotice) return call
-  return { ...call, assistant: withRecordingNotice(call.assistant, call.recordingNotice) }
-}
 
 /**
  * Where a call comes from. A test call may bring `businessHours` to use instead of the workspace's
@@ -502,7 +472,7 @@ export async function startCall(api: ApiClient, origin: CallOrigin): Promise<Cal
       : own
   // The greeting and instructions that apply now: outside business hours, the outside variants.
   // The greeting is said as the owner saved it; the prompt has the AI note said next if it does not say it.
-  // The recording notice is added later, once it is known that the call is recorded (announceRecording).
+  // The recording notice is part of the greeting text (LIN-819): the agent adds nothing.
   // A public demo call says that it is one right after the greeting.
   const demo = origin.kind === 'test' && origin.demo === true
   const greeted = forHours(inMainLanguage(configured), businessHours)
@@ -532,7 +502,6 @@ export async function startCall(api: ApiClient, origin: CallOrigin): Promise<Cal
     caller,
     timeZone: started.timeZone ?? booking?.timeZone ?? null,
     keepRecording: started.keepRecording !== false,
-    recordingNotice: started.recordingNotice?.trim() || null,
     lookups: started.lookups ?? [],
     shopify: started.shopify ?? null,
     country: started.workspaceCountry ?? 'US',

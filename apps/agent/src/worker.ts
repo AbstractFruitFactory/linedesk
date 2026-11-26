@@ -46,14 +46,7 @@ import {
 import { onceEachStage, watchVoicePipeline } from './voice-failures.ts'
 import { retryEmptyReplies } from './empty-reply.ts'
 import { GREETING_WAIT_MS, lookUpCaller, PERSONAL_GREETING_WAIT_MS, within } from './caller-lookup.ts'
-import {
-  announceRecording,
-  callLimitOf,
-  callOrigin,
-  parseTestMetadata,
-  startCall,
-  type CallSession,
-} from './call-session.ts'
+import { callLimitOf, callOrigin, parseTestMetadata, startCall, type CallSession } from './call-session.ts'
 import { earlyOrigin, livekitParticipants } from './early-origin.ts'
 import {
   type AgentConfig,
@@ -1053,9 +1046,7 @@ async function entry(ctx: JobContext) {
     process.env,
     async () => (await api.run(callStartRecording, { callId: registered.callId }, registered)).data!.egressId as string,
   )
-  // The recording notice is said only when the call is recorded: with no recording store, or an assistant or workspace
-  // that does not record, nothing is.
-  const call = announceRecording(registered, recorder !== null)
+  const call = registered
   // Reported with call.finish: whose keys served the call (only a call that started on the partner's keys).
   if (registered.partnerKeys)
     call.keySources = registered.keySources ?? { stt: 'install', llm: 'install', tts: 'install' }
