@@ -8,7 +8,7 @@ import { cx } from './kit.tsx'
 import { Skeleton } from './LoadStates.tsx'
 import './setting-row.css'
 
-type SettingRowProps = {
+export type SettingRowProps = {
   title: ReactNode
   /** One grey line under the title. */
   description?: ReactNode

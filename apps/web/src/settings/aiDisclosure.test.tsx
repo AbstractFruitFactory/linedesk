@@ -20,7 +20,7 @@ const { AiDisclosureRow } = await import('./AssistantSettings.tsx')
 const render = (ai_disclosure: string, country: string) => {
   settings.data = { resolvedCountry: country }
   const draft = { name: 'Maya', greeting: 'Thanks for calling Brightwater. How can I help?', ai_disclosure } as never
-  return renderToStaticMarkup(<AiDisclosureRow draft={draft} set={() => {}} />).replaceAll('&#x27;', "'")
+  return renderToStaticMarkup(<AiDisclosureRow draft={draft} change={() => {}} />).replaceAll('&#x27;', "'")
 }
 
 const LAW_EU = 'In the EU, callers must be told that they are talking to an AI (EU AI Act, Art. 50)'

@@ -50,8 +50,8 @@ Linedesk should feel like a calm, native tool, not a dashboard. These rules come
 Server admin and the workspace, assistant and account settings are built from one set of pieces in `ui/`; a page adds its own element only where none of these fits, and says why in a comment.
 
 - `SettingRow` (`ui/SettingRow.tsx`): one setting as a row: its name, at most one grey line, its control at the right end (a switch, a select, an sm button, a status badge). Rows in a list are divided by hairlines (`SettingRows`).
-- `FeatureLine`, `LinkLine`, `LineGroup` (`ui/FeatureLine.tsx`): a SettingRow in its own card whose Change opens its settings in place, one that opens a page, and the quiet label above a group of them.
-- `Card` (`ui/form.tsx`) for every raised section; `FormField` for every labelled control; `SaveBar` for a form of several fields (a switch or a select saves at once).
+- `FeatureLine`, `LinkLine`, `ListLine`, `LineGroup` (`ui/FeatureLine.tsx`): a SettingRow in its own card whose Change opens its settings in place, one that opens a page, the same Change/Close as one row of a list inside a card (transfer contacts, questions and answers), and the quiet label above a group of them.
+- `Card` (`ui/form.tsx`) for every raised section; `FormField` for every labelled control; `SaveBar` for a form of several fields, only for the open page's own edits (a switch, a select or a pick saves at once, with Undo).
 - `IdentityCard` (`ui/IdentityCard.tsx`): the workspace's or the person's card on top of General and Profile.
 - `FilterChips` (`ui/FilterChips.tsx`) above a list; `ColumnHeads` and `ListEmpty` (`ui/list.tsx`) for every list's headings and empty state; `FoldOut` (`ui/FoldOut.tsx`) for what most people don't need.
 - `DangerConfirmDialog` only for a delete that can't be undone; everything else acts at once with undo (rule 5). Dialog footers: Cancel, then one primary verb.

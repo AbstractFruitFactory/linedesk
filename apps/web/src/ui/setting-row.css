@@ -88,6 +88,16 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
+/* ListLine: a FeatureLine as a row of a list inside a card; rows divided by hairlines like SettingRows. */
+.k-list-line {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.k-list-line + .k-list-line {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
 /* An area's label above its lines (Phone, Voice, …): quiet words, never capitals. */
 .k-line-group {
   display: flex;

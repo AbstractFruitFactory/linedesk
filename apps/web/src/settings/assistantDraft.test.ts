@@ -131,9 +131,9 @@ describe('draft', () => {
     expect(draftProblem({ ...saved, instructions: '' })).toBeNull()
   })
   it('says how long the greeting takes', () => {
-    expect(spokenLength('Hi.')).toBe('about 1 second spoken')
+    expect(spokenLength('Hi.')).toBe('About 1 s')
     expect(spokenLength('  ')).toBe('nothing to say yet')
-    expect(spokenLength('Thanks for calling Brightwater, this is Maya. How can I help?')).toBe('about 4 seconds spoken')
+    expect(spokenLength('Thanks for calling Brightwater, this is Maya. How can I help?')).toBe('About 4 s')
   })
 })
 

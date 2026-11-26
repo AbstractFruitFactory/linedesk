@@ -28,7 +28,7 @@ import { workspaceHeaders } from '../tabWorkspace.ts'
 import { Checkbox, Select } from '../ui/controls.tsx'
 import { FormMessage, FormField } from '../ui/form.tsx'
 import { HelpTip } from '../ui/HelpTip.tsx'
-import { Button, cx, Icon } from '../ui/kit.tsx'
+import { Badge, Button, cx, Icon } from '../ui/kit.tsx'
 import { Loading, Skeleton, SkeletonList } from '../ui/LoadStates.tsx'
 import { Section, TextInput } from './fields.tsx'
 import { MissingProviderNote } from './MissingProviderNote.tsx'
@@ -251,12 +251,11 @@ function PlayButton({ voice, preview, label, playKey, unavailable }: PlayProps) 
 
 type RowProps = {
   /**
-   * null: the install's default voice, named by its own voice name ("Jessica (default)"); `defaultSample` is the
-   * voice it stands for, `defaultNote` the line under it.
+   * null: the install's default voice, named by its own voice name with the Default badge; `defaultSample` is the
+   * voice it stands for.
    */
   voice: PickerVoice | null
   defaultSample?: { provider: string; id: string; name: string | null } | null
-  defaultNote?: string
   checked: boolean
   onPick: () => void
   disabled: boolean
@@ -264,21 +263,27 @@ type RowProps = {
   facts?: string
 }
 
-function VoiceRow({ voice, defaultSample, defaultNote, checked, onPick, disabled, preview, facts }: RowProps) {
+function VoiceRow({ voice, defaultSample, checked, onPick, disabled, preview, facts }: RowProps) {
   const t = useT()
   const locale = useLocale()
-  const defaultName = defaultSample?.name
-    ? t('settings.voice.defaultNamed', { name: defaultSample.name })
-    : t('settings.voice.default')
+  // The server's default voice: its name and the one Default badge (as on call quality and calendars), no line.
+  const defaultName = defaultSample?.name || t('settings.voice.default')
   const shown = voice ? voiceWords(voice, locale) : null
-  const description = shown ? shown.description : (defaultNote ?? null)
+  const description = shown ? shown.description : null
   return (
     <div className={cx('vp-row', checked && 'on')}>
       <label className="vp-pick">
         <input type="radio" name="voice" className="vp-radio" checked={checked} disabled={disabled} onChange={onPick} />
         <span className="vp-dot" aria-hidden="true" />
         <span className="vp-text">
-          <span className="vp-name">{shown ? shown.name : defaultName}</span>
+          {voice ? (
+            <span className="vp-name">{shown?.name}</span>
+          ) : (
+            <span className="vp-title">
+              <span className="vp-name">{defaultName}</span>
+              <Badge>{t('settings.voice.quality.defaultBadge')}</Badge>
+            </span>
+          )}
           {description && (
             <span className="vp-desc" title={description.length > 60 ? description : undefined}>
               {description}
@@ -864,7 +869,6 @@ export function VoiceSettings({
           {!forLanguage.length && (
             <VoiceRow
               voice={null}
-              defaultNote={t('settings.voice.defaultNote', { name: assistantName })}
               defaultSample={provider && options?.defaultVoice ? { provider, ...options.defaultVoice } : null}
               checked={current === ''}
               onPick={() => pick(null)}
@@ -1060,7 +1064,6 @@ export function RealtimeVoiceSettings({
       <div className="vp-list" role="radiogroup" aria-labelledby="vp-suggested">
         <VoiceRow
           voice={null}
-          defaultNote={t('settings.voice.defaultNote', { name: assistantName })}
           defaultSample={defaultVoice}
           checked={current === ''}
           onPick={() => onPick('')}

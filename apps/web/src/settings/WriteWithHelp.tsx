@@ -10,6 +10,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Dialog, Input, FormField } from '../ui/form.tsx'
 import { Button, cx } from '../ui/kit.tsx'
+import { LinkButton } from '../ui/AppLink.tsx'
 import type { Draft } from './assistantDraft.ts'
 import { TextArea } from './fields.tsx'
 import {
@@ -52,6 +53,10 @@ export function WriteWithHelp({ assistant, draft, replace, toast, onClose }: Pro
   const [goalsNote, setGoalsNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [proposal, setProposal] = useState<KnowledgeImportData | null>(null)
+  /** What the proposal changes, and what of it the owner keeps (all of it at first). */
+  const [review, setReview] = useState<ImportReview | null>(null)
+  const [picks, setPicks] = useState<ImportPicks | null>(null)
+  const language = useWorkspaceLanguage()
   /** What the website gave in step 1: its About text fills step 2, its pages join the proposal. */
   const [site, setSite] = useState<KnowledgeImportData | null>(null)
 
@@ -85,7 +90,11 @@ export function WriteWithHelp({ assistant, draft, replace, toast, onClose }: Pro
         goals: [...goals],
         ...(goalsNote.trim() ? { goalsNote: goalsNote.trim() } : {}),
       })
-      setProposal(site ? withSite(data, site) : data)
+      const next = site ? withSite(data, site) : data
+      const changes = reviewImport(draft, next)
+      setProposal(next)
+      setReview(changes)
+      setPicks(defaultPicks(changes, next))
       setStep('result')
     } catch (e) {
       toast((e as Error).message)
@@ -100,19 +109,6 @@ export function WriteWithHelp({ assistant, draft, replace, toast, onClose }: Pro
       <>
         <Button key="cancel" variant="ghost" disabled={busy} onClick={onClose}>
           {t('common.action.cancel')}
-        </Button>
-        <Button
-          key="skip"
-          variant="ghost"
-          disabled={busy}
-          onClick={() => {
-            setUrl('')
-            setSite(null)
-            setStep('business')
-          }}
-          title={t('settings.writeHelp.noWebsiteTip')}
-        >
-          {t('settings.writeHelp.noWebsite')}
         </Button>
         <Button
           busy={busy}
@@ -153,6 +149,25 @@ export function WriteWithHelp({ assistant, draft, replace, toast, onClose }: Pro
           title={t('settings.writeHelp.writeTip')}
         >
           {busy ? t('settings.writeHelp.writing') : t('settings.writeHelp.write')}
+        </Button>
+      </>
+    ) : proposal && picks ? (
+      <>
+        <Button key="back-goals" variant="ghost" onClick={() => setStep('goals')}>
+          {t('settings.writeHelp.back')}
+        </Button>
+        <Button
+          key="add"
+          variant="primary"
+          disabled={!picks.about && picks.useCases.size === 0}
+          onClick={() => {
+            replace(applyImport(draft, proposal, picks, language))
+            toast(t('settings.writeHelp.added'))
+            onClose()
+          }}
+          title={t('settings.writeHelp.addTip')}
+        >
+          {t('settings.writeHelp.add')}
         </Button>
       </>
     ) : null
@@ -196,7 +211,22 @@ export function WriteWithHelp({ assistant, draft, replace, toast, onClose }: Pro
               }}
             />
           </FormField>
-          {busy && <p className="help">{t('settings.writeHelp.readingWebsite')}</p>}
+          {busy ? (
+            <p className="help">{t('settings.writeHelp.readingWebsite')}</p>
+          ) : (
+            <p className="help">
+              <LinkButton
+                title={t('settings.writeHelp.noWebsiteTip')}
+                onClick={() => {
+                  setUrl('')
+                  setSite(null)
+                  setStep('business')
+                }}
+              >
+                {t('settings.writeHelp.noWebsite')}
+              </LinkButton>
+            </p>
+          )}
         </div>
       )}
       {step === 'business' && (
@@ -254,17 +284,14 @@ export function WriteWithHelp({ assistant, draft, replace, toast, onClose }: Pro
           )}
         </div>
       )}
-      {step === 'result' && proposal && (
+      {step === 'result' && proposal && review && picks && (
         <Result
           draft={draft}
           proposal={proposal}
+          review={review}
+          picks={picks}
+          setPicks={change => setPicks(p => p && change(p))}
           name={name}
-          onBack={() => setStep('goals')}
-          onApply={next => {
-            replace(next)
-            toast(t('settings.writeHelp.added'))
-            onClose()
-          }}
         />
       )}
     </Dialog>,
@@ -282,23 +309,23 @@ const withSite = (data: KnowledgeImportData, site: KnowledgeImportData): Knowled
 /** The word diff with each part's position, which never changes for one diff (a stable key). */
 const diffParts = (before: string, after: string) => wordDiff(before, after).map((part, at) => ({ ...part, at }))
 
+/** The proposal to pick from: the About text (as a word diff against the current one) and the common calls. */
 function Result({
   draft,
   proposal,
+  review,
+  picks,
+  setPicks,
   name,
-  onBack,
-  onApply,
 }: {
   draft: Draft
   proposal: KnowledgeImportData
+  review: ImportReview
+  picks: ImportPicks
+  setPicks: (change: (p: ImportPicks) => ImportPicks) => void
   name: string
-  onBack: () => void
-  onApply: (next: Draft) => void
 }) {
   const t = useT()
-  const language = useWorkspaceLanguage()
-  const [review] = useState<ImportReview>(() => reviewImport(draft, proposal))
-  const [picks, setPicks] = useState<ImportPicks>(() => defaultPicks(review, proposal))
   const toggle = (list: 'useCases', i: number) =>
     setPicks(p => {
       const next = new Set(p[list])
@@ -307,68 +334,50 @@ function Result({
       return { ...p, [list]: next }
     })
   const nothing = review.about === 'same' && !proposal.useCases.length
-  const picked = picks.about || picks.useCases.size > 0
   return (
-    <div className="ww-result">
-      <div className="ww-step ww-scroll">
-        {proposal.pages.length > 0 && (
-          <p className="help">{t('settings.writeHelp.pagesRead', { count: proposal.pages.length })}</p>
-        )}
-        {nothing && <p className="help">{t('settings.writeHelp.nothingNew')}</p>}
-        {review.about !== 'same' && (
-          <div className="kn-review-block">
-            <label className="kn-pick">
-              <input
-                type="checkbox"
-                checked={picks.about}
-                onChange={e => setPicks(p => ({ ...p, about: e.target.checked }))}
-              />
-              <b>
-                {review.about === 'empty' ? t('settings.writeHelp.useAbout') : t('settings.writeHelp.replaceAbout')}
-              </b>
+    <div className="ww-step">
+      {proposal.pages.length > 0 && (
+        <p className="help">{t('settings.writeHelp.pagesRead', { count: proposal.pages.length })}</p>
+      )}
+      {nothing && <p className="help">{t('settings.writeHelp.nothingNew')}</p>}
+      {review.about !== 'same' && (
+        <div className="kn-review-block">
+          <label className="kn-pick">
+            <input
+              type="checkbox"
+              checked={picks.about}
+              onChange={e => setPicks(p => ({ ...p, about: e.target.checked }))}
+            />
+            <b>{review.about === 'empty' ? t('settings.writeHelp.useAbout') : t('settings.writeHelp.replaceAbout')}</b>
+          </label>
+          <p className="help kn-about-note">{t('settings.writeHelp.aboutNote', { name })}</p>
+          <p className="kn-about-text">
+            {review.about === 'empty'
+              ? proposal.about
+              : diffParts(draft.instructions, proposal.about).map(part => (
+                  <span
+                    key={part.at}
+                    className={cx(part.kind === 'added' && 'kn-add', part.kind === 'removed' && 'kn-del')}
+                  >
+                    {part.text}
+                  </span>
+                ))}
+          </p>
+        </div>
+      )}
+      {proposal.useCases.length > 0 && (
+        <div className="kn-review-block">
+          <b className="kn-review-h">{t('settings.writeHelp.commonCalls')}</b>
+          <span className="help">{t('settings.writeHelp.commonCallsHelp')}</span>
+          {proposal.useCases.map((u, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list for this review
+            <label key={i} className="kn-pick">
+              <input type="checkbox" checked={picks.useCases.has(i)} onChange={() => toggle('useCases', i)} />
+              <span>{u}</span>
             </label>
-            <p className="help kn-about-note">{t('settings.writeHelp.aboutNote', { name })}</p>
-            <p className="kn-about-text">
-              {review.about === 'empty'
-                ? proposal.about
-                : diffParts(draft.instructions, proposal.about).map(part => (
-                    <span
-                      key={part.at}
-                      className={cx(part.kind === 'added' && 'kn-add', part.kind === 'removed' && 'kn-del')}
-                    >
-                      {part.text}
-                    </span>
-                  ))}
-            </p>
-          </div>
-        )}
-        {proposal.useCases.length > 0 && (
-          <div className="kn-review-block">
-            <b className="kn-review-h">{t('settings.writeHelp.commonCalls')}</b>
-            <span className="help">{t('settings.writeHelp.commonCallsHelp')}</span>
-            {proposal.useCases.map((u, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list for this review
-              <label key={i} className="kn-pick">
-                <input type="checkbox" checked={picks.useCases.has(i)} onChange={() => toggle('useCases', i)} />
-                <span>{u}</span>
-              </label>
-            ))}
-          </div>
-        )}
-      </div>
-      <div className="kn-foot">
-        <Button variant="ghost" onClick={onBack}>
-          {t('settings.writeHelp.back')}
-        </Button>
-        <Button
-          variant="primary"
-          disabled={!picked}
-          onClick={() => onApply(applyImport(draft, proposal, picks, language))}
-          title={t('settings.writeHelp.addTip')}
-        >
-          {t('settings.writeHelp.add')}
-        </Button>
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

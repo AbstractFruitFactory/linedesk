@@ -14,6 +14,7 @@ import { listTime, parseTs } from '../time.ts'
 import { appLink } from '../ui/AppLink.tsx'
 import { Textarea } from '../ui/form.tsx'
 import { Badge, Button } from '../ui/kit.tsx'
+import { ListLine } from '../ui/FeatureLine.tsx'
 import { useWriteAction } from './settings-api.ts'
 
 /** The open question groups of this assistant, most asked first; [] while loading and for members. */
@@ -55,7 +56,7 @@ type RowProps = {
   onAnswered: (question: string, answer: string) => void
 }
 
-/** One open question: a row like the others with "No answer yet"; a click opens it to answer or dismiss in place. */
+/** One open question: a line like the others with "No answer yet"; Answer opens it to answer or dismiss in place. */
 export function OpenQuestionRow({ group, canEdit, open, onOpen, toast, onAnswered }: RowProps) {
   const t = useT()
   const write = useWriteAction()
@@ -84,33 +85,19 @@ export function OpenQuestionRow({ group, canEdit, open, onOpen, toast, onAnswere
     if (text.trim() && busy === null) void run('answer')
   }
 
-  if (!open)
-    return (
-      <button
-        type="button"
-        className="kn-qrow kn-open-row"
-        onClick={() => onOpen(true)}
-        aria-expanded={false}
-        title={t('settings.review.questions.addTip')}
-      >
-        <span className="kn-qrow-main">
-          <b>{group.question}</b>
-          <span className="kn-qrow-tags">
-            <Badge tone="warning" dot>
-              {t('settings.knowledge.open.badge')}
-            </Badge>
-            <AskedLine group={group} />
-          </span>
-        </span>
-      </button>
-    )
-
   return (
-    <div className="kn-qedit kn-open-edit" role="group" aria-label={group.question}>
-      <span className="kn-qrow-main">
-        <b>{group.question}</b>
-        <AskedLine group={group} />
-      </span>
+    <ListLine
+      open={open}
+      onToggle={() => onOpen(!open)}
+      label={t('settings.knowledge.open.answer')}
+      title={group.question}
+      description={<AskedLine group={group} />}
+      before={
+        <Badge tone="warning" dot>
+          {t('settings.knowledge.open.badge')}
+        </Badge>
+      }
+    >
       <Textarea
         rows={3}
         autoFocus
@@ -124,7 +111,6 @@ export function OpenQuestionRow({ group, canEdit, open, onOpen, toast, onAnswere
             e.preventDefault()
             save()
           }
-          if (e.key === 'Escape') onOpen(false)
         }}
       />
       <div className="kn-qedit-foot">
@@ -149,6 +135,6 @@ export function OpenQuestionRow({ group, canEdit, open, onOpen, toast, onAnswere
           {t('settings.review.questions.add')}
         </Button>
       </div>
-    </div>
+    </ListLine>
   )
 }

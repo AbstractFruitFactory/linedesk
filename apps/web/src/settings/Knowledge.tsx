@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmt } from '../i18n/format.ts'
 import { Input, Textarea, FormField } from '../ui/form.tsx'
 import { Badge, Button, cx, Icon } from '../ui/kit.tsx'
+import { ListLine } from '../ui/FeatureLine.tsx'
 import {
   type AboutIssue,
   type AboutParts,
@@ -287,7 +288,7 @@ function Questions(props: QuestionsProps) {
         </div>
       )}
       {nothing ? (
-        <ListEmpty>{t('settings.knowledge.qa.empty')}</ListEmpty>
+        <ListEmpty>{t('settings.knowledge.qa.empty', { name })}</ListEmpty>
       ) : (
         <>
           <div className="kn-qlist">
@@ -317,22 +318,21 @@ function Questions(props: QuestionsProps) {
                 />
               ))}
             {(filter === null || filter === 'check') &&
-              shownAnswers.map(q =>
-                q.key === open ? (
-                  <QuestionEditor
-                    key={`edit${opened}`}
-                    {...props}
-                    update={update}
-                    q={q}
-                    issues={issuesOf(issues, q.key)}
-                    onChange={change => setQuestion(q.key, change)}
-                    onRemove={() => remove(q.key)}
-                    onClose={() => openRow(null)}
-                  />
-                ) : (
-                  <QuestionRow key={q.key} q={q} issues={issuesOf(issues, q.key)} onClick={() => openRow(q.key)} />
-                ),
-              )}
+              shownAnswers.map(q => (
+                <QuestionLine
+                  // The open row keeps its editor while its key changes as the text is written (keyAfter).
+                  key={q.key === open ? `edit${opened}` : q.key}
+                  {...props}
+                  update={update}
+                  q={q}
+                  open={q.key === open}
+                  issues={issuesOf(issues, q.key)}
+                  onOpen={() => openRow(q.key)}
+                  onChange={change => setQuestion(q.key, change)}
+                  onRemove={() => remove(q.key)}
+                  onClose={() => openRow(null)}
+                />
+              ))}
           </div>
           {whole && groups.length + suggestions.length + answers.length === 0 && (
             <ListEmpty>{t('settings.knowledge.qa.noMatch')}</ListEmpty>
@@ -357,49 +357,49 @@ function Questions(props: QuestionsProps) {
   )
 }
 
-function QuestionRow(props: { q: AboutQuestion; issues: AboutIssue[]; onClick: () => void }) {
-  const { q, issues, onClick } = props
-  const t = useT()
-  return (
-    <button
-      type="button"
-      className="kn-qrow"
-      onClick={onClick}
-      aria-expanded={false}
-      title={t('settings.knowledge.qa.editTip')}
-    >
-      <span className="kn-qrow-main">
-        <b className={cx(!q.question.trim() && 'kn-untitled')}>
-          {q.question.trim() || t('settings.knowledge.qa.untitled')}
-        </b>
-        {q.answer && <span className="kn-qrow-answer">{q.answer}</span>}
-        {issues.length > 0 && (
-          <span className="kn-qrow-tags">
-            {issues.map(i => (
-              <Badge key={i.kind} tone="warning" dot>
-                {t(`settings.knowledge.issue.${i.kind}`)}
-              </Badge>
-            ))}
-          </span>
-        )}
-      </span>
-    </button>
-  )
-}
+// --- One question and its answer -----------------------------------------------------------------
 
-// --- Editing a row in place ------------------------------------------------------------------
-
-type EditorProps = QuestionsProps & {
+type LineProps = QuestionsProps & {
   q: AboutQuestion
+  open: boolean
   issues: AboutIssue[]
+  onOpen: () => void
   onChange: (change: Partial<AboutQuestion>) => void
   onRemove: () => void
   onClose: () => void
 }
 
-/** One question and its answer, edited where its row is (one row open at a time; Esc or Done closes it). */
-function QuestionEditor(props: EditorProps) {
-  const { q, issues, onChange, onRemove, onClose, canEdit, parts, update } = props
+/** A question and its answer as a line of the list; Change opens both fields under it (one row open at a time). */
+function QuestionLine(props: LineProps) {
+  const { q, open, issues, onOpen, onRemove, onClose, canEdit } = props
+  const t = useT()
+  return (
+    <ListLine
+      className="kn-q"
+      open={open}
+      onToggle={onOpen}
+      onClose={onClose}
+      title={q.question.trim() || t('settings.knowledge.qa.untitled')}
+      description={q.answer || undefined}
+      before={issues.map(i => (
+        <Badge key={i.kind} tone="warning" dot>
+          {t(`settings.knowledge.issue.${i.kind}`)}
+        </Badge>
+      ))}
+    >
+      <QuestionEditor {...props} />
+      <div className="kn-qedit-foot">
+        <Button size="sm" variant="ghost" icon="trash" disabled={!canEdit} onClick={onRemove}>
+          {t('settings.knowledge.panel.delete')}
+        </Button>
+      </div>
+    </ListLine>
+  )
+}
+
+/** One question's fields, edited where its row is; a fix for each issue the check found above them. */
+function QuestionEditor(props: LineProps) {
+  const { q, issues, onChange, canEdit, parts, update } = props
   const t = useT()
   const first = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState<AboutIssue['kind'] | null>(null)
@@ -412,13 +412,6 @@ function QuestionEditor(props: EditorProps) {
   useEffect(() => {
     if (isNew.current) first.current?.focus()
   }, [])
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
 
   async function improve(issue: AboutIssue) {
     const other = issue.kind === 'duplicate' ? parts.questions.find(x => x.key === issue.other) : undefined
@@ -449,7 +442,7 @@ function QuestionEditor(props: EditorProps) {
   const otherOf = (i: AboutIssue) =>
     i.kind === 'duplicate' ? (parts.questions.find(x => x.key === i.other)?.question ?? '') : ''
   return (
-    <div className="kn-qedit" role="group" aria-label={t('settings.knowledge.panel.title')}>
+    <>
       {issues.map(i => (
         <div key={i.kind} className="kn-issue">
           <Icon name="warning" size={14} />
@@ -467,8 +460,7 @@ function QuestionEditor(props: EditorProps) {
           </Button>
         </div>
       ))}
-      <div className="kn-pfield">
-        <label htmlFor="kn-question">{t('settings.knowledge.panel.question')}</label>
+      <FormField id="kn-question" label={t('settings.knowledge.panel.question')}>
         <Input
           id="kn-question"
           ref={first}
@@ -480,9 +472,8 @@ function QuestionEditor(props: EditorProps) {
             onChange({ question: v })
           }}
         />
-      </div>
-      <div className="kn-pfield">
-        <label htmlFor="kn-answer">{t('settings.knowledge.panel.answer')}</label>
+      </FormField>
+      <FormField id="kn-answer" label={t('settings.knowledge.panel.answer')}>
         <Textarea
           id="kn-answer"
           rows={4}
@@ -493,16 +484,8 @@ function QuestionEditor(props: EditorProps) {
             onChange({ answer: e.target.value })
           }}
         />
-      </div>
-      <div className="kn-qedit-foot">
-        <Button size="sm" variant="ghost" icon="trash" disabled={!canEdit} onClick={onRemove}>
-          {t('settings.knowledge.panel.delete')}
-        </Button>
-        <Button size="sm" variant="primary" onClick={onClose} title={t('settings.knowledge.panel.closeTip')}>
-          {t('settings.knowledge.panel.done')}
-        </Button>
-      </div>
-    </div>
+      </FormField>
+    </>
   )
 }
 

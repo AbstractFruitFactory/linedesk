@@ -1,6 +1,6 @@
 // Settings > Assistant > Transfers: the people the assistant puts callers through to (warm transfer),
-// each with a plain-language condition, in order. One compact row per contact; a row opens in place to
-// edit it (Done or Esc closes it). Part of the assistant's draft: saved with the page's Save. A field's error
+// each with a plain-language condition, in order. One SettingRow per contact (its name, condition and number, its
+// switch); Change opens its fields under it in place, like a FeatureLine (Close or Esc folds them). Part of the assistant's draft: saved with the page's Save. A field's error
 // shows once the field was left or a save was tried, never on a row just added. A row just added stays out of the
 // draft until one of its fields is changed: Esc, Done, Remove or leaving the section drops it (no unsaved change).
 import { countryList, type OutboundCountries, RING_SECONDS_MAX, RING_SECONDS_MIN } from '@linedesk/actions'
@@ -12,7 +12,8 @@ import { Checkbox, Select, type SelectOption, Switch } from '../ui/controls.tsx'
 import { Input, Textarea, FormField } from '../ui/form.tsx'
 import { HelpTip } from '../ui/HelpTip.tsx'
 import { NO_PASSWORD_MANAGER } from '../ui/passwordManager.ts'
-import { Badge, Button, cx } from '../ui/kit.tsx'
+import { Button } from '../ui/kit.tsx'
+import { ListLine } from '../ui/FeatureLine.tsx'
 import { LinkButton } from '../ui/AppLink.tsx'
 import { PhoneInput } from '../ui/PhoneInput.tsx'
 import { formatNumber, outboundE164 } from '../onboarding/flow.ts'
@@ -142,7 +143,7 @@ export function TransferContacts({ transfers, onChange, hoursOn, assistantName, 
       help={t('settings.transfer.help', { name: assistantName })}
     >
       {rows.length ? (
-        <ol className="tc-list">
+        <div className="tc-rows">
           {rows.map((c, i) => {
             const isNew = isPendingRow(edit, i)
             const mine = problem?.index === i ? problem : null
@@ -179,7 +180,7 @@ export function TransferContacts({ transfers, onChange, hoursOn, assistantName, 
               />
             )
           })}
-        </ol>
+        </div>
       ) : (
         <ListEmpty>{t('settings.transfer.empty', { name: assistantName })}</ListEmpty>
       )}
@@ -343,7 +344,10 @@ export function ContactRow(props: RowProps) {
   // summary: one quiet line at the contact (under the number while the row is open). A contact added during this visit
   // says it only once its number field was left, like a field's error.
   const noNumber = inactive === 'noNumber' && (!added || numberLeft)
-  const name = who?.name ?? (c.name.trim() || t('settings.transfer.newContact'))
+  // The owner's contact shows the owner's name, in the row and in its Name field alike (the saved word "Owner" stays
+  // until the field is changed).
+  const nameValue = who?.name ?? c.name
+  const name = nameValue.trim() || t('settings.transfer.newContact')
   /** The number typed in the contact's line (null: the "Add a number" link shows). */
   const [typing, setTyping] = useState<string | null>(null)
   const [typedProblem, setTypedProblem] = useState<string | null>(null)
@@ -357,238 +361,204 @@ export function ContactRow(props: RowProps) {
   const id = (field: TransferProblem['field']) => transferFieldId(index, field)
   const error = (field: TransferProblem['field']) => (problem?.field === field ? problem.message : null)
   const condition = useRef<HTMLTextAreaElement>(null)
+  const summary = summaryOf(c, hoursOn)
   return (
-    <li
-      className={cx('tc-row', inactive && 'is-off', open && 'is-open')}
-      onKeyDown={e => {
-        // Esc closes the open row (a list or menu inside it closes first and marks the key as handled).
-        if (e.key !== 'Escape' || !open || e.defaultPrevented) return
-        e.preventDefault()
-        e.stopPropagation()
-        onClose()
-      }}
-    >
-      <div className="tc-line">
-        <span className="tc-order" aria-hidden>
-          {index + 1}
-        </span>
-        <div className={cx('tc-main', addHere && typing !== null && 'is-typing')}>
-          <span className="tc-title">
-            {/* The row's toggle: its area covers the whole line (CSS), the number link and field sit above it. */}
-            <button
-              type="button"
-              id={transferFieldId(index, 'row')}
-              className="tc-toggle"
-              onClick={onToggle}
-              aria-expanded={open}
-              title={open ? t('common.action.close') : t('settings.transfer.edit')}
-            >
-              <b>{name}</b>
-            </button>
-            {who?.you && <Badge>{t('settings.transfer.you')}</Badge>}
-            {addHere ? (
-              <AddNumberHere
-                id={`tc-${index}-quick`}
-                you={!!who?.you}
-                name={name}
-                typing={typing}
-                problem={typedProblem}
-                defaultCountry={defaultCountry}
-                onStart={() => setTyping('')}
-                onType={number => {
-                  setTyping(number)
-                  setTypedProblem(null)
-                }}
-                onCancel={() => {
-                  setTyping(null)
-                  setTypedProblem(null)
-                  setTimeout(() => document.getElementById(transferFieldId(index, 'row'))?.focus(), 0)
-                }}
-                onSave={form => {
-                  const number = typing ?? ''
-                  if (!number.trim()) return setTyping(null)
-                  const refused = numberProblem(number, countries)
-                  if (refused) return setTypedProblem(refused)
-                  onChange({ number })
-                  setTyping(null)
-                  // Saved like the page's Save, once the draft has the number (the form's handler reads the next render).
-                  setTimeout(() => form?.requestSubmit(), 0)
-                }}
-              />
-            ) : (
-              <span className="tc-number">{numberLabel(c.number)}</span>
-            )}
-            {inactive === 'off' && <span className="tc-status">{t('settings.assistant.draft.transferOff')}</span>}
-          </span>
-          <span className="tc-cond">{c.condition.trim() || t('settings.transfer.noCondition')}</span>
-          <span className="tc-meta">{summaryOf(c, hoursOn)}</span>
-        </div>
-        <span className="tc-actions">
-          {count > 1 && (
-            <>
-              <Button
-                size="sm"
-                variant="ghost"
-                icon="up"
-                title={t('settings.transfer.moveUp')}
-                aria-label={t('settings.transfer.moveUpName', { name })}
-                disabled={isNew || index === 0}
-                onClick={() => onMove(-1)}
-              />
-              <Button
-                size="sm"
-                variant="ghost"
-                icon="down"
-                title={t('settings.transfer.moveDown')}
-                aria-label={t('settings.transfer.moveDownName', { name })}
-                disabled={isNew || index === count - 1}
-                onClick={() => onMove(1)}
-              />
-            </>
-          )}
-          <Button
-            size="sm"
-            variant="ghost"
-            icon="trash"
-            title={t('settings.transfer.remove')}
-            aria-label={t('settings.transfer.removeName', { name })}
-            onClick={onRemove}
-          />
-          <Switch
-            on={c.enabled}
-            onChange={on => onChange({ enabled: on })}
-            label={t('settings.transfer.toggle', { name })}
-          />
-        </span>
-      </div>
-      {open && (
-        <div className="tc-edit">
-          <div className="tc-grid tc-grid-who">
-            <FormField id={id('name')} label={t('settings.transfer.name')} error={error('name')}>
-              <Input
-                id={id('name')}
-                {...NO_PASSWORD_MANAGER}
-                value={c.name}
-                onChange={e => onChange({ name: e.target.value })}
-                onBlur={() => onLeave('name')}
-                placeholder={t('settings.transfer.namePlaceholder')}
-                invalid={!!error('name')}
-              />
-            </FormField>
-            <FormField id={id('number')} label={t('settings.transfer.number')} error={error('number')} help={numberTip}>
-              <PhoneInput
-                id={id('number')}
-                value={c.number}
-                defaultCountry={defaultCountry}
-                autoComplete="off"
-                onChange={number => onChange({ number })}
-                onBlur={() => onLeave('number')}
-                invalid={!!error('number')}
-              />
-              {noNumber && !error('number') && (
-                <p className="k-field-desc tc-note">{t('settings.transfer.noNumberNote')}</p>
-              )}
-            </FormField>
-          </div>
-          <div className="tc-briefing">
-            <span className="bh-with">
-              <Checkbox checked={c.briefing} onChange={on => onChange({ briefing: on })}>
-                {t('settings.transfer.briefing')}
-              </Checkbox>
-              <HelpTip label={t('settings.transfer.briefingTipLabel')} text={t('settings.transfer.briefingTip')} />
-            </span>
-            {/* TCPA: with the briefing a transfer is an outbound call that opens with an AI voice, so the person must have
-                agreed (terms, A10). Without it nothing artificial is said to them: no hint, only what changes. */}
-            <p className="tc-consent">
-              {t(c.briefing ? 'settings.transfer.consent' : 'settings.transfer.briefingOff')}
-            </p>
-          </div>
-          <FormField id={id('condition')} label={t('settings.transfer.condition')} error={error('condition')}>
-            <Textarea
-              id={id('condition')}
-              ref={el => {
-                condition.current = el
-                grow(el)
+    <ListLine
+      open={open}
+      onToggle={onToggle}
+      onClose={onClose}
+      buttonId={transferFieldId(index, 'row')}
+      buttonLabel={t('settings.transfer.editName', { name })}
+      after={
+        <Switch
+          on={c.enabled}
+          onChange={on => onChange({ enabled: on })}
+          label={t('settings.transfer.toggle', { name })}
+        />
+      }
+      title={name}
+      aside={who?.you ? t('settings.transfer.you') : undefined}
+      dimmed={inactive === 'off'}
+      description={c.condition.trim() || t('settings.transfer.noCondition')}
+      note={
+        <span className="help tc-meta">
+          {addHere ? (
+            <AddNumberHere
+              id={`tc-${index}-quick`}
+              you={!!who?.you}
+              name={name}
+              typing={typing}
+              problem={typedProblem}
+              defaultCountry={defaultCountry}
+              onStart={() => setTyping('')}
+              onType={number => {
+                setTyping(number)
+                setTypedProblem(null)
               }}
-              className="tc-cond-input"
-              rows={2}
-              value={c.condition}
-              onChange={e => {
-                onChange({ condition: e.target.value })
-                grow(e.target)
+              onCancel={() => {
+                setTyping(null)
+                setTypedProblem(null)
+                setTimeout(() => document.getElementById(transferFieldId(index, 'row'))?.focus(), 0)
               }}
-              onBlur={() => onLeave('condition')}
-              placeholder={t('settings.transfer.conditionPlaceholder')}
-              invalid={!!error('condition')}
+              onSave={form => {
+                const number = typing ?? ''
+                if (!number.trim()) return setTyping(null)
+                const refused = numberProblem(number, countries)
+                if (refused) return setTypedProblem(refused)
+                onChange({ number })
+                setTyping(null)
+                // Saved like the page's Save, once the draft has the number (the form's handler reads the next render).
+                setTimeout(() => form?.requestSubmit(), 0)
+              }}
             />
-            {!c.condition.trim() && (
-              <span className="tc-examples">
-                {t('settings.transfer.examples')}
-                {EXAMPLES.map(example => (
-                  <button
-                    key={example.label}
-                    type="button"
-                    className="tc-example"
-                    onClick={() => {
-                      onChange({ condition: t(example.condition) })
-                      setTimeout(() => condition.current?.focus(), 0)
-                    }}
-                  >
-                    {t(example.label)}
-                  </button>
-                ))}
-              </span>
+          ) : (
+            numberLabel(c.number)
+          )}
+          {typing === null && ` · ${summary}`}
+        </span>
+      }
+    >
+      <div className="tc-edit">
+        <div className="tc-grid tc-grid-who">
+          <FormField id={id('name')} label={t('settings.transfer.name')} error={error('name')}>
+            <Input
+              id={id('name')}
+              {...NO_PASSWORD_MANAGER}
+              value={nameValue}
+              onChange={e => onChange({ name: e.target.value })}
+              onBlur={() => onLeave('name')}
+              placeholder={t('settings.transfer.namePlaceholder')}
+              invalid={!!error('name')}
+            />
+          </FormField>
+          <FormField id={id('number')} label={t('settings.transfer.number')} error={error('number')} help={numberTip}>
+            <PhoneInput
+              id={id('number')}
+              value={c.number}
+              defaultCountry={defaultCountry}
+              autoComplete="off"
+              onChange={number => onChange({ number })}
+              onBlur={() => onLeave('number')}
+              invalid={!!error('number')}
+            />
+            {noNumber && !error('number') && (
+              <p className="k-field-desc tc-note">{t('settings.transfer.noNumberNote')}</p>
             )}
           </FormField>
-          <div className="tc-grid tc-grid-then">
-            <FormField id={`tc-${index}-ring`} label={t('settings.transfer.ringFor')}>
-              <Select
-                id={`tc-${index}-ring`}
-                label={t('settings.transfer.ringFor')}
-                value={String(c.ring_seconds)}
-                options={ringOptions}
-                onChange={v => onChange({ ring_seconds: Number(v) })}
-              />
-            </FormField>
-            <FormField id={`tc-${index}-fallback`} label={t('settings.transfer.ifNobody')}>
-              <Select
-                id={`tc-${index}-fallback`}
-                label={t('settings.transfer.ifNobody')}
-                value={c.if_no_answer}
-                options={fallbackOptions}
-                onChange={v => onChange({ if_no_answer: v })}
-              />
-            </FormField>
-          </div>
-          <div className="tc-foot">
-            {/* The icon is inside the page's fieldset: disabled with it for members who cannot edit. */}
-            {hoursOn ? (
-              <span className="bh-with">
-                <Checkbox checked={c.hours_only} onChange={on => onChange({ hours_only: on })}>
-                  {t('settings.transfer.hoursOnly')}
-                </Checkbox>
-                <EditBusinessHours canEdit />
-              </span>
-            ) : (
-              <span className="bh-with tc-anytime">
-                {t('settings.transfer.anyTime')}
-                <EditBusinessHours canEdit label={t('settings.transfer.setHours')} />
-              </span>
-            )}
-            {/* Remove and Done stay together at the end, also when the row wraps on a phone. */}
-            <span className="tc-foot-actions">
-              {added && (
-                <Button size="sm" variant="ghost" onClick={onRemove}>
-                  {t('settings.transfer.remove')}
-                </Button>
-              )}
-              <Button size="sm" onClick={onClose} title={t('settings.transfer.doneTip')}>
-                {t('settings.transfer.done')}
-              </Button>
-            </span>
-          </div>
         </div>
-      )}
-    </li>
+        <div className="tc-briefing">
+          <span className="bh-with">
+            <Checkbox checked={c.briefing} onChange={on => onChange({ briefing: on })}>
+              {t('settings.transfer.briefing')}
+            </Checkbox>
+            <HelpTip label={t('settings.transfer.briefingTipLabel')} text={t('settings.transfer.briefingTip')} />
+          </span>
+          {/* TCPA: with the briefing a transfer is an outbound call that opens with an AI voice, so the person must have
+                agreed (terms, A10). Without it nothing artificial is said to them: no hint, only what changes. */}
+          <p className="tc-consent">{t(c.briefing ? 'settings.transfer.consent' : 'settings.transfer.briefingOff')}</p>
+        </div>
+        <FormField id={id('condition')} label={t('settings.transfer.condition')} error={error('condition')}>
+          <Textarea
+            id={id('condition')}
+            ref={el => {
+              condition.current = el
+              grow(el)
+            }}
+            className="tc-cond-input"
+            rows={2}
+            value={c.condition}
+            onChange={e => {
+              onChange({ condition: e.target.value })
+              grow(e.target)
+            }}
+            onBlur={() => onLeave('condition')}
+            placeholder={t('settings.transfer.conditionPlaceholder')}
+            invalid={!!error('condition')}
+          />
+          {!c.condition.trim() && (
+            <span className="tc-examples">
+              {t('settings.transfer.examples')}
+              {EXAMPLES.map(example => (
+                <button
+                  key={example.label}
+                  type="button"
+                  className="tc-example"
+                  onClick={() => {
+                    onChange({ condition: t(example.condition) })
+                    setTimeout(() => condition.current?.focus(), 0)
+                  }}
+                >
+                  {t(example.label)}
+                </button>
+              ))}
+            </span>
+          )}
+        </FormField>
+        <div className="tc-grid tc-grid-then">
+          <FormField id={`tc-${index}-ring`} label={t('settings.transfer.ringFor')}>
+            <Select
+              id={`tc-${index}-ring`}
+              label={t('settings.transfer.ringFor')}
+              value={String(c.ring_seconds)}
+              options={ringOptions}
+              onChange={v => onChange({ ring_seconds: Number(v) })}
+            />
+          </FormField>
+          <FormField id={`tc-${index}-fallback`} label={t('settings.transfer.ifNobody')}>
+            <Select
+              id={`tc-${index}-fallback`}
+              label={t('settings.transfer.ifNobody')}
+              value={c.if_no_answer}
+              options={fallbackOptions}
+              onChange={v => onChange({ if_no_answer: v })}
+            />
+          </FormField>
+        </div>
+        <div className="tc-foot">
+          {/* The icon is inside the page's fieldset: disabled with it for members who cannot edit. */}
+          {hoursOn ? (
+            <span className="bh-with">
+              <Checkbox checked={c.hours_only} onChange={on => onChange({ hours_only: on })}>
+                {t('settings.transfer.hoursOnly')}
+              </Checkbox>
+              <EditBusinessHours canEdit />
+            </span>
+          ) : (
+            <span className="bh-with tc-anytime">
+              {t('settings.transfer.anyTime')}
+              <EditBusinessHours canEdit label={t('settings.transfer.setHours')} />
+            </span>
+          )}
+          {/* The order and Remove stay together at the end, also when the row wraps on a phone. */}
+          <span className="tc-foot-actions">
+            {count > 1 && !isNew && (
+              <>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon="up"
+                  title={t('settings.transfer.moveUp')}
+                  aria-label={t('settings.transfer.moveUpName', { name })}
+                  disabled={index === 0}
+                  onClick={() => onMove(-1)}
+                />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon="down"
+                  title={t('settings.transfer.moveDown')}
+                  aria-label={t('settings.transfer.moveDownName', { name })}
+                  disabled={index === count - 1}
+                  onClick={() => onMove(1)}
+                />
+              </>
+            )}
+            <Button size="sm" variant="ghost" icon="trash" onClick={onRemove}>
+              {t('settings.transfer.remove')}
+            </Button>
+          </span>
+        </div>
+      </div>
+    </ListLine>
   )
 }

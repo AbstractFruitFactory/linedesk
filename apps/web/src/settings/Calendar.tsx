@@ -21,6 +21,7 @@ import { SignInMark } from '../ui/brand-logos.tsx'
 import { Checkbox, RadioCard, Switch } from '../ui/controls.tsx'
 import { Card, Dialog, Input, FormField } from '../ui/form.tsx'
 import { Badge, Button, cx, Icon } from '../ui/kit.tsx'
+import { FoldOut } from '../ui/FoldOut.tsx'
 import { Loading, SkeletonList, useLoadState } from '../ui/LoadStates.tsx'
 import { EditButton, List, ListEmpty, ListRow, MenuButton } from '../ui/list.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
@@ -48,7 +49,6 @@ import {
 } from './calendarModel.ts'
 import { KeyConnectDialog } from './KeyConnect.tsx'
 import { MissingProviderNote } from './MissingProviderNote.tsx'
-import { kindLabel } from './businessKind.ts'
 import { callAction, useWorkspaceSettings, useWriteAction } from './settings-api.ts'
 import './calendar.css'
 
@@ -554,7 +554,7 @@ function TypeSuggestions({ types, canEdit }: { types: AppointmentType[]; canEdit
   if (!open.length) return types.length ? null : <ListEmpty>{t('settings.calendar.noType')}</ListEmpty>
   return (
     <div className={cx('cal-suggest', types.length > 0 && 'cal-suggest-after')}>
-      <p className="cal-suggest-lead">{t('settings.calendar.suggest.lead', { kind: kindLabel(kind!) })}</p>
+      <p className="cal-suggest-lead">{t('settings.calendar.suggest.lead')}</p>
       <div className="cal-suggest-list" role="group" aria-label={t('settings.calendar.suggest.label')}>
         {open.map(s => (
           <button
@@ -975,7 +975,6 @@ function Accounts({
   onToggle: (open: boolean) => void
 }) {
   const t = useT()
-  const format = useFormat()
   const write = useWriteAction()
   const [busy, setBusy] = useState<string | null>(null)
   const attention = connections.filter(c => c.status !== 'connected')
@@ -992,26 +991,23 @@ function Accounts({
     }
   }
   return (
-    <details
+    // What most people don't need once it works: folded at the end of the page, its list in a card when open.
+    <FoldOut
       id="as-cal-accounts"
       className="cal-accounts"
       open={open}
-      onToggle={e => onToggle((e.currentTarget as HTMLDetailsElement).open)}
+      onToggle={onToggle}
+      title={open ? t('settings.calendar.accountsHide') : t('settings.calendar.accountsShow')}
+      summary={
+        <>
+          {t('settings.calendar.accountsCount', { count: connections.length })}
+          {attention.length > 0 && (
+            <Badge tone="danger">{t('settings.calendar.accountsToReconnect', { count: attention.length })}</Badge>
+          )}
+        </>
+      }
     >
-      <summary title={open ? t('settings.calendar.accountsHide') : t('settings.calendar.accountsShow')}>
-        <Icon name="down" size={14} className="cal-accounts-chevron" />
-        <span className="cal-accounts-title">{t('settings.calendar.accounts')}</span>
-        <span className="cal-accounts-marks" aria-hidden="true">
-          {connections.map(c => (
-            <SignInMark key={c.id} method={accountMark(c)} />
-          ))}
-        </span>
-        <span className="cal-accounts-count">{format.number(connections.length)}</span>
-        {attention.length > 0 && (
-          <Badge tone="danger">{t('settings.calendar.accountsToReconnect', { count: attention.length })}</Badge>
-        )}
-      </summary>
-      <div className="cal-accounts-body">
+      <section className="k-card cal-accounts-body" aria-label={t('settings.calendar.accounts')}>
         <List label={t('settings.calendar.accounts')}>
           {connections.map(c => (
             <AccountRow key={c.id} connection={c}>
@@ -1047,43 +1043,50 @@ function Accounts({
             <AddAccount {...connector} />
           </div>
         )}
-      </div>
-    </details>
+      </section>
+    </FoldOut>
   )
 }
 
-/** No account yet: a friendly start with one button per provider. */
+/**
+ * No account yet: the card every account will be listed in, empty, with one button per provider (a warning instead
+ * when the server has none).
+ */
 function Start({ name, canEdit, connector }: { name: string; canEdit: boolean; connector: Connector }) {
   const t = useT()
   return (
-    <section className="cal-start" aria-labelledby="cal-start-h">
-      <span className="cal-start-mark" aria-hidden="true">
-        <Icon name="calendar" size={22} />
-      </span>
-      <h2 id="cal-start-h">{t('settings.calendar.start.title', { name })}</h2>
-      <p>{t('settings.calendar.start.body', { name })}</p>
+    <Card
+      id="cal-start"
+      className="st-sec"
+      title={t('settings.calendar.accounts')}
+      description={t('settings.calendar.start.body', { name })}
+    >
       {connector.providers?.length === 0 ? (
         <MissingProviderNote kind="calendar" />
       ) : (
-        canEdit && (
-          <div className="cal-connect cal-start-buttons">
-            {(connector.providers ?? []).map(p => (
-              <Button
-                key={p}
-                disabled={connector.busy !== null}
-                onClick={() => void connector.connect(p)}
-                title={t('settings.calendar.connectTip', { provider: PROVIDER_LABEL[p] })}
-              >
-                <SignInMark method={connectMark(p)} />
-                {connector.busy === p
-                  ? t('settings.calendar.opening', { provider: PROVIDER_LABEL[p] })
-                  : t('settings.calendar.connect', { provider: PROVIDER_LABEL[p] })}
-              </Button>
-            ))}
-          </div>
-        )
+        <>
+          <ListEmpty>{t('settings.calendar.start.empty', { name })}</ListEmpty>
+          {canEdit && (
+            <div className="cal-connect">
+              {(connector.providers ?? []).map(p => (
+                <Button
+                  key={p}
+                  size="sm"
+                  disabled={connector.busy !== null}
+                  onClick={() => void connector.connect(p)}
+                  title={t('settings.calendar.connectTip', { provider: PROVIDER_LABEL[p] })}
+                >
+                  <SignInMark method={connectMark(p)} />
+                  {connector.busy === p
+                    ? t('settings.calendar.opening', { provider: PROVIDER_LABEL[p] })
+                    : t('settings.calendar.connect', { provider: PROVIDER_LABEL[p] })}
+                </Button>
+              ))}
+            </div>
+          )}
+        </>
       )}
-    </section>
+    </Card>
   )
 }
 

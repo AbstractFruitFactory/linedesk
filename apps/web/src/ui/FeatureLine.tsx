@@ -6,9 +6,9 @@ import { useT } from '@linedesk/i18n/react'
 import { type ReactNode, useId, useState } from 'react'
 import { CardInline } from './form.tsx'
 import { type HelpContent, HelpTip, helpContent } from './HelpTip.tsx'
-import { Badge, Button } from './kit.tsx'
+import { Badge, Button, cx } from './kit.tsx'
 import { Skeleton } from './LoadStates.tsx'
-import { SettingRow } from './SettingRow.tsx'
+import { SettingRow, type SettingRowProps } from './SettingRow.tsx'
 
 /**
  * A line's state in a word or two; null while it loads. `danger` for a state that needs the admin (sign-up closed),
@@ -164,3 +164,82 @@ export function useOpenLines<Id extends string>(first: readonly Id[] = []) {
 
 export const onOff = (on: boolean | undefined, t: ReturnType<typeof useT>): LineState =>
   on === undefined ? null : { text: on ? t('admin.features.on') : t('admin.features.off'), on }
+
+type ListLineProps = Omit<SettingRowProps, 'control' | 'as' | 'className'> & {
+  open: boolean
+  onToggle: () => void
+  /** Close or Esc while open, when it does more than fold (a new transfer contact with nothing in it goes away). */
+  onClose?: () => void
+  /** The button's word when closed: Change, or what opening it is for (Answer, Review). */
+  label?: string
+  /** The button's name for screen readers when the row's title alone doesn't say it ("Change Mike Brennan"). */
+  buttonLabel?: string
+  buttonId?: string
+  /** Controls before the button (status badges) and after it (the row's switch, at the right end). */
+  before?: ReactNode
+  after?: ReactNode
+  className?: string
+  children: ReactNode
+}
+
+/**
+ * A FeatureLine as one row of a list inside a card (a transfer contact, a question and its answer): the same row and
+ * Change/Close, its settings opening under it; rows divided by hairlines, no card of its own (no cards in cards).
+ */
+export function ListLine({
+  open,
+  onToggle,
+  onClose,
+  label,
+  buttonLabel,
+  buttonId,
+  before,
+  after,
+  className,
+  children,
+  ...row
+}: ListLineProps) {
+  const t = useT()
+  const bodyId = useId()
+  const close = onClose ?? onToggle
+  return (
+    <div
+      role="group"
+      aria-label={typeof row.title === 'string' ? row.title : undefined}
+      className={cx('k-list-line', open && 'is-open', className)}
+      onKeyDown={e => {
+        // Esc closes the open row (a list or menu inside it closes first and marks the key as handled).
+        if (e.key !== 'Escape' || !open || e.defaultPrevented) return
+        e.preventDefault()
+        e.stopPropagation()
+        close()
+      }}
+    >
+      <SettingRow
+        {...row}
+        control={
+          <>
+            {before}
+            <Button
+              id={buttonId}
+              size="sm"
+              variant={open ? 'ghost' : 'secondary'}
+              aria-expanded={open}
+              aria-controls={bodyId}
+              aria-label={open ? undefined : buttonLabel}
+              onClick={open ? close : onToggle}
+            >
+              {open ? t('admin.features.close') : (label ?? t('admin.features.change'))}
+            </Button>
+            {after}
+          </>
+        }
+      />
+      {open && (
+        <div id={bodyId} className="k-feature-body">
+          {children}
+        </div>
+      )}
+    </div>
+  )
+}

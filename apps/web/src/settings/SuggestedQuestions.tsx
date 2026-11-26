@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { draftOf, stateOf, type TopicDraft, useMailReview } from '../integrations/mailReview.ts'
 import { Input, Textarea } from '../ui/form.tsx'
 import { Badge, Button } from '../ui/kit.tsx'
+import { ListLine } from '../ui/FeatureLine.tsx'
 
 export type Suggestion = { index: number; topic: MailTopic }
 
@@ -37,19 +38,7 @@ type RowProps = {
   onAccepted: (question: string, answer: string) => void
 }
 
-function Tags({ s }: { s: Suggestion }) {
-  const t = useT()
-  return (
-    <span className="kn-qrow-tags">
-      <Badge tone="info" dot>
-        {t('settings.knowledge.sugg.badge')}
-      </Badge>
-      <span className="kn-sub">{t('settings.knowledge.sugg.from', { count: s.topic.conversations })}</span>
-    </span>
-  )
-}
-
-/** One suggestion as a row of the list; a click opens it in place to adjust and add, or dismiss. */
+/** One suggestion as a line of the list; Review opens it in place to adjust and add, or dismiss. */
 export function SuggestedRow({ s, assistantId, canEdit, open, onOpen, review, onAccepted }: RowProps) {
   const t = useT()
   const [draft, setDraft] = useState<TopicDraft>(() => draftOf(s.topic))
@@ -58,32 +47,26 @@ export function SuggestedRow({ s, assistantId, canEdit, open, onOpen, review, on
     if (await review.accept(s.index, draft, assistantId)) onAccepted(draft.question.trim(), draft.answer.trim())
   }
 
-  if (!open)
-    return (
-      <button
-        type="button"
-        className="kn-qrow kn-sugg-row"
-        onClick={() => onOpen(true)}
-        aria-expanded={false}
-        title={t('settings.knowledge.sugg.openTip')}
-      >
-        <span className="kn-qrow-main">
-          <b>{draftOf(s.topic).question}</b>
-          <span className="kn-qrow-answer">{s.topic.answer}</span>
-          <Tags s={s} />
-        </span>
-      </button>
-    )
-
   return (
-    <div className="kn-qedit kn-sugg-open" role="group" aria-label={draft.question}>
-      <Tags s={s} />
+    <ListLine
+      className="kn-q"
+      open={open}
+      onToggle={() => onOpen(!open)}
+      label={t('settings.knowledge.sugg.review')}
+      title={draftOf(s.topic).question}
+      aside={t('settings.knowledge.sugg.from', { count: s.topic.conversations })}
+      description={s.topic.answer}
+      before={
+        <Badge tone="info" dot>
+          {t('settings.knowledge.sugg.badge')}
+        </Badge>
+      }
+    >
       <Input
         value={draft.question}
         disabled={!canEdit}
         aria-label={t('settings.knowledge.panel.question')}
         onChange={e => setDraft(d => ({ ...d, question: e.target.value }))}
-        onKeyDown={e => e.key === 'Escape' && onOpen(false)}
       />
       <Textarea
         rows={3}
@@ -91,7 +74,6 @@ export function SuggestedRow({ s, assistantId, canEdit, open, onOpen, review, on
         disabled={!canEdit}
         aria-label={t('settings.knowledge.panel.answer')}
         onChange={e => setDraft(d => ({ ...d, answer: e.target.value }))}
-        onKeyDown={e => e.key === 'Escape' && onOpen(false)}
       />
       <div className="kn-qedit-foot">
         <Button
@@ -114,6 +96,6 @@ export function SuggestedRow({ s, assistantId, canEdit, open, onOpen, review, on
           {t('settings.knowledge.sugg.add')}
         </Button>
       </div>
-    </div>
+    </ListLine>
   )
 }

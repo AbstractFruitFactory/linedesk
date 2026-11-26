@@ -16,13 +16,15 @@ type Props = {
   onToggle?: (open: boolean) => void
   /** The summary's tooltip. */
   title?: string
+  id?: string
   className?: string
   children: ReactNode
 }
 
-export function FoldOut({ summary, openSummary, open, defaultOpen, onToggle, title, className, children }: Props) {
+export function FoldOut({ summary, openSummary, open, defaultOpen, onToggle, title, id, className, children }: Props) {
   return (
     <details
+      id={id}
       className={cx('k-fold', className)}
       open={open ?? defaultOpen}
       onToggle={e => onToggle?.(e.currentTarget.open)}

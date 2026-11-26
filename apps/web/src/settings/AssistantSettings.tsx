@@ -112,7 +112,7 @@ import { Holidays, VacationMode } from './Holidays.tsx'
 import { Knowledge } from './Knowledge.tsx'
 import { countryNames, searchLanguages } from './languageSearch.ts'
 import { MissingProviderNote } from './MissingProviderNote.tsx'
-import { HoursSummary, RulesSummary, TransfersSummary } from './Summaries.tsx'
+import { TransfersSummary } from './Summaries.tsx'
 import { useWorkspaceSettings } from './settings-api.ts'
 import { TestCallButton, useTestCall } from './TestCall.tsx'
 import { TestCallPanel } from './TestCallPanel.tsx'
@@ -232,6 +232,8 @@ const nameInSentence = (draft: Draft, t: ReturnType<typeof useT>) =>
   draft.name.trim() || t('settings.assistant.name.inSentence')
 
 type SectionProps = { draft: Draft; set: <K extends keyof Draft>(key: K, value: Draft[K]) => void }
+/** A change saved at once (a switch, a select, a pick): it turns the assistant's settings into the new ones. */
+type SaveChange = (change: (d: Draft) => Draft) => void
 
 /**
  * An optional greeting field: shown while it has text or was just added here; added with a starting text and
@@ -272,25 +274,6 @@ function RemoveGreeting({ label, onRemove }: { label: string; onRemove: () => vo
   )
 }
 
-/** The assistant's name, saved with the rest of the draft; the menu at the top only switches assistants. */
-function AssistantNameSection({ draft, set }: SectionProps) {
-  const t = useT()
-  const problem = nameProblem(draft.name)
-  return (
-    <Section id="as-name-section">
-      <FormField id="as-name" label={t('settings.assistant.name.label')} error={problem}>
-        <TextInput
-          id="as-name"
-          value={draft.name}
-          onChange={v => set('name', v)}
-          invalid={!!problem}
-          placeholder="Maya"
-        />
-      </FormField>
-    </Section>
-  )
-}
-
 function Greeting({
   draft,
   set,
@@ -312,8 +295,19 @@ function Greeting({
   // Without business hours there is no "closed": the outside greeting is neither shown nor offered.
   const outsideShown = hoursOn && outsideGreeting.shown
   const canAddOutside = hoursOn && !outsideGreeting.shown
+  const nameError = nameProblem(draft.name)
   return (
+    // The assistant's name and what it says first, in one card (the menu at the top only switches assistants).
     <Section id="as-greeting">
+      <FormField id="as-name" label={t('settings.assistant.name.label')} error={nameError}>
+        <TextInput
+          id="as-name"
+          value={draft.name}
+          onChange={v => set('name', v)}
+          invalid={!!nameError}
+          placeholder="Maya"
+        />
+      </FormField>
       <FormField
         id="as-greet"
         label={t(outsideShown ? 'settings.assistant.greeting.labelDuringHours' : 'settings.assistant.greeting.label')}
@@ -394,18 +388,17 @@ function CallerDetailsHint({ greeting }: { greeting: string }) {
   return <span className="help">{t('settings.assistant.greeting.callerDetails')}</span>
 }
 
-/** The behaviour checklist: plain-language switches that add a line to the assistant's instructions. */
-function Behaviours({ draft, set }: SectionProps) {
+/** The behaviour checklist: plain-language switches that add a line to the assistant's instructions; each saves at once. */
+function Behaviours({ draft, set, change }: SectionProps & { change: SaveChange }) {
   const t = useT()
   return (
     <Section
       id="as-behaviour"
       title={t('settings.assistant.rules.title')}
-      description={t('settings.assistant.rules.description')}
       help={t('settings.assistant.rules.help', { name: assistantName(draft, t) })}
     >
       <div className="k-setrows as-checklist">
-        <AiDisclosureRow draft={draft} set={set} />
+        <AiDisclosureRow draft={draft} change={change} />
         <SettingRow
           title={t('settings.assistant.rules.style')}
           description={t('settings.assistant.rules.styleDescription', { name: nameInSentence(draft, t) })}
@@ -528,22 +521,22 @@ const STYLE_LABELS: Record<CommunicationStyle, MessageKey> = {
  * a mode that may break the law where the workspace is gets a hint, and "not even when asked" a warning
  * (aiDisclosureRisk; legal review 2026-11-17, A2).
  */
-export function AiDisclosureRow({ draft, set }: SectionProps) {
+export function AiDisclosureRow({ draft, change }: { draft: Draft; change: SaveChange }) {
   const t = useT()
   const risk = aiDisclosureRisk(draft.ai_disclosure, useWorkspaceSettings().data?.resolvedCountry)
-  function pick(mode: AiDisclosure) {
-    const language = mainOf(draft)
-    const plain = withoutConsentQuestion(draft.greeting, language)
-    set('ai_disclosure', mode)
-    set(
-      'greeting',
-      mode === 'at_start_consent'
-        ? greetingWithDisclosure(plain, draft.name, mode, language)
-        : disclosesAtStart(mode)
-          ? withDisclosure(plain, draft.name, language)
-          : withoutDisclosure(plain, draft.name, language),
-    )
-  }
+  // The greeting changes with the mode: the saved one and, while it is being edited, the draft's (each by its own text).
+  const pick = (mode: AiDisclosure) =>
+    change(d => {
+      const language = mainOf(d)
+      const plain = withoutConsentQuestion(d.greeting, language)
+      const greeting =
+        mode === 'at_start_consent'
+          ? greetingWithDisclosure(plain, d.name, mode, language)
+          : disclosesAtStart(mode)
+            ? withDisclosure(plain, d.name, language)
+            : withoutDisclosure(plain, d.name, language)
+      return { ...d, ai_disclosure: mode, greeting }
+    })
   const name = nameInSentence(draft, t)
   const lawHint =
     risk.level === 'law'
@@ -1047,6 +1040,41 @@ function Advanced({ draft, set }: SectionProps) {
   )
 }
 
+/**
+ * What assistant.update gets for `clean` (a normalized draft): only the fields that differ from `base`, so a save never
+ * writes what it did not change (an API of the release before does not know every field; the server checks the
+ * languages and the transfer numbers only when they change).
+ */
+function updateOf(clean: Draft, base: Draft): Record<string, unknown> {
+  const fields = (d: Draft): Record<string, unknown> => ({
+    name: d.name,
+    greeting: d.greeting,
+    ai_disclosure: d.ai_disclosure,
+    communication_style: d.communication_style,
+    business_profile: profileOf(d),
+    ...outsideToSave(d),
+    transfers: transfersToSave(d),
+    ...silenceToSave(d),
+    behaviours: behavioursToSave(d),
+    ...languagesToSave(d),
+    ...levelChoicesToSave(d),
+    realtime_voice: d.realtime_voice,
+    talking_speed_pct: d.talking_speed_pct,
+    email_rules: d.email_rules,
+  })
+  const next = fields(clean)
+  const before = fields(base)
+  return Object.fromEntries(
+    Object.entries(next).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(before[key])),
+  )
+}
+
+/** The draft's fields of one section on top of the saved assistant: what that section's Save writes. */
+function sectionOf(saved: Draft, draft: Draft, section: Exclude<SectionId, OwnSection>): Draft {
+  const picked = Object.fromEntries(sectionFields[section].map(key => [key, draft[key]]))
+  return { ...saved, ...picked }
+}
+
 /** `isInstanceAdmin`: the member runs the server (a test call nobody answers says what to fix there). */
 /** `agentChange`: owners and admins; the strip to finish the setup until go-live, then the top bar's buttons (AgentChange.tsx). */
 /** `undoable`: a toast with Undo for a change the page undoes itself (removing a call email rule). */
@@ -1077,7 +1105,6 @@ function Form({
   undoable,
 }: FormProps) {
   const t = useT()
-  const format = useFormat()
   const run = useRun()
   const page = `assistant/${assistant.id}`
   const voiceOptions = useVoiceOptions().data
@@ -1118,7 +1145,6 @@ function Form({
     if (current === 'advanced' && item === WEBHOOK_ITEM) return scrollToWhileSettling(WEBHOOK_SECTION_ID)
   }, [current, item])
   const hoursOn = useBusinessHoursOn()
-  const changed = dirty
   const unsaved = useMemo(() => {
     const clean = [normalized(draft), normalized(saved)] as const
     const marked = new Set<SectionId>(
@@ -1137,89 +1163,87 @@ function Form({
     setTimeout(() => document.getElementById(field)?.focus(), 0)
   }
 
+  /**
+   * Save writes the open section's text fields (the rest of the draft stays as it is, with its dot in the nav); a
+   * switch, a select or a pick saves at once (saveNow). Hours, holidays and booking save on their own.
+   */
   function save(e: FormEvent) {
     e.preventDefault()
+    if (current === 'hours' || current === 'booking') return
+    const next = sectionOf(saved, draft, current)
     // Name and greeting show their error under the field: go there instead of a toast that outlives the fix.
-    if (nameProblem(draft.name)) return goTo('general', 'as-name')
-    if (!draft.greeting.trim()) return goTo('general', 'as-greet')
-    const transfer = transferProblem(draft, outboundCountries)
+    if (nameProblem(next.name)) return goTo('general', 'as-name')
+    if (!next.greeting.trim()) return goTo('general', 'as-greet')
+    const transfer = transferProblem(next, outboundCountries)
     if (transfer) {
       setTransferSaveTried(true)
       return goTo('transfers', transferFieldId(transfer.index, transfer.field))
     }
-    if (silenceProblem(draft)) return goTo('advanced', 'as-silence-gap')
-    if (languagesProblem(draft)) return goTo('general', 'as-languages-mode')
-    const noTopic = draft.email_rules.rules.findIndex(r => !r.when.trim())
+    if (silenceProblem(next)) return goTo('advanced', 'as-silence-gap')
+    if (languagesProblem(next)) return goTo('general', 'as-languages-mode')
+    const noTopic = next.email_rules.rules.findIndex(r => !r.when.trim())
     if (noTopic >= 0) {
       setEmailSaveTried(true)
       return goTo('emails', emailRuleWhenId(noTopic))
     }
-    const problem = draftProblem(draft, outboundCountries)
+    const problem = draftProblem(next, outboundCountries)
     if (problem) return toast(problem)
-    if (dirty) {
-      const clean = normalized(draft)
-      void run('assistant.update', {
-        assistantId: assistant.id,
-        name: clean.name,
-        greeting: clean.greeting,
-        ai_disclosure: clean.ai_disclosure,
-        communication_style: clean.communication_style,
-        business_profile: profileOf(clean),
-        ...outsideToSave(clean),
-        // Only when changed: putting calls through to a number waits for a confirmed email, other edits do not.
-        ...(JSON.stringify(clean.transfers) !== JSON.stringify(normalized(saved).transfers)
-          ? { transfers: transfersToSave(clean) }
-          : {}),
-        ...silenceToSave(clean),
-        behaviours: behavioursToSave(clean),
-        // Only when changed: the server checks the languages against the voice providers set up, and a main language
-        // that follows the workspace language is not the assistant's own choice to check.
-        ...(JSON.stringify(languagesToSave(clean)) !== JSON.stringify(languagesToSave(normalized(saved)))
-          ? languagesToSave(clean)
-          : {}),
-        ...levelChoicesToSave(clean),
-        // Only when changed: an API of the release before does not know it.
-        ...(clean.realtime_voice !== normalized(saved).realtime_voice ? { realtime_voice: clean.realtime_voice } : {}),
-        talking_speed_pct: clean.talking_speed_pct,
-        // Only when changed: an API of the release before does not know it.
-        ...(JSON.stringify(clean.email_rules) !== JSON.stringify(normalized(saved).email_rules)
-          ? { email_rules: clean.email_rules }
-          : {}),
-      })
-      setDraft(clean) // the form shows what was saved, so it is not "dirty" any more
-    }
-    toast(savedNote(normalized(draft)))
+    const clean = normalized(next)
+    const changes = updateOf(clean, normalized(saved))
+    if (Object.keys(changes).length) void run('assistant.update', { assistantId: assistant.id, ...changes })
+    // The section shows what was saved, so it is not "dirty" any more; other sections keep their edits.
+    setDraft(d => ({ ...d, ...Object.fromEntries(sectionFields[current].map(key => [key, clean[key]])) }))
+    toast(t('settings.assistant.saved'))
   }
-  /** "Saved.", and on a new level what the calls cost now (or which level, where there are no prices). */
-  const savedNote = (clean: Draft) =>
-    levelSavedNote(assistantName(clean, t), clean.call_quality, saved.call_quality, voiceOptions?.callQuality) ??
-    t('settings.assistant.saved')
+
+  /**
+   * A switch, a select or a pick: saved at once, with Undo (rule 5). `change` turns an assistant's settings into the new
+   * ones; it runs on the saved settings (what is written) and on the draft (so unsaved text edits stay). A change that
+   * can't be saved yet (languages to pick without one picked) waits in the draft for Save.
+   */
+  function saveNow(change: (d: Draft) => Draft, note?: (next: Draft) => string | null) {
+    const before = normalized(saved)
+    const next = normalized(change(saved))
+    setDraft(d => change(d))
+    if (languagesProblem(next) || !canEdit) return
+    const changes = updateOf(next, before)
+    if (!Object.keys(changes).length) return
+    void run('assistant.update', { assistantId: assistant.id, ...changes })
+    const label = note?.(next) ?? t('settings.assistant.saved')
+    const changed = (Object.keys(next) as (keyof Draft)[]).filter(
+      key => JSON.stringify(next[key]) !== JSON.stringify(before[key]),
+    )
+    const undo = () => {
+      setDraft(d => ({ ...d, ...Object.fromEntries(changed.map(key => [key, before[key]])) }))
+      void run('assistant.update', { assistantId: assistant.id, ...updateOf(before, next) })
+    }
+    if (undoable) undoable(label, '', undo)
+    else toast(label)
+  }
+  /** On a new level, what the calls cost now (or which level, where there are no prices). */
+  const levelNote = (next: Draft) =>
+    levelSavedNote(assistantName(next, t), next.call_quality, saved.call_quality, voiceOptions?.callQuality)
   /**
    * A new main language: its default texts. The voice follows in VoiceSettings, which switches it when it can't
    * perform the assistant's languages (the same for a change of the other languages).
    */
   function changeMainLanguage(code: Language) {
-    setDraft(d => withMainLanguage(d, code))
+    saveNow(d => withMainLanguage(d, code))
   }
-  /** "Use country default": the workspace language again, and it follows the country from then on (once saved). */
+  /** "Use country default": the workspace language again, and it follows the country from then on. */
   function followCountryLanguage() {
-    setDraft(d => withMainLanguage(d, mainLanguageOf(null, workspaceLanguage), true))
+    saveNow(d => withMainLanguage(d, mainLanguageOf(null, workspaceLanguage), true))
   }
+  /** One of the fields that save at once (a switch, a select, a pick). */
+  const setNow: SectionProps['set'] = (key, value) => saveNow(d => ({ ...d, [key]: value }))
 
+  /** Cancel: the open section's fields as saved; the other sections keep their edits. */
   function cancel() {
-    setDraft(saved)
+    if (current === 'hours' || current === 'booking') return
+    setDraft(d => sectionOf(d, saved, current))
   }
-  const elsewhere = [...unsaved].filter(id => id !== current)
-  const elsewhereNames = format.list(
-    elsewhere.map(id => shown.find(s => s.id === id)!.label),
-    { type: 'unit', style: 'short' },
-  )
-  const note =
-    elsewhere.length > 0
-      ? t(unsaved.has(current) ? 'settings.assistant.unsavedInAndHere' : 'settings.assistant.unsavedIn', {
-          sections: elsewhereNames,
-        })
-      : undefined
+  // The bar shows only for the open section's own unsaved edits; another section's keep their dot in the nav.
+  const changed = current !== 'hours' && current !== 'booking' && unsaved.has(current)
 
   // Hours and holidays have forms of their own; everything else is inside the draft's form.
   const body = (
@@ -1230,7 +1254,6 @@ function Form({
         )}
         {current === 'general' && (
           <>
-            <AssistantNameSection draft={draft} set={set} />
             <Greeting
               draft={draft}
               set={set}
@@ -1241,7 +1264,7 @@ function Form({
             />
             <Languages
               draft={draft}
-              set={set}
+              set={setNow}
               onMainLanguage={changeMainLanguage}
               onCountryLanguage={canEdit ? followCountryLanguage : undefined}
               country={workspaceCountry ? phoneCountryName(workspaceCountry.country, i18n()) : null}
@@ -1252,7 +1275,7 @@ function Form({
             <NotAnswered setUp={setUp} />
             <CallQualitySettings
               picks={draft}
-              onChange={picks => setDraft(d => ({ ...d, ...picks }))}
+              onChange={picks => saveNow(d => ({ ...d, ...picks }), levelNote)}
               name={assistantName(draft, t)}
               savedLevel={saved.call_quality}
             />
@@ -1263,7 +1286,7 @@ function Form({
                 {realtime ? (
                   <RealtimeVoiceSettings
                     voice={draft.realtime_voice}
-                    onPick={v => set('realtime_voice', v)}
+                    onPick={v => setNow('realtime_voice', v)}
                     canEdit={canEdit}
                     language={mainOf(draft)}
                     otherLanguages={otherLanguagesOf(draft.languages)}
@@ -1273,7 +1296,7 @@ function Form({
                   <VoiceSettings
                     assistantId={assistant.id}
                     voice={draft.voice}
-                    onPick={v => set('voice', withPickedVoice(v, draft.voice))}
+                    onPick={v => saveNow(d => ({ ...d, voice: withPickedVoice(v, d.voice) }))}
                     canEdit={canEdit}
                     toast={toast}
                     language={mainOf(draft)}
@@ -1285,12 +1308,7 @@ function Form({
             )}
           </>
         )}
-        {current === 'rules' && (
-          <>
-            <RulesSummary name={assistantName(draft, t)} draft={draft} />
-            <Behaviours draft={draft} set={set} />
-          </>
-        )}
+        {current === 'rules' && <Behaviours draft={draft} set={setNow} change={change => saveNow(change)} />}
         {current === 'transfers' && (
           <>
             <TransfersSummary name={assistantName(draft, t)} transfers={draft.transfers} hoursOn={hoursOn} />
@@ -1323,7 +1341,7 @@ function Form({
       )}
       {current === 'booking' && <CalendarSettings assistant={assistant} canEdit={canEdit} toast={toast} />}
       {current === 'booking' && <BackToIntegrations key="booking" />}
-      {canEdit && <SaveBar dirty={changed} onCancel={cancel} note={note} />}
+      {canEdit && <SaveBar dirty={changed} onCancel={cancel} />}
     </>
   )
 
@@ -1360,11 +1378,6 @@ function Form({
         (current === 'emails' ? <Note tone="info">{t('settings.assistant.emails.readOnly')}</Note> : <ReadOnlyNote />)}
       {current === 'hours' ? (
         <>
-          <HoursSummary
-            assistantId={assistant.id}
-            name={assistantName(draft, t)}
-            outsideGreeting={!!draft.greeting_outside.trim()}
-          />
           <BusinessHours canEdit={canEdit} />
           {/* Holidays close days only while hours are used (businessHoursFor); vacation mode works either way. */}
           {hoursOn && <Holidays canEdit={canEdit} toast={toast} />}

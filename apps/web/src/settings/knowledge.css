@@ -12,10 +12,6 @@
   padding: 6px 0;
   border-top: 1px solid var(--line);
 }
-.kn-service {
-  border-top: 0;
-  padding: 3px 0;
-}
 .kn-row:first-child {
   border-top: 0;
   padding-top: 0;
@@ -41,51 +37,11 @@ a.kn-sub {
 a.kn-sub:hover {
   text-decoration: underline;
 }
-.kn-actions {
-  display: flex;
-  gap: 6px;
-  flex: none;
-  padding-top: 22px;
-}
-.kn-svc-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 130px;
-  gap: 6px;
-  flex: 1;
-  min-width: 0;
-}
-.kn-svc-fields .kn-desc {
-  grid-column: 1 / -1;
-}
-/* A compact row opened for editing: its fields under the row's line. */
-.kn-edit {
-  padding: 4px 0 8px;
-}
-.kn-untitled {
-  color: var(--ink-muted);
-  font-weight: 400;
-}
-.kn-price-tag {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 .kn-answer {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-.kn-faq-fields {
-  display: grid;
-  gap: 6px;
-  flex: 1;
-  min-width: 0;
-}
-.kn-faq-fields .ta {
-  min-height: 32px;
-  field-sizing: content;
-  resize: none;
 }
 .kn-review-block {
   display: grid;
@@ -107,25 +63,12 @@ a.kn-sub:hover {
   margin-top: 3px;
   accent-color: var(--ink);
 }
-.kn-pick > span:not(.kn-tag) {
+.kn-pick > span {
   flex: 1;
   min-width: 0;
 }
 .kn-pick b {
   font-weight: 500;
-}
-.kn-tag {
-  flex: none;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--surface-hover);
-  color: var(--ink-muted);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 18px;
-}
-.kn-was {
-  color: var(--ink-muted);
 }
 .kn-about-text {
   margin: 0 0 0 24px;
@@ -144,22 +87,9 @@ a.kn-sub:hover {
   color: var(--ink-muted);
   text-decoration: line-through;
 }
-.kn-foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
 @media (max-width: 559px) {
-  .kn-svc-fields {
-    grid-template-columns: minmax(0, 1fr) 110px;
-  }
   .kn-row.kn-question {
     flex-wrap: wrap;
-  }
-  .kn-actions {
-    padding-top: 0;
   }
 }
 .kn-about-note {
@@ -179,15 +109,6 @@ a.kn-sub:hover {
 .ww-goals legend {
   margin-bottom: 6px;
   font-weight: 500;
-}
-.ww-result {
-  display: grid;
-  gap: 0;
-}
-.ww-scroll {
-  max-height: min(60vh, 560px);
-  overflow-y: auto;
-  padding-right: 4px;
 }
 
 /* Business info as two parts (LIN-724): the business's own text and the questions and answers, with Try a question,
@@ -252,88 +173,25 @@ a.kn-sub:hover {
   color: var(--warning);
 }
 .kn-chip:focus-visible,
-.kn-qrow:focus-visible,
 .kn-try-from:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
+/* Questions and answers: ListLines (ui/FeatureLine.tsx) divided by hairlines; an answer shows on one line. */
 .kn-qlist {
   display: grid;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
 }
-.kn-qrow {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  width: 100%;
-  padding: 10px var(--space-3);
-  border: 0;
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.kn-qrow:first-child {
-  border-top: 0;
-}
-.kn-qrow:hover,
-.kn-qrow.is-at {
-  background: var(--surface-hover);
-}
-.kn-qrow.is-at {
-  box-shadow: inset 2px 0 0 var(--ink);
-}
-.kn-qrow-main {
-  display: grid;
-  flex: 1;
-  gap: 3px;
-  min-width: 0;
-}
-.kn-qrow-main b {
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.kn-qrow-answer {
+.kn-q .k-setrow-text > .help {
   display: -webkit-box;
   overflow: hidden;
-  color: var(--ink-muted);
-  font-size: 13px;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
-}
-.kn-qrow-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.kn-qedit {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: inset 2px 0 0 var(--ink);
-}
-.kn-qedit:first-child {
-  border-top: 0;
 }
 .kn-qedit-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-}
-.kn-pfield {
-  display: grid;
-  gap: 4px;
-}
-.kn-pfield > label {
-  font-size: 13px;
-  font-weight: 500;
 }
 .kn-issue {
   display: flex;
@@ -402,15 +260,6 @@ a.kn-sub:hover {
   margin-top: var(--space-4);
 }
 
-/* Open questions as the first rows of the list (LIN-797): an amber edge while one is open to answer. */
-.kn-qedit.kn-open-edit {
-  box-shadow: inset 2px 0 0 var(--warning);
-}
-
-/* Suggestions from the support mail review (LIN-809): a blue edge while one is open; Show more under long lists. */
-.kn-qedit.kn-sugg-open {
-  box-shadow: inset 2px 0 0 var(--info);
-}
 .kn-chip.is-info:not(.is-on) {
   border-color: var(--info-soft);
   background: var(--info-soft);
