@@ -95,6 +95,8 @@ import { errorText, type Notify } from './notify.ts'
 import { day, EMPTY, when } from './parts.tsx'
 import { type BillingTab, billingTab } from './route.ts'
 import { Fact } from './WorkspacesPage.tsx'
+import { FilterChips, FilterChip } from '../ui/FilterChips.tsx'
+import { ListEmpty } from '../ui/list.tsx'
 
 type Translate = ReturnType<typeof useT>
 
@@ -400,7 +402,7 @@ function BillsList({ onOpen, keysRef }: { onOpen: (id: string) => void; keysRef:
   const shown = useMemo(() => filterBills(query.data ?? [], filter), [query.data, filter])
   if (!query.data)
     return (
-      <div className="adm-card adm-listcard">
+      <div className="k-card adm-listcard">
         <Loading
           what={t('admin.bills.what')}
           loading
@@ -423,20 +425,18 @@ function BillsList({ onOpen, keysRef }: { onOpen: (id: string) => void; keysRef:
     <AdminList
       rows={shown}
       tools={
-        <div className="adm-chips" role="group" aria-label={t('admin.bills.filter.label')}>
+        <FilterChips label={t('admin.bills.filter.label')}>
           {chips.map(value => (
-            <button
+            <FilterChip
               key={value}
-              type="button"
-              className="adm-chip"
-              aria-pressed={filter === value}
+              pressed={filter === value}
+              count={filterBills(bills, value).length}
               onClick={() => setFilter(value)}
             >
               {filterLabel(t, value)}
-              <span className="n">{fmt().number(filterBills(bills, value).length)}</span>
-            </button>
+            </FilterChip>
           ))}
-        </div>
+        </FilterChips>
       }
       rowId={b => b.id}
       columns={columns}
@@ -542,9 +542,9 @@ function ReviewCard({ onOpen, notify }: { onOpen: (id: string) => void; notify: 
             </table>
           </div>
         ) : (
-          <p className="adm-notice">
+          <ListEmpty>
             {t('admin.bills.review.empty')} {t('admin.bills.review.emptyHint')}
-          </p>
+          </ListEmpty>
         )}
       </Loading>
       {deciding && (
@@ -715,14 +715,14 @@ function EventsCard({ notify, headActions }: { notify: Notify; headActions: HTML
               </table>
             </div>
           ) : filter === 'all' ? (
-            <p className="adm-notice">
+            <ListEmpty>
               <T k="admin.bills.events.emptyHow" values={{ link: appLink('#admin/providers/stripe') }} />
-            </p>
+            </ListEmpty>
           ) : (
-            <p className="adm-notice">
+            <ListEmpty>
               {t('admin.bills.events.empty')}{' '}
               <LinkButton onClick={() => setFilter('all')}>{t('admin.bills.events.showAll')}</LinkButton>
-            </p>
+            </ListEmpty>
           )}
           {next && (
             <div>
@@ -1500,7 +1500,7 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
   const customer = useQuery(bill?.stripeCustomerId ? customerKey(id) : null, loadCustomer(id))
   if (!bill)
     return (
-      <div className="adm-card">
+      <div className="k-card">
         <Loading
           what={t('admin.bills.detail.what')}
           loading
@@ -1761,7 +1761,7 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
             </table>
           </div>
         ) : (
-          <p className="adm-notice">{t('admin.bills.noWorkspaces')}</p>
+          <ListEmpty>{t('admin.bills.noWorkspaces')}</ListEmpty>
         )}
       </Card>
 
@@ -1808,7 +1808,7 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
             </table>
           </div>
         ) : (
-          <p className="adm-notice">{t('admin.bills.ledger.empty')}</p>
+          <ListEmpty>{t('admin.bills.ledger.empty')}</ListEmpty>
         )}
       </Card>
 
@@ -1863,7 +1863,7 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
             </table>
           </div>
         ) : (
-          <p className="adm-notice">{t('admin.bills.recharges.empty')}</p>
+          <ListEmpty>{t('admin.bills.recharges.empty')}</ListEmpty>
         )}
       </Card>
 
@@ -1910,7 +1910,7 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
             </table>
           </div>
         ) : (
-          <p className="adm-notice">{t('admin.bills.invoices.empty')}</p>
+          <ListEmpty>{t('admin.bills.invoices.empty')}</ListEmpty>
         )}
       </Card>
 

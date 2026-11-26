@@ -31,6 +31,7 @@ import { callAction } from './settings-api.ts'
 import { WriteWithHelp } from './WriteWithHelp.tsx'
 import { OpenQuestionRow, useOpenQuestions } from './OpenQuestions.tsx'
 import { SuggestedRow, useSuggestions } from './SuggestedQuestions.tsx'
+import { ListEmpty } from '../ui/list.tsx'
 import './knowledge.css'
 
 type Props = {
@@ -286,7 +287,7 @@ function Questions(props: QuestionsProps) {
         </div>
       )}
       {nothing ? (
-        <p className="kn-sub kn-empty">{t('settings.knowledge.qa.empty')}</p>
+        <ListEmpty>{t('settings.knowledge.qa.empty')}</ListEmpty>
       ) : (
         <>
           <div className="kn-qlist">
@@ -334,7 +335,7 @@ function Questions(props: QuestionsProps) {
               )}
           </div>
           {whole && groups.length + suggestions.length + answers.length === 0 && (
-            <p className="kn-sub kn-empty">{t('settings.knowledge.qa.noMatch')}</p>
+            <ListEmpty>{t('settings.knowledge.qa.noMatch')}</ListEmpty>
           )}
           <div className="kn-mores">
             {more(

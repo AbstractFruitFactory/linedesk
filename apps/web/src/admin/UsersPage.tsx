@@ -15,6 +15,7 @@ import type { Notify } from './notify.ts'
 import { day, when } from './parts.tsx'
 import { ServerSet } from './ProviderDialog.tsx'
 import { Fact } from './WorkspacesPage.tsx'
+import { FilterChips, FilterChip } from '../ui/FilterChips.tsx'
 
 const label = (u: AdminUser) => u.name || u.email
 
@@ -95,19 +96,13 @@ const FILTER_LABELS: Record<UserFilter, MessageKey> = {
 export function UserFilters({ filter, onPick }: { filter: UserFilter; onPick: (filter: UserFilter) => void }) {
   const t = useT()
   return (
-    <div className="adm-chips" role="group" aria-label={t('admin.users.filter.label')}>
+    <FilterChips label={t('admin.users.filter.label')}>
       {USER_FILTERS.map(value => (
-        <button
-          key={value}
-          type="button"
-          className="adm-chip"
-          aria-pressed={filter === value}
-          onClick={() => onPick(value)}
-        >
+        <FilterChip key={value} pressed={filter === value} onClick={() => onPick(value)}>
           {t(FILTER_LABELS[value])}
-        </button>
+        </FilterChip>
       ))}
-    </div>
+    </FilterChips>
   )
 }
 

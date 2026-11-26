@@ -6,6 +6,7 @@ import { useT } from '@linedesk/i18n/react'
 import { cx } from '../ui/kit.tsx'
 import { when } from './parts.tsx'
 import { providerErrorLine } from './providerStatus.ts'
+import { FoldOut } from '../ui/FoldOut.tsx'
 
 export function ProviderError({
   message,
@@ -26,13 +27,16 @@ export function ProviderError({
         {summary}
       </span>
       {(full !== summary || at) && (
-        <details className="adm-prov-error-details">
-          <summary title={t('admin.providerError.fullTip')}>{t('admin.providerError.details')}</summary>
+        <FoldOut
+          className="adm-prov-error-details"
+          title={t('admin.providerError.fullTip')}
+          summary={t('admin.providerError.details')}
+        >
           <span className="adm-prov-error-full">
             {at && <time dateTime={at}>{when(at)}</time>}
             {full}
           </span>
-        </details>
+        </FoldOut>
       )}
     </span>
   )

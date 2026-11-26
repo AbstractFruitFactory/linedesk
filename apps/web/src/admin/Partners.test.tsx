@@ -8,12 +8,12 @@ const link = (html: string, href: string) => html.match(new RegExp(`<a[^>]*href=
 
 test('All and Waiting for approval: chips, each its own address; the number only while partners wait', () => {
   const html = renderToStaticMarkup(<PartnerViews waiting={false} count={2} />)
-  expect(link(html, '#admin/partners')).toContain('class="adm-chip"')
+  expect(link(html, '#admin/partners')).toContain('class="k-chip"')
   expect(link(html, '#admin/partners')).toContain('aria-current="page"')
-  expect(link(html, '#admin/partners/waiting')).toContain('Waiting for approval<span class="n">2</span>')
+  expect(link(html, '#admin/partners/waiting')).toContain('Waiting for approval<span class="k-chip-n">2</span>')
   const none = renderToStaticMarkup(<PartnerViews waiting count={0} />)
   expect(link(none, '#admin/partners/waiting')).toContain('aria-current="page"')
-  expect(none).not.toContain('class="n"')
+  expect(none).not.toContain('k-chip-n')
 })
 
 test('the owner: name over email; an owner without a name shows the email once', () => {

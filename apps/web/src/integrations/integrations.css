@@ -52,10 +52,6 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.ig-empty {
-  margin: 8px 0;
-  color: var(--ink-muted);
-}
 .ig-group {
   display: grid;
   gap: 8px;

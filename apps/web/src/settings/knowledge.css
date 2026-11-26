@@ -209,12 +209,6 @@ a.kn-sub:hover {
   display: block;
   margin-top: var(--space-2);
 }
-.kn-empty {
-  margin: 0;
-  padding: var(--space-3);
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-md);
-}
 .kn-toolbar {
   display: flex;
   flex-wrap: wrap;

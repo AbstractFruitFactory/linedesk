@@ -28,11 +28,12 @@ import { externalLink } from '../settings/ZapierGuide.tsx'
 import { appLink, ExternalLink, LinkButton } from '../ui/AppLink.tsx'
 import { Switch } from '../ui/controls.tsx'
 import { Card, Input } from '../ui/form.tsx'
-import { Badge, Button, cx } from '../ui/kit.tsx'
+import { Badge, Button, cx, Note } from '../ui/kit.tsx'
 import { Loading, Skeleton, SkeletonRows } from '../ui/LoadStates.tsx'
 import { SettingRow } from '../ui/SettingRow.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
 import { runAdmin } from './api.ts'
+import { ListEmpty } from '../ui/list.tsx'
 
 export const CLONING = 'admin.voiceCloning'
 export const loadCloning = async () => (await runAdmin('voiceCloning.get', {})) as VoiceCloningData
@@ -528,7 +529,7 @@ export function SetupReports() {
     format.dateTime(new Date(iso), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
   return (
     <Card title={t('admin.system.setupReports.title')} help={t('admin.system.setupReports.help')}>
-      {data?.sendingOff && <p className="adm-notice">{t('admin.system.setupReports.off')}</p>}
+      {data?.sendingOff && <Note>{t('admin.system.setupReports.off')}</Note>}
       <Loading
         what={t('admin.system.setupReports.title')}
         loading={!data}
@@ -537,7 +538,7 @@ export function SetupReports() {
         skeleton={<SkeletonRows rows={2} columns={5} className="adm-sk-rows" />}
       >
         {data && data.reports.length === 0 ? (
-          <p className="adm-notice">{t('admin.system.setupReports.empty')}</p>
+          <ListEmpty>{t('admin.system.setupReports.empty')}</ListEmpty>
         ) : (
           <div className="adm-scroll">
             <table className="adm-table adm-stack">

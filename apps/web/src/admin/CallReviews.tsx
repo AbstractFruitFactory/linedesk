@@ -11,6 +11,7 @@ import { Select } from '../ui/controls.tsx'
 import { Card } from '../ui/form.tsx'
 import { Loading, SkeletonList } from '../ui/LoadStates.tsx'
 import { type CallReview, loadCallReviews } from './api.ts'
+import { ListEmpty } from '../ui/list.tsx'
 import '../settings/knowledge.css'
 import '../review/review.css'
 
@@ -57,7 +58,7 @@ export function CallReviews() {
         skeleton={<SkeletonList rows={4} action />}
       >
         {reviews && reviews.length === 0 ? (
-          <p className="adm-empty">{t('admin.callReviews.empty')}</p>
+          <ListEmpty>{t('admin.callReviews.empty')}</ListEmpty>
         ) : (
           <ul className="kn-list rv-list">
             {reviews?.map(r => (

@@ -7,6 +7,7 @@ import { useFormat, useT } from '@linedesk/i18n/react'
 import { useQuery } from '../cachedQuery.ts'
 import { Badge } from '../ui/kit.tsx'
 import { runAdmin } from './api.ts'
+import { Card } from '../ui/form.tsx'
 
 const load = async () => (await runAdmin('shopifySetup.list', {})) as ShopifySetupListData
 
@@ -24,13 +25,7 @@ export function ShopifySetups() {
   if (!requests.length) return null
   const title = t('admin.shopifySetups.title')
   return (
-    <section className="adm-card" aria-label={title}>
-      <div className="adm-card-head">
-        <div>
-          <h2>{title}</h2>
-          <p className="help">{t('admin.shopifySetups.note')}</p>
-        </div>
-      </div>
+    <Card id="adm-shopify-setups" title={title} description={t('admin.shopifySetups.note')}>
       <div className="adm-scroll">
         <table className="adm-table">
           <thead>
@@ -64,6 +59,6 @@ export function ShopifySetups() {
           </tbody>
         </table>
       </div>
-    </section>
+    </Card>
   )
 }

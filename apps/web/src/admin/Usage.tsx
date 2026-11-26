@@ -55,7 +55,7 @@ export function Usage({ workspaces, usage, months }: Props) {
   const billed = listed.some(u => u.charged_micros !== null)
 
   return (
-    <div className="adm-card adm-listcard">
+    <div className="k-card adm-listcard">
       <div className="adm-scroll adm-usage-scroll" ref={scroller}>
         <table className="adm-table adm-stack adm-stack-grid adm-usage">
           <thead>

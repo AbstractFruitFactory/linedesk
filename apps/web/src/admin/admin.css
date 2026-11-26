@@ -108,28 +108,6 @@
     grid-column: 1 / -1;
   }
 }
-.adm-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-.adm-sort:hover {
-  color: var(--ink);
-}
-.adm-sort:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: var(--radius-xs);
-}
-.adm-sort span {
-  width: 8px;
-}
 .adm-sub {
   display: block;
   font-size: 12px;
@@ -150,17 +128,6 @@
   display: block;
 }
 .adm-mono {
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-.adm-notice {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-hover);
-  font-size: 13px;
-}
-.adm-notice code {
   font-family: var(--font-mono);
   font-size: 12px;
 }
@@ -233,14 +200,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
-.adm-card {
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-1);
-  padding: 18px 20px;
-  display: grid;
-  gap: 14px;
-}
 
 /* Lists: search on top, comfortable rows, a cursor row like the inbox. */
 .adm-listcard {
@@ -268,12 +227,17 @@
   cursor: pointer;
   outline: none;
 }
-.adm-row-head {
-  min-height: 32px;
+/* The headings (ColumnHeads): the list's own grid and padding; the hairline under them is the first row's line. */
+.ib-cols.adm-row-head {
+  position: static;
+  min-height: 0;
+  padding: 0 12px;
+  border-radius: 0;
+  background: none;
   cursor: default;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--ink-muted);
+}
+.adm-row-head + .adm-row {
+  background-image: none;
 }
 /* --adm-col2-min: a second column that must never be cut (Workspaces: the number, in full). */
 .adm-row:has(> :nth-child(4):not(.adm-cell-acts)) {
@@ -311,11 +275,9 @@
   gap: 10px;
   min-width: 0;
 }
-.adm-empty {
-  margin: 0;
+/* No rows (ListEmpty): at the rows' inset, where the first row would be. */
+.adm-list > .k-list-empty {
   padding: 20px 12px;
-  font-size: 13px;
-  color: var(--ink-muted);
 }
 /* The shortcut line sits under the card, as under the inbox and Contacts (ShortcutHints). */
 .adm-body > .ib-hint {
@@ -396,13 +358,13 @@
   font-size: 13.5px;
   font-weight: 500;
 }
-.adm-chips {
+.adm-tags {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
-.adm-chip {
+.adm-tag {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -413,10 +375,10 @@
   font-size: 13px;
   white-space: nowrap;
 }
-.adm-chip:has(.adm-chip-x) {
+.adm-tag:has(.adm-tag-x) {
   padding-right: 4px;
 }
-.adm-chip-x {
+.adm-tag-x {
   display: inline-grid;
   place-items: center;
   width: 20px;
@@ -428,20 +390,20 @@
   color: var(--ink-muted);
   cursor: pointer;
 }
-.adm-chip-x:hover {
+.adm-tag-x:hover {
   color: var(--ink);
   background: var(--line);
 }
-.adm-chip-x:focus-visible {
+.adm-tag-x:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
-.adm-chips-empty {
+.adm-tags-empty {
   font-size: 13px;
   color: var(--ink-muted);
   margin-right: 4px;
 }
-.adm-chips-add {
+.adm-tags-add {
   min-width: 170px;
 }
 .adm-risky-actions {
@@ -785,6 +747,10 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* Phones stack the rows, so the headings are hidden, as on every list (ColumnHeads). */
+  .adm-list > .ib-cols.adm-row-head {
+    display: none;
+  }
   /* A row stacks: the first column on its own line at full width, the other columns on one quiet line under it
      ("Last sign-in Nov 18 · Plan Starter"), the ⋯ at the right of the first line. Nothing squeezes the name or the address. */
   .adm-list > .adm-row:not(.adm-row-head),
@@ -833,16 +799,6 @@
   .adm-list-acts > .adm-row:not(.adm-row-head) > .adm-cell:first-child {
     order: -2;
   }
-  /* The head keeps only what sorts: its labels side by side. */
-  .adm-row.adm-row-head,
-  .adm-list-acts > .adm-row.adm-row-head,
-  .adm-list-acts > .adm-row.adm-row-head:has(> :nth-child(4):not(.adm-cell-acts)) {
-    display: flex;
-    gap: 16px;
-  }
-  .adm-row-head > .adm-cell-acts {
-    display: none;
-  }
   .adm-facts > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
@@ -883,20 +839,6 @@
 .adm-stat small {
   font-size: 11.5px;
   color: var(--ink-muted);
-}
-.adm-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.adm-card-head h2 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-.adm-card-head p {
-  margin: 2px 0 0;
 }
 /* "Ready for calls" (StatusCard.tsx): one calm line, the parts as list rows (ui/list.tsx) under it. */
 .adm-ready {
@@ -1117,7 +1059,7 @@
 .adm-sk-rows .sk-row {
   padding: 0 12px;
 }
-.adm-card.load-problem {
+.k-card.load-problem {
   max-width: none;
   margin: 0;
   padding: 28px 20px;
@@ -1157,7 +1099,7 @@
 .adm-audit-more-kinds {
   display: inline-flex;
 }
-.adm-audit-more-kinds .adm-chip {
+.adm-audit-more-kinds .k-chip {
   gap: 4px;
   padding-right: 8px;
 }
@@ -1171,7 +1113,7 @@
 /* On a phone the chips stay one row that scrolls sideways; the person and workspace each take a line, the dates share
    one. */
 @media (max-width: 559px) {
-  .adm-chips.adm-audit-kinds {
+  .k-chips.adm-audit-kinds {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
@@ -1388,11 +1330,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.adm-prov-error-details > summary {
-  width: fit-content;
-  cursor: pointer;
-  color: var(--ink-muted);
-}
 .adm-prov-error-full {
   display: grid;
   gap: 2px;
@@ -1446,24 +1383,12 @@
   margin: 0;
 }
 /* "How to get a key" in the dialog, "How to set it up" for call audio: open until it works. */
-.adm-guide {
-  padding: 10px 12px;
+.adm-guide .k-fold-body {
+  gap: 6px;
   font-size: 13px;
-  background: var(--bg);
-  border-radius: var(--radius-md);
-}
-.adm-guide summary {
-  cursor: pointer;
-  font-weight: 500;
-}
-.adm-guide[open] summary {
-  margin-bottom: 6px;
-}
-.adm-guide > :last-child {
-  margin-bottom: 0;
 }
 .adm-guide-steps {
-  margin: 0 0 6px;
+  margin: 0;
   padding-left: 18px;
   display: grid;
   gap: 3px;
@@ -1872,15 +1797,7 @@
   user-select: none;
   cursor: default;
 }
-.adm-prompt-default {
-  font-size: 12px;
-  color: var(--ink-muted);
-}
-.adm-prompt-default summary {
-  cursor: pointer;
-}
 .adm-prompt-default .adm-prompt-text {
-  margin-top: 4px;
   font-size: 12px;
 }
 
@@ -1893,47 +1810,6 @@
 }
 .adm-billhome > .k-line-group:first-of-type {
   margin-top: 0;
-}
-/* The bills filter: one chip per status that has bills, with its count. */
-.adm-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.adm-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--control-h-sm);
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-full);
-  background: var(--surface);
-  color: var(--ink-muted);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-.adm-chip:hover {
-  color: var(--ink);
-}
-/* A chip that is a link to a view of its own (Partners: All, Waiting for approval). */
-a.adm-chip {
-  text-decoration: none;
-}
-.adm-chip[aria-pressed="true"],
-.adm-chip[aria-current="page"] {
-  border-color: var(--ink);
-  color: var(--ink);
-}
-.adm-chip:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.adm-chip .n {
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-muted);
 }
 .adm-rules {
   display: grid;

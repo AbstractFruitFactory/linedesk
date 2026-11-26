@@ -186,3 +186,27 @@
     flex-basis: 150px;
   }
 }
+
+/* A column heading that sorts its list (ColumnHeads, `onSort`). */
+.k-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.k-sort:hover {
+  color: var(--ink);
+}
+.k-sort:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+.k-sort span {
+  width: 8px;
+}

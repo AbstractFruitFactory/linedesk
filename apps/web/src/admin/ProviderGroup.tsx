@@ -47,6 +47,7 @@ import {
   wayOfCategory,
 } from './providerList.ts'
 import { groupAttention, groupHelp, groupNote, groupProblem, rowStatus } from './providerStatus.ts'
+import { FoldOut } from '../ui/FoldOut.tsx'
 
 /** "Works", "Failing: Key rejected", "Partly works: voice missing", in red only when it fails. */
 export function StatusWords({ status }: { status: { state: StatusState; detail: string | null } }) {
@@ -351,8 +352,7 @@ function CallAudio({ group, health }: { group: GroupStatus; health: AdminHealth 
 function CallAudioGuide({ open }: { open: boolean }) {
   const t = useT()
   return (
-    <details className="adm-guide" open={open}>
-      <summary>{t('admin.providers.callAudio.howTo')}</summary>
+    <FoldOut className="adm-guide" defaultOpen={open} summary={t('admin.providers.callAudio.howTo')}>
       <ol className="adm-guide-steps">
         {callAudioGuide.stepKeys
           .map(key => callAudioStep(key, i18n()))
@@ -367,6 +367,6 @@ function CallAudioGuide({ open }: { open: boolean }) {
         {' · '}
         {t(callAudioGuide.costKey)}
       </p>
-    </details>
+    </FoldOut>
   )
 }

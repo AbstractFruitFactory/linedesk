@@ -120,6 +120,7 @@ import { TestCallPanel } from './TestCallPanel.tsx'
 import { TransferContacts, transferFieldId } from './TransferContacts.tsx'
 import { RealtimeVoiceSettings, useVoiceOptions, VoiceLoading, VoiceSettings } from './VoiceSettings.tsx'
 import { WEBHOOK_SECTION_ID, Webhooks } from './Webhooks.tsx'
+import { FoldOutButton } from '../ui/FoldOut.tsx'
 
 type SectionId = 'general' | 'business' | 'hours' | 'rules' | 'transfers' | 'emails' | 'booking' | 'advanced'
 const SECTION_IDS: readonly SectionId[] = [
@@ -392,9 +393,7 @@ function Greeting({
       )}
       {canAddOutside && (
         <div className="as-greet-add">
-          <Button size="sm" variant="ghost" icon="plus" onClick={outsideGreeting.add}>
-            {t('settings.assistant.greeting.addOutside')}
-          </Button>
+          <FoldOutButton onClick={outsideGreeting.add}>{t('settings.assistant.greeting.addOutside')}</FoldOutButton>
         </div>
       )}
     </Section>

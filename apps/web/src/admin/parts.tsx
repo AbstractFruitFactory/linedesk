@@ -39,7 +39,7 @@ export function SortTh<K extends string>({ label, column, first = 'asc', sort, o
     >
       <button
         type="button"
-        className="adm-sort"
+        className="k-sort"
         title={t('admin.list.sortBy', { column: label })}
         onClick={() => onSort(column, first)}
       >

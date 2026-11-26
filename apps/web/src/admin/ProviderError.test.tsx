@@ -12,7 +12,7 @@ const lineOf = (html: string) => /<span class="adm-prov-error-line"[^>]*>([^<]*)
 test('a raw provider error: one short human line, the full text and its time only under Details', () => {
   const html = renderToStaticMarkup(<ProviderError message={RAW} at="2026-11-15T01:00:00.000Z" />)
   expect(lineOf(html)).toBe('A call sent two replies at once. Calls still work.')
-  expect(html).toContain('<details class="adm-prov-error-details"><summary')
+  expect(html).toContain('<details class="k-fold adm-prov-error-details"><summary')
   expect(html).toContain('dateTime="2026-11-15T01:00:00.000Z"')
   // The raw JSON is in the details only, never in the visible line.
   expect(html.split('<details')[0]).not.toContain('{')

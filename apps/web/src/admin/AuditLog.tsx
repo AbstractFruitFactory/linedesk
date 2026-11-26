@@ -21,6 +21,8 @@ import { SetupReports } from './SettingsCards.tsx'
 import { fmt } from '../i18n/format.ts'
 import { i18n } from '../i18n/index.tsx'
 import { EMPTY } from './parts.tsx'
+import { FilterChips, FilterChip } from '../ui/FilterChips.tsx'
+import { ListEmpty } from '../ui/list.tsx'
 
 type Translate = ReturnType<typeof i18n>['t']
 /** The active language's `t`, looked up on each call (the language can change while the module stays loaded). */
@@ -72,26 +74,17 @@ function KindChips({ value, onPick }: { value: KindValue; onPick: (value: KindVa
       ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [pressed])
   return (
-    <div ref={row} className="adm-chips adm-audit-kinds" role="group" aria-label={t('admin.audit.kind.label')}>
+    <FilterChips ref={row} className="adm-audit-kinds" label={t('admin.audit.kind.label')}>
       {mainKinds.map(k => (
-        <button
-          key={k.value}
-          type="button"
-          className="adm-chip"
-          data-kind={k.value}
-          aria-pressed={value === k.value}
-          onClick={() => onPick(k.value)}
-        >
+        <FilterChip key={k.value} data-kind={k.value} pressed={value === k.value} onClick={() => onPick(k.value)}>
           {t(k.label)}
-        </button>
+        </FilterChip>
       ))}
       <div className="adm-audit-more-kinds" ref={menu.root}>
-        <button
+        <FilterChip
           ref={menu.trigger}
-          type="button"
-          className="adm-chip"
           data-kind="more"
-          aria-pressed={Boolean(picked)}
+          pressed={Boolean(picked)}
           aria-haspopup="menu"
           aria-expanded={menu.open}
           onClick={() => menu.setOpen(!menu.open)}
@@ -100,7 +93,7 @@ function KindChips({ value, onPick }: { value: KindValue; onPick: (value: KindVa
         >
           <span className="adm-audit-more-label">{t(picked?.label ?? 'admin.audit.kind.more')}</span>
           <Icon name="down" size={13} />
-        </button>
+        </FilterChip>
         {menu.open && (
           <div
             ref={list}
@@ -126,7 +119,7 @@ function KindChips({ value, onPick }: { value: KindValue; onPick: (value: KindVa
           </div>
         )}
       </div>
-    </div>
+    </FilterChips>
   )
 }
 
@@ -870,7 +863,7 @@ function AuditEntries({ workspaces, kind }: { workspaces: AdminWorkspace[]; kind
   ]
 
   return (
-    <div className="adm-card">
+    <div className="k-card">
       <div className="adm-audit-filters">
         <Input
           className="adm-audit-who"
@@ -910,7 +903,7 @@ function AuditEntries({ workspaces, kind }: { workspaces: AdminWorkspace[]; kind
           skeleton={<SkeletonRows rows={8} columns={4} className="adm-sk-rows" />}
         />
       )}
-      {!error && entries && entries.length === 0 && <p className="adm-notice">{t('admin.audit.empty')}</p>}
+      {!error && entries && entries.length === 0 && <ListEmpty>{t('admin.audit.empty')}</ListEmpty>}
       {!error && entries && entries.length > 0 && (
         <div className="adm-scroll">
           <table className="adm-table adm-stack adm-audit-table">

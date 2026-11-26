@@ -134,15 +134,15 @@ export function InternationalTransfers() {
               <span className="adm-countries-label" id="adm-countries-label">
                 {t('admin.system.transfers.allowed')}
               </span>
-              <div className="adm-chips" role="group" aria-labelledby="adm-countries-label">
+              <div className="adm-tags" role="group" aria-labelledby="adm-countries-label">
                 {countries.map(country => (
-                  <span key={country} className="adm-chip">
+                  <span key={country} className="adm-tag">
                     <span aria-hidden>{flagOf(country)}</span>
                     {name(country)}
                     {editable && (
                       <button
                         type="button"
-                        className="adm-chip-x"
+                        className="adm-tag-x"
                         disabled={busy}
                         title={t('admin.system.transfers.remove', { country: name(country) })}
                         aria-label={t('admin.system.transfers.remove', { country: name(country) })}
@@ -153,9 +153,9 @@ export function InternationalTransfers() {
                     )}
                   </span>
                 ))}
-                {!countries.length && <span className="adm-chips-empty">{t('admin.system.transfers.onlyOwn')}</span>}
+                {!countries.length && <span className="adm-tags-empty">{t('admin.system.transfers.onlyOwn')}</span>}
                 {editable && (
-                  <span className="adm-chips-add">
+                  <span className="adm-tags-add">
                     <SearchSelect
                       id="adm-countries-add"
                       value=""

@@ -19,11 +19,12 @@ import { pricePerMinute } from '../settings/levelModel.ts'
 import { appLink } from '../ui/AppLink.tsx'
 import { Select, type SelectOption, Switch } from '../ui/controls.tsx'
 import { Card } from '../ui/form.tsx'
-import { Badge, Icon } from '../ui/kit.tsx'
+import { Badge } from '../ui/kit.tsx'
 import { Loading } from '../ui/LoadStates.tsx'
 import { SettingRow, SkeletonSettingRow } from '../ui/SettingRow.tsx'
 import { type AdminInputs, runAdmin } from './api.ts'
 import { errorText, type Notify } from './notify.ts'
+import { FoldOut } from '../ui/FoldOut.tsx'
 
 export const CALL_QUALITY = 'admin.callQuality'
 export const loadCallQuality = async () => (await runAdmin('callQuality.get', {})) as unknown as CallQualityAdminData
@@ -160,20 +161,20 @@ export function CallQualityCard({ notify }: { notify: Notify }) {
                 />
               }
             />
-            <details className="vp-more adm-cq-models" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
-              <summary>
-                <Icon name="down" size={14} className="vp-chevron" />
-                {open ? t('admin.callQuality.hideModels') : t('admin.callQuality.showModels')}
-              </summary>
-              <div className="vp-more-body">
-                <p className="help adm-cq-foot">{t('admin.callQuality.modelsHelp')}</p>
-                {(['standard', 'premium'] as const).map(l => {
-                  const lv = level(l)
-                  return lv && <StageModels key={l} level={lv} change={change} />
-                })}
-                {level('ultra') && <UltraModels level={level('ultra')!} change={change} />}
-              </div>
-            </details>
+            <FoldOut
+              className="adm-cq-models"
+              open={open}
+              onToggle={setOpen}
+              summary={t('admin.callQuality.showModels')}
+              openSummary={t('admin.callQuality.hideModels')}
+            >
+              <p className="help adm-cq-foot">{t('admin.callQuality.modelsHelp')}</p>
+              {(['standard', 'premium'] as const).map(l => {
+                const lv = level(l)
+                return lv && <StageModels key={l} level={lv} change={change} />
+              })}
+              {level('ultra') && <UltraModels level={level('ultra')!} change={change} />}
+            </FoldOut>
           </>
         )}
       </Loading>

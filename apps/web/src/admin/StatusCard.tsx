@@ -426,7 +426,7 @@ const headlineMark = (state: ReturnType<typeof readiness>['state'], serverDown: 
 export function StatusCard({ status, keys }: { status: ProviderStatusState; keys?: KeyFixes }) {
   const t = useT()
   const [open, setOpen] = useState<boolean | null>(null)
-  if (!status.status) return <Skeleton className="adm-card adm-skel-card" />
+  if (!status.status) return <Skeleton className="k-card adm-skel-card" />
   const { groups } = status.status
   const ready = readiness(groups, i18n())
   const server = serverRows(status.health)
@@ -447,7 +447,7 @@ export function StatusCard({ status, keys }: { status: ProviderStatusState; keys
       ready.reason ??
       (serverDown ? t('admin.status.partProblem', { part: serverDown.label, problem: serverDown.problem }) : null))
   return (
-    <section className="adm-card adm-ready" aria-label={t('admin.status.readyLabel')}>
+    <section className="k-card adm-ready" aria-label={t('admin.status.readyLabel')}>
       <div className="adm-ready-head">
         <StatusMark state={mark} label={headline} />
         <div className="adm-ready-text">

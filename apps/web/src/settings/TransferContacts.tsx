@@ -41,6 +41,7 @@ import { i18n } from '../i18n/index.tsx'
 import { fmt, intlLocale } from '../i18n/format.ts'
 import { shortDuration } from '../time.ts'
 import { type ContactWho, useContactWho } from './transferOwner.ts'
+import { ListEmpty } from '../ui/list.tsx'
 
 const FALLBACKS: { value: TransferFallback; label: MessageKey }[] = [
   { value: 'message', label: msg('settings.transfer.fallback.message') },
@@ -180,7 +181,7 @@ export function TransferContacts({ transfers, onChange, hoursOn, assistantName, 
           })}
         </ol>
       ) : (
-        <p className="tc-empty">{t('settings.transfer.empty', { name: assistantName })}</p>
+        <ListEmpty>{t('settings.transfer.empty', { name: assistantName })}</ListEmpty>
       )}
     </Section>
   )

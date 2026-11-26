@@ -20,6 +20,7 @@ import { LineGroup } from '../ui/FeatureLine.tsx'
 import { Badge, Button, cx, Icon, Note } from '../ui/kit.tsx'
 import { Loading, SkeletonRows } from '../ui/LoadStates.tsx'
 import { runAdmin } from './api.ts'
+import { FoldOut } from '../ui/FoldOut.tsx'
 
 const QUERY = 'admin.systemPrompt'
 const load = async () => (await runAdmin('systemPrompt.get', {})) as SystemPromptData
@@ -321,10 +322,9 @@ function Part({ partKey, edit, onSave, onReset, onEmpty }: PartProps) {
         <p className="adm-prompt-hint">{dirty ? t('admin.prompt.unsaved') : t('admin.prompt.autoSaveHint')}</p>
       )}
       {edit && (
-        <details className="adm-prompt-default">
-          <summary>{t('admin.prompt.defaultText')}</summary>
+        <FoldOut className="adm-prompt-default" summary={t('admin.prompt.defaultText')}>
           <ReadOnlyText text={def.text} />
-        </details>
+        </FoldOut>
       )}
     </form>
   )
@@ -405,7 +405,7 @@ export function SystemPrompt() {
               return (
                 <section
                   key={section}
-                  className={cx('adm-card adm-prompt-section', isOpen && 'is-open')}
+                  className={cx('k-card adm-prompt-section', isOpen && 'is-open')}
                   aria-label={t(SECTIONS[section])}
                 >
                   <button

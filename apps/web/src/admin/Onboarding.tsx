@@ -331,7 +331,7 @@ export function AtRisk({ views, onOpen, keysRef }: AtRiskProps) {
           empty={emptyText(t, query.data?.oldEnough ?? 0, days)}
         />
       ) : (
-        <div className="adm-card adm-listcard">
+        <div className="k-card adm-listcard">
           <Loading
             what={t('admin.onboarding.listWhat')}
             loading

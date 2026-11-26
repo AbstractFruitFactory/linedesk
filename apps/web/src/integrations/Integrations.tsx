@@ -63,6 +63,7 @@ import { markFromIntegrations } from './fromIntegrations.tsx'
 import { IntegrationMark } from './IntegrationMark.tsx'
 import { SupportEmailPage } from './SupportEmail.tsx'
 import { connectPlan } from './connectPlan.ts'
+import { ListEmpty } from '../ui/list.tsx'
 import './integrations.css'
 
 const SEARCH_ID = 'integrations-search'
@@ -305,7 +306,7 @@ function Catalog({ canManageKeys, toast }: Props) {
         </section>
       )}
       {groups.length === 0 && folded.length === 0 ? (
-        <p className="ig-empty">{t('settings.integrations.search.none', { query })}</p>
+        <ListEmpty>{t('settings.integrations.search.none', { query })}</ListEmpty>
       ) : (
         groups.map(g => (
           <section key={g.category} className="ig-group" aria-labelledby={`ig-cat-${g.category}`}>

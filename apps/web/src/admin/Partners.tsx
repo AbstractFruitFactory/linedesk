@@ -9,12 +9,12 @@
 // instance admins, D3).
 import type { AdminPartnerList, PartnerBrandReview } from '@linedesk/actions'
 import { type MessageKey, msg } from '@linedesk/i18n'
-import { useFormat, useT } from '@linedesk/i18n/react'
-import { type FormEvent, useMemo, useState } from 'react'
+import { useT } from '@linedesk/i18n/react'
+import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery } from '../cachedQuery.ts'
 import { useSupportAccess } from '../supportAccess.ts'
-import { Card, Dialog, FormField, Input } from '../ui/form.tsx'
+import { Dialog, FormField, Input } from '../ui/form.tsx'
 import { Badge, Button } from '../ui/kit.tsx'
 import { Loading, SkeletonRows } from '../ui/LoadStates.tsx'
 import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
@@ -31,6 +31,7 @@ import {
   waitingPartners,
 } from './partnersModel.ts'
 import { day, EMPTY } from './parts.tsx'
+import { FilterChips, FilterChip } from '../ui/FilterChips.tsx'
 
 export const PARTNERS = 'admin.partners'
 export const loadPartners = async () => (await runAdmin('partner.adminList', {})) as AdminPartnerList
@@ -64,17 +65,15 @@ export function usePartnersWaiting(): number | null {
  * link land on it. */
 export function PartnerViews({ waiting, count }: { waiting: boolean; count: number }) {
   const t = useT()
-  const format = useFormat()
   return (
-    <nav className="adm-chips" aria-label={t('admin.partners.tabs')}>
-      <a href="#admin/partners" className="adm-chip" aria-current={waiting ? undefined : 'page'}>
+    <FilterChips nav label={t('admin.partners.tabs')}>
+      <FilterChip href="#admin/partners" current={!waiting}>
         {t('admin.partners.tabAll')}
-      </a>
-      <a href="#admin/partners/waiting" className="adm-chip" aria-current={waiting ? 'page' : undefined}>
+      </FilterChip>
+      <FilterChip href="#admin/partners/waiting" current={waiting} count={count || null}>
         {t('admin.partners.tabWaiting')}
-        {count ? <span className="n">{format.number(count)}</span> : null}
-      </a>
-    </nav>
+      </FilterChip>
+    </FilterChips>
   )
 }
 
@@ -387,7 +386,7 @@ export function Partners({ notify, waiting = false, keysRef, headActions }: Prop
           }
         />
       ) : (
-        <div className="adm-card adm-listcard">
+        <div className="k-card adm-listcard">
           <Loading
             what={t('admin.sections.partners.label')}
             loading

@@ -12,7 +12,7 @@ import { i18n } from '../i18n/index.tsx'
 import { Toast } from '../shell/Toast.tsx'
 import { HelpTip } from '../ui/form.tsx'
 import { helpContent } from '../ui/HelpTip.tsx'
-import { Button, Icon } from '../ui/kit.tsx'
+import { Button, Icon, Note } from '../ui/kit.tsx'
 import { Loading, SkeletonRows } from '../ui/LoadStates.tsx'
 import { SettingsLayout } from '../ui/SettingsLayout.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
@@ -248,7 +248,7 @@ export function AdminMode({ currentUserId, onExit }: Props) {
     const ready = place.section === 'providers' ? data : lists
     if (!ready)
       return (
-        <div className="adm-card adm-listcard">
+        <div className="k-card adm-listcard">
           <Loading
             what={t('shell.page.admin')}
             loading
@@ -259,8 +259,7 @@ export function AdminMode({ currentUserId, onExit }: Props) {
         </div>
       )
     // Providers' ids are groups and providers (Providers.tsx), not rows.
-    if (place.id && !detailTitle && place.section !== 'providers')
-      return <p className="adm-notice">{t('admin.mode.notFound')}</p>
+    if (place.id && !detailTitle && place.section !== 'providers') return <Note>{t('admin.mode.notFound')}</Note>
     switch (place.section) {
       case 'workspaces':
         return workspace ? (

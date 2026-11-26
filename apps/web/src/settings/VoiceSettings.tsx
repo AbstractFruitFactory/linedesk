@@ -62,6 +62,7 @@ import {
   voiceKey,
   voiceWords,
 } from './voiceModel.ts'
+import { FoldOut } from '../ui/FoldOut.tsx'
 
 const VOICE_OPTIONS = 'voice.options'
 const VOICE_CATALOG = 'voice.catalog'
@@ -371,7 +372,7 @@ export function MoreVoices({
         error={error}
         onRetry={onRetry}
         skeleton={
-          <div className="vp-more-body">
+          <div className="vp-voices">
             <Skeleton shape="field" width="100%" />
             <SkeletonList rows={4} lead={16} />
           </div>
@@ -382,7 +383,7 @@ export function MoreVoices({
   // No voice to show because a provider's list could not be read: one problem with Try again, not "No voices yet".
   if (!voices.length && failed.length)
     return (
-      <div className="vp-more-body">
+      <div className="vp-voices">
         <CatalogProblem failed={failed} onRetry={onRetry} />
         <ProviderHints providers={catalog.providers} />
       </div>
@@ -422,7 +423,7 @@ export function MoreVoices({
     },
   ]
   return (
-    <div className="vp-more-body">
+    <div className="vp-voices">
       <div className="vp-tools">
         <span className="vp-search">
           <Icon name="search" size={14} />
@@ -621,8 +622,7 @@ function CloneVoice({
     }
   }
   return (
-    <details className="vc-clone">
-      <summary>{t('settings.voice.clone.title')}</summary>
+    <FoldOut className="vc-clone" summary={t('settings.voice.clone.title')}>
       <Field id="vc-clone-name" label={t('settings.voice.clone.name')}>
         <TextInput
           id="vc-clone-name"
@@ -654,7 +654,7 @@ function CloneVoice({
         </Button>
         <span className="help">{t('settings.voice.clone.notKept')}</span>
       </div>
-    </details>
+    </FoldOut>
   )
 }
 
@@ -912,11 +912,7 @@ export function VoiceSettings({
         </p>
       )}
       {failure && <FormMessage>{failure.message}</FormMessage>}
-      <details className="vp-more" onToggle={e => setMoreOpen(e.currentTarget.open)}>
-        <summary title={t('settings.voice.moreTip')}>
-          <Icon name="down" size={14} className="vp-chevron" />
-          {t('settings.voice.more')}
-        </summary>
+      <FoldOut onToggle={setMoreOpen} title={t('settings.voice.moreTip')} summary={t('settings.voice.more')}>
         {moreOpen && (
           <MoreVoices
             catalog={catalog}
@@ -932,7 +928,7 @@ export function VoiceSettings({
             preview={preview}
           />
         )}
-      </details>
+      </FoldOut>
       {options?.canClone && <CloneVoice assistantId={assistantId} toast={toast} disabled={!canEdit} />}
     </Section>
   )
@@ -984,8 +980,8 @@ export function VoiceLoading({ children }: { children: ReactNode }) {
           <>
             <div className="vp-group-label">{t('settings.voice.suggested')}</div>
             <VoiceRowsSkeleton rows={VOICE_SKELETON_ROWS} />
-            <div className="vp-more">
-              <span className="vp-more-sk">
+            <div className="k-fold">
+              <span className="k-fold-sk">
                 <Skeleton width={14} height={14} />
                 <Skeleton shape="text" width={76} />
               </span>
@@ -1085,11 +1081,7 @@ export function RealtimeVoiceSettings({
         ))}
       </div>
       {failure && <FormMessage>{failure.message}</FormMessage>}
-      <details className="vp-more" onToggle={e => setMoreOpen(e.currentTarget.open)}>
-        <summary title={t('settings.voice.realtime.moreTip')}>
-          <Icon name="down" size={14} className="vp-chevron" />
-          {t('settings.voice.more')}
-        </summary>
+      <FoldOut onToggle={setMoreOpen} title={t('settings.voice.realtime.moreTip')} summary={t('settings.voice.more')}>
         {moreOpen && (
           <MoreVoices
             catalog={catalog}
@@ -1106,7 +1098,7 @@ export function RealtimeVoiceSettings({
             openOn=""
           />
         )}
-      </details>
+      </FoldOut>
       <p className="help">
         {t('settings.voice.quality.ultraVoices')}{' '}
         <T k="settings.assistant.realtimeVoice.body" values={{ link: adminLink('#admin/providers/answering') }} />

@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { cx, Icon } from '../ui/kit.tsx'
 import { ShortcutHints } from '../ui/listPage.tsx'
 import { type SortDir, sortRows } from './model.ts'
+import { ColumnHeads, ListEmpty } from '../ui/list.tsx'
 
 export type Column<T> = {
   key: string
@@ -113,7 +114,7 @@ export function AdminList<T>({
 
   return (
     <>
-      <div className="adm-card adm-listcard">
+      <div className="k-card adm-listcard">
         <label className="k-input adm-search">
           <Icon name="search" size={15} />
           <input
@@ -142,33 +143,22 @@ export function AdminList<T>({
           aria-label={label ?? searchLabel}
           ref={list}
         >
-          <div className="adm-row adm-row-head" role="row">
-            {columns.map(c => (
-              <div
-                key={c.key}
-                role="columnheader"
-                className={cx('adm-cell', c.numeric && 'adm-num', c.wide && 'adm-wide')}
-                aria-sort={sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-              >
-                {c.sort ? (
-                  <button
-                    type="button"
-                    className="adm-sort"
-                    title={t('admin.list.sortBy', { column: c.label })}
-                    onClick={() => toggle(c)}
-                  >
-                    {c.label}
-                    <span aria-hidden="true">{sort.key === c.key ? (sort.dir === 'asc' ? '↑' : '↓') : ''}</span>
-                  </button>
-                ) : (
-                  c.label
-                )}
-              </div>
-            ))}
-            {rowActions && (
-              <div role="columnheader" className="adm-cell adm-cell-acts" aria-label={t('admin.actions.menu')} />
-            )}
-          </div>
+          <ColumnHeads
+            table
+            className="adm-row adm-row-head"
+            labels={columns.map(c => ({
+              label: c.label,
+              className: cx('adm-cell', c.numeric && 'adm-num', c.wide && 'adm-wide'),
+              sort: c.sort ? (sort.key === c.key ? sort.dir : null) : undefined,
+              onSort: c.sort ? () => toggle(c) : undefined,
+              sortTitle: t('admin.list.sortBy', { column: c.label }),
+            }))}
+            trailing={
+              rowActions && (
+                <div role="columnheader" className="adm-cell adm-cell-acts" aria-label={t('admin.actions.menu')} />
+              )
+            }
+          />
           {shown.map((row, i) => (
             <div
               key={rowId(row)}
@@ -192,7 +182,7 @@ export function AdminList<T>({
               {rowActions && <div className="adm-cell adm-cell-acts">{rowActions(row)}</div>}
             </div>
           ))}
-          {!shown.length && <p className="adm-empty">{query ? t('admin.list.noMatch', { query }) : empty}</p>}
+          {!shown.length && <ListEmpty>{query ? t('admin.list.noMatch', { query }) : empty}</ListEmpty>}
         </div>
       </div>
       <ShortcutHints

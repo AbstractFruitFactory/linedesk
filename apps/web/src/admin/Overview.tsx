@@ -14,6 +14,7 @@ import { type AdminOverview, loadOverview } from './api.ts'
 import { Funnel } from './Funnel.tsx'
 import { EMPTY } from './parts.tsx'
 import { ShopifySetups } from './ShopifySetups.tsx'
+import { Card } from '../ui/form.tsx'
 
 const usd = (amount: number) => fmt().currency(amount, 'USD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const money = (amount: number) =>
@@ -135,7 +136,7 @@ export function Overview({ onOpen }: Props) {
     return (
       <>
         <LoadProblem
-          className="adm-card"
+          className="k-card"
           what={t('admin.overview.what')}
           message={overview.error ?? undefined}
           slow={!overview.error}
@@ -182,12 +183,9 @@ export function Overview({ onOpen }: Props) {
       </div>
       <ShopifySetups />
       {o && (
-        <section className="adm-card" aria-label={t('admin.overview.people.title')}>
-          <div className="adm-card-head">
-            <h2>{t('admin.overview.people.title')}</h2>
-          </div>
+        <Card id="adm-people" title={t('admin.overview.people.title')}>
           <People o={o} onOpen={onOpen} />
-        </section>
+        </Card>
       )}
       <FeatureLine
         title={t('admin.overview.costs.title')}

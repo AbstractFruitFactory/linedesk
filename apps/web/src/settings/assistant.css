@@ -101,7 +101,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-left: -8px;
 }
 .as-numbers {
   display: flex;
@@ -344,34 +343,15 @@ a.as-chip:hover {
   display: grid;
   gap: 12px;
 }
-.vp-more > summary,
-.vp-more-sk {
+/* More voices' list in its fold-out (FoldOut), and the fold-out's line while the voices load. */
+.vp-voices {
+  display: grid;
+  gap: 10px;
+}
+.k-fold-sk {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-muted);
-  cursor: pointer;
-  list-style: none;
-}
-.vp-more > summary::-webkit-details-marker {
-  display: none;
-}
-.vp-more > summary:hover {
-  color: var(--ink);
-}
-.vp-chevron {
-  transform: rotate(-90deg);
-  transition: transform 120ms ease;
-}
-.vp-more[open] .vp-chevron {
-  transform: none;
-}
-.vp-more-body {
-  display: grid;
-  gap: 10px;
-  margin-top: 10px;
 }
 .vp-problem {
   display: flex;
@@ -410,12 +390,6 @@ a.as-chip:hover {
 .vc-clone {
   border-top: 1px solid var(--line);
   padding-top: 12px;
-  display: grid;
-  gap: 12px;
-}
-.vc-clone > summary {
-  cursor: pointer;
-  font-weight: 500;
 }
 .vc-actions {
   display: flex;
@@ -779,10 +753,6 @@ a.as-chip:hover {
   display: flex;
   gap: 8px;
   margin-left: auto;
-}
-.tc-empty {
-  margin: 0;
-  color: var(--ink-muted);
 }
 @media (max-width: 640px) {
   /* The actions go under the text, so the name and condition keep the full width. */

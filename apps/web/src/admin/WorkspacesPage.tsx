@@ -17,6 +17,7 @@ import { day, EMPTY, when } from './parts.tsx'
 import { formatNumber } from '../onboarding/flow.ts'
 import { WORKSPACE_VIEWS, type WorkspaceView, workspaceViewOfHash, workspacesHref } from './route.ts'
 import { NewWorkspaceDialog } from '../shell/NewWorkspace.tsx'
+import { FilterChips, FilterChip } from '../ui/FilterChips.tsx'
 
 type Translate = ReturnType<typeof useT>
 
@@ -143,19 +144,13 @@ export function useWorkspaceView() {
 export function WorkspaceViews({ view, onPick }: { view: WorkspaceView; onPick: (view: WorkspaceView) => void }) {
   const t = useT()
   return (
-    <div className="adm-chips" role="group" aria-label={t('admin.workspaces.view.label')}>
+    <FilterChips label={t('admin.workspaces.view.label')}>
       {WORKSPACE_VIEWS.map(value => (
-        <button
-          key={value}
-          type="button"
-          className="adm-chip"
-          aria-pressed={view === value}
-          onClick={() => onPick(value)}
-        >
+        <FilterChip key={value} pressed={view === value} onClick={() => onPick(value)}>
           {t(VIEW_LABELS[value])}
-        </button>
+        </FilterChip>
       ))}
-    </div>
+    </FilterChips>
   )
 }
 
