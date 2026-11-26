@@ -1,8 +1,9 @@
 // A list for the admin pages: search, sorting by a column, a keyboard cursor (J/K, Enter opens,
 // / searches) and a click that opens the row. `rowActions` adds quick actions in a column of their own at the end of
-// a row, so they never cover a cell's text.
+// a row, so they never cover a cell's text. A list whose rows have no page of their own (Partners) leaves out
+// `onOpen`: a row then opens nothing, and Enter moves focus to its actions.
 import { useT } from '@linedesk/i18n/react'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cx, Icon } from '../ui/kit.tsx'
 import { ShortcutHints } from '../ui/listPage.tsx'
 import { type SortDir, sortRows } from './model.ts'
@@ -31,7 +32,8 @@ type Props<T> = {
   searchLabel: string
   /** The table's name for screen readers ("Workspaces"); the search label when not given. */
   label?: string
-  onOpen: (row: T) => void
+  /** Opens a row (click, Enter). Without it a row opens nothing and Enter focuses the row's first action. */
+  onOpen?: (row: T) => void
   keysRef: { current: ListKeys | null }
   empty: ReactNode
   /** Quick actions in the last column of a row (icons on hover, focus or the cursor; a ⋯ menu on phones and touch). */
@@ -71,6 +73,18 @@ export function AdminList<T>({
     return column?.sort ? sortRows(found, column.sort, sort.dir) : [...found]
   }, [rows, query, sort, columns, searchText])
   const at = Math.min(cursor, Math.max(0, shown.length - 1))
+  /** Enter on a row: open it, or without a page of its own focus its first action that is shown (icon or ⋯). */
+  const enter = useCallback(
+    (row: T | undefined) => {
+      if (!row) return
+      if (onOpen) return onOpen(row)
+      const buttons = list.current?.querySelectorAll<HTMLButtonElement>('[data-cursor="true"] .adm-cell-acts button')
+      Array.from(buttons ?? [])
+        .find(b => b.offsetParent !== null)
+        ?.focus()
+    },
+    [onOpen],
+  )
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll the cursor row into view whenever the cursor moves
   useEffect(() => {
@@ -81,14 +95,14 @@ export function AdminList<T>({
       if (key === '/') search.current?.focus()
       else if (key === 'j' || key === 'ArrowDown') setCursor(Math.min(at + 1, shown.length - 1))
       else if (key === 'k' || key === 'ArrowUp') setCursor(Math.max(at - 1, 0))
-      else if (key === 'Enter' && shown[at]) onOpen(shown[at]!)
+      else if (key === 'Enter' && shown[at]) enter(shown[at])
       else return false
       return true
     }
     return () => {
       keysRef.current = null
     }
-  }, [keysRef, at, shown, onOpen])
+  }, [keysRef, at, shown, enter])
 
   const toggle = (column: Column<T>) =>
     setSort(s =>
@@ -115,7 +129,7 @@ export function AdminList<T>({
               if (e.key === 'ArrowDown' || e.key === 'Enter') {
                 e.preventDefault()
                 e.currentTarget.blur()
-                if (e.key === 'Enter' && shown[at]) onOpen(shown[at]!)
+                if (e.key === 'Enter') enter(shown[at])
               }
             }}
           />
@@ -123,7 +137,7 @@ export function AdminList<T>({
         </label>
         {tools}
         <div
-          className={cx('adm-list', rowActions && 'adm-list-acts', className)}
+          className={cx('adm-list', rowActions && 'adm-list-acts', !onOpen && 'adm-list-static', className)}
           role="table"
           aria-label={label ?? searchLabel}
           ref={list}
@@ -163,7 +177,7 @@ export function AdminList<T>({
               data-cursor={i === at}
               className={cx('adm-row', i === at && 'is-cursor')}
               onMouseEnter={() => setCursor(i)}
-              onClick={() => onOpen(row)}
+              onClick={onOpen && (() => onOpen(row))}
             >
               {columns.map(c => (
                 <div
@@ -183,7 +197,7 @@ export function AdminList<T>({
       </div>
       <ShortcutHints
         hints={[
-          [['⏎'], t('common.shortcut.open')],
+          [['⏎'], onOpen ? t('common.shortcut.open') : t('admin.list.actions')],
           [['esc'], t('admin.list.back')],
         ]}
       />

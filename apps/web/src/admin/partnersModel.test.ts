@@ -1,7 +1,13 @@
 // Server admin › Partners: what waits (partners to approve plus brands to review, one number) and when a partner row
 // offers its AI keys switch.
 import { expect, test } from 'vitest'
-import { offersKeysSwitch, waitingBrands, waitingCount, waitingPartners } from './partnersModel.ts'
+import {
+  offersKeysSwitch,
+  PARTNER_STATUS_ORDER,
+  waitingBrands,
+  waitingCount,
+  waitingPartners,
+} from './partnersModel.ts'
 
 const partner = (status: 'pending' | 'approved' | 'suspended') => ({ status })
 const brand = (state: 'none' | 'pending' | 'approved') => ({ state })
@@ -26,4 +32,13 @@ test('Turn off AI keys only for a partner with a bill and keys of its own, Turn 
   expect(offersKeysSwitch({ billingAccountId: 'bill', ownKeys: 0, ownKeysDisabled: { reason: 'x', at } })).toBe(true)
   // No bill: no own keys at all.
   expect(offersKeysSwitch({ billingAccountId: null, ownKeys: 3, ownKeysDisabled: null })).toBe(false)
+})
+
+test('the Status column sorts the partners to approve first, then the suspended, then the approved', () => {
+  const statuses = (['approved', 'pending', 'suspended'] as const).slice()
+  expect(statuses.sort((a, b) => PARTNER_STATUS_ORDER[a] - PARTNER_STATUS_ORDER[b])).toEqual([
+    'pending',
+    'suspended',
+    'approved',
+  ])
 })

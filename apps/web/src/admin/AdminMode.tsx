@@ -226,7 +226,8 @@ export function AdminMode({ currentUserId, onExit }: Props) {
     if (place.section === 'branding') return <BrandingSettings />
     if (place.section === 'features') return <Features focus={place.id} />
     if (place.section === 'prompt') return <SystemPrompt />
-    if (place.section === 'partners') return <Partners notify={notify} waiting={place.id === 'waiting'} />
+    if (place.section === 'partners')
+      return <Partners notify={notify} waiting={place.id === 'waiting'} keysRef={listKeys} headActions={headActions} />
     if (place.section === 'call-quality')
       return <CallQualityPage data={data} status={status} reload={reload} notify={notify} />
     if (place.section === 'access') return <SignupAccessPage notify={notify} />

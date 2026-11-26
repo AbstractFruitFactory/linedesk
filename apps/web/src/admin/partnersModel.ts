@@ -11,6 +11,9 @@ export const waitingBrands = <B extends Pick<PartnerBrandReview, 'state'>>(brand
 export const waitingPartners = <P extends Pick<AdminPartner, 'status'>>(partners: readonly P[]) =>
   partners.filter(p => p.status === 'pending')
 
+/** The Status column's order, sorted up: the partners to approve first, then the suspended, then the approved. */
+export const PARTNER_STATUS_ORDER: Record<AdminPartner['status'], number> = { pending: 0, suspended: 1, approved: 2 }
+
 /** Everything that waits for an instance admin on the page: partners to approve plus brands to review. */
 export const waitingCount = (
   partners: readonly Pick<AdminPartner, 'status'>[],

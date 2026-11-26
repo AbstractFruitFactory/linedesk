@@ -147,3 +147,9 @@ test('Billing sections have their own address; anything else under Billing is a 
   expect(placeUp({ section: 'billing', id: null })).toBeNull()
   expect(placeUp({ section: 'workspaces', id: 'ws1' })).toEqual({ section: 'workspaces', id: null })
 })
+
+test('Partners › Waiting for approval is a list of its own: the list keys move in it', () => {
+  expect(isListPlace({ section: 'partners', id: 'waiting' })).toBe(true)
+  expect(isListPlace({ section: 'partners', id: null })).toBe(true)
+  expect(placeUp({ section: 'partners', id: 'waiting' })).toEqual({ section: 'partners', id: null })
+})

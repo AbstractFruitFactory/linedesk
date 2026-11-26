@@ -158,7 +158,9 @@ export function billingTab(id: string | null): BillingTab | null {
 
 /** The place's own list or section page, when it shows one: a list that the list keys (J, K, Enter, /) move in. */
 export const isListPlace = (place: AdminPlace) =>
-  !place.id || (place.section === 'billing' && billingTab(place.id) !== null)
+  !place.id ||
+  (place.section === 'billing' && billingTab(place.id) !== null) ||
+  (place.section === 'partners' && place.id === 'waiting')
 
 /**
  * One step up from a place (Esc and the crumb): a bill to Billing's list of bills, a Billing section to its overview,
