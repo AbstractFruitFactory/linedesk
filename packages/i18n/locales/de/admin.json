@@ -1621,7 +1621,7 @@
   "secondPasskey.dismiss": "Ausblenden",
   "secondPasskey.dismissTip": "Diesen Hinweis ausblenden",
   "secondPasskey.text": "Füge einen zweiten Passkey hinzu, z. B. auf deinem Handy oder einem Sicherheitsschlüssel, damit dich ein verlorenes Gerät nicht aussperrt.",
-  "sections.access.description": "Wer sich von wo registrieren darf, die Limits dafür, die E-Mails an neue Workspaces und die Namen, die kein Partner nutzen darf.",
+  "sections.access.description": "Wer sich von wo registrieren darf, die Limits dafür und die E-Mails an neue Workspaces.",
   "sections.access.label": "Registrierung & Zugang",
   "sections.audit.description": "Wer was geändert hat, neueste zuerst. Die Stripe-Ereignisse und die Setup-Berichte stehen auch hier.",
   "sections.audit.label": "Audit-Log",

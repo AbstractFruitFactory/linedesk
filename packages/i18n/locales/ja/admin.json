@@ -1621,7 +1621,7 @@
   "secondPasskey.dismiss": "閉じる",
   "secondPasskey.dismissTip": "このお知らせを非表示",
   "secondPasskey.text": "デバイスを紛失してもロックアウトされないよう、スマートフォンやセキュリティキーなどに2つ目のパスキーを追加してください。",
-  "sections.access.description": "誰がどこから登録できるか、その制限、新しいワークスペースに届くメール、パートナーが使えない名前。",
+  "sections.access.description": "誰がどこから登録できるか、その制限、新しいワークスペースに届くメール。",
   "sections.access.label": "登録とアクセス",
   "sections.audit.description": "誰が何を変更したか、新しい順に表示します。Stripeのイベントとセットアップレポートもここにあります。",
   "sections.audit.label": "監査ログ",

@@ -1621,7 +1621,7 @@
   "secondPasskey.dismiss": "Descartar",
   "secondPasskey.dismissTip": "Ocultar este aviso",
   "secondPasskey.text": "Agrega una segunda llave de acceso, por ejemplo en tu teléfono o en una llave de seguridad, para no quedarte sin acceso si pierdes un dispositivo.",
-  "sections.access.description": "Quién puede registrarse y desde dónde, sus límites, los correos que reciben los espacios de trabajo nuevos y los nombres que ningún partner puede usar.",
+  "sections.access.description": "Quién puede registrarse y desde dónde, sus límites y los correos que reciben los espacios de trabajo nuevos.",
   "sections.access.label": "Registro y acceso",
   "sections.audit.description": "Quién cambió qué, lo más reciente primero. Aquí también están los eventos de Stripe y los informes de configuración.",
   "sections.audit.label": "Registro de auditoría",

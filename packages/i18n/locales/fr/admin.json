@@ -1621,7 +1621,7 @@
   "secondPasskey.dismiss": "Ignorer",
   "secondPasskey.dismissTip": "Masquer cette note",
   "secondPasskey.text": "Ajoutez une deuxième clé d'accès, par exemple sur votre téléphone ou une clé de sécurité, pour qu'un appareil perdu ne vous bloque pas.",
-  "sections.access.description": "Qui peut s'inscrire et d'où, les limites, les e-mails que reçoivent les nouveaux espaces de travail et les noms qu'aucun partenaire ne peut utiliser.",
+  "sections.access.description": "Qui peut s'inscrire et d'où, les limites et les e-mails que reçoivent les nouveaux espaces de travail.",
   "sections.access.label": "Inscription et accès",
   "sections.audit.description": "Qui a modifié quoi, du plus récent au plus ancien. Les événements Stripe et les rapports de configuration sont aussi ici.",
   "sections.audit.label": "Journal d'audit",
