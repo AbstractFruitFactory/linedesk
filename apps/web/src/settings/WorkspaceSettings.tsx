@@ -1,4 +1,5 @@
-// Workspace settings: everything about the workspace, one section at a time (#workspace/<section>): its name, the team, phone numbers, recordings, the call export, billing
+// Workspace settings: everything about the workspace, one section at a time (#workspace/<section>): General (its name
+// and the rest of the business card, recordings and the call export, LIN-837), the team, phone numbers, billing
 // (Linedesk Cloud: owners and admins, with or without a bill) and leaving it.
 // Reached by G S (G T opens Team), the menu and ⌘K. Your own notifications are in Account; business hours and
 // webhooks in the assistant's settings; API keys and Zapier in Integrations (old #settings, #team and
@@ -14,20 +15,18 @@ import { type PageSection, SettingsLayout, useSection } from '../ui/SettingsLayo
 import { AgentSetupStrip } from './AgentChange.tsx'
 import { Billing } from './Billing.tsx'
 import { DangerZone } from './DangerZone.tsx'
-import { ExportCalls } from './ExportCalls.tsx'
 import { PhoneNumbers } from './PhoneNumbers.tsx'
-import { Recordings } from './Recordings.tsx'
 import { WorkspaceGeneral } from './WorkspaceGeneral.tsx'
 
-type SectionId = 'general' | 'team' | 'phone' | 'recordings' | 'export' | 'billing' | 'danger'
-const SECTION_IDS: readonly SectionId[] = ['general', 'team', 'phone', 'recordings', 'export', 'billing', 'danger']
+type SectionId = 'general' | 'team' | 'phone' | 'billing' | 'danger'
+const SECTION_IDS: readonly SectionId[] = ['general', 'team', 'phone', 'billing', 'danger']
 
 /**
- * Which sections this person sees. Members can't export calls (call:export): that section is not shown, and during
- * support access the export is refused too. Billing only on an install that bills, for owners and admins (`billing`).
+ * Which sections this person sees: Billing only on an install that bills, for owners and admins (`billing`). Members
+ * see General without its Export calls line (call:export).
  */
-export function shownSectionIds(canEdit: boolean, billing = false): SectionId[] {
-  return SECTION_IDS.filter(id => (id !== 'export' || canEdit) && (id !== 'billing' || billing))
+export function shownSectionIds(_canEdit: boolean, billing = false): SectionId[] {
+  return SECTION_IDS.filter(id => id !== 'billing' || billing)
 }
 
 /** The page's sections in the active language (shownSectionIds); also listed on Settings (SettingsHome). */
@@ -127,8 +126,6 @@ export function WorkspaceSettings({
             extraNumberCents={extraNumberCents}
           />
         )}
-        {current === 'recordings' && <Recordings canEdit={canEdit} toast={toast} />}
-        {current === 'export' && <ExportCalls canEdit={canEdit} toast={toast} />}
         {current === 'billing' && billing && <Billing toast={toast} view={billing} viaPartner={viaPartner} />}
         {current === 'danger' && <DangerZone workspaceName={workspaceName} isInstanceAdmin={isInstanceAdmin} />}
       </SettingsLayout>

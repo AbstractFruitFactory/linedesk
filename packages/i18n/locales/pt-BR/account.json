@@ -128,8 +128,6 @@
   "nav.apiKeys.description": "Chaves para a linha de comando, ferramentas de IA e scripts",
   "nav.apiKeys.label": "Chaves de API pessoais",
   "nav.notifications.label": "Notificações",
-  "nav.preferences.description": "Idioma",
-  "nav.preferences.descriptionNotify": "Idioma e notificações",
   "nav.preferences.label": "Preferências",
   "nav.profile.description": "Sua foto e seu nome",
   "nav.profile.label": "Perfil",

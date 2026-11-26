@@ -23,6 +23,12 @@ vi.mock('../shell/WorkspaceSwitcher.tsx', () => ({ useWorkspaces: () => [] }))
 const { WorkspaceGeneral } = await import('./WorkspaceGeneral.tsx')
 const { countryDefaultOptions } = await import('./fields.tsx')
 const { i18n } = await import('../i18n/index.tsx')
+// The fields are under the business card's Edit: the link that opens them (LIN-837).
+vi.stubGlobal('window', {
+  location: { hash: '#workspace/general/edit' },
+  addEventListener() {},
+  removeEventListener() {},
+})
 
 const render = (settings: Record<string, unknown>) => {
   data = {

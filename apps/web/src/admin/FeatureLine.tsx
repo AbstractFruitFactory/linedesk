@@ -1,6 +1,6 @@
-// One line per setting, as on Server admin › Features (LIN-810), also used by Call quality and Sign-up & access: its
-// name, what it does and its state, with Change opening its settings in place. The settings are the cards they always
-// were, shown without their own title (CardInline). Billing's own page uses the same line as a link to a page of its
+// One line per setting, as on Server admin › Features (LIN-810), also used by Call quality, Sign-up & access and
+// Workspace settings › General (Calls, LIN-837): its name, what it does and its state, with Change opening its
+// settings in place. The settings are the cards they always were, shown without their own title (CardInline). Billing's own page uses the same line as a link to a page of its
 // own (`LinkLine`).
 import { useT } from '@linedesk/i18n/react'
 import { type ReactNode, useId, useState } from 'react'
@@ -52,16 +52,19 @@ type LineProps = {
   title: string
   summary: string
   help?: HelpContent
-  state: LineState
+  /** `undefined`: a line with no state of its own (Export calls). */
+  state: LineState | undefined
   open: boolean
   onToggle: () => void
   /** A line that only shows numbers (Reply delay, Flagged calls) opens with Show, not Change. */
   view?: boolean
+  /** The button's word when it is neither Change nor Show (Export calls: Export…). */
+  label?: string
   children: ReactNode
 }
 
 /** One line: its name, what it does and its state; Change (or Show) opens its settings under the line, Close folds them. */
-export function FeatureLine({ title, summary, help, state, open, onToggle, view, children }: LineProps) {
+export function FeatureLine({ title, summary, help, state, open, onToggle, view, label, children }: LineProps) {
   const t = useT()
   const bodyId = useId()
   return (
@@ -79,7 +82,9 @@ export function FeatureLine({ title, summary, help, state, open, onToggle, view,
             aria-controls={bodyId}
             onClick={onToggle}
           >
-            {open ? t('admin.features.close') : view ? t('admin.features.show') : t('admin.features.change')}
+            {open
+              ? t('admin.features.close')
+              : (label ?? (view ? t('admin.features.show') : t('admin.features.change')))}
           </Button>
         }
       />

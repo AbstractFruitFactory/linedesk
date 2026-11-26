@@ -243,6 +243,12 @@ export const icons = {
       },
     ],
   ],
+  // Billing (LIN-837): a banknote, after Lucide's banknote (ISC license).
+  money: [
+    ['rect', { x: 2, y: 6, width: 20, height: 12, rx: 2 }],
+    ['circle', { cx: 12, cy: 12, r: 2 }],
+    ['path', { d: 'M6 12h.01M18 12h.01' }],
+  ],
   // The exclamation mark of a status mark (StatusMark's MarkGlyph): its ink runs from the top of the bar to the bottom
   // of the dot, 5 - w/2 to 19 + w/2 for any stroke width w, so it is centred on 12 like check and close.
   exclamation: [['path', { d: 'M12 5v7.5M12 19h.01' }]],

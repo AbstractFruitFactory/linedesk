@@ -36,14 +36,11 @@ const WORKSPACE_ICONS: Record<string, IconName> = {
   general: 'globe',
   team: 'users',
   phone: 'phone',
-  recordings: 'mic',
-  export: 'disk',
-  billing: 'chart',
+  billing: 'money',
   danger: 'trash',
 }
 const ACCOUNT_ICONS: Record<string, IconName> = {
   profile: 'user',
-  preferences: 'gear',
   security: 'shield',
   sessions: 'globe',
   apiKeys: 'keyboard',

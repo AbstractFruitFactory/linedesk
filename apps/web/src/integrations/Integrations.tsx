@@ -292,7 +292,7 @@ function Catalog({ canManageKeys, toast }: Props) {
           <h2 id="ig-cat-suggested">
             {t('settings.integrations.suggested.title', { kind: kindLabel(kind) })}
             <span className="ig-group-change">
-              <AppLink to="#workspace/general" title={t('settings.integrations.suggested.changeTip')}>
+              <AppLink to="#workspace/general/edit" title={t('settings.integrations.suggested.changeTip')}>
                 {t('settings.integrations.suggested.change')}
               </AppLink>
             </span>

@@ -404,14 +404,14 @@ export function commandGroups(c: CommandContext): CommandGroup<Command>[] {
           keywords: 'business name',
           icon: 'gear',
           searchOnly: true,
-          run: () => c.goPage('workspace', 'general'),
+          run: () => c.goPage('workspace', 'general/edit'),
         },
         {
           label: t('shell.command.timeZone'),
           keywords: 'timezone clock date business hours',
           icon: 'clock',
           searchOnly: true,
-          run: () => c.goPage('workspace', 'general'),
+          run: () => c.goPage('workspace', 'general/edit'),
         },
         ...(c.appointmentsInUse
           ? [
@@ -420,7 +420,7 @@ export function commandGroups(c: CommandContext): CommandGroup<Command>[] {
                 keywords: 'job value worth money currency insights booked',
                 icon: 'chart' as const,
                 searchOnly: true,
-                run: () => c.goPage('workspace', 'general'),
+                run: () => c.goPage('workspace', 'general/edit'),
               },
             ]
           : []),
@@ -429,7 +429,7 @@ export function commandGroups(c: CommandContext): CommandGroup<Command>[] {
           keywords: 'email push device alerts',
           icon: 'bell',
           searchOnly: true,
-          run: () => c.goPage('account', 'preferences'),
+          run: () => c.goPage('account', 'profile'),
         },
         ...(c.isOwner
           ? []
@@ -504,7 +504,7 @@ export function commandGroups(c: CommandContext): CommandGroup<Command>[] {
           label: t('shell.command.changeLanguage'),
           keywords: 'language locale translation idioma langue sprache 言語',
           icon: 'globe',
-          run: () => c.goPage('account', 'preferences'),
+          run: () => c.goPage('account', 'profile/language'),
         },
         {
           label: t('shell.command.reportBug'),

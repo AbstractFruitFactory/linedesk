@@ -1,18 +1,27 @@
 /**
- * Account › Preferences: Language (docs/translations.md, "Levels"), the member's own UI language, Automatic by
- * default; when the browser's first language is one Linedesk doesn't have, a note offers to ask for it. Below it, in a
- * workspace, the member's own notifications there (settings/Notifications.tsx). `#account/notifications` opens here.
+ * User settings › Profile, under the profile card (LIN-837; Preferences was a section of its own): Language
+ * (docs/translations.md, "Levels"), the member's own UI language, Automatic by default, as a line like Server admin ›
+ * Features; when the browser's first language is one Linedesk doesn't have, a note offers to ask for it. Below it, in a
+ * workspace, the member's own notifications there (settings/Notifications.tsx) in a card of their own.
+ * `#account/profile/language` opens the language line; `#account/preferences` and `#account/notifications` open here.
  */
 import { PSEUDO_LOCALE } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { brandName } from '../../brand.ts'
 import { activate } from '../../i18n/index.tsx'
-import { AUTOMATIC, choiceOf, type LanguageChoice, LanguageSelect } from '../../i18n/LanguageSelect.tsx'
+import {
+  AUTOMATIC,
+  choiceOf,
+  type LanguageChoice,
+  LanguageSelect,
+  useLanguageOptions,
+} from '../../i18n/LanguageSelect.tsx'
+import { FeatureLine, LineGroup } from '../../admin/FeatureLine.tsx'
+import '../../admin/admin.css'
 import { browserLanguages, missingBrowserLanguage } from '../../i18n/locale.ts'
 import { chooseLocale } from '../../i18n/user.ts'
 import { Button, Note } from '../../ui/kit.tsx'
-import { Field, Section } from '../fields.tsx'
 import { Notifications } from '../Notifications.tsx'
 
 const DISMISSED_KEY = 'linedesk.languageNoteDismissed'
@@ -71,22 +80,27 @@ function MissingLanguageNote() {
 }
 
 /**
- * `saved`: reloads the account, so the choice shows when the section opens again. `hasWorkspace`: false on the screen
- * without a workspace (NoWorkspace.tsx), which has no notifications to set.
+ * `saved`: reloads the account, so the choice shows when the page opens again. `hasWorkspace`: false on the screen
+ * without a workspace (NoWorkspace.tsx), which has no notifications to set. `languageOpen`: a link to the language
+ * (`#account/profile/language`, ⌘K "Change language") opens its line.
  */
 export function Preferences({
   locale,
   saved,
   hasWorkspace,
+  languageOpen = false,
 }: {
   locale: string | null | undefined
   saved: () => void
   hasWorkspace: boolean
+  languageOpen?: boolean
 }) {
   const t = useT()
   const [choice, setChoice] = useState<LanguageChoice>(() => choiceOf(locale))
+  const [open, setOpen] = useState(languageOpen)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const shown = useLanguageOptions(true).find(option => option.value === choice)?.label ?? choice
   const pick = async (next: LanguageChoice) => {
     const before = choice
     setChoice(next)
@@ -105,12 +119,16 @@ export function Preferences({
     }
   }
   return (
-    <Section id="ac-preferences" title={t('account.nav.preferences.label')}>
+    <>
+      <LineGroup>{t('account.nav.preferences.label')}</LineGroup>
       <MissingLanguageNote />
-      <Field
-        id="ac-language"
-        label={t('common.language.label')}
+      <FeatureLine
+        title={t('common.language.label')}
+        summary={t('account.language.summary', { brand: brandName() })}
         help={t('account.language.help', { brand: brandName() })}
+        state={{ text: shown, on: false }}
+        open={open}
+        onToggle={() => setOpen(o => !o)}
       >
         <LanguageSelect
           id="ac-language"
@@ -119,9 +137,16 @@ export function Preferences({
           withAutomatic
           disabled={busy}
         />
-      </Field>
-      {error && <Note tone="danger">{error}</Note>}
-      {hasWorkspace && <Notifications />}
-    </Section>
+        {error && <Note tone="danger">{error}</Note>}
+      </FeatureLine>
+      {hasWorkspace && (
+        <>
+          <LineGroup>{t('account.nav.notifications.label')}</LineGroup>
+          <section className="k-card ac-notify-card" aria-label={t('account.nav.notifications.label')}>
+            <Notifications />
+          </section>
+        </>
+      )}
+    </>
   )
 }

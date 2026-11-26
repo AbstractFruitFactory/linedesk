@@ -33,8 +33,8 @@ export function canonicalAssistantHash(hash: string, assistantIds: readonly stri
   const section = isAssistant ? parts[1] : parts[0]
   if (!id || !section) return null
   const tail = query ? `?${query}` : ''
-  // Notifications are your own settings now (Account settings › Preferences), not the assistant's.
-  if (section === 'notifications') return `#account/preferences${tail}`
+  // Notifications are your own settings now (User settings › Profile), not the assistant's.
+  if (section === 'notifications') return `#account/profile${tail}`
   const next = OLD_SECTIONS[section] ?? section
   if (isAssistant && next === section) return null
   const below = section === 'webhooks' ? [WEBHOOK_ITEM] : parts.slice(isAssistant ? 2 : 1)

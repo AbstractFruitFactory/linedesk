@@ -699,7 +699,7 @@ function EndedPlan({
             values={{
               ...note.values,
               phone: appLink('#workspace/phone'),
-              export: appLink('#workspace/export'),
+              export: appLink('#workspace/general/export'),
             }}
           />
         </Note>

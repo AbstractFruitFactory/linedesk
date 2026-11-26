@@ -128,8 +128,6 @@
   "nav.apiKeys.description": "コマンドライン、AIツール、スクリプト用のキー",
   "nav.apiKeys.label": "個人用APIキー",
   "nav.notifications.label": "通知",
-  "nav.preferences.description": "言語",
-  "nav.preferences.descriptionNotify": "言語と通知",
   "nav.preferences.label": "環境設定",
   "nav.profile.description": "写真と名前",
   "nav.profile.label": "プロフィール",

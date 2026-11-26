@@ -10,8 +10,8 @@ import { AppLink, adminLink, appLink, LinkButton } from './AppLink.tsx'
 afterEach(() => setProviderAudience('member'))
 
 test('a place in the app is a plain hash link with the shared look, so it opens like the menu does', () => {
-  const html = renderToStaticMarkup(<AppLink to="#account/preferences">Account › Preferences</AppLink>)
-  expect(html).toBe('<a class="k-link" href="#account/preferences">Account › Preferences</a>')
+  const html = renderToStaticMarkup(<AppLink to="#account/profile">User settings › Profile</AppLink>)
+  expect(html).toBe('<a class="k-link" href="#account/profile">User settings › Profile</a>')
 })
 
 test('a new tab only when asked for (a walkthrough step stays where it is)', () => {

@@ -15,11 +15,12 @@ import { useImpersonating } from '../../supportAccess.ts'
 import { refreshTeam } from '../../team/team-api.ts'
 import { changedByLabel } from '../../team/team-model.ts'
 import { dateTimeLabel } from '../../time.ts'
-import { Input, onSaveKey, SaveBar } from '../../ui/form.tsx'
-import { Badge, Button, Note } from '../../ui/kit.tsx'
+import { CardInline, Input, onSaveKey, SaveBar } from '../../ui/form.tsx'
+import { Avatar, Badge, Button, Note } from '../../ui/kit.tsx'
 import { HelpTip } from '../../ui/HelpTip.tsx'
 import { Loading, Skeleton, SkeletonText } from '../../ui/LoadStates.tsx'
-import { type PageSection, SettingsLayout, useSection } from '../../ui/SettingsLayout.tsx'
+import { type PageSection, SettingsLayout, sectionParts, useSection } from '../../ui/SettingsLayout.tsx'
+import { movedHash } from '../../shell/useRoute.ts'
 import { Field, Section, TextInput } from '../fields.tsx'
 import { AvatarField } from './AvatarField.tsx'
 import {
@@ -196,6 +197,67 @@ function PasswordInput({
   )
 }
 
+/** What a link into Profile opens (`#account/profile/<part>`): its fields (`edit`) or the language line. */
+function linkedProfilePart(): string {
+  const address = typeof window === 'undefined' ? '' : window.location.hash
+  // An old link (`#account/preferences`) may still be in the address: the router rewrites it after this reads it.
+  return sectionParts('account', movedHash(address) ?? address).item
+}
+
+/**
+ * User settings › Profile (LIN-837): one card with your picture, name and email; Edit opens the fields under it. Below,
+ * what was Preferences: Language as a line and, in a workspace, your notifications there.
+ */
+function ProfilePage({ account, reload, hasWorkspace }: SectionProps & { hasWorkspace: boolean }) {
+  const t = useT()
+  const [part] = useState(linkedProfilePart)
+  const [editing, setEditing] = useState(part === 'edit')
+  // `=== false`: an account remembered from before this field existed says nothing either way.
+  const unconfirmed = account.user.emailVerified === false && account.methods.emailCode
+  return (
+    <div className="ws-general">
+      {unconfirmed && (
+        <ConfirmEmail
+          email={account.user.email}
+          onDone={reload}
+          why={t('account.profile.confirmEmail', { email: account.user.email })}
+        />
+      )}
+      <section className="k-card ws-identity" aria-label={t('account.nav.profile.label')}>
+        <div className="ws-identity-head">
+          <Avatar name={account.user.name || '?'} src={account.avatarUrl ?? null} size={56} />
+          <div className="ws-identity-text">
+            <h2>{account.user.name}</h2>
+            <span className="help">{account.user.email}</span>
+          </div>
+          <Button
+            size="sm"
+            variant={editing ? 'ghost' : 'secondary'}
+            aria-expanded={editing}
+            aria-controls="ac-profile-fields"
+            onClick={() => setEditing(open => !open)}
+          >
+            {editing ? t('settings.general.done') : t('settings.general.edit')}
+          </Button>
+        </div>
+        {editing && (
+          <div id="ac-profile-fields" className="adm-feature-body">
+            <CardInline.Provider value={true}>
+              <Profile account={account} reload={reload} hasWorkspace={hasWorkspace} />
+            </CardInline.Provider>
+          </div>
+        )}
+      </section>
+      <Preferences
+        locale={account.user.locale}
+        saved={() => void reload()}
+        hasWorkspace={hasWorkspace}
+        languageOpen={part === 'language'}
+      />
+    </div>
+  )
+}
+
 function Profile({ account, reload, hasWorkspace }: SectionProps & { hasWorkspace: boolean }) {
   const t = useT()
   const [name, setName] = useState(account.user.name)
@@ -210,78 +272,67 @@ function Profile({ account, reload, hasWorkspace }: SectionProps & { hasWorkspac
       await Promise.all([reload(), refreshTeam()]) // the Team list and call assignment show the new name
     }, t('account.profile.nameSaved'))
   }
-  // `=== false`: an account remembered from before this field existed says nothing either way.
-  const unconfirmed = account.user.emailVerified === false && account.methods.emailCode
   // The new address is proven with an email code, so it can only change where those are on.
   // On a white-label partner's own address the email is changed at the install's own (host-sessions.ts).
   const canChangeEmail = account.methods.emailCode && !account.methods.mainOrigin
   const [changingEmail, setChangingEmail] = useState(false)
   const [emailChanged, setEmailChanged] = useState<string | null>(null)
   return (
-    <>
-      {unconfirmed && (
-        <ConfirmEmail
-          email={account.user.email}
-          onDone={reload}
-          why={t('account.profile.confirmEmail', { email: account.user.email })}
-        />
-      )}
-      <form className="ac-form" onSubmit={save} onKeyDown={e => onSaveKey(e, dirty && !!trimmed)}>
-        <Section id="ac-profile" title={t('account.nav.profile.label')}>
-          {/* The picture is shown to the people you work with; without a workspace there is nobody to show it to. */}
-          {hasWorkspace && <AvatarField name={account.user.name} avatarUrl={account.avatarUrl ?? null} />}
-          <Field id="ac-name" label={t('account.profile.name')} error={trimmed ? null : t('account.profile.enterName')}>
-            <TextInput
-              id="ac-name"
-              value={name}
-              onChange={setName}
-              placeholder={t('account.profile.namePlaceholder')}
-              invalid={!trimmed}
-            />
-          </Field>
-          <Field
-            label={t('account.profile.email')}
-            tip={canChangeEmail ? t('account.profile.emailTipChange') : t('account.profile.emailTip')}
-          >
-            <div className="ac-inline">
-              <span className="ac-value">{account.user.email}</span>
-              {canChangeEmail && !changingEmail && (
-                <Button
-                  size="sm"
-                  title={t('account.profile.changeEmailTitle')}
-                  onClick={() => {
-                    setEmailChanged(null)
-                    setChangingEmail(true)
-                  }}
-                >
-                  {t('account.profile.change')}
-                </Button>
-              )}
-            </div>
-            {emailChanged && (
-              <span className="help" role="status">
-                {emailChanged}
-              </span>
+    <form className="ac-form" onSubmit={save} onKeyDown={e => onSaveKey(e, dirty && !!trimmed)}>
+      <Section id="ac-profile" title={t('account.nav.profile.label')}>
+        {/* The picture is shown to the people you work with; without a workspace there is nobody to show it to. */}
+        {hasWorkspace && <AvatarField name={account.user.name} avatarUrl={account.avatarUrl ?? null} />}
+        <Field id="ac-name" label={t('account.profile.name')} error={trimmed ? null : t('account.profile.enterName')}>
+          <TextInput
+            id="ac-name"
+            value={name}
+            onChange={setName}
+            placeholder={t('account.profile.namePlaceholder')}
+            invalid={!trimmed}
+          />
+        </Field>
+        <Field
+          label={t('account.profile.email')}
+          tip={canChangeEmail ? t('account.profile.emailTipChange') : t('account.profile.emailTip')}
+        >
+          <div className="ac-inline">
+            <span className="ac-value">{account.user.email}</span>
+            {canChangeEmail && !changingEmail && (
+              <Button
+                size="sm"
+                title={t('account.profile.changeEmailTitle')}
+                onClick={() => {
+                  setEmailChanged(null)
+                  setChangingEmail(true)
+                }}
+              >
+                {t('account.profile.change')}
+              </Button>
             )}
-          </Field>
-          {/* Inside the name's form, so a group of its own: Enter and its buttons never save the name. */}
-          {changingEmail && (
-            <ChangeEmail
-              current={account.user.email}
-              onCancel={() => setChangingEmail(false)}
-              onDone={async next => {
-                await Promise.all([reload(), refreshTeam()]) // the Team list shows members' addresses
-                setChangingEmail(false)
-                setEmailChanged(t('account.profile.emailChanged', { email: next }))
-              }}
-            />
+          </div>
+          {emailChanged && (
+            <span className="help" role="status">
+              {emailChanged}
+            </span>
           )}
-          <FormStatus request={request} />
-          {account.profileChangedBy && <p className="help">{changedByLabel(account.profileChangedBy)}</p>}
-        </Section>
-        <SaveBar dirty={dirty} saving={request.busy} disabled={!trimmed} onCancel={() => setName(account.user.name)} />
-      </form>
-    </>
+        </Field>
+        {/* Inside the name's form, so a group of its own: Enter and its buttons never save the name. */}
+        {changingEmail && (
+          <ChangeEmail
+            current={account.user.email}
+            onCancel={() => setChangingEmail(false)}
+            onDone={async next => {
+              await Promise.all([reload(), refreshTeam()]) // the Team list shows members' addresses
+              setChangingEmail(false)
+              setEmailChanged(t('account.profile.emailChanged', { email: next }))
+            }}
+          />
+        )}
+        <FormStatus request={request} />
+        {account.profileChangedBy && <p className="help">{changedByLabel(account.profileChangedBy)}</p>}
+      </Section>
+      <SaveBar dirty={dirty} saving={request.busy} disabled={!trimmed} onCancel={() => setName(account.user.name)} />
+    </form>
   )
 }
 
@@ -911,17 +962,7 @@ function ListSkeleton({ rows = 3, quiet = false }: { rows?: number; quiet?: bool
 }
 
 /** A section of the account while the account itself loads: its title at once, its fields in grey. */
-function AccountSkeleton({
-  current,
-  hasWorkspace,
-  error,
-  retry,
-}: {
-  current: SectionId
-  hasWorkspace: boolean
-  error: string | null
-  retry: () => void
-}) {
+function AccountSkeleton({ current, error, retry }: { current: SectionId; error: string | null; retry: () => void }) {
   const t = useT()
   const skeleton =
     current === 'security' ? (
@@ -941,29 +982,33 @@ function AccountSkeleton({
           <Skeleton width={72} height={32} />
         </div>
       </div>
-    ) : (
-      <>
-        {hasWorkspace && (
-          <Field label={t('account.picture.label')}>
-            <span className="ac-avatar">
-              <Skeleton width={56} height={56} className="sk-round" />
-              <Skeleton width={76} height={28} />
-            </span>
-          </Field>
-        )}
-        <Field label={t('account.profile.name')}>
-          <Skeleton shape="field" width="100%" />
-        </Field>
-        <Field label={t('account.profile.email')}>
-          <Skeleton shape="text" width={180} />
-        </Field>
-      </>
+    ) : null
+  // Profile: the shape of its card (picture, name, email, Edit).
+  if (!skeleton)
+    return (
+      <div className="ws-general">
+        <section className="k-card ws-identity">
+          <Loading
+            what={t('account.yourAccount')}
+            loading
+            error={error}
+            onRetry={retry}
+            skeleton={
+              <div className="ws-identity-head">
+                <Skeleton width={56} height={56} className="sk-round" />
+                <div className="ws-identity-text">
+                  <Skeleton shape="text" width={160} />
+                  <Skeleton shape="text" width={200} />
+                </div>
+                <Skeleton width={52} height={28} />
+              </div>
+            }
+          />
+        </section>
+      </div>
     )
   return (
-    <Section
-      id={current === 'security' ? 'ac-signin' : 'ac-profile'}
-      title={current === 'security' ? t('account.nav.security.label') : t('account.nav.profile.label')}
-    >
+    <Section id="ac-signin" title={t('account.nav.security.label')}>
       <Loading what={t('account.yourAccount')} loading error={error} onRetry={retry} skeleton={skeleton} />
     </Section>
   )
@@ -1066,11 +1111,12 @@ function Sessions() {
   )
 }
 
-// Notifications are a part of Preferences (`#account/notifications` opens it, useRoute.ts MOVED).
-type SectionId = 'profile' | 'preferences' | 'security' | 'sessions' | 'apiKeys'
-const SECTION_IDS: readonly SectionId[] = ['profile', 'preferences', 'security', 'sessions', 'apiKeys']
+// Language and notifications are under the profile card (LIN-837; `#account/preferences` and `#account/notifications`
+// open Profile, useRoute.ts MOVED).
+type SectionId = 'profile' | 'security' | 'sessions' | 'apiKeys'
+const SECTION_IDS: readonly SectionId[] = ['profile', 'security', 'sessions', 'apiKeys']
 
-/** The page's sections in the active language; without a workspace Preferences is the language alone. Also listed on Settings (SettingsHome). */
+/** The page's sections in the active language; without a workspace Profile has no notifications. Also listed on Settings (SettingsHome). */
 export function useAccountSections(hasWorkspace: boolean): readonly PageSection<SectionId>[] {
   const t = useT()
   return useMemo(
@@ -1080,8 +1126,8 @@ export function useAccountSections(hasWorkspace: boolean): readonly PageSection<
         // i18n-dynamic: account.nav.*
         label: t(`account.nav.${id}.label` as MessageKey),
         description:
-          id === 'preferences' && hasWorkspace
-            ? t('account.nav.preferences.descriptionNotify')
+          id === 'profile' && hasWorkspace
+            ? t('account.nav.profile.descriptionNotify')
             : t(`account.nav.${id}.description` as MessageKey),
       })),
     [t, hasWorkspace],
@@ -1217,17 +1263,9 @@ function OwnAccount({ hasWorkspace }: Props) {
         current={current}
       >
         {!props && (current === 'profile' || current === 'security') && (
-          <AccountSkeleton
-            current={current}
-            hasWorkspace={hasWorkspace}
-            error={query.error}
-            retry={() => void query.reload()}
-          />
+          <AccountSkeleton current={current} error={query.error} retry={() => void query.reload()} />
         )}
-        {props && current === 'profile' && <Profile {...props} hasWorkspace={hasWorkspace} />}
-        {current === 'preferences' && (
-          <Preferences locale={account?.user.locale} saved={() => void query.reload()} hasWorkspace={hasWorkspace} />
-        )}
+        {props && current === 'profile' && <ProfilePage {...props} hasWorkspace={hasWorkspace} />}
         {mainOrigin && (current === 'security' || current === 'sessions' || current === 'apiKeys') ? (
           <MainHostOnly section={current} origin={mainOrigin} />
         ) : (

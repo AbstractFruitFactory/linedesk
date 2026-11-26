@@ -495,10 +495,7 @@ function RecordingHint({
   if (!recorded && says)
     return (
       <span className="help as-recording-hint">
-        <T
-          k="settings.assistant.greeting.notRecorded"
-          values={{ link: appLink(sectionHash('workspace', 'recordings')) }}
-        />{' '}
+        <T k="settings.assistant.greeting.notRecorded" values={{ link: appLink('#workspace/general/recordings') }} />{' '}
         <Button size="sm" variant="ghost" onClick={() => onChange(withoutRecordingSentence(greeting))}>
           {t('settings.assistant.greeting.removeRecordingNotice')}
         </Button>
@@ -680,7 +677,7 @@ export function Languages({
             values={{
               named: draft.name.trim() ? 'yes' : 'no',
               name: draft.name.trim(),
-              link: appLink(sectionHash('workspace', 'general')),
+              link: appLink('#workspace/general/edit'),
             }}
           />
         ),

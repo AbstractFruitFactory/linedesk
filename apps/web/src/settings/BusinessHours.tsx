@@ -202,7 +202,7 @@ function TimeZoneLine({ zone, canEdit }: { zone: string; canEdit: boolean }) {
           k="settings.hours.timeZoneChange"
           values={{
             zone: timeZoneLabel(zone),
-            link: appLink('#workspace/general'),
+            link: appLink('#workspace/general/edit'),
           }}
         />
       ) : (

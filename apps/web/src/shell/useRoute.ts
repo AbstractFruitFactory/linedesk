@@ -137,7 +137,7 @@ export function linkNotice(target: LinkTarget): string | null {
 
 /**
  * Old links, exact paths first. Settings' sections went to Workspace settings (Team is a section of it), your notifications
- * are in Account › Preferences, Business hours and the webhook (Advanced) in the assistant's settings, Call details became Export calls, Needs
+ * are in User settings › Profile, Business hours and the webhook (Advanced) in the assistant's settings, Call details became Export calls, Needs
  * review became How <assistant> did.
  */
 const MOVED: Record<string, string> = {
@@ -145,11 +145,18 @@ const MOVED: Record<string, string> = {
   'settings/assistant': 'assistant',
   'settings/hours': 'assistant/hours',
   'settings/webhooks': 'assistant/advanced/webhook',
-  'settings/fields': 'workspace/export',
-  'settings/notifications': 'account/preferences',
-  'assistant/notifications': 'account/preferences',
+  'settings/fields': 'workspace/general/export',
+  // Recordings and Export calls became lines of Workspace settings › General (LIN-837).
+  'settings/recordings': 'workspace/general/recordings',
+  'settings/export': 'workspace/general/export',
+  'workspace/recordings': 'workspace/general/recordings',
+  'workspace/export': 'workspace/general/export',
+  'settings/notifications': 'account/profile',
+  'assistant/notifications': 'account/profile',
   // Your notifications became a part of Preferences.
-  'account/notifications': 'account/preferences',
+  'account/notifications': 'account/profile',
+  // Preferences became a part of Profile (LIN-837).
+  'account/preferences': 'account/profile',
   team: 'workspace/team',
   // API keys and Zapier left Workspace settings for their own page (LIN-340).
   'settings/developers': 'integrations/api-keys',
@@ -166,7 +173,7 @@ function movedPath(path: string): string | null {
   const [head, ...rest] = path.split('/')
   if (head === 'team') return 'workspace/team'
   // The assistant's notifications (`#assistant/<id>/notifications`) were always your own.
-  if (head === 'assistant' && rest.length === 2 && rest[1] === 'notifications') return 'account/preferences'
+  if (head === 'assistant' && rest.length === 2 && rest[1] === 'notifications') return 'account/profile'
   // Phone numbers (also one number), recordings, export and unknown sections: the same place in
   // Workspace settings; an unknown one then shows General (knownSectionHash).
   if (head === 'settings' && rest.length > 0) return `workspace/${rest.join('/')}`

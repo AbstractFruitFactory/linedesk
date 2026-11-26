@@ -239,7 +239,7 @@ export function goLiveItems(facts: GoLiveFacts, assistant: string): GoLiveItem[]
       label: t('inbox.goLive.push.label'),
       hint: t('inbox.goLive.push.hint', { brand: brandName() }),
       done: facts.pushOn,
-      href: '#account/preferences',
+      href: '#account/profile',
     })
   items.push({
     id: 'team',

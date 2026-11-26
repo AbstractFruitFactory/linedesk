@@ -14,6 +14,12 @@ vi.mock('./settings-api.ts', () => ({
 vi.mock('../store.tsx', () => ({ useRun: () => vi.fn(), useRows: () => [], useAssistants: () => [] }))
 
 const { WorkspaceGeneral } = await import('./WorkspaceGeneral.tsx')
+// The fields are under the business card's Edit: the link that opens them (LIN-837).
+vi.stubGlobal('window', {
+  location: { hash: '#workspace/general/edit' },
+  addEventListener() {},
+  removeEventListener() {},
+})
 
 test('a member sees why once, at the top of the section, not under every field', () => {
   const html = renderToStaticMarkup(

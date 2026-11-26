@@ -128,8 +128,6 @@
   "nav.apiKeys.description": "Schlüssel für Kommandozeile, KI-Tools und Skripte",
   "nav.apiKeys.label": "Persönliche API-Schlüssel",
   "nav.notifications.label": "Benachrichtigungen",
-  "nav.preferences.description": "Sprache",
-  "nav.preferences.descriptionNotify": "Sprache und Benachrichtigungen",
   "nav.preferences.label": "Präferenzen",
   "nav.profile.description": "Dein Bild und dein Name",
   "nav.profile.label": "Profil",

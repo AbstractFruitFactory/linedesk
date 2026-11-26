@@ -1,6 +1,11 @@
-// Workspace settings › General: what is the same for the whole workspace. The business name (workspace.rename), the kind of business (LIN-680),
-// the workspace icon (WorkspaceIconField), the country (Automatic until set: workspace-locale.ts), the time zone (moved here from the assistant's Advanced section;
-// Hours & holidays links here) and the value of a booked appointment (also set from the Insights summary). Owners and admins change them; members see them, with one note on top saying why they can't.
+// Workspace settings › General: what is the same for the whole workspace (LIN-837). On top one card says who the
+// business is: its icon, its name and one line with the kind of business, the country and the time there. Edit (members:
+// Details) opens the fields under it: the business name (workspace.rename), the workspace icon (WorkspaceIconField),
+// the kind of business (LIN-680), the country (Automatic until set: workspace-locale.ts), the time zone (Hours &
+// holidays links here) and the value of a booked appointment (also set from the Insights summary). Owners and admins
+// change them; members see them, with one note on top saying why they can't. Under Calls, lines as on Server admin ›
+// Features: Recordings and, for owners and admins, Export calls. `#workspace/general/edit`, `…/recordings` and
+// `…/export` open the part they name.
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '@linedesk/i18n/react'
 import { showAppointmentValue } from '../insights/Insights.tsx'
@@ -11,7 +16,7 @@ import { Loading, Skeleton } from '../ui/LoadStates.tsx'
 import { AppointmentValue } from './AppointmentValue.tsx'
 import { useAppointmentsInUse } from './appointmentsInUse.ts'
 import { TimeZoneSelect } from './BusinessHours.tsx'
-import { Field, FollowsLine, ReadOnlyNote, Section } from './fields.tsx'
+import { Field, FollowsLine, ReadOnlyNote } from './fields.tsx'
 import { rejectionText } from '../shell/rejections.ts'
 import {
   callAction,
@@ -31,6 +36,17 @@ import { kindLabel, kindOptions } from './businessKind.ts'
 import { type BusinessKind, phoneCountryName, type WorkspaceCountrySource } from '@linedesk/actions'
 import { i18n } from '../i18n/index.tsx'
 import { useNow } from './TimeZonePicker.tsx'
+import { FeatureLine, LineGroup, useOpenLines } from '../admin/FeatureLine.tsx'
+import '../admin/admin.css'
+import { WorkspaceMark, workspaceIconOf } from '../shell/WorkspaceMark.tsx'
+import { useWorkspaces } from '../shell/WorkspaceSwitcher.tsx'
+import { tabWorkspace } from '../tabWorkspace.ts'
+import { Button } from '../ui/kit.tsx'
+import { sectionParts } from '../ui/SettingsLayout.tsx'
+import { movedHash } from '../shell/useRoute.ts'
+import { ExportCalls } from './ExportCalls.tsx'
+import { Recordings, useRecordingState } from './Recordings.tsx'
+import { zoneCity } from './timeZones.ts'
 
 /** Where an automatic country comes from ("from your assistant's number"); null when there is nothing to name. */
 const countrySourceLabel = (source: WorkspaceCountrySource): string | null =>
@@ -105,16 +121,113 @@ type Props = {
   toast: (text: string) => void
 }
 
+type Line = 'recordings' | 'export'
+
+/** What a link into General opens (`#workspace/general/<part>`): the fields (`edit`) or one of the lines. */
+function linkedPart(): { edit: boolean; lines: Line[] } {
+  const address = typeof window === 'undefined' ? '' : window.location.hash
+  // An old link (`#workspace/recordings`) may still be in the address: the router rewrites it after this reads it.
+  const { item } = sectionParts('workspace', movedHash(address) ?? address)
+  return { edit: item === 'edit', lines: item === 'recordings' || item === 'export' ? [item] : [] }
+}
+
 /**
- * General: the business name, icon, country, time zone and appointment value: the section the page opens at, and the
- * one whose settings an AI agent can change (the top bar's "Edit with AI", AgentChange.tsx; the team, numbers,
- * recordings, API keys and the danger zone it cannot).
+ * General: the business card (Edit opens its fields) and the Calls lines. The section the page opens at, and the one
+ * whose settings an AI agent can change (the top bar's "Edit with AI", AgentChange.tsx; the team, numbers, recordings,
+ * API keys and the danger zone it cannot).
  */
 export function WorkspaceGeneral({ canEdit, name, onRenamed, toast }: Props) {
   const t = useT()
+  const [linked] = useState(linkedPart)
+  const [editing, setEditing] = useState(linked.edit)
+  const line = useOpenLines<Line>(linked.lines)
+  const recording = useRecordingState()
+  // A link to a part while General is already open (Hours' "change the time zone"): it opens too.
+  useEffect(() => {
+    const onHash = () => {
+      const part = linkedPart()
+      if (part.edit) setEditing(true)
+      for (const id of part.lines) if (!line(id).open) line(id).onToggle()
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [line])
+  return (
+    <div className="ws-general">
+      <section className="k-card ws-identity" aria-label={t('settings.workspace.nav.general.label')}>
+        <div className="ws-identity-head">
+          <WorkspaceMark name={name} iconUrl={workspaceIconOf(useWorkspaces(), tabWorkspace() ?? '')} size="lg" />
+          <div className="ws-identity-text">
+            <h2>{name}</h2>
+            <IdentityLine />
+          </div>
+          <Button
+            size="sm"
+            variant={editing ? 'ghost' : 'secondary'}
+            aria-expanded={editing}
+            aria-controls="ws-general-fields"
+            onClick={() => setEditing(open => !open)}
+          >
+            {editing
+              ? t('settings.general.done')
+              : canEdit
+                ? t('settings.general.edit')
+                : t('settings.general.details')}
+          </Button>
+        </div>
+        {editing && (
+          <div id="ws-general-fields" className="adm-feature-body">
+            <GeneralFields canEdit={canEdit} name={name} onRenamed={onRenamed} toast={toast} />
+          </div>
+        )}
+      </section>
+      <LineGroup>{t('settings.general.calls')}</LineGroup>
+      <FeatureLine
+        title={t('settings.recordings.title')}
+        summary={t('settings.recordings.summary')}
+        help={recording?.warning ? t('settings.recordings.helpOff') : t('settings.recordings.help')}
+        state={recording}
+        {...line('recordings')}
+      >
+        <Recordings canEdit={canEdit} toast={toast} />
+      </FeatureLine>
+      {/* Members can't export calls (call:export): no line. */}
+      {canEdit && (
+        <FeatureLine
+          title={t('settings.export.title')}
+          summary={t('settings.export.description')}
+          state={undefined}
+          label={t('settings.export.open')}
+          {...line('export')}
+        >
+          <ExportCalls toast={toast} />
+        </FeatureLine>
+      )}
+    </div>
+  )
+}
+
+/** Under the business name: its kind, its country and the time there ("11:41 PM in Los Angeles"); nothing while loading. */
+function IdentityLine() {
+  const t = useT()
+  const data = useWorkspaceSettings().data
+  const now = useNow()
+  if (!data) return <Skeleton width={260} height={14} />
+  const parts = [
+    data.businessKind ? kindLabel(data.businessKind) : null,
+    phoneCountryName(data.resolvedCountry ?? 'US', i18n()),
+    data.timeZone
+      ? t('settings.general.identity.time', { time: clockIn(data.timeZone, now), city: zoneCity(data.timeZone) })
+      : null,
+  ].filter(Boolean)
+  return <span className="help">{parts.join(' · ')}</span>
+}
+
+/** The card's fields, opened with Edit (or Details). */
+function GeneralFields({ canEdit, name, onRenamed, toast }: Props) {
   const appointments = useAppointmentsInUse()
   return (
-    <Section id="ws-general" title={t('settings.workspace.nav.general.label')}>
+    <>
       {/* Members: why nothing here can change, once at the top, not under every field. */}
       {!canEdit && <ReadOnlyNote />}
       <BusinessName canEdit={canEdit} name={name} onRenamed={onRenamed} toast={toast} />
@@ -125,7 +238,7 @@ export function WorkspaceGeneral({ canEdit, name, onRenamed, toast }: Props) {
       <TimeZone canEdit={canEdit} />
       {/* No calendar and no booking yet: nothing to multiply the appointment value by. */}
       {appointments && <Value canEdit={canEdit} toast={toast} />}
-    </Section>
+    </>
   )
 }
 

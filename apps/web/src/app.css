@@ -750,11 +750,10 @@ a.auth-switch {
 }
 /* The same quiet line at the foot of Account settings (settings/account), under the open section's card. */
 /* Preferences: the member's notifications below Language, set off by a line (settings/Notifications.tsx). */
+/* User settings › Profile › Notifications (LIN-837): the switches in a card of their own under the group heading. */
 .ac-notify {
   display: grid;
   gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
 }
 .ac-legal {
   padding: 4px 2px 0;
@@ -2512,66 +2511,6 @@ button.k-link {
   padding: 6px 8px;
 }
 
-/* Settings, Recordings: the caller privacy notice template, folded away by default ("Show text"), then as it will be
-   pasted (paragraphs, wrapped). */
-.st-privacy-disclaimer {
-  margin: 0;
-  color: var(--ink-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-.st-privacy-more > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  list-style: none;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ink-muted);
-}
-.st-privacy-more > summary::-webkit-details-marker {
-  display: none;
-}
-.st-privacy-more > summary:hover {
-  color: var(--ink);
-}
-.st-privacy-more > summary:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-  border-radius: var(--radius-sm);
-}
-.st-privacy-chevron {
-  transform: rotate(-90deg);
-  transition: transform 120ms ease;
-}
-.st-privacy-more[open] .st-privacy-chevron {
-  transform: none;
-}
-.st-privacy-body {
-  margin-top: 10px;
-}
-.st-privacy-fill {
-  margin: 0 0 8px;
-  color: var(--ink-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-.st-privacy-text {
-  margin: 0;
-  padding: 10px 12px;
-  max-height: 320px;
-  overflow-y: auto;
-  font: inherit;
-  font-size: 13px;
-  line-height: 20px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: var(--ink);
-  background: var(--surface-hover);
-  border-radius: var(--radius-sm);
-}
-
 /* How <assistant> did on this call (owners and admins): a quiet card under the summary, the score in words, at most
    three issues, the questions it could not answer and Done. */
 .evc {
@@ -3030,4 +2969,35 @@ button.k-link {
   .app:has(.cv-foot) .toast {
     bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
+}
+
+/* Workspace settings › General (LIN-837): the business card on top (icon, name, one line; Edit opens the fields under a
+   hairline), then the Calls lines in Server admin › Features' look. */
+.ws-general {
+  display: grid;
+  gap: 12px;
+}
+.ws-identity-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.ws-identity-text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.ws-identity-text h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.ws-identity .adm-feature-body {
+  margin-top: 14px;
+}
+.ws-general > .adm-feature-group {
+  margin-top: 12px;
 }

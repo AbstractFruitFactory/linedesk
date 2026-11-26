@@ -74,10 +74,10 @@ describe('⌘K places (LIN-165)', () => {
   it('rename, time zone, appointment value, notifications and leave are found by typing, and open their section', () => {
     const c = { ...context(), appointmentsInUse: true }
     const places: [string, ...unknown[]][] = [
-      ['Rename workspace', 'workspace', 'general'],
-      ['Time zone', 'workspace', 'general'],
-      ['Appointment value', 'workspace', 'general'],
-      ['Notifications', 'account', 'preferences'],
+      ['Rename workspace', 'workspace', 'general/edit'],
+      ['Time zone', 'workspace', 'general/edit'],
+      ['Appointment value', 'workspace', 'general/edit'],
+      ['Notifications', 'account', 'profile'],
       ['Leave workspace…', 'workspace', 'danger'],
     ]
     for (const [label, ...to] of places) {

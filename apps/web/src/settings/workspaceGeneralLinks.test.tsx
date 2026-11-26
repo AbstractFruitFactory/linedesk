@@ -1,5 +1,6 @@
-// Workspace settings › General: no workspace call language (removed 2026-11-16; the assistant's main language picks the
-// call language), and during support access every field is read-only and says why.
+// Workspace settings › General: the business card with Edit and the Calls lines (LIN-837), no workspace call language
+// (removed 2026-11-16; the assistant's main language picks the call language), and during support access every field is
+// read-only and says why.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test, vi } from 'vitest'
 
@@ -16,12 +17,29 @@ vi.mock('../shell/WorkspaceSwitcher.tsx', () => ({ useWorkspaces: () => [] }))
 const { WorkspaceGeneral } = await import('./WorkspaceGeneral.tsx')
 const { SupportAccessContext } = await import('../supportAccess.ts')
 
-const render = (canEdit: boolean, supportAccess = false) =>
-  renderToStaticMarkup(
+const render = (canEdit: boolean, supportAccess = false, hash = '#workspace/general/edit') => {
+  vi.stubGlobal('window', { location: { hash }, addEventListener() {}, removeEventListener() {} })
+  return renderToStaticMarkup(
     <SupportAccessContext.Provider value={supportAccess}>
       <WorkspaceGeneral canEdit={canEdit} name="Brightwater Plumbing & Heating" onRenamed={() => {}} toast={() => {}} />
     </SupportAccessContext.Provider>,
   )
+}
+
+test('closed: the business card with Edit, then Recordings and (owners and admins) Export calls as lines', () => {
+  const admin = render(true, false, '#workspace/general')
+  expect(admin).toContain('<h2>Brightwater Plumbing &amp; Heating</h2>')
+  expect(admin).toContain('>Edit<')
+  expect(admin).not.toContain('id="ws-name"')
+  expect(admin).toContain('Recordings')
+  expect(admin).toContain('Export calls')
+  expect(admin).not.toContain('Caller privacy notice')
+  const member = render(false, false, '#workspace/general')
+  expect(member).toContain('>Details<')
+  expect(member).not.toContain('Export calls')
+  // A link to a line opens it.
+  expect(render(true, false, '#workspace/general/export')).toContain('Export CSV')
+})
 
 test('there is no call language field, for admins and read-only members alike', () => {
   for (const canEdit of [true, false]) {

@@ -74,7 +74,7 @@ describe('go-live checklist', () => {
       '#workspace/phone',
       null,
       '#assistant/booking',
-      '#account/preferences',
+      '#account/profile',
       '#workspace/team',
     ])
     expect(items[0]!.hint).toContain('Maya')

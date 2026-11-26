@@ -8,6 +8,7 @@ import { type MouseEvent, type ReactNode, useEffect, useState } from 'react'
 import { Select } from './controls.tsx'
 import './settings-layout.css'
 import { useT } from '@linedesk/i18n/react'
+import { movedHash } from '../shell/useRoute.ts'
 
 export type PageSection<T extends string = string> = {
   id: T
@@ -68,7 +69,9 @@ export function knownSectionHash(page: string, sections: readonly PageSection[],
 export function useSection<T extends string>(page: string, sections: readonly PageSection<T>[]): T {
   const [current, setCurrent] = useState(() => sectionOf(page, sections, window.location.hash))
   useEffect(() => {
-    const show = (hash: string) => {
+    const show = (address: string) => {
+      // An old link (`#workspace/recordings`): its new place, before the router rewrites the address.
+      const hash = movedHash(address) ?? address
       const known = knownSectionHash(page, sections, hash)
       if (known && hash === window.location.hash) window.history.replaceState(null, '', known)
       setCurrent(sectionOf(page, sections, hash))
