@@ -173,21 +173,6 @@ function useNeedsCalendar(canEdit: boolean): boolean {
 }
 
 /**
- * One assistant's sections with their marks, for those not on its page (Settings, SettingsHome): the open questions on
- * Business info, the calendar to-do on Booking & calendar. The page itself marks them from its draft (Form).
- */
-export function useAssistantSections(assistant: Assistant, canEdit: boolean): readonly PageSection<SectionId>[] {
-  const t = useT()
-  const openItems = openGroupCount(useRows('knowledge_questions'), assistant.id)
-  const name = assistant.name.trim() || t('settings.assistant.name.fallback')
-  const bookingTodo = useNeedsCalendar(canEdit) ? t('settings.assistant.section.booking.needsCalendar', { name }) : null
-  return useMemo(
-    () => sectionsFor(sectionsIn(t), canEdit, openItems, bookingTodo),
-    [t, canEdit, openItems, bookingTodo],
-  )
-}
-
-/**
  * Which pipelines this workspace may use (voice.options: those set up, narrowed to the instance admin's pick); null
  * while not known, and from an API of an older version (during an update), which only says whether a realtime model
  * is connected: then nothing is said about them.

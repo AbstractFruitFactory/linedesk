@@ -71,18 +71,13 @@ export const pages = {
     },
     render: p => <Insights canEdit={p.canEditSettings} toast={p.toast} />,
   },
-  // Every setting starts here: the assistant, Workspace settings and User settings in one overview (G S).
+  // Every setting starts here: three entries, the assistant, the workspace and you (G S).
   settings: {
     get title() {
       return i18n().t('shell.page.settings')
     },
     render: p => (
-      <SettingsHome
-        canEdit={p.canEditSettings}
-        billing={!!p.billing}
-        workspaceName={p.workspaceName}
-        isInstanceAdmin={p.isInstanceAdmin}
-      />
+      <SettingsHome billing={!!p.billing} workspaceName={p.workspaceName} isInstanceAdmin={p.isInstanceAdmin} />
     ),
   },
   assistant: {

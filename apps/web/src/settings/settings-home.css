@@ -1,73 +1,120 @@
-/* Settings (SettingsHome.tsx): the assistant large on top, Workspace settings and User settings side by side below. */
-.sh-wrap { max-width: 1040px; margin: 0 auto; padding: 32px 24px 56px; display: grid; gap: 20px; }
-.sh-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
-
-.sh-card { background: var(--surface-raised); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 24px 24px 14px; min-width: 0; }
-.sh-assistant { padding: 26px 28px 28px; }
-
-/* An area's head: mark, its name, one line. */
-.sh-head { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
-.sh-head.is-big { margin-bottom: 18px; }
-.sh-head-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.sh-title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.sh-title { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
-.sh-title:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.sh-line { font-size: 14px; line-height: 20px; color: var(--ink-muted); margin-top: 2px; }
-.sh-keys { align-self: flex-start; }
-
-/* The assistant's mark: the waveform on the dark square (the nav's Assistant icon), as large as the other two marks. */
-.sh-mark { display: grid; place-items: center; flex: none; background: var(--signal); color: var(--on-signal); }
-.sh-mark-lg { width: 48px; height: 48px; border-radius: 12px; align-self: flex-start; }
-.sh-mark-md { width: 48px; height: 48px; border-radius: 12px; background: var(--surface-hover); color: var(--ink); align-self: flex-start; }
-.sh-mark-sm { width: 30px; height: 30px; border-radius: 9px; }
-
-.sh-state { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.sh-state-words { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-muted); }
-
-/* Several assistants: one chip each above the head; the picked one dark. */
-.sh-switch { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
-.sh-switch-item { display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 7px; border: 0; border-radius: var(--radius-md); background: var(--surface-hover); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.sh-switch-item:hover { background: var(--surface-strong, #ebe9e3); }
-.sh-switch-item[aria-selected="true"] { background: var(--signal); color: var(--on-signal); }
-.sh-switch-item[aria-selected="true"] .sh-mark { background: var(--on-signal); color: var(--signal); }
-.sh-switch-text { display: grid; line-height: 1.25; }
-.sh-switch-text b { font-size: 14px; font-weight: 600; }
-.sh-switch-text span { font-size: 12px; opacity: 0.72; }
-.sh-switch-item:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-
-/* The assistant's sections: four tiles a row. */
-.sh-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.sh-tile { box-sizing: border-box; display: grid; align-content: start; gap: 4px; height: 100%; padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-hover); color: var(--ink); text-decoration: none; transition: background-color 120ms; }
-.sh-tile:hover { background: var(--surface-strong, #ebe9e3); }
-.sh-tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.sh-tile-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.sh-tile-head b { font-weight: 600; }
-.sh-tile-line { font-size: 12.5px; line-height: 17px; color: var(--ink-muted); }
-
-/* Workspace settings and User settings: one short row per section (the head's sentence says what is in there). */
-.sh-rows { list-style: none; margin: 0 -10px; padding: 0; }
-.sh-rows li + li .sh-row { box-shadow: 0 -1px 0 var(--line); }
-.sh-row { box-sizing: border-box; display: grid; grid-template-columns: 16px minmax(0, 1fr) 15px; align-items: center; gap: 12px; padding: 8px 10px; border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; font-size: 14px; }
-.sh-row > svg:first-child { color: var(--ink-muted); }
-.sh-row b { font-weight: 500; }
-.sh-row-go { color: var(--ink-muted); }
-.sh-row:hover { background: var(--surface-hover); box-shadow: none; }
-.sh-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-
-/* Leave, hand over or delete the workspace: a quiet link under the rows. */
-.sh-danger { display: inline-block; margin: 10px 0 6px; font-size: 13px; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.sh-danger:hover { color: var(--ink); }
-.sh-danger:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
-
-@media (max-width: 960px) {
-  .sh-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sh-pair { grid-template-columns: 1fr; }
+/* Settings (SettingsHome.tsx): one raised card with three entries (the assistant, the workspace, you), divided by
+   hairlines. Each entry is a link: mark, title, one line, a quiet status, the chevron. */
+.page-in.sh-page {
+  max-width: 680px;
 }
+.sh-list {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.sh-entry {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 14px 16px;
+  color: var(--ink);
+  text-decoration: none;
+  border-top: 1px solid var(--line);
+  transition: background-color 120ms;
+}
+.sh-list > .sh-entry:first-child,
+.sh-list > :first-child > .sh-entry:first-child {
+  border-top: 0;
+}
+a.sh-entry:hover {
+  background: var(--surface-hover);
+}
+a.sh-entry:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.sh-entry-lead {
+  display: inline-flex;
+  flex: none;
+}
+/* One mark size for all three: the assistant's square, the workspace's square, your round picture. */
+.sh-entry-lead .ws-initial.is-lg {
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+}
+.sh-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--signal);
+  color: var(--on-signal);
+}
+.sh-mark-sk {
+  border-radius: var(--radius-md);
+}
+
+.sh-entry-text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.sh-entry-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+.sh-entry-title b {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sh-entry-meta {
+  flex: none;
+  font-size: 13px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sh-entry-line {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+
+.sh-entry-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.sh-entry-go {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+/* Phone: the status goes under the line, so the title and its line keep the width. */
 @media (max-width: 560px) {
-  .sh-wrap { padding: 16px 12px 40px; gap: 12px; }
-  .sh-card, .sh-assistant { padding: 18px 16px 10px; }
-  .sh-head .sh-keys { display: none; }
-  .sh-tiles { grid-template-columns: 1fr; gap: 0; margin: 0 -10px; }
-  .sh-tiles li + li .sh-tile { box-shadow: 0 -1px 0 var(--line); }
-  .sh-tile { background: none; border-radius: var(--radius-sm); padding: 10px; }
+  .sh-entry {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 14px;
+  }
+  .sh-entry-text {
+    flex-basis: calc(100% - 40px - 14px - 16px - 28px);
+  }
+  .sh-entry-status {
+    order: 3;
+    flex-basis: 100%;
+    padding-left: 54px;
+  }
 }
