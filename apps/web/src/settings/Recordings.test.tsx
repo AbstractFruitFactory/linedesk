@@ -51,6 +51,15 @@ test('recording on: no note, the controls work as before', () => {
   expect(disabledControls(render(true, false))).toBe(1)
 })
 
+test('a member sees why nothing changes, once at the top, also with recording off on the server', () => {
+  for (const on of [true, false]) {
+    const html = render(on, false)
+    expect(html.split('Only admins can change these settings.').length - 1).toBe(1)
+    expect(html).not.toContain('Only admins can change this.')
+  }
+  expect(render(true)).not.toContain('Only admins can change')
+})
+
 test('law hints by setting and country: only notes, every control stays usable (A4, A5)', () => {
   const eu = "In the EU and the UK, recording a call usually needs the caller's consent"
   const long = 'Privacy laws such as the GDPR'

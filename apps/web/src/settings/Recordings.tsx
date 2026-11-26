@@ -12,7 +12,7 @@ import { Select, type SelectOption } from '../ui/controls.tsx'
 import type { LineState } from '../ui/FeatureLine.tsx'
 import { Note } from '../ui/kit.tsx'
 import { Loading, Skeleton } from '../ui/LoadStates.tsx'
-import { useReadOnlyNote } from './readOnly.ts'
+import { ReadOnlyNote } from './fields.tsx'
 import { patchWorkspaceSettings, useWorkspaceSettings } from './settings-api.ts'
 import { FormField } from '../ui/form.tsx'
 
@@ -64,7 +64,6 @@ const LONG_RETENTION_DAYS = 90
 
 export function Recordings({ canEdit, toast }: { canEdit: boolean; toast: (text: string) => void }) {
   const t = useT()
-  const readOnly = useReadOnlyNote()
   const run = useRun()
   const settings = useWorkspaceSettings()
   const days = settings.data?.recordingRetentionDays
@@ -97,6 +96,8 @@ export function Recordings({ canEdit, toast }: { canEdit: boolean; toast: (text:
 
   return (
     <>
+      {/* Members: why nothing here can change, once at the top, as on General's fields (also with recording off). */}
+      {!canEdit && <ReadOnlyNote />}
       {settings.data && !recordingOn && <RecordingOffNote />}
       <Loading
         what={t('settings.recordings.loadWhat')}
@@ -113,7 +114,7 @@ export function Recordings({ canEdit, toast }: { canEdit: boolean; toast: (text:
           <FormField
             id="st-retention"
             label={t('settings.recordings.keepFor')}
-            description={canEdit || !recordingOn ? lawHints.join(' ') || undefined : readOnly}
+            description={lawHints.join(' ') || undefined}
           >
             <div>
               <Select

@@ -35,7 +35,10 @@ test('closed: the business card with Edit, then Recordings and (owners and admin
   expect(admin).toContain('Export calls')
   expect(admin).not.toContain('Caller privacy notice')
   const member = render(false, false, '#workspace/general')
-  expect(member).toContain('>Details<')
+  // Members only look: Show, never Details or Change.
+  expect(member).toContain('>Show<')
+  expect(member).not.toContain('>Details<')
+  expect(member).not.toContain('>Change<')
   expect(member).not.toContain('Export calls')
   // A link to a line opens it.
   expect(render(true, false, '#workspace/general/export')).toContain('Export CSV')
@@ -53,5 +56,7 @@ test('during support access every field is read-only and says why', () => {
   const html = render(false, true)
   expect(html).toContain('Read-only while you are signed in as another user.')
   expect(html).not.toContain('Only admins can change this.')
-  expect(html).toMatch(/id="ws-name"[^>]*readOnly|readOnly[^>]*id="ws-name"/i)
+  // The name reads as text, not as a field that looks as if it could change.
+  expect(html).toContain('<span class="ws-value-text" id="ws-name">')
+  expect(html).not.toMatch(/<input[^>]*id="ws-name"/)
 })

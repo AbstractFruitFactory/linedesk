@@ -1,6 +1,6 @@
 // Workspace settings › General: what is the same for the whole workspace (LIN-837). On top one card says who the
 // business is: its icon, its name and one line with the kind of business, the country and the time there. Edit (members:
-// Details) opens the fields under it: the business name (workspace.rename), the workspace icon (WorkspaceIconField),
+// Show) opens the fields under it: the business name (workspace.rename), the workspace icon (WorkspaceIconField),
 // the kind of business (LIN-680), the country (Automatic until set: workspace-locale.ts), the time zone (Hours &
 // holidays links here) and the value of a booked appointment (also set from the Insights summary). Owners and admins
 // change them; members see them, with one note on top saying why they can't. Under Calls, lines as on Server admin ›
@@ -161,7 +161,8 @@ export function WorkspaceGeneral({ canEdit, name, onRenamed, toast }: Props) {
         mark={<WorkspaceMark name={name} iconUrl={workspaceIconOf(useWorkspaces(), tabWorkspace() ?? '')} size="lg" />}
         name={name}
         line={<IdentityLine />}
-        editLabel={canEdit ? t('settings.general.edit') : t('settings.general.details')}
+        // Members only look: Show, as on every line they cannot change.
+        editLabel={canEdit ? t('settings.general.edit') : t('admin.features.show')}
         open={editing}
         onToggle={() => setEditing(open => !open)}
         bodyId="ws-general-fields"
@@ -175,6 +176,7 @@ export function WorkspaceGeneral({ canEdit, name, onRenamed, toast }: Props) {
         summary={t('settings.recordings.summary')}
         help={recording?.warning ? t('settings.recordings.helpOff') : t('settings.recordings.help')}
         state={recording}
+        view={!canEdit}
         {...line('recordings')}
       >
         <Recordings canEdit={canEdit} toast={toast} />
@@ -270,6 +272,17 @@ function BusinessName({ canEdit, name, onRenamed, toast }: Props) {
     }
   }
 
+  // Members: the name as text like the fields under it, not a field that looks as if it could change.
+  if (!canEdit)
+    return (
+      <FormField id="ws-name" label={t('settings.general.name.label')} help={t('settings.general.name.tip')}>
+        <div className="ws-value">
+          <span className="ws-value-text" id="ws-name">
+            {name}
+          </span>
+        </div>
+      </FormField>
+    )
   return (
     <FormField
       id="ws-name"
@@ -280,7 +293,6 @@ function BusinessName({ canEdit, name, onRenamed, toast }: Props) {
       <Input
         id="ws-name"
         value={draft}
-        readOnly={!canEdit}
         invalid={!!problem}
         autoComplete="organization"
         onChange={e => setDraft(e.target.value)}

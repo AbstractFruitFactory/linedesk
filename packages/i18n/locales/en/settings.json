@@ -803,7 +803,6 @@
   "general.country.source": "{source, select, assistant_number {from your assistant's number} business_phone {from your business phone} holidays {from your holiday calendar} sign_up_location {from where the workspace was created} time_zone {from the time zone it was created in} browser_language {from the browser language it was created in} other {automatic}}",
   "general.country.tip": "Where the business is. Phone numbers, the forwarding guide, holidays and the currency start with it, and the assistant reads the numbers callers say the way they are written there.",
   "general.country.what": "The country",
-  "general.details": "Details",
   "general.edit": "Edit",
   "general.identity.time": "{time} in {city}",
   "general.kind.label": "Kind of business",
