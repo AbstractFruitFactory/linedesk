@@ -1726,8 +1726,6 @@
   "testCall.transcript.you": "Tú",
   "testCall.unmute": "Activar sonido",
   "testCall.unmuteTip": "Activar tu micrófono",
-  "testCall.voiceDown": "{name} todavía no puede atender llamadas: el servicio de voz no está configurado. Pregúntale a tu administrador del servidor.",
-  "testCall.voiceDownOperator": "{name} todavía no puede atender llamadas: el servicio de voz no está configurado. Configúralo en Administración del servidor › Proveedores.",
   "testCall.wait.answer": "Esperando a que conteste {name}…",
   "testCall.wait.assistant": "Conectando con {name}…",
   "testCall.wait.microphone": "Conectando tu micrófono…",

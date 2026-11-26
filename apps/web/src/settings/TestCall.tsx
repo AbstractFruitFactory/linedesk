@@ -249,7 +249,7 @@ export function useTestCall(canStart: boolean, assistant?: { id: string; name: s
     blockedReason: !canStart
       ? t(supportAccess ? 'settings.testCall.supportAccess' : 'settings.testCall.onlyAdmins')
       : voiceDown
-        ? t(operator ? 'settings.testCall.voiceDownOperator' : 'settings.testCall.voiceDown', { name })
+        ? t(operator ? 'settings.testCall.serverDownOperator' : 'settings.testCall.serverDown')
         : null,
     /** Start is off only because the voice service isn't set up, and this viewer can set it up: a line may link there. */
     voiceFixable: canStart && voiceDown && operator,
