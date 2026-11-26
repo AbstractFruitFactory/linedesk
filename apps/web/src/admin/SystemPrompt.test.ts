@@ -1,6 +1,6 @@
-import { PROMPT_TEXT_KEYS, PROMPT_TEXTS } from '@linedesk/actions'
+import { PROMPT_SECTIONS, PROMPT_TEXT_KEYS, PROMPT_TEXTS } from '@linedesk/actions'
 import { describe, expect, it } from 'vitest'
-import { joinText, splitText, textInUse, VARIABLES } from './SystemPrompt.tsx'
+import { byCondition, GROUPS, joinText, splitText, textInUse, VARIABLES, whenOf } from './SystemPrompt.tsx'
 
 describe('System prompt page (LIN-346)', () => {
   it('splits a text into editable pieces around its variables and joins it back unchanged', () => {
@@ -31,5 +31,21 @@ describe('System prompt page (LIN-346)', () => {
     expect(textInUse('role.intro', { ...edit, fits: true })).toBe('Be {name}.')
     expect(textInUse('role.intro', { ...edit, fits: false })).toBe(PROMPT_TEXTS['role.intro'].text)
     expect(textInUse('role.intro', undefined)).toBe(PROMPT_TEXTS['role.intro'].text)
+  })
+
+  it('puts every section in exactly one group, in prompt order', () => {
+    expect(GROUPS.flatMap(group => group.sections)).toEqual([...PROMPT_SECTIONS])
+  })
+
+  it('groups a section by condition: always first, each condition once, no part lost', () => {
+    for (const section of PROMPT_SECTIONS) {
+      const keys = PROMPT_TEXT_KEYS.filter(key => PROMPT_TEXTS[key].section === section)
+      const groups = byCondition(keys)
+      expect(groups.flatMap(group => group.keys).sort()).toEqual([...keys].sort())
+      const whens = groups.map(group => group.when)
+      expect(new Set(whens).size).toBe(whens.length)
+      expect(whens.slice(1)).not.toContain(undefined)
+      for (const group of groups) for (const key of group.keys) expect(whenOf(key)).toBe(group.when)
+    }
   })
 })

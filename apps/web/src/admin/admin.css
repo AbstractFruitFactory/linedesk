@@ -1684,12 +1684,23 @@
   display: grid;
   gap: 8px;
 }
-.adm-prompt-toolbar {
-  display: flex;
-  justify-content: flex-end;
+/* The sections in four groups, labelled like the admin's side nav, so the page reads as an outline. */
+.adm-prompt-group {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.adm-prompt-group-label {
+  margin: 0 0 2px 2px;
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .adm-prompt-section {
   gap: 2px;
+  scroll-margin-top: 56px;
   padding-top: 4px;
   padding-bottom: 4px;
 }
@@ -1748,14 +1759,25 @@
 }
 .adm-prompt-parts {
   display: grid;
+  gap: 14px;
+  padding: 4px 0 8px;
+}
+/* An open section's parts under their condition, each condition named once. */
+.adm-prompt-when-group {
+  display: grid;
   gap: 2px;
-  padding-bottom: 6px;
+}
+.adm-prompt-when {
+  margin: 0 10px 0 12px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 .adm-prompt-part {
   display: grid;
   gap: 4px;
   margin: 0;
-  padding: 8px 10px;
+  padding: 4px 10px;
   border-radius: var(--radius-sm);
   border-left: 2px solid transparent;
 }
@@ -1773,9 +1795,6 @@
 }
 .adm-prompt-meta:empty {
   display: none;
-}
-.adm-prompt-when {
-  font-style: italic;
 }
 .adm-prompt-tools {
   display: inline-flex;

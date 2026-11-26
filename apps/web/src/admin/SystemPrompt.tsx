@@ -3,7 +3,6 @@
 // chips that cannot change, so an edit always keeps them. The parts and their defaults come from PROMPT_TEXTS in
 // @linedesk/actions, the same table the agent reads; an edit is stored with systemPrompt.setPart for every workspace.
 import {
-  PROMPT_SECTIONS,
   PROMPT_TEXT_KEYS,
   PROMPT_TEXTS,
   type PromptCondition,
@@ -37,6 +36,35 @@ const SECTIONS: Record<PromptSection, MessageKey> = {
   tools: msg('admin.prompt.section.tools'),
   call: msg('admin.prompt.section.call'),
   fixed: msg('admin.prompt.section.fixed'),
+}
+
+/** The sections in four groups, in prompt order, so the page reads as an outline and not one long list. */
+export const GROUPS: readonly { label: MessageKey; sections: readonly PromptSection[] }[] = [
+  { label: msg('admin.prompt.group.identity'), sections: ['role', 'language', 'ai', 'tone'] },
+  { label: msg('admin.prompt.group.work'), sections: ['cannot', 'booking', 'knowledge', 'rules'] },
+  { label: msg('admin.prompt.group.call'), sections: ['owner', 'tools', 'call'] },
+  { label: msg('admin.prompt.group.fixed'), sections: ['fixed'] },
+]
+
+/** The condition a part is used under; none: always. */
+export const whenOf = (key: PromptTextKey): PromptCondition | undefined => (PROMPT_TEXTS[key] as PromptTextDef).when
+
+/**
+ * A section's parts under their condition, each condition once: the parts that are always there first, then the
+ * conditions in the order they first come up. Within a condition the parts keep their prompt order.
+ */
+export function byCondition(keys: readonly PromptTextKey[]): { when?: PromptCondition; keys: PromptTextKey[] }[] {
+  const groups = new Map<PromptCondition | undefined, PromptTextKey[]>()
+  const always = keys.filter(key => !whenOf(key))
+  if (always.length) groups.set(undefined, always)
+  for (const key of keys) {
+    const when = whenOf(key)
+    if (!when) continue
+    const list = groups.get(when)
+    if (list) list.push(key)
+    else groups.set(when, [key])
+  }
+  return [...groups].map(([when, list]) => (when ? { when, keys: list } : { keys: list }))
 }
 
 const CONDITIONS: Record<PromptCondition, MessageKey> = {
@@ -236,9 +264,8 @@ function Part({ partKey, edit, onSave, onReset, onEmpty }: PartProps) {
       onSubmit={onSubmit}
       data-part={partKey}
     >
-      {(def.when || edit || saved) && (
+      {(edit || saved) && (
         <div className="adm-prompt-meta">
-          {def.when && <span className="adm-prompt-when">{t(CONDITIONS[def.when])}</span>}
           {edit && <Badge tone="outline">{t('admin.prompt.edited')}</Badge>}
           {edit?.defaultChanged && (
             <Badge tone="info" title={t('admin.prompt.defaultChangedHint')}>
@@ -307,15 +334,16 @@ export function SystemPrompt() {
   const query = useQuery(QUERY, load)
   const [problem, setProblem] = useState<string | null>(null)
   const edits = new Map((query.data?.overrides ?? []).map(edit => [edit.key, edit]))
-  // Every section starts collapsed: the page is an overview first, and only what the admin opens is shown in full.
-  const [open, setOpen] = useState<ReadonlySet<PromptSection>>(() => new Set())
-  const allOpen = open.size === PROMPT_SECTIONS.length
-  const toggle = (section: PromptSection) =>
-    setOpen(current => {
-      const next = new Set(current)
-      if (!next.delete(section)) next.add(section)
-      return next
-    })
+  // Every section starts collapsed and only one is open at a time: the page is an outline first, and the admin reads
+  // and edits one section, never the whole prompt at once.
+  const [open, setOpen] = useState<PromptSection | null>(null)
+  const toggle = (section: PromptSection) => {
+    setOpen(current => (current === section ? null : section))
+    // Closing the section above moves this one up: keep its header on screen.
+    requestAnimationFrame(() =>
+      document.getElementById(`adm-prompt-head-${section}`)?.scrollIntoView({ block: 'nearest' }),
+    )
+  }
 
   /** Shown at once (rule 3), then as the server stored it; on a failure the page goes back. */
   async function change(run: () => Promise<unknown>, optimistic: SystemPromptData) {
@@ -365,61 +393,61 @@ export function SystemPrompt() {
         onRetry={() => void query.reload()}
         skeleton={<SkeletonRows rows={8} columns={1} className="adm-sk-rows" />}
       >
-        <div className="adm-prompt-toolbar">
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={allOpen ? 'up' : 'down'}
-            onClick={() => setOpen(allOpen ? new Set() : new Set(PROMPT_SECTIONS))}
-            aria-label={allOpen ? t('admin.prompt.collapseAll') : t('admin.prompt.expandAll')}
-          >
-            {allOpen ? t('admin.prompt.collapseAll') : t('admin.prompt.expandAll')}
-          </Button>
-        </div>
-        {PROMPT_SECTIONS.map(section => {
-          const keys = PROMPT_TEXT_KEYS.filter(key => PROMPT_TEXTS[key].section === section)
-          const edited = keys.filter(key => edits.has(key)).length
-          const isOpen = open.has(section)
-          const first = keys[0]
-          return (
-            <section
-              key={section}
-              className={cx('adm-card adm-prompt-section', isOpen && 'is-open')}
-              aria-label={t(SECTIONS[section])}
-            >
-              <button
-                type="button"
-                className="adm-prompt-head"
-                aria-expanded={isOpen}
-                aria-controls={`adm-prompt-${section}`}
-                title={isOpen ? t('admin.prompt.collapse') : t('admin.prompt.expand')}
-                onClick={() => toggle(section)}
-              >
-                <Icon name="down" size={14} className="adm-prompt-chevron" />
-                <h3>{t(SECTIONS[section])}</h3>
-                <span className="adm-prompt-count">{t('admin.prompt.parts', { count: keys.length })}</span>
-                {edited > 0 && <Badge tone="outline">{t('admin.prompt.editedCount', { count: edited })}</Badge>}
-              </button>
-              {!isOpen && first && (
-                <ReadOnlyText text={textInUse(first, edits.get(first))} className="adm-prompt-preview" />
-              )}
-              {isOpen && (
-                <div id={`adm-prompt-${section}`} className="adm-prompt-parts">
-                  {keys.map(key => (
-                    <Part
-                      key={key}
-                      partKey={key}
-                      edit={edits.get(key)}
-                      onSave={save}
-                      onReset={reset}
-                      onEmpty={() => setProblem(t('admin.prompt.empty'))}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          )
-        })}
+        {GROUPS.map(group => (
+          <div key={group.label} className="adm-prompt-group">
+            <h2 className="adm-prompt-group-label">{t(group.label)}</h2>
+            {group.sections.map(section => {
+              const keys = PROMPT_TEXT_KEYS.filter(key => PROMPT_TEXTS[key].section === section)
+              const edited = keys.filter(key => edits.has(key)).length
+              const isOpen = open === section
+              const first = keys[0]
+              return (
+                <section
+                  key={section}
+                  className={cx('adm-card adm-prompt-section', isOpen && 'is-open')}
+                  aria-label={t(SECTIONS[section])}
+                >
+                  <button
+                    type="button"
+                    id={`adm-prompt-head-${section}`}
+                    className="adm-prompt-head"
+                    aria-expanded={isOpen}
+                    aria-controls={`adm-prompt-${section}`}
+                    title={isOpen ? t('admin.prompt.collapse') : t('admin.prompt.expand')}
+                    onClick={() => toggle(section)}
+                  >
+                    <Icon name="down" size={14} className="adm-prompt-chevron" />
+                    <h3>{t(SECTIONS[section])}</h3>
+                    <span className="adm-prompt-count">{t('admin.prompt.parts', { count: keys.length })}</span>
+                    {edited > 0 && <Badge tone="outline">{t('admin.prompt.editedCount', { count: edited })}</Badge>}
+                  </button>
+                  {!isOpen && first && (
+                    <ReadOnlyText text={textInUse(first, edits.get(first))} className="adm-prompt-preview" />
+                  )}
+                  {isOpen && (
+                    <div id={`adm-prompt-${section}`} className="adm-prompt-parts">
+                      {byCondition(keys).map(({ when, keys: inGroup }) => (
+                        <div key={when ?? 'always'} className="adm-prompt-when-group">
+                          <h4 className="adm-prompt-when">{when ? t(CONDITIONS[when]) : t('admin.prompt.always')}</h4>
+                          {inGroup.map(key => (
+                            <Part
+                              key={key}
+                              partKey={key}
+                              edit={edits.get(key)}
+                              onSave={save}
+                              onReset={reset}
+                              onEmpty={() => setProblem(t('admin.prompt.empty'))}
+                            />
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )
+            })}
+          </div>
+        ))}
       </Loading>
     </div>
   )
