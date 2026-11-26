@@ -335,7 +335,7 @@ function SupportCode({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             {t('common.action.cancel')}
           </Button>
-          <Button type="submit" busy={busy} disabled={!ready}>
+          <Button type="submit" variant="primary" busy={busy} disabled={!ready}>
             {t('team.partner.sender.confirm')}
           </Button>
         </>

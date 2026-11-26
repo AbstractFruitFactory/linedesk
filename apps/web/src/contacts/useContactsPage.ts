@@ -1,6 +1,7 @@
 // What the Contacts page shows and what is selected. It keeps its place while a call is open,
 // so Esc in that call comes back to the same contact, search and row.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { setPageKeys } from '../shell/keys.ts'
 import { contactHash, contactIdOf } from '../shell/useRoute.ts'
 import { useRows } from '../store.tsx'
@@ -19,13 +20,11 @@ export function placeFromHash(place: Place, hash: string): Place {
   return id ? { ...place, cursorId: id, openId: id, creating: false } : place
 }
 
-/** Focus the search field once it is rendered (it replaces the header when the search opens). */
+/** Focus the search field (rendered by then: openSearch flushes the render first). */
 function focusSearch() {
-  requestAnimationFrame(() => {
-    const el = document.getElementById(CONTACT_SEARCH_ID) as HTMLInputElement | null
-    el?.focus()
-    el?.select()
-  })
+  const el = document.getElementById(CONTACT_SEARCH_ID) as HTMLInputElement | null
+  el?.focus()
+  el?.select()
 }
 
 /** `remove` deletes a contact (with undo); it is the page's # key. */
@@ -80,8 +79,10 @@ export function useContactsPage({ remove }: { remove: (contactId: string) => voi
   const select = (id: string) => update({ cursorId: id, openId: place.openId ? id : null }) // an open record follows the cursor
   const open = (id: string) => update({ cursorId: id, openId: id, creating: false })
   const startCreate = () => update({ creating: true, openId: null })
+  // The field renders and takes the focus in the same task, so a key typed right after the click goes into it,
+  // not to the page's shortcuts (a frame later, "z" ran Undo).
   const openSearch = () => {
-    update({ searching: true })
+    flushSync(() => update({ searching: true }))
     focusSearch()
   }
   const closeSearch = () => update({ searching: false, query: '', cursorId: null })
