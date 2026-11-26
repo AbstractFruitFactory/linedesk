@@ -82,12 +82,16 @@ export type AdminUser = {
 }
 
 /**
- * Server admin › Users filter. `noWorkspace`: accounts without a membership (kept on a removal or delete, or older
+ * Server admin › Users filter. `admins`: the server admins (instance admins). `noWorkspace`: accounts without a membership (kept on a removal or delete, or older
  * self-signed-up ones), so the admin can decide about each; nothing is deleted on its own (A9).
  */
-export type UserFilter = 'all' | 'noWorkspace'
-export const filterUsers = (users: readonly AdminUser[], filter: UserFilter): AdminUser[] =>
-  filter === 'noWorkspace' ? users.filter(u => !u.workspaces.length) : [...users]
+export const USER_FILTERS = ['all', 'admins', 'noWorkspace'] as const
+export type UserFilter = (typeof USER_FILTERS)[number]
+export function filterUsers(users: readonly AdminUser[], filter: UserFilter): AdminUser[] {
+  if (filter === 'admins') return users.filter(u => u.instance_admin)
+  if (filter === 'noWorkspace') return users.filter(u => !u.workspaces.length)
+  return [...users]
+}
 
 export type WorkspaceMember = {
   member_id: string

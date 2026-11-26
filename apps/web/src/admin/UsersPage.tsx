@@ -1,15 +1,15 @@
-// Users: a searchable list with Add user; a click opens the user with their workspaces and actions.
+// Users: a searchable list, filtered by chips, with Add user in the page header; a click opens the user with their workspaces and actions.
+import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 import { useMemo, useState } from 'react'
 import { fmt } from '../i18n/format.ts'
 import { i18n } from '../i18n/index.tsx'
-import { Select } from '../ui/controls.tsx'
 import { Card } from '../ui/form.tsx'
 import { Avatar, Badge } from '../ui/kit.tsx'
 import { AddUser } from './AddUser.tsx'
 import { ActionBar, RowActions, useActionRunner, userActions } from './actions.tsx'
 import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
-import { type AdminUser, type AdminWorkspace, filterUsers, type UserFilter } from './api.ts'
+import { type AdminUser, type AdminWorkspace, filterUsers, USER_FILTERS, type UserFilter } from './api.ts'
 import { UserWorkspaces } from './Memberships.tsx'
 import type { Notify } from './notify.ts'
 import { day, when } from './parts.tsx'
@@ -81,34 +81,57 @@ type ListProps = {
   keysRef: { current: ListKeys | null }
   notify: Notify
   reload: () => Promise<void>
+  /** The page header's slot for its buttons (AdminMode): Add user goes there. */
+  headActions: HTMLElement | null
 }
 
-export function UsersList({ users, workspaces, currentUserId, onOpen, keysRef, notify, reload }: ListProps) {
+const FILTER_LABELS: Record<UserFilter, MessageKey> = {
+  all: msg('admin.users.filter.all'),
+  admins: msg('admin.users.filter.serverAdmins'),
+  noWorkspace: msg('admin.users.filter.noWorkspace'),
+}
+
+/** The Users filter as chips above the list, like the views of Workspaces: All, Server admins, No workspace. */
+export function UserFilters({ filter, onPick }: { filter: UserFilter; onPick: (filter: UserFilter) => void }) {
+  const t = useT()
+  return (
+    <div className="adm-chips" role="group" aria-label={t('admin.users.filter.label')}>
+      {USER_FILTERS.map(value => (
+        <button
+          key={value}
+          type="button"
+          className="adm-chip"
+          aria-pressed={filter === value}
+          onClick={() => onPick(value)}
+        >
+          {t(FILTER_LABELS[value])}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function UsersList({
+  users,
+  workspaces,
+  currentUserId,
+  onOpen,
+  keysRef,
+  notify,
+  reload,
+  headActions,
+}: ListProps) {
   const runner = useActionRunner(notify)
   const t = useT()
   const [filter, setFilter] = useState<UserFilter>('all')
   const shown = useMemo(() => filterUsers(users, filter), [users, filter])
   const columns = useMemo(() => userColumns(t), [t])
-  const filters = [
-    { value: 'all' as const, label: t('admin.users.filter.all') },
-    { value: 'noWorkspace' as const, label: t('admin.users.filter.noWorkspace') },
-  ]
   return (
     <>
-      <AddUser workspaces={workspaces} users={users} toast={notify} reload={reload} />
+      <AddUser workspaces={workspaces} users={users} toast={notify} reload={reload} headActions={headActions} />
+      <UserFilters filter={filter} onPick={setFilter} />
       <AdminList
         rows={shown}
-        tools={
-          <div className="adm-list-tools">
-            <Select
-              value={filter}
-              options={filters}
-              onChange={setFilter}
-              label={t('admin.users.filter.label')}
-              size="sm"
-            />
-          </div>
-        }
         rowId={u => u.id}
         columns={columns}
         initialSort={{ key: 'name', dir: 'asc' }}

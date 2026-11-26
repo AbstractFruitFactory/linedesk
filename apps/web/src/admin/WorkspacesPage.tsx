@@ -3,6 +3,7 @@
 import { useT } from '@linedesk/i18n/react'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { fmt } from '../i18n/format.ts'
 import { Card, FormField, Input } from '../ui/form.tsx'
 import { Badge, Button, Note } from '../ui/kit.tsx'
@@ -67,21 +68,41 @@ type ListProps = {
   reload: () => Promise<void>
   /** The workspaces the signed-in admin is a member of (a delete then counts them out of the other members). */
   viewerWorkspaces: ReadonlySet<string>
-  /** The views of Workspaces, beside New workspace. */
+  /** The views of Workspaces, above the list. */
   views?: React.ReactNode
 }
 
-/** Server admin › Workspaces › New workspace: the app's one dialog, here with the owner by email offered as well. */
-function NewWorkspaceButton({ notify, reload }: { notify: Notify; reload: () => Promise<void> }) {
+/**
+ * Server admin › Workspaces › New workspace: a primary button in the page header (every view of Workspaces), opening
+ * the app's one dialog, here with the owner by email offered as well.
+ */
+export function NewWorkspaceButton({
+  notify,
+  reload,
+  headActions,
+}: {
+  notify: Notify
+  reload: () => Promise<void>
+  /** The page header's slot for its buttons (AdminMode). */
+  headActions: HTMLElement | null
+}) {
   const t = useT()
   const [shown, setShown] = useState(false)
   return (
     <>
-      <div>
-        <Button size="sm" icon="plus" title={t('shell.newWorkspace.openTip')} onClick={() => setShown(true)}>
-          {t('shell.newWorkspace.open')}
-        </Button>
-      </div>
+      {headActions &&
+        createPortal(
+          <Button
+            size="sm"
+            variant="primary"
+            icon="plus"
+            title={t('shell.newWorkspace.openTip')}
+            onClick={() => setShown(true)}
+          >
+            {t('shell.newWorkspace.open')}
+          </Button>,
+          headActions,
+        )}
       {shown && (
         <NewWorkspaceDialog
           ownerChoice
@@ -144,10 +165,7 @@ export function WorkspacesList({ workspaces, onOpen, keysRef, notify, reload, vi
   const columns = useMemo(() => workspaceColumns(t), [t])
   return (
     <>
-      <div className="adm-views-row">
-        {views}
-        <NewWorkspaceButton notify={notify} reload={reload} />
-      </div>
+      {views}
       <AdminList
         rows={workspaces}
         rowId={w => w.id}

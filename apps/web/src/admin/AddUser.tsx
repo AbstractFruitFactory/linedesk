@@ -1,9 +1,10 @@
 // Server admin › Users › Add user: puts someone into a workspace with a role (action user.invite). A new address gets an
 // account and one email to sign in and join; an account whose address is confirmed joins at once. Only a server
-// admin may be added without a workspace. A button above the user list opens the form as a dialog.
+// admin may be added without a workspace. A primary button in the page header opens the form as a dialog.
 import { type MembershipRole, membershipRoles, type UserInviteData } from '@linedesk/actions'
 import { useT } from '@linedesk/i18n/react'
 import { type FormEvent, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { i18n } from '../i18n/index.tsx'
 import { emailError } from '../sign-in-code.ts'
 import { roleLabel } from '../team/team-model.ts'
@@ -21,6 +22,8 @@ type Props = {
   users: AdminUser[]
   toast: (text: string) => void
   reload: () => Promise<void>
+  /** The page header's slot for its buttons (AdminMode): Add user goes there. */
+  headActions: HTMLElement | null
 }
 /** `workspaceId`: '' none picked yet, NONE only for a server admin. */
 type Form = { email: string; name: string; workspaceId: string; role: MembershipRole; admin: boolean }
@@ -145,7 +148,7 @@ function WorkspacePicker({ workspaces, value, allowNone, invalid, onPick }: Pick
   )
 }
 
-export function AddUser({ workspaces, users, toast, reload }: Props) {
+export function AddUser({ workspaces, users, toast, reload, headActions }: Props) {
   const t = useT()
   // People join a workspace that answers calls; a disabled one is refused anyway.
   const open = workspaces.filter(w => !w.disabled_at)
@@ -235,11 +238,19 @@ export function AddUser({ workspaces, users, toast, reload }: Props) {
       {enrolment && (
         <EnrolmentCodeDialog who={enrolment.who} enrolment={enrolment.enrolment} onClose={() => setEnrolment(null)} />
       )}
-      <div>
-        <Button size="sm" icon="plus" title={t('admin.addUser.openTip')} onClick={() => setShown(true)}>
-          {t('admin.addUser.open')}
-        </Button>
-      </div>
+      {headActions &&
+        createPortal(
+          <Button
+            size="sm"
+            variant="primary"
+            icon="plus"
+            title={t('admin.addUser.openTip')}
+            onClick={() => setShown(true)}
+          >
+            {t('admin.addUser.open')}
+          </Button>,
+          headActions,
+        )}
       {shown && !confirmingAdmin && (
         <Dialog
           title={t('admin.addUser.title')}

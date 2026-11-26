@@ -47,7 +47,13 @@ import { SystemPrompt } from './SystemPrompt.tsx'
 import { BrandingSettings } from './Branding.tsx'
 import { Usage } from './Usage.tsx'
 import { UserDetail, UsersList } from './UsersPage.tsx'
-import { useWorkspaceView, WorkspaceDetail, WorkspacesList, WorkspaceViews } from './WorkspacesPage.tsx'
+import {
+  NewWorkspaceButton,
+  useWorkspaceView,
+  WorkspaceDetail,
+  WorkspacesList,
+  WorkspaceViews,
+} from './WorkspacesPage.tsx'
 import './admin.css'
 import { useBrand } from '../brand.ts'
 
@@ -143,7 +149,8 @@ export function AdminMode({ currentUserId, onExit }: Props) {
   const status = useProviderStatus(providers)
   // The session stopped opening Admin while it was open (1 hour without a passkey): sign in again here.
   const [signInAgain, setSignInAgain] = useState<AdminSecondFactor | null>(null)
-  // Where a page puts its own buttons, at the right of its heading (Providers: Show all providers).
+  // Where a page puts its own buttons, at the right of its heading (Providers: Show all providers; Partners, Users,
+  // Workspaces: their primary New/Add button).
   const [headActions, setHeadActions] = useState<HTMLDivElement | null>(null)
   useEffect(() => watchAdminSignIn(setSignInAgain), [])
   // Runs before the app's own key handler, which belongs to the inbox.
@@ -284,6 +291,7 @@ export function AdminMode({ currentUserId, onExit }: Props) {
             currentUserId={currentUserId}
             onOpen={open}
             keysRef={listKeys}
+            headActions={headActions}
             {...shared}
           />
         )
@@ -368,6 +376,10 @@ export function AdminMode({ currentUserId, onExit }: Props) {
           >
             {page()}
           </div>
+          {/* New workspace sits in the header on every view of Workspaces, also while the list loads. */}
+          {place.section === 'workspaces' && !place.id && (
+            <NewWorkspaceButton notify={notify} reload={reload} headActions={headActions} />
+          )}
         </SettingsLayout>
       </div>
       {toast && <Toast toast={{ text: toast.text, undo: !!toast.undo }} onUndo={() => void undo()} />}

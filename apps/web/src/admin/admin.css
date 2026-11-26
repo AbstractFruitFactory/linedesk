@@ -253,9 +253,6 @@
 .adm-search .k-kbd {
   opacity: 0.6;
 }
-.adm-list-tools {
-  margin: 0 8px 6px;
-}
 .adm-list {
   display: grid;
 }
@@ -2263,15 +2260,6 @@ a.adm-chip {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-}
-
-/* Server admin › Workspaces: the views (All, At risk, Usage by month) at the left, New workspace at the right. */
-.adm-views-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 /* Server admin › Features (LIN-810): features under area headings, each one line until Change opens it. */
