@@ -62,7 +62,7 @@ type LineProps = {
   onToggle: () => void
   /** A line that only shows numbers (Reply delay, Flagged calls) opens with Show, not Change. */
   view?: boolean
-  /** The button's word when it is neither Change nor Show (Export calls: Export…). */
+  /** The button's word when it is neither Change nor Show (Export calls: Export). */
   label?: string
   children: ReactNode
 }

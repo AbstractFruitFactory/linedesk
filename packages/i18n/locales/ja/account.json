@@ -232,7 +232,6 @@
   "profile.confirmEmail": "{email}があなたのものであることを確認してください。確認するまで、APIキーやWebhookの作成、メンバーの招待、通信事業者や電話番号の設定はできません。",
   "profile.email": "メールアドレス",
   "profile.emailChanged": "メールアドレスを{email}に変更しました。他のセッションはサインアウトされました。",
-  "profile.emailTip": "このアドレスでサインインし、サインインコードやメールもこのアドレスに届きます。",
   "profile.emailTipChange": "このアドレスでサインインし、サインインコードやメールもこのアドレスに届きます。変更するには、新しいアドレスをコードで確認してください。",
   "profile.enterName": "名前を入力してください。",
   "profile.name": "名前",

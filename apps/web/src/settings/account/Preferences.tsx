@@ -123,7 +123,7 @@ export function Preferences({
       <MissingLanguageNote />
       <FeatureLine
         title={t('common.language.label')}
-        summary={t('account.language.summary', { brand: brandName() })}
+        summary={t('account.language.summary')}
         help={t('account.language.help', { brand: brandName() })}
         state={{ text: shown, on: false, value: true }}
         open={open}

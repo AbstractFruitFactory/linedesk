@@ -56,7 +56,6 @@
   "leave.leaving": "退出しています…",
   "leave.loseAccess": "すぐにアクセスできなくなります",
   "leave.ownerHelp": "あなたはオーナーです。先に他の人をオーナーにしてください（<link>チーム</link>）。",
-  "leave.ownerTitle": "あなたはオーナーです：先に他の人をオーナーにしてください",
   "leave.signInFirst.text": "アカウントを削除するには、10分以内にサインインしている必要があります。その後、この画面に戻ります。",
   "leave.signInFirst.title": "先にもう一度サインインしてください。",
   "leave.title": "ワークスペースから退出",

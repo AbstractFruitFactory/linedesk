@@ -55,13 +55,14 @@ import { notAnsweringWhy } from '../inbox/goLive.ts'
 import { type Presence, usePresence } from '../shell/presence.ts'
 import { useAssistantName, useAssistants, useClaimedRejection, useRows, useRun } from '../store.tsx'
 import { RadioCard, Select } from '../ui/controls.tsx'
-import { Dialog, FormField } from '../ui/form.tsx'
+import { Card, Dialog, FormField } from '../ui/form.tsx'
 import { AppLink } from '../ui/AppLink.tsx'
 import { Badge, Button, Note } from '../ui/kit.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
 import { List, ListEmpty, ListRow, MenuButton } from '../ui/list.tsx'
 import { PhoneInput } from '../ui/PhoneInput.tsx'
 import { Loading, Skeleton, SkeletonList, SkeletonPart, useLoading, useLoadState } from '../ui/LoadStates.tsx'
+import { SettingRows } from '../ui/SettingRow.tsx'
 import { sectionHash, sectionParts } from '../ui/SettingsLayout.tsx'
 import { CarrierLine, useCarrierStatus } from './Carrier.tsx'
 import { OwnPhoneSystemLine } from './OwnPhoneSystem.tsx'
@@ -131,102 +132,8 @@ export function PhoneNumbers({ canEdit, status: serverStatus, isInstanceAdmin, e
   }, [linkedNumber])
   const canAdd = canEdit && !!status?.available
   return (
-    <Section
-      id="st-phone"
-      title={t('settings.phone.title')}
-      actions={
-        canAdd && (
-          <Button size="sm" icon="plus" onClick={() => setAdding(true)}>
-            {t('settings.phone.add')}
-          </Button>
-        )
-      }
-    >
-      {canEdit && <CarrierLine serverProvider={serverStatus?.provider ?? null} />}
-      {canEdit && <OwnPhoneSystemLine />}
-      {canEdit && status && !status.available && (
-        <Unavailable
-          detail={status.detail}
-          isInstanceAdmin={isInstanceAdmin}
-          ownCarrier={!!carrier && carrier.carrier !== 'default'}
-        />
-      )}
-      <Loading
-        what={t('settings.phone.what')}
-        loading={numbersLoad !== 'ready'}
-        error={numbersLoad === 'slow'}
-        skeleton={<SkeletonList rows={1} aside action />}
-      >
-        {numbers.length > 0 && statusWaiting && (
-          <span className="sr-only" role="status">
-            {t('common.load.loading', { what: t('settings.phone.row.statusWhat') })}
-          </span>
-        )}
-        {numbers.length > 0 ? (
-          <List label={t('settings.phone.title')} busy={statusWaiting}>
-            {numbers.map(n => (
-              <ListRow
-                key={n.id}
-                title={<span className="st-mono">{formatNumber(n.e164)}</span>}
-                sub={t('settings.phone.row.sub', {
-                  assistant: answeredBy(n, assistants)?.name ?? t('settings.phone.row.theAssistant'),
-                  // A number of the business's own phone system: that system decides which calls it sends.
-                  mode: n.carrier_account === 'sip' ? t('settings.sip.rowMode') : numberModeLabel[n.mode],
-                })}
-                aside={
-                  // Forwarding nobody has seen work yet (the go-live checklist's rule): not "Answering" until it is,
-                  // and the check is in the number's dialog.
-                  forwardingUnverified(n, calls) ? (
-                    <button
-                      type="button"
-                      className="pn-status-link"
-                      title={t('settings.phone.row.checkTip')}
-                      onClick={() => setManaging({ id: n.id, release: false })}
-                    >
-                      <Badge>
-                        <StatusMark state="untested" label={t('settings.phone.row.unverified')} />
-                        {t('settings.phone.row.unverified')}
-                      </Badge>
-                    </button>
-                  ) : (
-                    <AnsweringMark
-                      presence={presence}
-                      waiting={statusWaiting}
-                      reserved={statusView.phase === 'reserve'}
-                    />
-                  )
-                }
-                actions={
-                  <MenuButton
-                    title={t('settings.phone.row.actions', { number: formatNumber(n.e164) })}
-                    items={[
-                      {
-                        id: 'manage',
-                        label: canEdit ? t('settings.phone.row.manage') : t('settings.phone.row.details'),
-                        onSelect: () => setManaging({ id: n.id, release: false }),
-                      },
-                      ...(canEdit
-                        ? [
-                            {
-                              id: 'release',
-                              label: n.purchased
-                                ? t('settings.phone.release.menu')
-                                : t('settings.phone.disconnect.menu'),
-                              danger: true,
-                              onSelect: () => setManaging({ id: n.id, release: true }),
-                            },
-                          ]
-                        : []),
-                    ]}
-                  />
-                }
-              />
-            ))}
-          </List>
-        ) : (
-          <ListEmpty>{canEdit ? t('settings.phone.empty') : t('settings.phone.emptyMember')}</ListEmpty>
-        )}
-      </Loading>
+    <>
+      {/* Why calls are not answered: above the card, not a box inside it (settings audit, 2026-11-26). */}
       {numbersLoad === 'ready' && !statusWaiting && (
         <NotAnsweringNote
           number={numbers.find(n => !answering && !forwardingUnverified(n, calls))}
@@ -234,27 +141,131 @@ export function PhoneNumbers({ canEdit, status: serverStatus, isInstanceAdmin, e
           canFix={isInstanceAdmin}
         />
       )}
-      {adding && (
-        <Dialog title={t('settings.phone.addTitle')} size="md" onClose={() => setAdding(false)}>
-          <ConnectNumber
-            status={status}
-            // The workspace's own carrier account is not billed by us: its numbers cost what that carrier charges.
-            extraNumberCents={billedExtraNumberCents(extraNumberCents, status)}
-            onDone={() => setAdding(false)}
-            onCancel={() => setAdding(false)}
+      <Section
+        id="st-phone"
+        title={t('settings.phone.title')}
+        actions={
+          canAdd && (
+            <Button size="sm" icon="plus" onClick={() => setAdding(true)}>
+              {t('settings.phone.add')}
+            </Button>
+          )
+        }
+      >
+        {canEdit && status && !status.available && (
+          <Unavailable
+            detail={status.detail}
+            isInstanceAdmin={isInstanceAdmin}
+            ownCarrier={!!carrier && carrier.carrier !== 'default'}
           />
-        </Dialog>
+        )}
+        <Loading
+          what={t('settings.phone.what')}
+          loading={numbersLoad !== 'ready'}
+          error={numbersLoad === 'slow'}
+          skeleton={<SkeletonList rows={1} aside action />}
+        >
+          {numbers.length > 0 && statusWaiting && (
+            <span className="sr-only" role="status">
+              {t('common.load.loading', { what: t('settings.phone.row.statusWhat') })}
+            </span>
+          )}
+          {numbers.length > 0 ? (
+            <List label={t('settings.phone.title')} busy={statusWaiting}>
+              {numbers.map(n => (
+                <ListRow
+                  key={n.id}
+                  title={<span className="st-mono">{formatNumber(n.e164)}</span>}
+                  sub={t('settings.phone.row.sub', {
+                    assistant: answeredBy(n, assistants)?.name ?? t('settings.phone.row.theAssistant'),
+                    // A number of the business's own phone system: that system decides which calls it sends.
+                    mode: n.carrier_account === 'sip' ? t('settings.sip.rowMode') : numberModeLabel[n.mode],
+                  })}
+                  aside={
+                    // Forwarding nobody has seen work yet (the go-live checklist's rule): not "Answering" until it is,
+                    // and the check is in the number's dialog.
+                    forwardingUnverified(n, calls) ? (
+                      <button
+                        type="button"
+                        className="pn-status-link"
+                        title={t('settings.phone.row.checkTip')}
+                        onClick={() => setManaging({ id: n.id, release: false })}
+                      >
+                        <Badge>
+                          <StatusMark state="untested" label={t('settings.phone.row.unverified')} />
+                          {t('settings.phone.row.unverified')}
+                        </Badge>
+                      </button>
+                    ) : (
+                      <AnsweringMark
+                        presence={presence}
+                        waiting={statusWaiting}
+                        reserved={statusView.phase === 'reserve'}
+                      />
+                    )
+                  }
+                  actions={
+                    <MenuButton
+                      title={t('settings.phone.row.actions', { number: formatNumber(n.e164) })}
+                      items={[
+                        {
+                          id: 'manage',
+                          label: canEdit ? t('settings.phone.row.manage') : t('settings.phone.row.details'),
+                          onSelect: () => setManaging({ id: n.id, release: false }),
+                        },
+                        ...(canEdit
+                          ? [
+                              {
+                                id: 'release',
+                                label: n.purchased
+                                  ? t('settings.phone.release.menu')
+                                  : t('settings.phone.disconnect.menu'),
+                                danger: true,
+                                onSelect: () => setManaging({ id: n.id, release: true }),
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
+                  }
+                />
+              ))}
+            </List>
+          ) : (
+            <ListEmpty>{canEdit ? t('settings.phone.empty') : t('settings.phone.emptyMember')}</ListEmpty>
+          )}
+        </Loading>
+        {adding && (
+          <Dialog title={t('settings.phone.addTitle')} size="md" onClose={() => setAdding(false)}>
+            <ConnectNumber
+              status={status}
+              // The workspace's own carrier account is not billed by us: its numbers cost what that carrier charges.
+              extraNumberCents={billedExtraNumberCents(extraNumberCents, status)}
+              onDone={() => setAdding(false)}
+              onCancel={() => setAdding(false)}
+            />
+          </Dialog>
+        )}
+        {managed && (
+          <ManageNumber
+            number={managed}
+            assistants={assistants}
+            canEdit={canEdit}
+            release={managing?.release}
+            onClose={() => setManaging(null)}
+          />
+        )}
+      </Section>
+      {/* Where numbers come from: the carrier and the own phone system, as setting rows in their own card. */}
+      {canEdit && (
+        <Card id="st-phone-carrier">
+          <SettingRows>
+            <CarrierLine serverProvider={serverStatus?.provider ?? null} />
+            <OwnPhoneSystemLine />
+          </SettingRows>
+        </Card>
       )}
-      {managed && (
-        <ManageNumber
-          number={managed}
-          assistants={assistants}
-          canEdit={canEdit}
-          release={managing?.release}
-          onClose={() => setManaging(null)}
-        />
-      )}
-    </Section>
+    </>
   )
 }
 

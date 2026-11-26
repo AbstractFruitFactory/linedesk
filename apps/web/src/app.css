@@ -763,19 +763,6 @@ a.auth-switch {
   margin-left: 6px;
   vertical-align: middle;
 }
-.team-leave {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-/* Phone: what the step does at full width, its button under it (beside it the text was a narrow column). */
-@media (max-width: 560px) {
-  .team-leave {
-    flex-direction: column-reverse;
-    align-items: flex-start;
-    gap: 10px;
-  }
-}
 .team-inv-actions {
   display: flex;
   gap: 2px;
@@ -1712,25 +1699,6 @@ a.k-btn {
 }
 .pn-release {
   color: var(--danger);
-}
-.pn-carrier {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: -6px 0 0;
-  font-size: 12.5px;
-  line-height: 18px;
-  color: var(--ink-muted);
-}
-.pn-carrier-value {
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The carrier's skeleton (or its problem) sits in the line, after "Carrier:". */
-.pn-carrier-loading .sk-text {
-  margin: 4px 0;
 }
 /* Whether the assistant answers a number: its status mark and words (Settings › Phone numbers). */
 .pn-answering {

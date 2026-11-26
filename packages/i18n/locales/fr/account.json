@@ -232,7 +232,6 @@
   "profile.confirmEmail": "Confirmez que {email} vous appartient. D'ici là, vous ne pouvez pas créer de clés d'API ni de webhooks, inviter des personnes, ni configurer un opérateur ou un numéro de téléphone.",
   "profile.email": "E-mail",
   "profile.emailChanged": "Adresse e-mail changée en {email}. Vos autres sessions ont été déconnectées.",
-  "profile.emailTip": "Vous vous connectez avec cette adresse, et les codes de connexion et les e-mails y sont envoyés.",
   "profile.emailTipChange": "Vous vous connectez avec cette adresse, et les codes de connexion et les e-mails y sont envoyés. Pour la changer, confirmez la nouvelle adresse avec un code.",
   "profile.enterName": "Saisissez votre nom.",
   "profile.name": "Nom",

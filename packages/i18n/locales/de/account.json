@@ -232,7 +232,6 @@
   "profile.confirmEmail": "Bestätige, dass {email} dir gehört. Bis dahin kannst du keine API-Schlüssel oder Webhooks erstellen, niemanden einladen und keinen Anbieter oder keine Telefonnummer einrichten.",
   "profile.email": "E-Mail",
   "profile.emailChanged": "E-Mail-Adresse auf {email} geändert. Deine anderen Sitzungen wurden abgemeldet.",
-  "profile.emailTip": "Mit dieser Adresse meldest du dich an, und Anmeldecodes und E-Mails gehen an sie.",
   "profile.emailTipChange": "Mit dieser Adresse meldest du dich an, und Anmeldecodes und E-Mails gehen an sie. Um sie zu ändern, bestätige die neue Adresse mit einem Code.",
   "profile.enterName": "Gib deinen Namen ein.",
   "profile.name": "Name",

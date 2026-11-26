@@ -56,7 +56,6 @@
   "leave.leaving": "Départ…",
   "leave.loseAccess": "Vous perdez l'accès immédiatement",
   "leave.ownerHelp": "Vous êtes le propriétaire. Désignez d'abord quelqu'un d'autre comme propriétaire (<link>Équipe</link>).",
-  "leave.ownerTitle": "Vous êtes le propriétaire : désignez d'abord quelqu'un d'autre",
   "leave.signInFirst.text": "La suppression de votre compte demande une connexion de moins de 10 minutes. Vous revenez ici ensuite.",
   "leave.signInFirst.title": "Reconnectez-vous d'abord.",
   "leave.title": "Quitter l'espace de travail",

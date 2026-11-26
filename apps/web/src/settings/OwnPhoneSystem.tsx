@@ -18,7 +18,7 @@ import { Loading, SkeletonList } from '../ui/LoadStates.tsx'
 import { PhoneInput } from '../ui/PhoneInput.tsx'
 import { TextInput } from './fields.tsx'
 import { callAction, useWriteAction } from './settings-api.ts'
-import { LinkButton } from '../ui/AppLink.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 
 const SIP_TRUNK = 'workspace.sipTrunk'
 const loadSipTrunk = () => callAction<SipTrunkData>('sipTrunk.get')
@@ -28,19 +28,30 @@ export function sipAddress(e164: string, trunk: Pick<SipTrunkData, 'host' | 'por
   return `sip:${e164}@${trunk.host}:${trunk.port};transport=${trunk.transport}`
 }
 
-/** The own phone system as a quiet line under the carrier, with Connect (or Details); and its dialog. */
+/**
+ * The own phone system as a setting row under the carrier (how many numbers come through it, Connect or Details); and
+ * its dialog. Not shown at all while none is connected and this server can't take such calls (sipTrunk.get).
+ */
 export function OwnPhoneSystemLine() {
   const t = useT()
   const count = useRows('phone_numbers').filter(n => n.carrier_account === 'sip').length
+  const trunk = useQuery(count ? null : SIP_TRUNK, loadSipTrunk).data
   const [open, setOpen] = useState(false)
+  if (!count && !trunk?.available) return null
   return (
     <>
-      <p className="pn-carrier">
-        {t('settings.sip.line.value', { count })}
-        <LinkButton onClick={() => setOpen(true)} title={t('settings.sip.line.tip')}>
-          {count ? t('settings.sip.line.details') : t('settings.sip.line.connect')}
-        </LinkButton>
-      </p>
+      <SettingRow
+        title={t('settings.sip.line.title')}
+        help={t('settings.sip.line.tip')}
+        control={
+          <>
+            <span className="k-setrow-value">{t('settings.sip.line.count', { count })}</span>
+            <Button size="sm" onClick={() => setOpen(true)}>
+              {count ? t('settings.sip.line.details') : t('settings.sip.line.connect')}
+            </Button>
+          </>
+        }
+      />
       {open && <OwnPhoneSystemDialog onClose={() => setOpen(false)} />}
     </>
   )
@@ -326,11 +337,11 @@ function PutThrough({ outbound, guide }: { outbound: SipOutboundData | null; gui
         <SecretInput id="sip-out-password" value={password} onChange={setPassword} invalid={!!problem} />
       </FormField>
       <div className="pn-sip-actions">
-        <Button type="submit" variant="primary" busy={busy} disabled={busy}>
-          {t('common.action.save')}
-        </Button>
         <Button variant="ghost" onClick={() => setEditing(false)} disabled={busy}>
           {t('common.action.cancel')}
+        </Button>
+        <Button type="submit" variant="primary" busy={busy} disabled={busy}>
+          {t('common.action.save')}
         </Button>
         {outbound && (
           <Button variant="ghost" className="pn-release" onClick={() => void send(null)} disabled={busy}>
@@ -487,11 +498,11 @@ function TestCall() {
       {busy && <Note tone="info">{t('settings.sip.test.ringing')}</Note>}
       {result && <Note tone={result.ok ? 'success' : 'danger'}>{result.text}</Note>}
       <div className="pn-sip-actions">
-        <Button type="submit" variant="primary" busy={busy} disabled={busy || !to}>
-          {t('settings.sip.test.call')}
-        </Button>
         <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
           {t('common.action.close')}
+        </Button>
+        <Button type="submit" variant="primary" busy={busy} disabled={busy || !to}>
+          {t('settings.sip.test.call')}
         </Button>
       </div>
     </form>

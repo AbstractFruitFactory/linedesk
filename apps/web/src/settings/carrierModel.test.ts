@@ -119,9 +119,9 @@ describe('carrier copy', () => {
   })
   test('an own account says who bills and what it needs', () => {
     expect(carrierChoiceText('twilio', 'telnyx')).toBe(
-      'You have a Twilio account already. New numbers are bought there, and Twilio bills you. Needs your Twilio API key, entered here.',
+      'Twilio bills numbers and minutes. Needs your API key.',
     )
-    expect(carrierChoiceText('telnyx', null)).toContain('Telnyx bills you')
+    expect(carrierChoiceText('telnyx', null)).toContain('Telnyx bills numbers and minutes')
   })
   test('numbers in the own account block a switch; other numbers stay as they are', () => {
     expect(existingNumbersText('twilio', 1)).toBe(

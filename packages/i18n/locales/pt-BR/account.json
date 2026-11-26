@@ -232,7 +232,6 @@
   "profile.confirmEmail": "Confirme que {email} é seu. Até lá, você não pode criar chaves de API ou webhooks, convidar pessoas nem configurar uma operadora ou número de telefone.",
   "profile.email": "E-mail",
   "profile.emailChanged": "E-mail alterado para {email}. Suas outras sessões foram encerradas.",
-  "profile.emailTip": "Você entra com este endereço, e os códigos de login e os e-mails vão para ele.",
   "profile.emailTipChange": "Você entra com este endereço, e os códigos de login e os e-mails vão para ele. Para alterá-lo, confirme o novo endereço com um código.",
   "profile.enterName": "Digite seu nome.",
   "profile.name": "Nome",

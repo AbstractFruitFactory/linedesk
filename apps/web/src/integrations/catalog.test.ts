@@ -494,7 +494,8 @@ describe('the catalog list (LIN-767)', () => {
 
   test('ones this server does not offer leave their category and fold into one list, in catalog order', () => {
     const v = view()
-    expect(v.folded.map(i => i.id)).toEqual(['google', 'microsoft', 'caldav', 'calcom', 'calendly'])
+    // Google is suggested on top (with whom to ask), so it is not folded again.
+    expect(v.folded.map(i => i.id)).toEqual(['microsoft', 'caldav', 'calcom', 'calendly'])
     expect(v.groups.flatMap(g => g.items).some(i => calendarsOff(i.id) === 'unavailable')).toBe(false)
   })
   test('a category with nothing offered disappears, and so does its chip', () => {
@@ -513,6 +514,12 @@ describe('the catalog list (LIN-767)', () => {
     expect(view({ only: 'crm' }).suggested).toEqual([])
     expect(view({ searching: true }).suggested).toEqual([])
     expect(view({ kind: null }).suggested).toEqual([])
+  })
+  test('a suggested one is listed once: not again in its category', () => {
+    const v = view()
+    const below = [...v.groups.flatMap(g => g.items), ...v.folded].map(i => i.id)
+    for (const id of v.suggested.map(i => i.id)) expect(below).not.toContain(id)
+    expect(view({ only: 'crm' }).groups[0]?.items.map(i => i.id)).toContain('hubspot')
   })
   test('a category filter folds only its own', () => {
     expect(view({ only: 'crm' }).folded).toEqual([])

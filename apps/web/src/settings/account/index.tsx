@@ -285,13 +285,12 @@ function Profile({ account, reload, hasWorkspace }: SectionProps & { hasWorkspac
             invalid={!trimmed}
           />
         </FormField>
-        <FormField
-          label={t('account.profile.email')}
-          help={canChangeEmail ? t('account.profile.emailTipChange') : t('account.profile.emailTip')}
-        >
-          <div className="ac-inline">
-            <span className="ac-value">{account.user.email}</span>
-            {canChangeEmail && !changingEmail && (
+        {/* The address is on the card above: here only the way to change it, where it can change (not shown twice). */}
+        {canChangeEmail && !changingEmail && (
+          <SettingRow
+            title={t('account.profile.email')}
+            help={t('account.profile.emailTipChange')}
+            control={
               <Button
                 size="sm"
                 title={t('account.profile.changeEmailTitle')}
@@ -302,14 +301,14 @@ function Profile({ account, reload, hasWorkspace }: SectionProps & { hasWorkspac
               >
                 {t('account.profile.change')}
               </Button>
-            )}
-          </div>
-          {emailChanged && (
-            <span className="help" role="status">
-              {emailChanged}
-            </span>
-          )}
-        </FormField>
+            }
+          />
+        )}
+        {emailChanged && (
+          <span className="help" role="status">
+            {emailChanged}
+          </span>
+        )}
         {/* Inside the name's form, so a group of its own: Enter and its buttons never save the name. */}
         {changingEmail && (
           <ChangeEmail
@@ -923,7 +922,23 @@ function Sessions() {
 
   const others = sessions ? sessions.length - 1 : 0
   return (
-    <Section id="ac-sessions" title={t('account.nav.sessions.label')}>
+    <Section
+      id="ac-sessions"
+      title={t('account.nav.sessions.label')}
+      // All the others at once: in the card's header like every card's own action, not a second button under the rows.
+      actions={
+        others > 0 && (
+          <Button
+            size="sm"
+            title={t('account.sessions.signOutOthersTitle')}
+            disabled={request.busy}
+            onClick={() => void signOut(signOutOtherSessions, t('account.sessions.othersSignedOut'))}
+          >
+            {t('account.sessions.signOutOthers')}
+          </Button>
+        )
+      }
+    >
       {list === 'signInAgain' && (
         <SettingRow title={t('account.sessions.signInAgain')} control={<SignInAgainButton />} />
       )}
@@ -969,18 +984,6 @@ function Sessions() {
         </div>
       )}
       <FormStatus request={request} />
-      {others > 0 && (
-        <div className="ac-actions">
-          <Button
-            size="sm"
-            title={t('account.sessions.signOutOthersTitle')}
-            disabled={request.busy}
-            onClick={() => void signOut(signOutOtherSessions, t('account.sessions.othersSignedOut'))}
-          >
-            {t('account.sessions.signOutOthers')}
-          </Button>
-        </div>
-      )}
     </Section>
   )
 }
