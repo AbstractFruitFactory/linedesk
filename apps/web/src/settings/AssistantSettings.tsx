@@ -443,8 +443,6 @@ function Behaviours({ draft, set }: SectionProps) {
           />
         ))}
       </div>
-      {/* The whole opening as a call says it, with the AI note the rules above put in (below the rules that shape it). */}
-      <HeardGreeting greeting={draft.greeting.trim()} />
     </Section>
   )
 }
@@ -453,13 +451,6 @@ function Behaviours({ draft, set }: SectionProps) {
 function useCallsRecorded(recordCalls: boolean): boolean {
   const settings = useWorkspaceSettings().data
   return recordCalls && (settings?.recordingOn ?? true) && settings?.recordingRetentionDays !== RECORDINGS_NOT_KEPT
-}
-
-/** "Callers hear: …", the whole opening of a call. */
-function HeardGreeting({ greeting }: { greeting: string }) {
-  const t = useT()
-  if (!greeting) return null
-  return <span className="help as-heard">{t('settings.assistant.disclosure.heard', { greeting })}</span>
 }
 
 /**

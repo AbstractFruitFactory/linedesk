@@ -26740,11 +26740,6 @@
       "out": "6d7e0cd5ee99e789d77c36a8a54478dc7e2621164c37136c88899d2b74cd397f",
       "src": "a8c285ad6cc68db9dd00c7707d3733437c947c2ac8419b345ba9c4f18552195a"
     },
-    "settings.assistant.disclosure.heard": {
-      "by": "ai",
-      "out": "336ee173dbed628974df8af46140f885592297d9101bea10a97a2101fad48428",
-      "src": "6d948846496e5bea2b2cf869c9cb175172f7fd5e33d438298a64220fbbc1e2d4"
-    },
     "settings.assistant.disclosure.lawEu": {
       "by": "ai",
       "out": "5f92a7bff81e9602cfc017bd6e657a0025a4a129be5f1187c9f2bfdbf6f5b7f5",
@@ -67987,11 +67982,6 @@
       "out": "f4df3de7037e838be4005dd08037d52ee9f19c0eb6efda43cfc4bf7c7fa3744f",
       "src": "a8c285ad6cc68db9dd00c7707d3733437c947c2ac8419b345ba9c4f18552195a"
     },
-    "settings.assistant.disclosure.heard": {
-      "by": "ai",
-      "out": "bbd25dcf4bee426277831bcd26bf3a164111519dd017dbe2c5ec342df17c2eae",
-      "src": "6d948846496e5bea2b2cf869c9cb175172f7fd5e33d438298a64220fbbc1e2d4"
-    },
     "settings.assistant.disclosure.lawEu": {
       "by": "ai",
       "out": "96af8f677f16efeed921c3d1cc998d3b543d1fae934d465182cfc38d67348c38",
@@ -109223,11 +109213,6 @@
       "by": "ai",
       "out": "b795d8a4521ef9414143e2b10e9473dfa331027646104b9aac42eaac4f2ed72f",
       "src": "a8c285ad6cc68db9dd00c7707d3733437c947c2ac8419b345ba9c4f18552195a"
-    },
-    "settings.assistant.disclosure.heard": {
-      "by": "ai",
-      "out": "869788088d6e83b920b48834adc7e882d20367e419cc887790827e0c7374b28a",
-      "src": "6d948846496e5bea2b2cf869c9cb175172f7fd5e33d438298a64220fbbc1e2d4"
     },
     "settings.assistant.disclosure.lawEu": {
       "by": "ai",
@@ -150461,11 +150446,6 @@
       "out": "34122b12034e324c1db7a98316c4a952036e026f656be6537bea96056c4cc341",
       "src": "a8c285ad6cc68db9dd00c7707d3733437c947c2ac8419b345ba9c4f18552195a"
     },
-    "settings.assistant.disclosure.heard": {
-      "by": "ai",
-      "out": "667d7c6a89d14157ebbd90316781ca9ae833cf00290a40db978e8bb55fe608bf",
-      "src": "6d948846496e5bea2b2cf869c9cb175172f7fd5e33d438298a64220fbbc1e2d4"
-    },
     "settings.assistant.disclosure.lawEu": {
       "by": "ai",
       "out": "83ff07727caee62063c98de18de8d46761dc6d3daae10cc631184bbb276d30cf",
@@ -191697,11 +191677,6 @@
       "by": "ai",
       "out": "77ae64c9d67bb5ce0afc05e179e06790b8ed471bb8a45253041a41f6387570c6",
       "src": "a8c285ad6cc68db9dd00c7707d3733437c947c2ac8419b345ba9c4f18552195a"
-    },
-    "settings.assistant.disclosure.heard": {
-      "by": "ai",
-      "out": "0f349affaaeff61c89228414b8e5915b90927defd5eda4296e6583672149e6c0",
-      "src": "6d948846496e5bea2b2cf869c9cb175172f7fd5e33d438298a64220fbbc1e2d4"
     },
     "settings.assistant.disclosure.lawEu": {
       "by": "ai",

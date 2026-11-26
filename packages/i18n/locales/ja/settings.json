@@ -24,7 +24,6 @@
   "assistant.disclosure.atStart": "通話の冒頭で",
   "assistant.disclosure.atStartConsent": "冒頭で伝え、発信者の同意を得る",
   "assistant.disclosure.description": "{name}がAIであることを伝えるかどうか、いつ伝えるか",
-  "assistant.disclosure.heard": "発信者に聞こえる内容：「{greeting}」",
   "assistant.disclosure.lawEu": "EUでは、AIと話していることを発信者に伝える必要があり（EU AI法第50条）、英国でも同じことが求められます。個人での利用やデモの場合にだけ選んでください。",
   "assistant.disclosure.lawUs": "メイン州など米国の一部の州では、AIと話していることを発信者に伝える必要があります。",
   "assistant.disclosure.never": "伝えない",

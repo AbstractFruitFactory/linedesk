@@ -24,7 +24,6 @@
   "assistant.disclosure.atStart": "Zu Beginn des Anrufs",
   "assistant.disclosure.atStartConsent": "Zu Beginn, Anrufer muss zustimmen",
   "assistant.disclosure.description": "Ob und wann {name} sagt, dass es eine KI ist",
-  "assistant.disclosure.heard": "Anrufer hören: „{greeting}“",
   "assistant.disclosure.lawEu": "In der EU muss Anrufern gesagt werden, dass sie mit einer KI sprechen (KI-Verordnung der EU, Art. 50), und das Vereinigte Königreich erwartet dasselbe. Wähle das nur für die private Nutzung oder für Demos.",
   "assistant.disclosure.lawUs": "Einige US-Bundesstaaten, etwa Maine, verlangen, dass Anrufern gesagt wird, dass sie mit einer KI sprechen.",
   "assistant.disclosure.never": "Nicht erwähnen",

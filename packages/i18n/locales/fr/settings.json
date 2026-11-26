@@ -24,7 +24,6 @@
   "assistant.disclosure.atStart": "Au début de l'appel",
   "assistant.disclosure.atStartConsent": "Au début, l'appelant doit accepter",
   "assistant.disclosure.description": "Si et quand {name} précise qu'il s'agit d'une IA",
-  "assistant.disclosure.heard": "L'appelant entend : « {greeting} »",
   "assistant.disclosure.lawEu": "Dans l'UE, les appelants doivent être informés qu'ils parlent à une IA (règlement européen sur l'IA, art. 50), et le Royaume-Uni attend la même chose. Choisissez cette option uniquement pour un usage personnel ou des démos.",
   "assistant.disclosure.lawUs": "Certains États américains, comme le Maine, exigent d'informer les appelants qu'ils parlent à une IA.",
   "assistant.disclosure.never": "Ne pas le mentionner",

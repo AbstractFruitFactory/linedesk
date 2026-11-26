@@ -24,7 +24,6 @@
   "assistant.disclosure.atStart": "At the start of the call",
   "assistant.disclosure.atStartConsent": "At the start, caller must agree",
   "assistant.disclosure.description": "Whether and when {name} mentions it's an AI",
-  "assistant.disclosure.heard": "Callers hear: \"{greeting}\"",
   "assistant.disclosure.lawEu": "In the EU, callers must be told that they are talking to an AI (EU AI Act, Art. 50), and the UK expects the same. Pick this only for personal use or demos.",
   "assistant.disclosure.lawUs": "Some US states, such as Maine, require telling callers that they are talking to an AI.",
   "assistant.disclosure.never": "Don't mention",
