@@ -317,7 +317,8 @@ button { font: inherit; }
 .nav-live { display: block; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--live); box-shadow: 0 0 0 2px var(--surface); }
 
 
-.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
+/* The content area is a container: its layout follows the room beside the docked menu, not the window (app.css). */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; container: main / inline-size; }
 
 /* Inbox */
 .ib-head { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; min-height: 52px; padding: 8px 24px; border-bottom: 1px solid var(--line); flex: none; }
@@ -751,9 +752,9 @@ body { font-size: 13px; }
 .sc-sub { font-size: 11px; color: var(--ink-muted); }
 
 
-@media (max-width: 1099px) { .cv-side { display: none; } }
+@container main (max-width: 1099px) { .cv-side { display: none; } }
 /* Same breakpoint as above: while the side panel shows the caller, drop the duplicate sub line in the call header */
-@media (min-width: 1100px) { .cv-who .sub { display: none; } }
+@container main (min-width: 1100px) { .cv-who .sub { display: none; } }
 @media (max-width: 719px) { .pagebar { padding: 0 10px; } }
 
 
@@ -1087,7 +1088,7 @@ span.mono, .facts dd.mono, .ib-tab .n, .ib-mode .n, .nav-n, .cv-who .sub, .k-met
 .cust-row .c-mono { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .cust-main .ib-list { flex: 1 1 auto; }
 .side-acts { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (max-width: 1099px) {
+@container main (max-width: 1099px) {
   .cust-main.has-rec .cv-center { display: none; }
   .cv-side.cust-side { display: flex; flex: 1; width: auto; box-shadow: none; }
 }
@@ -1149,7 +1150,7 @@ mark { background: rgb(250 204 21 / 0.38); color: inherit; border-radius: 2px; p
 .ib-right { align-items: center; gap: 10px; }
 .ib-value { font-size: 12px; color: var(--ink-muted); white-space: nowrap; }
 .ib-filter-old { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border: 0; border-radius: var(--radius-full); background: var(--ink); color: var(--on-action); font: inherit; font-size: 12px; cursor: pointer; }
-@media (max-width: 1099px) { .ib-value { display: none; } }
+@container main (max-width: 1099px) { .ib-value { display: none; } }
 @media (max-width: 719px) { .ib-day { padding: 12px 12px 4px; } }
 
 /* ===== Bookings ===== */
@@ -1235,7 +1236,7 @@ mark { background: rgb(250 204 21 / 0.38); color: inherit; border-radius: 2px; p
 .bk-ag-row .bk-ev span { font-size: 12px; line-height: 16px; }
 .bk-ag-row.is-past { opacity: 0.6; }
 
-@media (max-width: 1099px) { .cv-side.bk-side { width: 264px; } }
+@container main (max-width: 1099px) { .cv-side.bk-side { width: 264px; } }
 @media (max-width: 719px) {
   .bk-legend, .bk .ib-hint { display: none; }
   .bk-week { font-size: 13px; }
@@ -1537,7 +1538,7 @@ mark { background: rgb(250 204 21 / 0.38); color: inherit; border-radius: 2px; p
 /* Right-aligned before the presence and Search, with a hairline between; on a phone its own row under the tabs. */
 .ib-trial { margin-left: auto; }
 .ib-trial + .ib-right { margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--line); }
-@media (max-width: 1099px) { .ib-trial-charge { display: none; } }
+@container main (max-width: 1099px) { .ib-trial-charge { display: none; } }
 /* Phones: its own row under the views (app.css, after the one-line header rule). */
 .ib-maya time { font-family: var(--font-mono); font-size: 11px; }
 .ib-dot { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; }
@@ -1573,7 +1574,7 @@ mark { background: rgb(250 204 21 / 0.38); color: inherit; border-radius: 2px; p
 dd.copy { cursor: copy; }
 dd.copy:hover { text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 719px) { .ib-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; } .ib-tabs::-webkit-scrollbar { display: none; } .ib-tab { flex: none; } .ib-maya { display: none; } }
-@media (max-width: 1099px) { .ib-maya:not(.is-live) { display: none; } }
+@container main (max-width: 1099px) { .ib-maya:not(.is-live) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .lvc-bars.on i, .k-typing i, .ib-maya.is-live .ib-dot { animation: none; } }
 
 /* ===== Filter menu ===== */
@@ -1634,7 +1635,7 @@ dd.copy:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 .k-btn-ghost:disabled { background: transparent; color: var(--ink-disabled); }
 .sum-task input { accent-color: var(--action); }
-@media (max-width: 899px) { .cv-pos { display: none; } }
+@container main (max-width: 899px) { .cv-pos { display: none; } }
 @media (max-width: 719px) { .cv-act { display: none; } .cv-acts { flex-wrap: nowrap; } }
 
 /* Superhuman-style triage motion: row fades and collapses on done, eases back in on undo */
@@ -1664,7 +1665,7 @@ dd.copy:hover { text-decoration: underline; text-underline-offset: 2px; }
 .cv-line > .cv-assign { margin-left: auto; }
 .cv-line > .cv-assign::before { content: none; }
 .cv-urgent { color: var(--danger); font-weight: 500; }
-@media (min-width: 1100px) { .cv-line .sub, .cv-line .sub + * ::before { display: none; } }
+@container main (min-width: 1100px) { .cv-line .sub, .cv-line .sub + * ::before { display: none; } }
 @media (max-width: 719px) { .cv-who h1 { font-size: 18px; line-height: 24px; } }
 
 /* Unread dot (replaces the direction icon) */

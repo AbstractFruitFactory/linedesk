@@ -2251,8 +2251,9 @@ button.k-link {
   min-width: 0;
 }
 
-/* Very wide windows: the menu is docked beside the content (Workspace, NAV_DOCKED_QUERY). */
-@media (min-width: 1600px) {
+/* Every window but a narrow one: the menu is docked beside the content (Workspace, NAV_DOCKED_QUERY). Its ‹ button
+   (or M) folds it to a rail of icons; labels, numbers and keys are then in the tooltips. */
+@media (min-width: 900px) {
   .app.nav-docked {
     grid-template-columns: 252px minmax(0, 1fr);
   }
@@ -2268,6 +2269,69 @@ button.k-link {
   .app.nav-docked .scrim,
   .app.nav-docked .menu-btn {
     display: none;
+  }
+  .app.nav-docked .nav-fold {
+    color: var(--ink-muted);
+  }
+
+  .app.nav-collapsed {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  .app.nav-collapsed .nav {
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+    padding-right: 8px;
+    overflow-x: hidden;
+  }
+  .app.nav-collapsed .ws-top {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .app.nav-collapsed .ws-wrap {
+    flex: none;
+  }
+  .app.nav-collapsed .ws-btn {
+    justify-content: center;
+    width: 36px;
+    padding: 0;
+  }
+  .app.nav-collapsed .ws-name,
+  .app.nav-collapsed .me-chevron,
+  .app.nav-collapsed .nav .lbl,
+  .app.nav-collapsed .nav .nav-n,
+  .app.nav-collapsed .nav .nav-stars,
+  .app.nav-collapsed .nav .k-kbds {
+    display: none;
+  }
+  .app.nav-collapsed .nav-item,
+  .app.nav-collapsed .nav-sub {
+    position: relative;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+  /* The sub-views keep their smaller icon, so the inbox group still reads as one. */
+  .app.nav-collapsed .nav-item:hover .k-kbds {
+    display: none;
+  }
+  .app.nav-collapsed .nav-item .r-dot {
+    position: absolute;
+    top: 5px;
+    right: 7px;
+  }
+  .app.nav-collapsed .nav-sep {
+    margin: 6px 4px;
+  }
+  .app.nav-collapsed .nav-foot-row {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .app.nav-collapsed .nav-foot-row > a.nav-item {
+    flex: none;
+  }
+  .app.nav-collapsed .nav-keys {
+    width: 100%;
+    height: 30px;
+    margin: 0;
   }
 }
 

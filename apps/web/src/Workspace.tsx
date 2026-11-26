@@ -104,8 +104,31 @@ function usePasskeyCard(me: Me): boolean {
   )
 }
 
-/** From this width the menu is docked: always shown, the content beside it. */
-const NAV_DOCKED_QUERY = '(min-width: 1600px)'
+/** From this width the menu is docked: always shown, the content beside it (folded to icons if the person chose so).
+ * Narrower windows (phones, small tablets) get the slide-in menu. */
+const NAV_DOCKED_QUERY = '(min-width: 900px)'
+/** Docked menu folded to its icons: kept per browser. */
+const NAV_COLLAPSED_KEY = 'linedesk.nav.collapsed'
+
+function useNavCollapsed(): [boolean, () => void] {
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(NAV_COLLAPSED_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggle = () =>
+    setCollapsed(was => {
+      try {
+        localStorage.setItem(NAV_COLLAPSED_KEY, was ? '0' : '1')
+      } catch {
+        // private mode: folded for this visit only
+      }
+      return !was
+    })
+  return [collapsed, toggle]
+}
 
 /** The not-found toasts (call, page) stay long enough to be read after the jump. */
 const NOT_FOUND_TOAST_MS = 4500
@@ -158,8 +181,9 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
   /** Delete… (owners and admins): the calls it deletes, while its dialog asks whether permanently now. */
   const [deleteFor, setDeleteFor] = useState<{ calls: Call[]; bulk: boolean } | null>(null)
   const [navOpen, setNavOpen] = useState(false)
-  // On very wide windows the menu stays open beside the content instead of sliding over it.
+  // Except on narrow windows the menu stays open beside the content instead of sliding over it.
   const navDocked = useMediaQuery(NAV_DOCKED_QUERY)
+  const [navCollapsed, toggleNavCollapsed] = useNavCollapsed()
   const remindFor = useRef<{ calls: Call[]; source: Source } | null>(null)
   const [picker, setPicker] = useState<Picker | null>(null)
   // Assigning exists once the workspace has a second member (members.ts useCanAssign).
@@ -378,7 +402,8 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
       overlay,
       setOverlay,
       navOpen: navOpen && !navDocked,
-      setNavOpen,
+      // Docked, M folds the menu to its icons and back instead of opening it.
+      setNavOpen: navDocked ? toggleNavCollapsed : setNavOpen,
       onInbox: view.onInbox,
       canAssign,
       tab,
@@ -537,7 +562,7 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
     openHelp: () => setOverlay('help'),
     showTour: tourOffered ? () => setTourOpen(true) : undefined,
     newWorkspace: newWorkspaceKind?.kind === 'finish' ? undefined : startNewWorkspace,
-    openNav: () => setNavOpen(true),
+    openNav: () => (navDocked ? toggleNavCollapsed() : setNavOpen(true)),
     showGoLive: showGoLive
       ? () => {
           if (nav.route !== 'calls' || openCall) view.setTab('you')
@@ -581,10 +606,12 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
   const menu = <MenuButton open={navOpen} onOpen={() => setNavOpen(true)} badge={invites.invitations.length > 0} />
   const page: Page | null = nav.route === 'calls' ? null : pages[nav.route]
   return (
-    <div className={cx('app', navDocked ? 'nav-docked' : navOpen && 'nav-open')}>
+    <div className={cx('app', navDocked ? 'nav-docked' : navOpen && 'nav-open', navDocked && navCollapsed && 'nav-collapsed')}>
       <Nav
         open={navOpen || navDocked}
         docked={navDocked}
+        collapsed={navDocked && navCollapsed}
+        onToggleCollapsed={toggleNavCollapsed}
         route={nav.route}
         tab={tab}
         unreadCount={view.unreadNeedsYou}

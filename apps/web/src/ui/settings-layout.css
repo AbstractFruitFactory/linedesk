@@ -3,6 +3,9 @@
 .page-in.sl-page {
   /* The nav (184px), the gap (28px) and the content (680px): the header's buttons end where the cards end. */
   max-width: 892px;
+  /* Its own width decides the phone layout below, not the window's: beside the docked menu a settings page can be
+     narrow on a wide screen. */
+  container: sl / inline-size;
 }
 .page-head.sl-head {
   display: block;
@@ -109,7 +112,8 @@
   gap: 12px;
   min-width: 0;
 }
-@media (max-width: 719px) {
+/* A 719px window less the phone padding (the phone layout as before when the menu slides in). */
+@container sl (max-width: 695px) {
   /* More buttons than fit beside the context: they wrap under it. */
   .sl-context {
     flex-wrap: wrap;
