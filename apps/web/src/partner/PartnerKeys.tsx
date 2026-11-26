@@ -28,6 +28,7 @@ import { i18n } from '../i18n/index.tsx'
 import { StepUpFields, StepUpSubmit, useKeyStepUp } from '../settings/account/KeyStepUp.tsx'
 import { callAction } from '../settings/settings-api.ts'
 import { Select } from '../ui/controls.tsx'
+import { FoldOut } from '../ui/FoldOut.tsx'
 import { Card, Dialog, FormField, SecretInput } from '../ui/form.tsx'
 import { Button, Note } from '../ui/kit.tsx'
 import { Loading, SkeletonRows } from '../ui/LoadStates.tsx'
@@ -348,8 +349,7 @@ function ConnectKey({
         {/* A key, not a password: never saved as this site's login (SecretInput). */}
         <SecretInput id="partner-key-value" value={key} invalid={!!stepUp.error} onChange={setKey} />
       </FormField>
-      <details className="adm-guide">
-        <summary>{t('admin.providerDialog.howToGetKey')}</summary>
+      <FoldOut className="adm-guide" summary={t('admin.providerDialog.howToGetKey')}>
         <ol className="adm-guide-steps">
           {guide.steps.map(step => (
             <li key={step}>{step}</li>
@@ -366,7 +366,7 @@ function ConnectKey({
           )}
           {guide.cost}
         </p>
-      </details>
+      </FoldOut>
       <StepUpFields
         stepUp={stepUp}
         id="partner-key-code"
