@@ -47,10 +47,12 @@ export function AiButton({
   spark?: boolean
   title: string
   onClick: () => void
-  size?: 'sm' | 'md'
+  size?: 'sm' | 'md' | 'lg'
   className?: string
 }) {
-  const cls = ['k-btn', 'k-btn-secondary', size === 'sm' && 'k-btn-sm', 'ai-edit', className].filter(Boolean).join(' ')
+  const cls = ['k-btn', 'k-btn-secondary', size !== 'md' && `k-btn-${size}`, 'ai-edit', className]
+    .filter(Boolean)
+    .join(' ')
   return (
     <button type="button" className={cls} onClick={onClick} title={title} aria-label={label}>
       <AgentMarks />

@@ -433,7 +433,7 @@ function Connected({
               {t(word('onboarding.phone.connected.onlyNew'), { name, number: formatNumber(number.e164) })}
             </p>
             <div className="ob2-row">
-              <Button variant="secondary" onClick={forwardToo}>
+              <Button size="lg" variant="secondary" onClick={forwardToo}>
                 {offer === 'forward_all'
                   ? t(word('onboarding.phone.connected.forwardAllToo'))
                   : t(word('onboarding.phone.connected.forwardMissedToo'))}

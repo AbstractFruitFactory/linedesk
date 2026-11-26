@@ -7,7 +7,8 @@ import { type CreatingPhase, CreatingStatus } from './CreatingStatus.tsx'
 import { CountrySelect } from './settings/CountrySelect.tsx'
 import { signOutAndForget } from './localData.ts'
 import { deletedOnPurpose, leftOnPurpose } from './session.ts'
-import { Note, Spinner } from './ui/kit.tsx'
+import { Input } from './ui/form.tsx'
+import { Button, Note } from './ui/kit.tsx'
 import { SignedInAuthPage } from './shell/SignedInAuthPage.tsx'
 
 /** How long "Opening…" may last before the page says to reload. */
@@ -108,9 +109,11 @@ export function CreateWorkspace({
           <p>{t('auth.create.text')}</p>
         </>
       )}
-      <label>
+      <label htmlFor="create-ws-name">
         {t('shell.newWorkspace.name')}
-        <input
+        <Input
+          id="create-ws-name"
+          size="lg"
           required
           value={name}
           onChange={e => setName(e.target.value)}
@@ -124,16 +127,10 @@ export function CreateWorkspace({
         <CountrySelect id="create-ws-country" value={country} onChange={setPicked} disabled={busy} />
       </div>
       {error && <Note tone="danger">{error}</Note>}
-      <button
-        type="submit"
-        className={`k-btn k-btn-primary${busy ? ' is-busy' : ''}`}
-        disabled={busy}
-        aria-busy={busy || undefined}
-      >
-        {/* Busy, the label stays and the spinner shows it works; the line under it says what happens. */}
-        {busy && <Spinner />}
+      {/* Busy, the label stays and the spinner shows it works; the line under it says what happens. */}
+      <Button type="submit" variant="primary" size="lg" busy={busy}>
         {created && !busy ? t('shell.tabNotice.reload') : t('shell.tabNotice.continue')}
-      </button>
+      </Button>
       <CreatingStatus phase={phase} name={name.trim()} />
       {children}
       {!embedded && (

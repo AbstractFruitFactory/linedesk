@@ -84,28 +84,6 @@ body,
   font-size: 12.5px;
   color: var(--ink-muted);
 }
-/* Sign-in controls take the large control height, like onboarding (docs/design-principles.md, control heights). */
-.auth-card input {
-  box-sizing: border-box;
-  width: 100%;
-  height: var(--control-h-lg);
-  padding: 0 12px;
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-sm);
-}
-.auth-card input::placeholder {
-  color: var(--ink-muted);
-  opacity: 1;
-}
-.auth-card input:focus {
-  outline: none;
-  border-color: var(--focus);
-  box-shadow: 0 0 0 1px var(--focus);
-}
 .auth-card .auth-field {
   display: flex;
   flex-direction: column;
@@ -119,21 +97,10 @@ body,
   height: var(--control-h-lg);
   font-size: 14px;
 }
-.auth-card input.k-ssel-search {
-  width: auto;
-  height: auto;
-  margin: 4px;
-  padding: 6px 8px;
-  font-size: 13px;
-  border-radius: var(--radius-xs);
-}
-.auth-card input.k-ssel-search:focus {
-  box-shadow: none;
-}
+/* Sign-in controls are lg (Button and Input size="lg", docs/design-principles.md, control heights); full-width
+   buttons centre their label. */
 .auth-card .k-btn {
   justify-content: center;
-  height: var(--control-h-lg);
-  font-size: 14px;
 }
 /* "Continue with ...": the mark at the left edge, the label centred, "Last used" at the right edge.
    Three columns: the label stays centred while the outer two can be equal; when "Last used" needs
@@ -915,6 +882,14 @@ a.auth-switch {
 /* Sign-in code: one field for six digits, large and spaced so it reads like the code in the email. The indent of one
    letter space balances the space after the last digit, so the digits sit in the middle. */
 .auth-card input.auth-code {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  padding: 0 12px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-sm);
   height: 48px;
   font-family: var(--font-mono);
   font-size: 24px;
@@ -925,6 +900,15 @@ a.auth-switch {
 /* "Code from the email" in the empty field: the card's own text, not the code's large spaced digits. Set on the empty
    field itself, not only on ::placeholder: browsers put a smaller placeholder on the large text's baseline, so it sat
    off the middle. */
+.auth-card input.auth-code::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+.auth-card input.auth-code:focus {
+  outline: none;
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
 .auth-card input.auth-code:placeholder-shown {
   font-family: var(--font-sans);
   font-size: 14px;

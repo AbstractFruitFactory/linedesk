@@ -59,7 +59,7 @@ Every screen is built from one set of pieces in `ui/`: Server admin and the sett
 
 ## Control heights
 
-Text fields, selects and buttons take their height from three tokens (styles.css), never their own: sm (28px): compact rows where every control is small (card headers, list rows, toolbars); default (32px): everything else; lg (36px): onboarding and sign-in. Controls in one row share one size.
+Text fields, selects and buttons take their height from three tokens (styles.css), never their own: sm (28px): compact rows where every control is small (card headers, list rows, toolbars); default (32px): everything else; lg (36px): onboarding and sign-in. Controls in one row share one size. The size is the control's own `size` prop (`Button` and `Input`: `sm`, `md`, `lg`; `Select`: `sm`, `md`), never CSS that forces a height on every control inside a container (the sign-in cards and onboarding's footer used to).
 
 ## Messages: one look per kind
 

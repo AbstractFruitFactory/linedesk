@@ -79,6 +79,7 @@ export function SetupFoot({
     <div className="ob-foot">
       {onBack ? (
         <Button
+          size="lg"
           variant="ghost"
           icon={backIcon ? 'left' : undefined}
           onClick={onBack}
@@ -87,7 +88,7 @@ export function SetupFoot({
           {backLabel ?? t('onboarding.action.back')}
         </Button>
       ) : agentBack ? (
-        <Button variant="ghost" icon="spark" onClick={agentBack} title={t('onboarding.frame.agentTitle')}>
+        <Button size="lg" variant="ghost" icon="spark" onClick={agentBack} title={t('onboarding.frame.agentTitle')}>
           {t('onboarding.frame.agentBack')}
         </Button>
       ) : (
@@ -97,6 +98,7 @@ export function SetupFoot({
         {hint && <span className="ob2-hint">{hint}</span>}
         {skipStep && (
           <Button
+            size="lg"
             variant="ghost"
             onClick={skipStep}
             disabled={busy}
@@ -108,6 +110,7 @@ export function SetupFoot({
         {primary}
         {onContinue && (
           <Button
+            size="lg"
             variant={variant}
             shortcut={canContinue && !busy ? ['⏎'] : undefined}
             disabled={!canContinue}

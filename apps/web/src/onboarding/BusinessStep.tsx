@@ -344,7 +344,7 @@ function FindBusiness({
           )}
           {canSearch && (
             <p className="ob2-row ob-tight">
-              <Button size="sm" variant="ghost" onClick={() => setPhase({ kind: 'find' })}>
+              <Button size="lg" variant="ghost" onClick={() => setPhase({ kind: 'find' })}>
                 {t('onboarding.business.manual.searchGoogle')}
               </Button>
             </p>

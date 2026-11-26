@@ -34,7 +34,8 @@ import {
 } from './signup.ts'
 import { ExternalLink } from './ui/AppLink.tsx'
 import { AuthError } from './ui/AuthError.tsx'
-import { cx, Spinner } from './ui/kit.tsx'
+import { Input } from './ui/form.tsx'
+import { Button, cx } from './ui/kit.tsx'
 import { SignedInAuthPage, WaitLine } from './shell/SignedInAuthPage.tsx'
 import { loadTurnstile } from './turnstile.ts'
 
@@ -352,7 +353,8 @@ export function EmailStep({
         </h1>
         <p>{partner ? t('auth.signup.partnerLead') : t('auth.signup.intro')}</p>
         <div className="auth-form">
-          <input
+          <Input
+            size="lg"
             type="email"
             aria-label={t('auth.email')}
             placeholder={t('auth.emailPlaceholder')}
@@ -368,15 +370,9 @@ export function EmailStep({
           />
           {config.turnstileSiteKey && <TurnstileBox bot={bot} />}
           {bot.failed && <AuthError message={t('auth.signup.botCheckFailed')} />}
-          <button
-            type="submit"
-            className={cx('k-btn k-btn-primary', busy && 'is-busy')}
-            disabled={busy || opening !== null}
-            aria-busy={busy || undefined}
-          >
-            {busy && <Spinner />}
+          <Button type="submit" variant="primary" size="lg" busy={busy} disabled={opening !== null}>
             {t('auth.signup.sendCode')}
-          </button>
+          </Button>
           {(error ?? returned) && <AuthError message={(error ?? returned)!} />}
           {waitS > 0 && <CodeWait waitS={waitS} providerNote={t('auth.signup.waitHaveAccount')} />}
           {providers.length > 0 && waitS <= 0 && (
@@ -487,15 +483,9 @@ function CodeStep({
           autoFocus
         />
         {error && <AuthError message={error} />}
-        <button
-          type="submit"
-          className={cx('k-btn k-btn-primary', busy && 'is-busy')}
-          disabled={busy || code.length < CODE_LENGTH}
-          aria-busy={busy || undefined}
-        >
-          {busy && <Spinner />}
+        <Button type="submit" variant="primary" size="lg" busy={busy} disabled={code.length < CODE_LENGTH}>
           {t('auth.signup.continue')}
-        </button>
+        </Button>
         {waitS <= 0 && config.turnstileSiteKey && <TurnstileBox bot={bot} />}
         {limited && waitS > 0 && <CodeWait waitS={waitS} providerNote={t('auth.signup.waitHaveAccount')} />}
         <div className="auth-links">
@@ -596,9 +586,11 @@ export function DetailsStep({
               : t('auth.signup.nameTitle')}
         </h1>
         <p>{partner ? t('auth.signup.partnerDetailsText') : t('auth.signup.nameText')}</p>
-        <label>
+        <label htmlFor="signup-name">
           {t('auth.signup.yourName')}
-          <input
+          <Input
+            id="signup-name"
+            size="lg"
             value={name}
             onChange={e => setName(e.target.value)}
             autoComplete="name"
@@ -607,9 +599,11 @@ export function DetailsStep({
           />
         </label>
         {partner && (
-          <label>
+          <label htmlFor="signup-company">
             {t('auth.signup.partnerName')}
-            <input
+            <Input
+              id="signup-company"
+              size="lg"
               value={company}
               onChange={e => setCompany(e.target.value)}
               autoComplete="organization"
@@ -636,20 +630,14 @@ export function DetailsStep({
             }}
           />
         </p>
-        <button
-          type="submit"
-          className={cx('k-btn k-btn-primary', busy && 'is-busy')}
-          disabled={busy}
-          aria-busy={busy || undefined}
-        >
-          {busy && <Spinner />}
+        <Button type="submit" variant="primary" size="lg" busy={busy}>
           {/* Signed in already, a partner gets its partner account and no workspace (docs/white-label.md). */}
           {fromApp
             ? partner
               ? t('auth.signup.createPartnerAccount')
               : t('auth.signup.createWorkspace')
             : t('auth.signup.createAccount')}
-        </button>
+        </Button>
         {fromApp ? (
           <button type="button" className="auth-switch" disabled={busy} onClick={fromApp.onBack}>
             {t('auth.back')}

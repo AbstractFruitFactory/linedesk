@@ -36,23 +36,14 @@ const SPINNERS: Record<string, number> = {
   // The cards before setup (sign-in, sign-up, invitations) wait for the server's first answer, like the boot screen:
   // their one wait line (WaitLine), never a skeleton of data (onboarding harmony audit T1, 2026-11-18).
   'shell/SignedInAuthPage.tsx': 1,
-  // Send code, passkey, password Sign in, the code's Continue, the reset's two buttons, the first admin's Set up.
-  'Login.tsx': 7,
-  // Sign out and continue, Join, Send code, password Sign in.
-  'team/AcceptInvite.tsx': 4,
-  'AddPasskey.tsx': 1,
-  'SignInLink.tsx': 1,
-  'CreateWorkspace.tsx': 1,
-  // Send code, Continue, Continue to payment: each the button pressed.
-  'Signup.tsx': 3,
-  'admin/SecondFactorPrompt.tsx': 4,
+  // Send code and the passkey: their own three-column layout (mark, label, Last used), so not the kit's Button. Every
+  // other button on the sign-in and sign-up cards is Button busy (ui/kit.tsx).
+  'Login.tsx': 2,
   // "Waiting for your agent" under the link's steps: the page watching for the agent, a running line like the mail
   // review's, not page data (LIN-762).
   'onboarding/AgentSetup.tsx': 1,
   // The mail review the owner started runs for minutes in the background: its running line, not page data (LIN-643).
   'integrations/MailReview.tsx': 1,
-  // On the page Checkout returns to: Continue, and Start plan (or Back to the last step).
-  'CheckoutReturn.tsx': 2,
 }
 
 test('spinners only in buttons the user pressed, never for page data', () => {

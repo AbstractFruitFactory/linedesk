@@ -689,13 +689,14 @@ export function AgentSetup({
           {...foot}
           primary={
             openApp ? (
-              <Button variant={finishedHere && !hasLink ? 'primary' : 'secondary'} onClick={onDone}>
+              <Button size="lg" variant={finishedHere && !hasLink ? 'primary' : 'secondary'} onClick={onDone}>
                 {allDone
                   ? t('onboarding.agentSetup.open', { brand: brandName() })
                   : t('onboarding.agentSetup.openNow', { brand: brandName() })}
               </Button>
             ) : partnerId && allDone ? (
               <Button
+                size="lg"
                 variant={finishedHere && !hasLink ? 'primary' : 'secondary'}
                 onClick={onDone}
                 title={t('onboarding.agentSetup.partner.areaTitle')}

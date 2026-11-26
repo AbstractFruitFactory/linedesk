@@ -96,7 +96,7 @@ export function AdminStart({
             <b>{t('onboarding.adminStart.agent')}</b>
             <span className="as-small">{t('onboarding.adminStart.agentHelp')}</span>
             <AiButton
-              size="md"
+              size="lg"
               label={t('onboarding.adminStart.agentButton')}
               title={t('onboarding.adminStart.agentTip')}
               onClick={backToInstallAgent}
@@ -122,7 +122,12 @@ export function AdminStart({
             />
           </div>
         ) : (
-          <Button variant="ghost" onClick={() => setByHand(true)} title={t('onboarding.adminStart.byHandTip')}>
+          <Button
+            size="lg"
+            variant="ghost"
+            onClick={() => setByHand(true)}
+            title={t('onboarding.adminStart.byHandTip')}
+          >
             {t('onboarding.adminStart.byHand')}
           </Button>
         )}
@@ -168,6 +173,7 @@ export function ByHand({
           {checkDue === 'email' ? t('onboarding.adminStart.checkFirstEmail') : t('onboarding.adminStart.checkFirst')}
         </p>
         <Button
+          size="lg"
           onClick={onConfirm}
           title={checkDue === 'email' ? t('onboarding.adminStart.checkTipEmail') : t('onboarding.adminStart.checkTip')}
         >
@@ -194,7 +200,7 @@ export function ByHand({
       {state && installPartsMissing(state.progress.steps, install) ? (
         <>
           <p>{t('onboarding.adminStart.partsFirst')}</p>
-          <Button onClick={onInstallByHand} title={t('onboarding.adminStart.partsFirstTip')}>
+          <Button size="lg" onClick={onInstallByHand} title={t('onboarding.adminStart.partsFirstTip')}>
             {t('onboarding.adminStart.partsFirstButton')}
           </Button>
         </>

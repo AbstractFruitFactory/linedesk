@@ -14,7 +14,8 @@ import { LastUsed, ProviderButton, SignInMark } from './ui/brand-logos.tsx'
 import { AuthError } from './ui/AuthError.tsx'
 import { WaitLine } from './shell/SignedInAuthPage.tsx'
 import { HelpTip, type HelpTipContent } from './ui/HelpTip.tsx'
-import { AuthPage, cx, Icon, Spinner } from './ui/kit.tsx'
+import { Input } from './ui/form.tsx'
+import { AuthPage, Button, cx, Icon, Spinner } from './ui/kit.tsx'
 import { NO_PASSWORD_MANAGER } from './ui/passwordManager.ts'
 import { brandName, useBrandKnown } from './brand.ts'
 import { leftAndDeleted, readDeleted, signedOutOfWorkspace } from './session.ts'
@@ -259,14 +260,14 @@ export function Login({ onDone, reauth }: { onDone: () => Promise<void>; reauth?
   const nothing = !methods.emailCode && !methods.password && methods.sso.length === 0
   const emailForm = methods.emailCode && (
     <form className="auth-form" onSubmit={sendCode} noValidate>
-      <input type="email" id="signin-email" name="email" aria-label={t('auth.email')} placeholder={t('auth.emailPlaceholder')} value={form.email}
+      <Input size="lg" type="email" id="signin-email" name="email" aria-label={t('auth.email')} placeholder={t('auth.emailPlaceholder')} value={form.email}
         onChange={set('email')} autoCapitalize="none" spellCheck={false}
         // The account's name for password managers ("username", not "email"); with the passkey first, the browser may
         // offer a passkey right in this field (autofill).
         autoComplete={start.passkeyFirst ? 'username webauthn' : 'username'} autoFocus={!start.passkeyFirst || emailOpen}
         aria-describedby={error ? 'auth-error' : undefined} />
       {/* "Send code", black, as on the sign-up and password reset pages. */}
-      <button type="submit" className={cx('k-btn k-btn-primary auth-provider', busy === 'email' && 'is-busy')}
+      <button type="submit" className={cx('k-btn k-btn-primary k-btn-lg auth-provider', busy === 'email' && 'is-busy')}
         disabled={busy !== null} aria-busy={busy === 'email' || undefined}>
         {busy === 'email' && <Spinner />}
         <span className="auth-provider-label">{t('auth.signup.sendCode')}</span>
@@ -289,7 +290,7 @@ export function Login({ onDone, reauth }: { onDone: () => Promise<void>; reauth?
           )}
           {/* One black button: the passkey, until the email form opens and its "Send code" is the step's action. Not
               focused on load: a focus ring around the first thing on the page reads as an error (U4). */}
-          <button type="button" className={cx('k-btn auth-provider', emailOpen ? 'k-btn-secondary' : 'k-btn-primary', passkeyBusy && 'is-busy')}
+          <button type="button" className={cx('k-btn k-btn-lg auth-provider', emailOpen ? 'k-btn-secondary' : 'k-btn-primary', passkeyBusy && 'is-busy')}
             disabled={busy !== null} aria-busy={passkeyBusy || undefined} onClick={continueWithPasskey}>
             {passkeyBusy ? <Spinner /> : <SignInMark method="passkey" />}
             <span className="auth-provider-label">{t('auth.withPasskey')}</span>
@@ -375,14 +376,13 @@ function PasswordForm({ form, set, busy, disabled, error, autoFocus, onSubmit }:
   const t = useT()
   return (
     <form className="auth-form" onSubmit={onSubmit} noValidate>
-      <input type="email" id="signin-username" name="username" aria-label={t('auth.email')} placeholder={t('auth.emailPlaceholder')} value={form.email}
+      <Input size="lg" type="email" id="signin-username" name="username" aria-label={t('auth.email')} placeholder={t('auth.emailPlaceholder')} value={form.email}
         onChange={set('email')} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus={autoFocus} />
-      <input type="password" id="signin-password" name="password" aria-label={t('auth.method.password')} placeholder={t('auth.method.password')}
+      <Input size="lg" type="password" id="signin-password" name="password" aria-label={t('auth.method.password')} placeholder={t('auth.method.password')}
         value={form.password} onChange={set('password')} autoComplete="current-password" />
-      <button type="submit" className={cx('k-btn k-btn-primary', busy && 'is-busy')} disabled={disabled} aria-busy={busy || undefined}>
-        {busy && <Spinner />}
+      <Button type="submit" variant="primary" size="lg" busy={busy} disabled={disabled}>
         {t('auth.signIn')}
-      </button>
+      </Button>
       {error}
     </form>
   )
@@ -572,11 +572,9 @@ export function CodeStep({ email, links, supportEmail, invited = false, selfServ
           inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={CODE_LENGTH + 6} autoFocus
           aria-describedby={error ? 'code-error' : undefined} />
         {error && <AuthError message={error} id="code-error" link={signupLinkFor(error, selfServeSignup)} />}
-        <button type="submit" className={cx('k-btn k-btn-primary', (busy || signedIn) && 'is-busy')}
-          disabled={busy || code.length < CODE_LENGTH} aria-busy={busy || signedIn || undefined}>
-          {(busy || signedIn) && <Spinner />}
+        <Button type="submit" variant="primary" size="lg" busy={busy || signedIn} disabled={code.length < CODE_LENGTH}>
           {t('auth.signup.continue')}
-        </button>
+        </Button>
         {limited && waitS > 0 && <CodeWait waitS={waitS} />}
         <div className="auth-links">
           <button type="button" className="auth-switch" disabled={waitS > 0} onClick={() => void resend()}>
@@ -700,14 +698,12 @@ function ResetStep({ initialEmail, links, onDone, onBack }: ResetStepProps) {
           <h1>{t('auth.reset.title')}</h1>
           <p>{t('auth.reset.text')}</p>
           <div className="auth-form">
-            <input type="email" id="reset-username" name="username" aria-label={t('auth.email')} placeholder={t('auth.emailPlaceholder')} value={email}
+            <Input size="lg" type="email" id="reset-username" name="username" aria-label={t('auth.email')} placeholder={t('auth.emailPlaceholder')} value={email}
               onChange={e => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus
               aria-describedby={error ? 'reset-error' : undefined} />
-            <button type="submit" className={cx('k-btn k-btn-primary', busy === 'send' && 'is-busy')} disabled={busy !== null}
-              aria-busy={busy === 'send' || undefined}>
-              {busy === 'send' && <Spinner />}
+            <Button type="submit" variant="primary" size="lg" busy={busy === 'send'} disabled={busy !== null}>
               {t('auth.reset.send')}
-            </button>
+            </Button>
             {error && <AuthError message={error} id="reset-error" />}
           </div>
           <button type="button" className="auth-switch" onClick={onBack}>{t('auth.reset.back')}</button>
@@ -731,14 +727,12 @@ function ResetStep({ initialEmail, links, onDone, onBack }: ResetStepProps) {
             onChange={e => setCode(normalizeCode(e.target.value))}
             disabled={working} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={CODE_LENGTH + 6} autoFocus
             aria-describedby={error ? 'reset-error' : undefined} />
-          <input type="password" id="reset-new-password" name="new-password" aria-label={t('auth.reset.newPassword')}
+          <Input size="lg" type="password" id="reset-new-password" name="new-password" aria-label={t('auth.reset.newPassword')}
             placeholder={t('auth.reset.newPasswordPlaceholder', { min: 8 })} value={password} onChange={e => setPassword(e.target.value)}
             disabled={working} autoComplete="new-password" minLength={8} />
-          <button type="submit" className={cx('k-btn k-btn-primary', working && 'is-busy')} disabled={busy !== null}
-            aria-busy={working || undefined}>
-            {working && <Spinner />}
+          <Button type="submit" variant="primary" size="lg" busy={working} disabled={busy !== null}>
             {t('auth.reset.set')}
-          </button>
+          </Button>
           {error && <AuthError message={error} id="reset-error" />}
         </div>
         <p className="auth-note">{t('auth.reset.signsOut')}</p>
@@ -795,23 +789,20 @@ function SetupStep({ onDone }: { onDone: () => Promise<void> }) {
         <h1>{t('auth.setup.title', { brand: brandName() })}</h1>
         <p>{t('auth.setup.text')}</p>
         <div className="auth-form">
-          <span className="k-has-help">
-            {/* From the server log, not a code by SMS or email: no one-time-code suggestions. */}
-            <input id="setup-code" name="setup-code" aria-label={t('auth.setup.code')} placeholder={t('auth.setup.code')} value={form.code}
-              onChange={set('code')} {...NO_PASSWORD_MANAGER} autoCapitalize="characters" spellCheck={false} autoFocus />
-            <HelpTip inField label={t('auth.setup.codeWhere')} {...setupCodeHelp()} />
-          </span>
-          <input id="setup-name" name="name" aria-label={t('auth.setup.name')} placeholder={t('auth.setup.name')} value={form.name} onChange={set('name')}
+          {/* From the server log, not a code by SMS or email: no one-time-code suggestions. */}
+          <Input size="lg" id="setup-code" name="setup-code" aria-label={t('auth.setup.code')} placeholder={t('auth.setup.code')} value={form.code}
+            onChange={set('code')} {...NO_PASSWORD_MANAGER} autoCapitalize="characters" spellCheck={false} autoFocus
+            end={<HelpTip inField label={t('auth.setup.codeWhere')} {...setupCodeHelp()} />} />
+          <Input size="lg" id="setup-name" name="name" aria-label={t('auth.setup.name')} placeholder={t('auth.setup.name')} value={form.name} onChange={set('name')}
             autoComplete="name" />
-          <input type="email" id="setup-username" name="username" aria-label={t('auth.email')} placeholder={t('auth.emailPlaceholder')} value={form.email}
+          <Input size="lg" type="email" id="setup-username" name="username" aria-label={t('auth.email')} placeholder={t('auth.emailPlaceholder')} value={form.email}
             onChange={set('email')} autoComplete="username" autoCapitalize="none" spellCheck={false} />
-          <input type="password" id="setup-new-password" name="new-password" aria-label={t('auth.method.password')}
+          <Input size="lg" type="password" id="setup-new-password" name="new-password" aria-label={t('auth.method.password')}
             placeholder={t('auth.setup.passwordPlaceholder', { min: 12 })} value={form.password} onChange={set('password')} autoComplete="new-password"
             minLength={12} />
-          <button type="submit" className={cx('k-btn k-btn-primary', busy && 'is-busy')} disabled={busy} aria-busy={busy || undefined}>
-            {busy && <Spinner />}
+          <Button type="submit" variant="primary" size="lg" busy={busy}>
             {t('auth.setup.submit')}
-          </button>
+          </Button>
           {error && <AuthError message={error} />}
         </div>
         <p className="auth-note">{t('auth.setup.next')}</p>

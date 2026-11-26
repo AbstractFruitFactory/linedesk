@@ -161,6 +161,7 @@ export function ShopifyLink({ me, onLeave }: Props) {
       <Card title={t('settings.integrations.shopifyLink.noWorkspaceTitle')}>
         <p>{t('settings.integrations.shopifyLink.noWorkspace')}</p>
         <Button
+          size="lg"
           variant="primary"
           shortcut={['esc']}
           title={t('common.withKey', { label: t('settings.integrations.shopifyLink.createWorkspaceTip'), key: 'esc' })}
@@ -175,6 +176,7 @@ export function ShopifyLink({ me, onLeave }: Props) {
       <Card title={t('settings.integrations.shopifyLink.problemTitle')}>
         <AuthError message={t(problem)} />
         <Button
+          size="lg"
           shortcut={['esc']}
           title={t('common.withKey', { label: t('settings.integrations.shopifyLink.backTip'), key: 'esc' })}
           onClick={leave}
@@ -221,6 +223,7 @@ export function ShopifyLink({ me, onLeave }: Props) {
       {error && <AuthError message={t(error)} />}
       <div className="auth-form">
         <Button
+          size="lg"
           variant="primary"
           busy={linking}
           disabled={!ready}
@@ -230,6 +233,7 @@ export function ShopifyLink({ me, onLeave }: Props) {
           {t('settings.integrations.shopifyLink.confirm', { workspace: workspace.name })}
         </Button>
         <Button
+          size="lg"
           shortcut={['esc']}
           disabled={linking}
           title={t('common.withKey', { label: t('settings.integrations.shopifyLink.cancelTip'), key: 'esc' })}

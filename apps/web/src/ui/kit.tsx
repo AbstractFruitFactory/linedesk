@@ -91,7 +91,8 @@ export function Kbd({ keys, className }: { keys: string[]; className?: string })
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   /** `danger-outline`: a weighty step that destroys nothing (red text and border, no red fill). */
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-outline'
-  size?: 'sm' | 'md'
+  /** The control height (--control-h-sm, --control-h, --control-h-lg); lg only on onboarding and the sign-in cards. */
+  size?: 'sm' | 'md' | 'lg'
   icon?: IconName
   shortcut?: string[]
   /** Working on it: a small spinner in place of the icon, the button disabled, no shortcut shown. */

@@ -269,6 +269,7 @@ export function ForwardingCheck({
       {canCheck && available && (
         <div className="ob2-row">
           <Button
+            size="lg"
             busy={starting || dialing}
             variant="secondary"
             onClick={() => void start()}
@@ -303,12 +304,12 @@ export function ForwardingCheck({
             {result.fixes && canCheck && (
               <span className="ob2-row fc-fixes">
                 {result.fixes.includes('forward_all') && (
-                  <Button size="sm" variant="secondary" onClick={() => switchTo('forward_all')}>
+                  <Button size="lg" variant="secondary" onClick={() => switchTo('forward_all')}>
                     {t('onboarding.forwardingCheck.forwardAllInstead')}
                   </Button>
                 )}
                 {result.fixes.includes('new') && (
-                  <Button size="sm" variant="ghost" onClick={() => switchTo('new')}>
+                  <Button size="lg" variant="ghost" onClick={() => switchTo('new')}>
                     {t('onboarding.forwardingCheck.giveOutInstead', { number: formatNumber(number.e164) })}
                   </Button>
                 )}

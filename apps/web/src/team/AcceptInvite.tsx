@@ -22,7 +22,8 @@ import { previewInvitation } from './team-api.ts'
 import { AuthError } from '../ui/AuthError.tsx'
 import { ProviderButton } from '../ui/brand-logos.tsx'
 import { SignedInAuthPage, WaitLine } from '../shell/SignedInAuthPage.tsx'
-import { cx, Spinner } from '../ui/kit.tsx'
+import { Input } from '../ui/form.tsx'
+import { Button } from '../ui/kit.tsx'
 import { brandName } from '../brand.ts'
 import { useT } from '@linedesk/i18n/react'
 
@@ -142,9 +143,9 @@ export function AcceptInvite({ invitationId, onDone }: { invitationId: string; o
         links={methods.links}
       >
         <p>{t('team.invite.askAgain')}</p>
-        <button type="button" className="k-btn k-btn-secondary" onClick={onDone}>
+        <Button size="lg" onClick={onDone}>
           {t('team.invite.continueTo', { brand: brandName() })}
-        </button>
+        </Button>
       </Card>
     )
   }
@@ -191,11 +192,11 @@ export function AcceptInvite({ invitationId, onDone }: { invitationId: string; o
         {lead}
         <p>{t('team.invite.otherAccount', { current: account.email, invited: invite.email })}</p>
         {errorLine}
-        <button
-          type="button"
-          className={cx('k-btn k-btn-primary', busy === 'signOut' && 'is-busy')}
+        <Button
+          variant="primary"
+          size="lg"
+          busy={busy === 'signOut'}
           disabled={busy !== null}
-          aria-busy={busy === 'signOut' || undefined}
           onClick={() =>
             attempt('signOut', async () => {
               await signOutAndForget()
@@ -203,9 +204,8 @@ export function AcceptInvite({ invitationId, onDone }: { invitationId: string; o
             })
           }
         >
-          {busy === 'signOut' && <Spinner />}
           {t('team.invite.signOutContinue')}
-        </button>
+        </Button>
         <button type="button" className="auth-switch" onClick={onDone}>
           {t('team.invite.notNow')}
         </button>
@@ -230,11 +230,11 @@ export function AcceptInvite({ invitationId, onDone }: { invitationId: string; o
     <Card title={title} links={methods.links}>
       {lead}
       {errorLine}
-      <button
-        type="button"
-        className={cx('k-btn k-btn-primary', busy === 'join' && 'is-busy')}
+      <Button
+        variant="primary"
+        size="lg"
+        busy={busy === 'join'}
         disabled={busy !== null}
-        aria-busy={busy === 'join' || undefined}
         onClick={() =>
           attempt('join', async () => {
             fail(await auth.organization.acceptInvitation({ invitationId }))
@@ -242,9 +242,8 @@ export function AcceptInvite({ invitationId, onDone }: { invitationId: string; o
           })
         }
       >
-        {busy === 'join' && <Spinner />}
         {t('team.invite.join', { workspace: invite.workspaceName })}
-      </button>
+      </Button>
       <button type="button" className="auth-switch" onClick={onDone}>
         {t('team.invite.notNow')}
       </button>
@@ -307,18 +306,26 @@ export function InviteSignIn({
         <h1>{title}</h1>
         {lead}
         {/* The account's name for password managers: the password below fills and saves for this address. */}
-        <label>
+        <label htmlFor="invite-username">
           {t('auth.email')}
-          <input type="email" name="username" autoComplete="username" value={email} readOnly />
+          <Input
+            id="invite-username"
+            size="lg"
+            type="email"
+            name="username"
+            autoComplete="username"
+            value={email}
+            readOnly
+          />
         </label>
         {mode === 'choose' && (
           <>
             {methods.emailCode && (
-              <button
-                type="button"
-                className={cx('k-btn k-btn-primary', busy === 'code' && 'is-busy')}
+              <Button
+                variant="primary"
+                size="lg"
+                busy={busy === 'code'}
                 disabled={busy !== null}
-                aria-busy={busy === 'code' || undefined}
                 onClick={() =>
                   attempt('code', async () => {
                     fail(await requestSignInCode(email))
@@ -326,9 +333,8 @@ export function InviteSignIn({
                   })
                 }
               >
-                {busy === 'code' && <Spinner />}
                 {t('auth.signup.sendCode')}
-              </button>
+              </Button>
             )}
             {/* Someone who already has an account with a passkey: in with it (another account's is caught below). */}
             {methods.passkey && passkeySupported() && (
@@ -372,9 +378,11 @@ export function InviteSignIn({
         )}
         {mode !== 'choose' && (
           <>
-            <label>
+            <label htmlFor="invite-password">
               {t('auth.method.password')}
-              <input
+              <Input
+                id="invite-password"
+                size="lg"
                 required
                 type="password"
                 name="password"
@@ -385,15 +393,9 @@ export function InviteSignIn({
                 onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
               />
             </label>
-            <button
-              type="submit"
-              className={cx('k-btn k-btn-primary', busy === 'password' && 'is-busy')}
-              disabled={busy !== null}
-              aria-busy={busy === 'password' || undefined}
-            >
-              {busy === 'password' && <Spinner />}
+            <Button type="submit" variant="primary" size="lg" busy={busy === 'password'} disabled={busy !== null}>
               {t('auth.signIn')}
-            </button>
+            </Button>
             <button type="button" className="auth-switch" onClick={() => setMode('choose')}>
               {t('team.invite.otherWays')}
             </button>

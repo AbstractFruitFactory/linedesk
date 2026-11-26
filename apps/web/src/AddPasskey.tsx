@@ -10,7 +10,7 @@ import { lastSignInProvider } from './sign-in-methods.ts'
 import { addPasskeyForThisDevice, SignInAgain } from './settings/account/account-api.ts'
 import { AuthError } from './ui/AuthError.tsx'
 import { HelpTip } from './ui/form.tsx'
-import { Button, cx, Note, Spinner } from './ui/kit.tsx'
+import { Button, Note } from './ui/kit.tsx'
 import { SignedInAuthPage } from './shell/SignedInAuthPage.tsx'
 
 /**
@@ -69,16 +69,16 @@ export function AddPasskeyPage({ account, onAdded, onDone }: PageProps) {
         <div className="auth-card">
           <h1>{t('auth.addPasskey.added')}</h1>
           <p>{t('auth.addPasskey.addedNext')}</p>
-          <button
-            type="button"
-            className="k-btn k-btn-primary"
+          <Button
+            variant="primary"
+            size="lg"
             onClick={() => {
               void onAdded()
               onDone()
             }}
           >
             {t('auth.addPasskey.continue')}
-          </button>
+          </Button>
         </div>
       </SignedInAuthPage>
     )
@@ -93,20 +93,13 @@ export function AddPasskeyPage({ account, onAdded, onDone }: PageProps) {
         </p>
         {request.error && <AuthError message={request.error} />}
         {request.needsSignIn ? (
-          <button type="button" className="k-btn k-btn-primary" onClick={() => void signInAgain()}>
+          <Button variant="primary" size="lg" onClick={() => void signInAgain()}>
             {t('auth.addPasskey.signInAgain')}
-          </button>
+          </Button>
         ) : (
-          <button
-            type="button"
-            className={cx('k-btn k-btn-primary', adding && 'is-busy')}
-            disabled={adding}
-            aria-busy={adding || undefined}
-            onClick={() => void request.add()}
-          >
-            {adding && <Spinner />}
+          <Button variant="primary" size="lg" busy={adding} onClick={() => void request.add()}>
             {adding ? t('auth.addPasskey.waitingDevice') : t('auth.addPasskey.add')}
-          </button>
+          </Button>
         )}
         <button
           type="button"

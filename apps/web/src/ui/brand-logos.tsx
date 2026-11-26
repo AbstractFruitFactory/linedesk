@@ -132,7 +132,12 @@ type ProviderButtonProps = {
 export function ProviderButton({ method, label, lastUsed, busy, busyText, disabled, onClick }: ProviderButtonProps) {
   const t = useT()
   return (
-    <button type="button" className="k-btn k-btn-secondary auth-provider" disabled={disabled} onClick={onClick}>
+    <button
+      type="button"
+      className="k-btn k-btn-secondary k-btn-lg auth-provider"
+      disabled={disabled}
+      onClick={onClick}
+    >
       <SignInMark method={method} />
       <span className="auth-provider-label">
         {busy
