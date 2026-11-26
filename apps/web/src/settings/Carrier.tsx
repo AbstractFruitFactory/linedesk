@@ -5,10 +5,10 @@
 import type { CarrierStatusData, CarrierTestData, WorkspaceCarrier } from '@linedesk/actions'
 import { carrierFields } from '@linedesk/actions'
 import { T, useT } from '@linedesk/i18n/react'
-import { appLink } from '../ui/AppLink.tsx'
+import { appLink, LinkButton } from '../ui/AppLink.tsx'
 import { type FormEvent, useState } from 'react'
 import { RadioCard } from '../ui/controls.tsx'
-import { Dialog, SecretInput } from '../ui/form.tsx'
+import { Dialog, SecretInput, FormField } from '../ui/form.tsx'
 import { Button, Note } from '../ui/kit.tsx'
 import { Loading, Skeleton } from '../ui/LoadStates.tsx'
 import {
@@ -24,7 +24,7 @@ import {
   isChanged,
   visibleFields,
 } from './carrierModel.ts'
-import { Field, TextInput } from './fields.tsx'
+import { TextInput } from './fields.tsx'
 import { callAction } from './settings-api.ts'
 import { useQuery, setQueryData } from '../cachedQuery.ts'
 import { brandName } from '../brand.ts'
@@ -73,14 +73,9 @@ export function CarrierLine({ serverProvider = null }: { serverProvider?: string
           k="settings.carrier.line.value"
           values={{ value: <span className="pn-carrier-value">{carrierSummary(status)}</span> }}
         />
-        <button
-          type="button"
-          className="pn-carrier-change"
-          onClick={() => setOpen(true)}
-          title={t('settings.carrier.line.changeTip')}
-        >
+        <LinkButton onClick={() => setOpen(true)} title={t('settings.carrier.line.changeTip')}>
           {t('common.action.change')}
-        </button>
+        </LinkButton>
       </p>
       {open && (
         <CarrierDialog
@@ -240,7 +235,7 @@ function CarrierDialog({
             const id = `carrier-${field}`
             const saved = stored(field)
             return (
-              <Field
+              <FormField
                 key={field}
                 id={id}
                 label={spec.label}
@@ -265,7 +260,7 @@ function CarrierDialog({
                     invalid={!!errors[field]}
                   />
                 )}
-              </Field>
+              </FormField>
             )
           })}
         {result && <Note tone={result.ok ? 'success' : 'danger'}>{result.message}</Note>}

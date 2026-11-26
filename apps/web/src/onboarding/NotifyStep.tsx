@@ -11,7 +11,7 @@ import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { brandName } from '../brand.ts'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
-import { Field, TextArea } from '../settings/fields.tsx'
+import { TextArea } from '../settings/fields.tsx'
 import { useAssistantOf, useRows, useRun } from '../store.tsx'
 import { useMember } from '../team/members.ts'
 import { RadioCard } from '../ui/controls.tsx'
@@ -32,6 +32,7 @@ import {
 } from './flow.ts'
 import { useOutboundCountries, withUnfinishedNumber } from './outbound-number.ts'
 import { useSetupKeys } from './setup-keys.ts'
+import { FormField } from '../ui/form.tsx'
 
 type Props = {
   /** The member's user id: their name is how the assistant names them to callers. */
@@ -141,10 +142,10 @@ function NotifyForm({ assistant, actorId, emailConfirmed, onBack, onNext }: Prop
         </div>
         {draft.urgent === 'transfer' && (
           <div className="ob-urgent">
-            <Field
+            <FormField
               id="ob-mobile"
               label={t(word('onboarding.notify.mobile.label'))}
-              tip={t('onboarding.notify.mobile.tip')}
+              help={t('onboarding.notify.mobile.tip')}
               error={mobileError}
             >
               <PhoneInput
@@ -155,11 +156,11 @@ function NotifyForm({ assistant, actorId, emailConfirmed, onBack, onNext }: Prop
                 onChange={mobile => set({ mobile })}
                 onBlur={() => draft.mobile.trim() && setShown(true)}
               />
-            </Field>
-            <Field
+            </FormField>
+            <FormField
               id="ob-urgent-means"
               label={t('onboarding.notify.urgentMeans')}
-              help={EMERGENCY_NOTE(name, workspaceCountry?.country)}
+              description={EMERGENCY_NOTE(name, workspaceCountry?.country)}
               error={conditionError}
             >
               <TextArea
@@ -168,7 +169,7 @@ function NotifyForm({ assistant, actorId, emailConfirmed, onBack, onNext }: Prop
                 onChange={v => set({ condition: v })}
                 invalid={!!conditionError}
               />
-            </Field>
+            </FormField>
           </div>
         )}
         {otherMessage && <Note tone="danger">{otherMessage}</Note>}

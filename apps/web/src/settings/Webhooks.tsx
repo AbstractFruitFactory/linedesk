@@ -21,13 +21,13 @@ import { useRows, useRun } from '../store.tsx'
 import { useSupportAccess } from '../supportAccess.ts'
 import { Checkbox, Switch } from '../ui/controls.tsx'
 import { DangerConfirmDialog } from '../ui/DangerConfirmDialog.tsx'
-import { Dialog, Input } from '../ui/form.tsx'
+import { Dialog, Input, FormField } from '../ui/form.tsx'
 import type { HelpContent } from '../ui/HelpTip.tsx'
 import { Badge, Button } from '../ui/kit.tsx'
 import { Loading, SkeletonList, SkeletonRows, useLoadState } from '../ui/LoadStates.tsx'
 import { List, ListEmpty, ListRow, MenuButton } from '../ui/list.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
-import { Field, Section } from './fields.tsx'
+import { Section } from './fields.tsx'
 import { callAction, readAction, useWriteAction } from './settings-api.ts'
 import { lookupTestText, WebhookLookups } from './WebhookLookups.tsx'
 import './webhooks.css'
@@ -478,7 +478,9 @@ function EndpointDialog({
       onSubmit={submit}
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button busy={saving} type="submit" variant="primary" disabled={saving || !url.trim()}>
             {endpoint
               ? t('common.action.save')
@@ -489,7 +491,7 @@ function EndpointDialog({
         </>
       }
     >
-      <Field id="wh-url" label={t('settings.webhooks.dialog.url')} error={error}>
+      <FormField id="wh-url" label={t('settings.webhooks.dialog.url')} error={error}>
         <Input
           id="wh-url"
           type="url"
@@ -499,9 +501,9 @@ function EndpointDialog({
           invalid={Boolean(error)}
           onChange={e => setUrl(e.target.value)}
         />
-      </Field>
+      </FormField>
       {!endpoint && (
-        <Field label={t('settings.webhooks.dialog.send')}>
+        <FormField label={t('settings.webhooks.dialog.send')}>
           <div className="wh-hook-picks">
             {webhookHooks.map(hook => (
               <Checkbox
@@ -513,7 +515,7 @@ function EndpointDialog({
               </Checkbox>
             ))}
           </div>
-        </Field>
+        </FormField>
       )}
     </Dialog>
   )

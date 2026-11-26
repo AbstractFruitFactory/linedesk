@@ -190,7 +190,11 @@ export function Overview({ onOpen }: Props) {
       <FeatureLine
         title={t('admin.overview.costs.title')}
         summary={t('admin.overview.costs.note')}
-        state={o ? { text: t('admin.overview.costs.state', { amount: money(costTotals(o).month) }), on: false } : null}
+        state={
+          o
+            ? { text: t('admin.overview.costs.state', { amount: money(costTotals(o).month) }), on: false, value: true }
+            : null
+        }
         view
         {...line('costs')}
       >

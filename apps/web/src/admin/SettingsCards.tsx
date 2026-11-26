@@ -23,11 +23,10 @@ import { type ReactNode, useState } from 'react'
 import { brandName } from '../brand.ts'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
 import { agentLabel } from '../onboarding/AgentPicker.tsx'
-import { Field } from '../settings/fields.tsx'
 import { externalLink } from '../settings/ZapierGuide.tsx'
 import { appLink, ExternalLink, LinkButton } from '../ui/AppLink.tsx'
 import { Switch } from '../ui/controls.tsx'
-import { Card, Input } from '../ui/form.tsx'
+import { Card, Input, FormField } from '../ui/form.tsx'
 import { Badge, Button, cx, Note } from '../ui/kit.tsx'
 import { Loading, Skeleton, SkeletonRows } from '../ui/LoadStates.tsx'
 import { SettingRow } from '../ui/SettingRow.tsx'
@@ -300,10 +299,10 @@ export function GermanNumbers() {
               void save({ requirementGroupId: groupValue.trim(), ...(askCodes ? { areaCodes: typedCodes } : {}) })
           }}
         >
-          <Field
+          <FormField
             id="adm-de-group"
             label={t('admin.system.germanNumbersGroup')}
-            help={t('admin.system.germanNumbersGroupHelp')}
+            description={t('admin.system.germanNumbersGroupHelp')}
           >
             <Input id="adm-de-group" value={groupValue} onChange={e => setGroup(e.target.value)} autoComplete="off" />
             {data.requirementGroupId && (
@@ -314,7 +313,7 @@ export function GermanNumbers() {
                 onCheck={() => void checkGroup()}
               />
             )}
-          </Field>
+          </FormField>
           {local && found && (
             <div className="k-field" role="group" aria-labelledby="adm-de-area">
               <div className="k-field-label">
@@ -331,13 +330,13 @@ export function GermanNumbers() {
             </div>
           )}
           {askCodes && (
-            <Field
+            <FormField
               id="adm-de-codes"
               label={t('admin.system.germanNumbersAreaCodes')}
-              help={t('admin.system.germanNumbersAreaCodesHelp')}
+              description={t('admin.system.germanNumbersAreaCodesHelp')}
             >
               <Input id="adm-de-codes" value={codesValue} onChange={e => setCodes(e.target.value)} autoComplete="off" />
-            </Field>
+            </FormField>
           )}
           <div className="ob2-row">
             <Button type="submit" size="sm" disabled={!changed || saving} busy={saving}>

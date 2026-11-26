@@ -88,7 +88,9 @@ export function MergeContacts({ first, second, all, onClose, toast }: Props) {
       onSubmit={submit}
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button type="submit" variant="primary">
             {t('contacts.merge.merge')}
           </Button>

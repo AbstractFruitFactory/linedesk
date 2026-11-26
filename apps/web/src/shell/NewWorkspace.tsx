@@ -157,7 +157,7 @@ export function NewWorkspaceDialog({ onClose, ownerChoice = true, onCreatedForOw
           onClose()
         }}
         footer={
-          <Button type="submit" variant="primary" shortcut={['⏎']}>
+          <Button type="submit" variant="primary">
             {t('shell.newWorkspace.done')}
           </Button>
         }
@@ -185,12 +185,12 @@ export function NewWorkspaceDialog({ onClose, ownerChoice = true, onCreatedForOw
             {t('common.action.cancel')}
           </Button>
           {passkeyFirst ? (
-            <Button type="submit" variant="primary" shortcut={['⏎']} title={t('shell.newWorkspace.passkey.openCheck')}>
+            <Button type="submit" variant="primary" title={t('shell.newWorkspace.passkey.openCheck')}>
               {/* i18n-dynamic: shell.newWorkspace.passkey.button.* */}
               {t(`shell.newWorkspace.passkey.button.${passkeyFirst}`)}
             </Button>
           ) : (
-            <Button type="submit" variant="primary" busy={busy} shortcut={['⏎']}>
+            <Button type="submit" variant="primary" busy={busy}>
               {phase === 'opening'
                 ? t('shell.newWorkspace.opening')
                 : busy

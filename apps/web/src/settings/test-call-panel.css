@@ -105,3 +105,12 @@
     padding-right: 408px;
   }
 }
+
+/* Test call: the button in the page header (the call itself is in TestCallPanel). */
+.tc-btn-wrap {
+  display: inline-flex;
+}
+/* A disabled button gets no hover: the wrapper shows the reason in its tooltip. */
+.tc-btn-wrap .k-btn:disabled {
+  pointer-events: none;
+}

@@ -17,12 +17,12 @@ import { refreshTeam } from '../../team/team-api.ts'
 import { changedByLabel } from '../../team/team-model.ts'
 import { dateTimeLabel } from '../../time.ts'
 import { DangerConfirmDialog } from '../../ui/DangerConfirmDialog.tsx'
-import { CardInline, Input, onSaveKey, SaveBar } from '../../ui/form.tsx'
+import { Input, onSaveKey, SaveBar, FormField } from '../../ui/form.tsx'
 import { Avatar, Badge, Button, Note } from '../../ui/kit.tsx'
-import { Loading, Skeleton, SkeletonText } from '../../ui/LoadStates.tsx'
+import { Loading, SkeletonText } from '../../ui/LoadStates.tsx'
 import { SettingRow, SkeletonSettingRow, SkeletonSettingRows } from '../../ui/SettingRow.tsx'
 import { type PageSection, SettingsLayout, sectionParts, useSection } from '../../ui/SettingsLayout.tsx'
-import { Field, Section, TextInput } from '../fields.tsx'
+import { Section, TextInput } from '../fields.tsx'
 import { AvatarField } from './AvatarField.tsx'
 import {
   ACCOUNT,
@@ -49,6 +49,7 @@ import { useAddPasskey } from './add-passkey.ts'
 import { AUTHENTICATOR_HOURS, AuthenticatorQr, useAuthenticatorSetup } from './authenticator.tsx'
 import { PersonalKeys } from './PersonalKeys.tsx'
 import { Preferences } from './Preferences.tsx'
+import { IdentityCard, SkeletonIdentityCard, IDENTITY_MARK } from '../../ui/IdentityCard.tsx'
 
 type SectionProps = { account: Account; reload: () => Promise<void> }
 
@@ -224,31 +225,19 @@ function ProfilePage({ account, reload, hasWorkspace }: SectionProps & { hasWork
           why={t('account.profile.confirmEmail', { email: account.user.email })}
         />
       )}
-      <section className="k-card ws-identity" aria-label={t('account.nav.profile.label')}>
-        <div className="ws-identity-head">
-          <Avatar name={account.user.name || '?'} src={account.avatarUrl ?? null} size={56} />
-          <div className="ws-identity-text">
-            <h2>{account.user.name}</h2>
-            <span className="help">{account.user.email}</span>
-          </div>
-          <Button
-            size="sm"
-            variant={editing ? 'ghost' : 'secondary'}
-            aria-expanded={editing}
-            aria-controls="ac-profile-fields"
-            onClick={() => setEditing(open => !open)}
-          >
-            {editing ? t('settings.general.done') : t('settings.general.edit')}
-          </Button>
-        </div>
-        {editing && (
-          <div id="ac-profile-fields" className="k-feature-body">
-            <CardInline.Provider value={true}>
-              <Profile account={account} reload={reload} hasWorkspace={hasWorkspace} />
-            </CardInline.Provider>
-          </div>
-        )}
-      </section>
+      <IdentityCard
+        label={t('account.nav.profile.label')}
+        mark={<Avatar name={account.user.name || '?'} src={account.avatarUrl ?? null} size={IDENTITY_MARK} />}
+        name={account.user.name}
+        line={<span className="help">{account.user.email}</span>}
+        editLabel={t('settings.general.edit')}
+        doneLabel={t('settings.general.done')}
+        open={editing}
+        onToggle={() => setEditing(open => !open)}
+        bodyId="ac-profile-fields"
+      >
+        <Profile account={account} reload={reload} hasWorkspace={hasWorkspace} />
+      </IdentityCard>
       <Preferences
         locale={account.user.locale}
         saved={() => void reload()}
@@ -283,7 +272,11 @@ function Profile({ account, reload, hasWorkspace }: SectionProps & { hasWorkspac
       <Section id="ac-profile" title={t('account.nav.profile.label')}>
         {/* The picture is shown to the people you work with; without a workspace there is nobody to show it to. */}
         {hasWorkspace && <AvatarField name={account.user.name} avatarUrl={account.avatarUrl ?? null} />}
-        <Field id="ac-name" label={t('account.profile.name')} error={trimmed ? null : t('account.profile.enterName')}>
+        <FormField
+          id="ac-name"
+          label={t('account.profile.name')}
+          error={trimmed ? null : t('account.profile.enterName')}
+        >
           <TextInput
             id="ac-name"
             value={name}
@@ -291,10 +284,10 @@ function Profile({ account, reload, hasWorkspace }: SectionProps & { hasWorkspac
             placeholder={t('account.profile.namePlaceholder')}
             invalid={!trimmed}
           />
-        </Field>
-        <Field
+        </FormField>
+        <FormField
           label={t('account.profile.email')}
-          tip={canChangeEmail ? t('account.profile.emailTipChange') : t('account.profile.emailTip')}
+          help={canChangeEmail ? t('account.profile.emailTipChange') : t('account.profile.emailTip')}
         >
           <div className="ac-inline">
             <span className="ac-value">{account.user.email}</span>
@@ -316,7 +309,7 @@ function Profile({ account, reload, hasWorkspace }: SectionProps & { hasWorkspac
               {emailChanged}
             </span>
           )}
-        </Field>
+        </FormField>
         {/* Inside the name's form, so a group of its own: Enter and its buttons never save the name. */}
         {changingEmail && (
           <ChangeEmail
@@ -406,16 +399,16 @@ function ChangeEmail({
   return (
     <div className="ac-form ac-divided" role="group" aria-label={t('account.email.change')} onKeyDown={onEnter}>
       {target ? (
-        <Field
+        <FormField
           key={step}
           id="ac-email-code"
           label={t('account.email.code')}
-          help={
+          description={
             step === 'current'
               ? t('account.email.codeCurrent', { digits: CODE_LENGTH, email: current })
               : t('account.email.codeNew', { digits: CODE_LENGTH, email: target })
           }
-          tip={step === 'current' ? t('account.email.codeCurrentTip') : undefined}
+          help={step === 'current' ? t('account.email.codeCurrentTip') : undefined}
         >
           <div className="ac-inline">
             <span className="k-input">
@@ -441,13 +434,13 @@ function ChangeEmail({
               {waitS > 0 ? t('account.email.resendIn', { seconds: waitS }) : t('account.email.resend')}
             </Button>
           </div>
-        </Field>
+        </FormField>
       ) : (
-        <Field
+        <FormField
           id="ac-new-email"
           label={t('account.email.newAddress')}
-          help={t('account.email.newAddressHelp')}
-          tip={t('account.email.newAddressTip')}
+          description={t('account.email.newAddressHelp')}
+          help={t('account.email.newAddressTip')}
         >
           <span className="k-input">
             <input
@@ -461,7 +454,7 @@ function ChangeEmail({
               autoFocus
             />
           </span>
-        </Field>
+        </FormField>
       )}
       <FormStatus request={request} />
       <div className="ac-actions">
@@ -555,7 +548,7 @@ function PasswordForm({ account, reload }: SectionProps) {
           <input type="email" name="username" autoComplete="username" value={account.user.email} readOnly hidden />
           <div className="row2">
             {exists && (
-              <Field id="ac-pw-current" label={t('account.password.current')}>
+              <FormField id="ac-pw-current" label={t('account.password.current')}>
                 <PasswordInput
                   id="ac-pw-current"
                   value={form.current}
@@ -563,9 +556,9 @@ function PasswordForm({ account, reload }: SectionProps) {
                   autoComplete="current-password"
                   autoFocus
                 />
-              </Field>
+              </FormField>
             )}
-            <Field id="ac-pw-new" label={t('account.password.new')}>
+            <FormField id="ac-pw-new" label={t('account.password.new')}>
               <PasswordInput
                 id="ac-pw-new"
                 value={form.next}
@@ -573,15 +566,15 @@ function PasswordForm({ account, reload }: SectionProps) {
                 autoComplete="new-password"
                 autoFocus={!exists}
               />
-            </Field>
-            <Field id="ac-pw-repeat" label={t('account.password.repeat')}>
+            </FormField>
+            <FormField id="ac-pw-repeat" label={t('account.password.repeat')}>
               <PasswordInput
                 id="ac-pw-repeat"
                 value={form.repeat}
                 onChange={set('repeat')}
                 autoComplete="new-password"
               />
-            </Field>
+            </FormField>
           </div>
           <FormStatus request={request} />
           <div className="ac-actions" hidden={Boolean(request.confirmPasskey)}>
@@ -716,14 +709,14 @@ function Passkeys() {
         />
       )}
       {needsCode && (
-        <Field label={t('account.passkeys.enrolmentCode')} tip={t('account.passkeys.enrolmentTip')}>
+        <FormField label={t('account.passkeys.enrolmentCode')} help={t('account.passkeys.enrolmentTip')}>
           <TextInput
             label={t('account.passkeys.enrolmentCode')}
             placeholder={t('account.passkeys.enrolmentPlaceholder')}
             value={enrolmentCode}
             onChange={setEnrolmentCode}
           />
-        </Field>
+        </FormField>
       )}
       <FormStatus request={request} />
     </div>
@@ -829,7 +822,7 @@ function Authenticator() {
           }}
         >
           <AuthenticatorQr data={setup.started} />
-          <Field label={t('account.authenticator.code')}>
+          <FormField label={t('account.authenticator.code')}>
             <Input
               aria-label={t('account.authenticator.code')}
               placeholder={t('account.authenticator.codePlaceholder')}
@@ -840,7 +833,7 @@ function Authenticator() {
               maxLength={7}
               autoFocus
             />
-          </Field>
+          </FormField>
           {setup.error && <Note tone="danger">{setup.error}</Note>}
           <div className="ac-actions">
             <Button variant="ghost" title={t('account.authenticator.cancel')} onClick={setup.cancel}>
@@ -894,22 +887,13 @@ function AccountSkeleton({ current, error, retry }: { current: SectionId; error:
   if (!skeleton)
     return (
       <div className="ws-general">
-        <section className="k-card ws-identity">
+        <section className="k-card k-identity">
           <Loading
             what={t('account.yourAccount')}
             loading
             error={error}
             onRetry={retry}
-            skeleton={
-              <div className="ws-identity-head">
-                <Skeleton width={56} height={56} className="sk-round" />
-                <div className="ws-identity-text">
-                  <Skeleton shape="text" width={160} />
-                  <Skeleton shape="text" width={200} />
-                </div>
-                <Skeleton width={52} height={28} />
-              </div>
-            }
+            skeleton={<SkeletonIdentityCard round />}
           />
         </section>
       </div>

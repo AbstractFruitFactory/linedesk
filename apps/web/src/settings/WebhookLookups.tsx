@@ -17,10 +17,9 @@ import { type FormEvent, useState } from 'react'
 import { i18n } from '../i18n/index.tsx'
 import { useRun } from '../store.tsx'
 import { Checkbox, Select } from '../ui/controls.tsx'
-import { Dialog, Input, Textarea } from '../ui/form.tsx'
+import { Dialog, Input, Textarea, FormField } from '../ui/form.tsx'
 import { Button, Note } from '../ui/kit.tsx'
 import { DeleteButton, EditButton, List, ListEmpty, ListRow } from '../ui/list.tsx'
-import { Field } from './fields.tsx'
 import { callAction } from './settings-api.ts'
 
 const TYPES = [
@@ -180,17 +179,19 @@ function LookupDialog({
       onSubmit={submit}
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button type="submit" variant="primary" disabled={!draft.name.trim() || !draft.when.trim()}>
             {t('common.action.save')}
           </Button>
         </>
       }
     >
-      <Field
+      <FormField
         id="lk-name"
         label={t('settings.lookups.dialog.name')}
-        help={t('settings.lookups.dialog.nameHelp', { example: NAME_EXAMPLE })}
+        description={t('settings.lookups.dialog.nameHelp', { example: NAME_EXAMPLE })}
       >
         <Input
           id="lk-name"
@@ -199,8 +200,8 @@ function LookupDialog({
           value={draft.name}
           onChange={e => setDraft(d => ({ ...d, name: e.target.value }))}
         />
-      </Field>
-      <Field id="lk-when" label={t('settings.lookups.dialog.when')}>
+      </FormField>
+      <FormField id="lk-when" label={t('settings.lookups.dialog.when')}>
         <Textarea
           id="lk-when"
           rows={2}
@@ -209,8 +210,8 @@ function LookupDialog({
           value={draft.when}
           onChange={e => setDraft(d => ({ ...d, when: e.target.value }))}
         />
-      </Field>
-      <Field label={t('settings.lookups.dialog.fields')} tip={t('settings.lookups.dialog.fieldsTip')}>
+      </FormField>
+      <FormField label={t('settings.lookups.dialog.fields')} help={t('settings.lookups.dialog.fieldsTip')}>
         <div className="wh-fields">
           {draft.fields.map((field, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: fields have no id; their name is what is being edited
@@ -259,7 +260,7 @@ function LookupDialog({
             {t('settings.lookups.field.add')}
           </Button>
         </div>
-      </Field>
+      </FormField>
       {error && <Note tone="danger">{error}</Note>}
     </Dialog>
   )

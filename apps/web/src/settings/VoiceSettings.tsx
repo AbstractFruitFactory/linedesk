@@ -26,11 +26,11 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchQuery, refreshQuery, useQuery } from '../cachedQuery.ts'
 import { workspaceHeaders } from '../tabWorkspace.ts'
 import { Checkbox, Select } from '../ui/controls.tsx'
-import { FormMessage } from '../ui/form.tsx'
+import { FormMessage, FormField } from '../ui/form.tsx'
 import { HelpTip } from '../ui/HelpTip.tsx'
 import { Button, cx, Icon } from '../ui/kit.tsx'
 import { Loading, Skeleton, SkeletonList } from '../ui/LoadStates.tsx'
-import { Field, Section, TextInput } from './fields.tsx'
+import { Section, TextInput } from './fields.tsx'
 import { MissingProviderNote } from './MissingProviderNote.tsx'
 import { readAction, useWriteAction } from './settings-api.ts'
 import {
@@ -623,21 +623,21 @@ function CloneVoice({
   }
   return (
     <FoldOut className="vc-clone" summary={t('settings.voice.clone.title')}>
-      <Field id="vc-clone-name" label={t('settings.voice.clone.name')}>
+      <FormField id="vc-clone-name" label={t('settings.voice.clone.name')}>
         <TextInput
           id="vc-clone-name"
           value={name}
           onChange={setName}
           placeholder={t('settings.voice.clone.namePlaceholder')}
         />
-      </Field>
-      <Field
+      </FormField>
+      <FormField
         id="vc-clone-file"
         label={t('settings.voice.clone.recording')}
-        help={t('settings.voice.clone.recordingHelp')}
+        description={t('settings.voice.clone.recordingHelp')}
       >
         <input id="vc-clone-file" type="file" accept="audio/*" onChange={e => setFile(e.target.files?.[0] ?? null)} />
-      </Field>
+      </FormField>
       <Checkbox checked={consent} onChange={setConsent}>
         {CLONE_CONSENT_TEXT}
       </Checkbox>

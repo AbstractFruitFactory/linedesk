@@ -115,6 +115,7 @@ body { margin: 0; font-family: var(--font-sans); background: var(--bg); color: v
 .k-avatar-24 { width: 24px; height: 24px; font-size: 10px; }
 .k-avatar-32 { width: 32px; height: 32px; font-size: 12px; }
 .k-avatar-40 { width: 40px; height: 40px; font-size: 14px; }
+.k-avatar-48 { width: 48px; height: 48px; font-size: 16px; }
 .k-avatar-56 { width: 56px; height: 56px; font-size: 18px; }
 /* A profile picture: any image, cropped to the circle (object-fit), never stretched. */
 .k-avatar-pic { overflow: hidden; background: var(--surface); }

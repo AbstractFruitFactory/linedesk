@@ -8,7 +8,6 @@ import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { HoursGrid, TimeZoneSelect } from '../settings/BusinessHours.tsx'
 import { type DayHours, hoursProblem, spansOf } from '../settings/businessHoursModel.ts'
-import { Field } from '../settings/fields.tsx'
 import { patchWorkspaceSettings, useWorkspaceSettings, useWriteAction } from '../settings/settings-api.ts'
 import { browserTimeZone } from '../settings/timeZones.ts'
 import { useAssistantName, useRows, useRun } from '../store.tsx'
@@ -27,6 +26,7 @@ import {
   pickupSettings,
 } from './flow.ts'
 import { useSetupKeys } from './setup-keys.ts'
+import { FormField } from '../ui/form.tsx'
 
 type StepProps = {
   onBack: () => void
@@ -130,9 +130,9 @@ function PickupForm({ saved, onBack, onNext, memory, onMemory }: StepProps & { s
         </div>
         {needsHours && (
           <>
-            <Field id="ob-tz" label={t('onboarding.pickup.timeZone')}>
+            <FormField id="ob-tz" label={t('onboarding.pickup.timeZone')}>
               <TimeZoneSelect id="ob-tz" value={timeZone} onChange={setTimeZone} />
-            </Field>
+            </FormField>
             <span className="ob-label">{t('onboarding.pickup.businessHours')}</span>
             <HoursGrid days={days} set={set} canEdit />
           </>

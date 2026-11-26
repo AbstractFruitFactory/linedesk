@@ -12,12 +12,13 @@ import { CopyButton } from '../onboarding/Frame.tsx'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
 import { useAssistants, useRows } from '../store.tsx'
 import { Select } from '../ui/controls.tsx'
-import { Dialog, SecretInput } from '../ui/form.tsx'
+import { Dialog, SecretInput, FormField } from '../ui/form.tsx'
 import { Button, Note } from '../ui/kit.tsx'
 import { Loading, SkeletonList } from '../ui/LoadStates.tsx'
 import { PhoneInput } from '../ui/PhoneInput.tsx'
-import { Field, TextInput } from './fields.tsx'
+import { TextInput } from './fields.tsx'
 import { callAction, useWriteAction } from './settings-api.ts'
+import { LinkButton } from '../ui/AppLink.tsx'
 
 const SIP_TRUNK = 'workspace.sipTrunk'
 const loadSipTrunk = () => callAction<SipTrunkData>('sipTrunk.get')
@@ -36,14 +37,9 @@ export function OwnPhoneSystemLine() {
     <>
       <p className="pn-carrier">
         {t('settings.sip.line.value', { count })}
-        <button
-          type="button"
-          className="pn-carrier-change"
-          onClick={() => setOpen(true)}
-          title={t('settings.sip.line.tip')}
-        >
+        <LinkButton onClick={() => setOpen(true)} title={t('settings.sip.line.tip')}>
           {count ? t('settings.sip.line.details') : t('settings.sip.line.connect')}
-        </button>
+        </LinkButton>
       </p>
       {open && <OwnPhoneSystemDialog onClose={() => setOpen(false)} />}
     </>
@@ -185,10 +181,10 @@ function OwnPhoneSystemDialog({ onClose }: { onClose: () => void }) {
             {numbers.length > 0 && <Arrivals numbers={numbers.map(n => n.e164)} />}
             {numbers.length > 0 && <PutThrough outbound={trunk.outbound} guide={guide} />}
             <form onSubmit={e => void connect(e)} className="pn-sip-add">
-              <Field
+              <FormField
                 id="sip-number"
                 label={numbers.length ? t('settings.sip.add.another') : t('settings.sip.add.label')}
-                tip={t('settings.sip.add.tip')}
+                help={t('settings.sip.add.tip')}
                 error={problem ?? undefined}
               >
                 <PhoneInput
@@ -199,9 +195,9 @@ function OwnPhoneSystemDialog({ onClose }: { onClose: () => void }) {
                   invalid={!!problem}
                   autoComplete="off"
                 />
-              </Field>
+              </FormField>
               {assistants.length > 1 && (
-                <Field id="sip-who" label={t('settings.phone.manage.assistant')}>
+                <FormField id="sip-who" label={t('settings.phone.manage.assistant')}>
                   <div>
                     <Select
                       id="sip-who"
@@ -211,7 +207,7 @@ function OwnPhoneSystemDialog({ onClose }: { onClose: () => void }) {
                       onChange={setAssistantId}
                     />
                   </div>
-                </Field>
+                </FormField>
               )}
               <div>
                 <Button type="submit" busy={busy === 'connect'} disabled={!!busy || !typed}>
@@ -304,10 +300,10 @@ function PutThrough({ outbound, guide }: { outbound: SipOutboundData | null; gui
             ? t('settings.sip.guide.threecx.transfer', { brand: brandName() })
             : t('settings.sip.transfer.help')}
       </Note>
-      <Field id="sip-out-host" label={t('settings.sip.transfer.host')} tip={t('settings.sip.transfer.hostTip')}>
+      <FormField id="sip-out-host" label={t('settings.sip.transfer.host')} help={t('settings.sip.transfer.hostTip')}>
         <TextInput id="sip-out-host" value={host} onChange={setHost} />
-      </Field>
-      <Field id="sip-out-transport" label={t('settings.sip.transfer.transport')}>
+      </FormField>
+      <FormField id="sip-out-transport" label={t('settings.sip.transfer.transport')}>
         <div>
           <Select
             id="sip-out-transport"
@@ -317,18 +313,18 @@ function PutThrough({ outbound, guide }: { outbound: SipOutboundData | null; gui
             onChange={setTransport}
           />
         </div>
-      </Field>
-      <Field id="sip-out-user" label={t('settings.sip.values.username')}>
+      </FormField>
+      <FormField id="sip-out-user" label={t('settings.sip.values.username')}>
         <TextInput id="sip-out-user" value={username} onChange={setUsername} />
-      </Field>
-      <Field
+      </FormField>
+      <FormField
         id="sip-out-password"
         label={t('settings.sip.values.password')}
         aside={outbound ? t('settings.sip.transfer.passwordAgain') : undefined}
         error={problem ?? undefined}
       >
         <SecretInput id="sip-out-password" value={password} onChange={setPassword} invalid={!!problem} />
-      </Field>
+      </FormField>
       <div className="pn-sip-actions">
         <Button type="submit" variant="primary" busy={busy} disabled={busy}>
           {t('common.action.save')}
@@ -402,7 +398,7 @@ function SetupGuide({
           ]
   return (
     <div className="pn-sip-guide">
-      <Field id="sip-guide" label={t('settings.sip.guide.label')}>
+      <FormField id="sip-guide" label={t('settings.sip.guide.label')}>
         <div>
           <Select
             id="sip-guide"
@@ -413,7 +409,7 @@ function SetupGuide({
             onChange={onGuide}
           />
         </div>
-      </Field>
+      </FormField>
       <ol className="pn-sip-steps">
         {steps.map(step => (
           <li key={step}>{step}</li>
@@ -485,9 +481,9 @@ function TestCall() {
     )
   return (
     <form onSubmit={e => void call(e)} className="pn-sip-add pn-sip-transfer">
-      <Field id="sip-test-to" label={t('settings.sip.test.to')} tip={t('settings.sip.test.toTip')}>
+      <FormField id="sip-test-to" label={t('settings.sip.test.to')} help={t('settings.sip.test.toTip')}>
         <PhoneInput id="sip-test-to" value={to} onChange={setTo} defaultCountry={country} autoComplete="tel" />
-      </Field>
+      </FormField>
       {busy && <Note tone="info">{t('settings.sip.test.ringing')}</Note>}
       {result && <Note tone={result.ok ? 'success' : 'danger'}>{result.text}</Note>}
       <div className="pn-sip-actions">

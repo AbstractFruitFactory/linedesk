@@ -9,7 +9,6 @@ import type { PhoneSetupStatus } from '../auth.ts'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
 import { AreaCodeInput } from '../settings/AreaCodeInput.tsx'
 import { CarrierNumberInput } from '../settings/CarrierNumberInput.tsx'
-import { Field } from '../settings/fields.tsx'
 import { NearbyAreaCodes } from '../settings/NearbyAreaCodes.tsx'
 import { useWorkspaceSettings, useWriteAction } from '../settings/settings-api.ts'
 import { useAssistant, useAssistantName, useRows, useRun } from '../store.tsx'
@@ -48,6 +47,7 @@ import {
   URGENT_CONTACT_ID,
 } from './flow.ts'
 import { useSetupKeys } from './setup-keys.ts'
+import { FormField } from '../ui/form.tsx'
 
 type Props = {
   status: PhoneSetupStatus
@@ -272,7 +272,7 @@ function Choose({
         {dev && option === 'existing' && <p className="ob2-note">{t('onboarding.phone.choose.dev')}</p>}
         {nothingToConnect ? null : option === 'existing' ? (
           <>
-            <Field
+            <FormField
               id="ob-number"
               label={carrier ? t('onboarding.phone.choose.numberIn', { carrier }) : t('onboarding.phone.choose.number')}
             >
@@ -286,7 +286,7 @@ function Choose({
                 }}
                 defaultCountry={phoneCountry}
               />
-            </Field>
+            </FormField>
             {buyable && (
               <button
                 type="button"
@@ -301,7 +301,7 @@ function Choose({
         ) : (
           <>
             {!noAreaCode && (
-              <Field
+              <FormField
                 id="ob-area"
                 label={
                   option === 'forward'
@@ -320,7 +320,7 @@ function Choose({
                     clearError()
                   }}
                 />
-              </Field>
+              </FormField>
             )}
             {!partnerManaged && (
               <p className="ob2-note">

@@ -24,7 +24,6 @@ import {
   guessColumns,
   IMPORT_FIELDS,
   type ImportField,
-  type ImportPlan,
   type ImportRow,
   MULTI_COLUMN_FIELDS,
   parseCsv,
@@ -172,7 +171,9 @@ export function ImportContacts({ onClose, toast }: Props) {
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           {file ? (
             <Button
               busy={busy}

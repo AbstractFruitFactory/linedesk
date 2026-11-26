@@ -11,10 +11,10 @@ import { refreshTeam } from '../../team/team-api.ts'
 import { ImageCrop } from '../../ui/ImageCrop.tsx'
 import { IMAGE_ACCEPT } from '../../ui/imageAsPng.ts'
 import { Avatar, Button } from '../../ui/kit.tsx'
-import { Field } from '../fields.tsx'
 import { useWriteAction } from '../settings-api.ts'
 import { ACCOUNT, type Account } from './account-api.ts'
 import { useT } from '@linedesk/i18n/react'
+import { FormField } from '../../ui/form.tsx'
 
 /** Your own picture, changed by you: the profile no longer says someone else changed it last. */
 const showAvatar = (avatarUrl: string | null) =>
@@ -89,10 +89,10 @@ export function AvatarField({
   }
 
   return (
-    <Field
+    <FormField
       id="ac-avatar"
       label={t('account.picture.label')}
-      tip={member ? t('account.picture.tipMember') : t('account.picture.tip')}
+      help={member ? t('account.picture.tipMember') : t('account.picture.tip')}
       error={problem}
     >
       <div className="ac-avatar">
@@ -148,6 +148,6 @@ export function AvatarField({
           </span>
         )}
       </div>
-    </Field>
+    </FormField>
   )
 }

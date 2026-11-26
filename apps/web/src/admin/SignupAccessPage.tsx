@@ -51,7 +51,7 @@ export function SignupAccessPage({ notify }: { notify: Notify }) {
     : null
   const founderState: LineState = founder
     ? founder.sender
-      ? { text: founder.sender.name, on: true }
+      ? { text: founder.sender.name, on: true, value: true }
       : { text: t('admin.features.off'), on: false }
     : null
   return (

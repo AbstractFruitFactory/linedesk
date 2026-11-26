@@ -125,7 +125,7 @@ export function Preferences({
         title={t('common.language.label')}
         summary={t('account.language.summary', { brand: brandName() })}
         help={t('account.language.help', { brand: brandName() })}
-        state={{ text: shown, on: false }}
+        state={{ text: shown, on: false, value: true }}
         open={open}
         onToggle={() => setOpen(o => !o)}
       >

@@ -7,7 +7,7 @@ import type { Assistant } from '@linedesk/db/types'
 import { useT } from '@linedesk/i18n/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmt } from '../i18n/format.ts'
-import { Input, Textarea } from '../ui/form.tsx'
+import { Input, Textarea, FormField } from '../ui/form.tsx'
 import { Badge, Button, cx, Icon } from '../ui/kit.tsx'
 import {
   type AboutIssue,
@@ -25,7 +25,7 @@ import {
   written,
 } from './aboutModel.ts'
 import type { Draft } from './assistantDraft.ts'
-import { Field, Section, TextArea } from './fields.tsx'
+import { Section, TextArea } from './fields.tsx'
 import { hasKnowledge } from './knowledgeModel.ts'
 import { callAction } from './settings-api.ts'
 import { WriteWithHelp } from './WriteWithHelp.tsx'
@@ -121,7 +121,7 @@ function BusinessText(props: { parts: AboutParts; update: (p: AboutParts) => voi
   const t = useT()
   const [text, setText] = useTyped(parts.profile, 'text')
   return (
-    <Field id="as-instr" label={t('settings.knowledge.label', { name })}>
+    <FormField id="as-instr" label={t('settings.knowledge.label', { name })}>
       <TextArea
         id="as-instr"
         tall
@@ -132,7 +132,7 @@ function BusinessText(props: { parts: AboutParts; update: (p: AboutParts) => voi
         }}
         placeholder={t('settings.knowledge.placeholder')}
       />
-    </Field>
+    </FormField>
   )
 }
 

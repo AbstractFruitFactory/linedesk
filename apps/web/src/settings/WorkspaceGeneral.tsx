@@ -22,8 +22,7 @@ import { tabWorkspace } from '../tabWorkspace.ts'
 import { LinkButton } from '../ui/AppLink.tsx'
 import { Select } from '../ui/controls.tsx'
 import { FeatureLine, LineGroup, useOpenLines } from '../ui/FeatureLine.tsx'
-import { Input } from '../ui/form.tsx'
-import { Button } from '../ui/kit.tsx'
+import { Input, FormField } from '../ui/form.tsx'
 import { Loading, Skeleton } from '../ui/LoadStates.tsx'
 import { sectionParts } from '../ui/SettingsLayout.tsx'
 import { AppointmentValue } from './AppointmentValue.tsx'
@@ -32,7 +31,7 @@ import { TimeZoneSelect } from './BusinessHours.tsx'
 import { kindLabel, kindOptions } from './businessKind.ts'
 import { CountrySelect } from './CountrySelect.tsx'
 import { ExportCalls } from './ExportCalls.tsx'
-import { Field, FollowsLine, ReadOnlyNote } from './fields.tsx'
+import { FollowsLine, ReadOnlyNote } from './fields.tsx'
 import { Recordings, useRecordingState } from './Recordings.tsx'
 import {
   callAction,
@@ -46,6 +45,7 @@ import { clockIn, timeZoneLabel, zoneCity } from './timeZones.ts'
 import { WorkspaceIconField } from './WorkspaceIconField.tsx'
 import { renameCheck, saveRename } from './workspaceGeneral.ts'
 import { AUTOMATIC, explicitCountryPatch } from './workspaceLocaleModel.ts'
+import { IdentityCard } from '../ui/IdentityCard.tsx'
 
 /** Where an automatic country comes from ("from your assistant's number"); null when there is nothing to name. */
 const countrySourceLabel = (source: WorkspaceCountrySource): string | null =>
@@ -153,33 +153,20 @@ export function WorkspaceGeneral({ canEdit, name, onRenamed, toast }: Props) {
   }, [line])
   return (
     <div className="ws-general">
-      <section className="k-card ws-identity" aria-label={t('settings.workspace.nav.general.label')}>
-        <div className="ws-identity-head">
-          <WorkspaceMark name={name} iconUrl={workspaceIconOf(useWorkspaces(), tabWorkspace() ?? '')} size="lg" />
-          <div className="ws-identity-text">
-            <h2>{name}</h2>
-            <IdentityLine />
-          </div>
-          <Button
-            size="sm"
-            variant={editing ? 'ghost' : 'secondary'}
-            aria-expanded={editing}
-            aria-controls="ws-general-fields"
-            onClick={() => setEditing(open => !open)}
-          >
-            {editing
-              ? t('settings.general.done')
-              : canEdit
-                ? t('settings.general.edit')
-                : t('settings.general.details')}
-          </Button>
-        </div>
-        {editing && (
-          <div id="ws-general-fields" className="k-feature-body">
-            <GeneralFields canEdit={canEdit} name={name} onRenamed={onRenamed} toast={toast} />
-          </div>
-        )}
-      </section>
+      <IdentityCard
+        label={t('settings.workspace.nav.general.label')}
+        mark={<WorkspaceMark name={name} iconUrl={workspaceIconOf(useWorkspaces(), tabWorkspace() ?? '')} size="lg" />}
+        name={name}
+        line={<IdentityLine />}
+        editLabel={canEdit ? t('settings.general.edit') : t('settings.general.details')}
+        doneLabel={t('settings.general.done')}
+        open={editing}
+        onToggle={() => setEditing(open => !open)}
+        bodyId="ws-general-fields"
+        cardsInside
+      >
+        <GeneralFields canEdit={canEdit} name={name} onRenamed={onRenamed} toast={toast} />
+      </IdentityCard>
       <LineGroup>{t('settings.general.calls')}</LineGroup>
       <FeatureLine
         title={t('settings.recordings.title')}
@@ -282,7 +269,12 @@ function BusinessName({ canEdit, name, onRenamed, toast }: Props) {
   }
 
   return (
-    <Field id="ws-name" label={t('settings.general.name.label')} tip={t('settings.general.name.tip')} error={problem}>
+    <FormField
+      id="ws-name"
+      label={t('settings.general.name.label')}
+      help={t('settings.general.name.tip')}
+      error={problem}
+    >
       <Input
         id="ws-name"
         value={draft}
@@ -293,7 +285,7 @@ function BusinessName({ canEdit, name, onRenamed, toast }: Props) {
         onKeyDown={onKeyDown}
         onBlur={save}
       />
-    </Field>
+    </FormField>
   )
 }
 
@@ -330,7 +322,7 @@ function Country({ canEdit }: { canEdit: boolean }) {
     void saveCountry({ country })
   }
   return (
-    <Field id="ws-country" label={t('settings.general.country.label')} tip={t('settings.general.country.tip')}>
+    <FormField id="ws-country" label={t('settings.general.country.label')} help={t('settings.general.country.tip')}>
       <Loading
         what={t('settings.general.country.what')}
         loading={!data}
@@ -359,7 +351,7 @@ function Country({ canEdit }: { canEdit: boolean }) {
           />
         )}
       </Loading>
-    </Field>
+    </FormField>
   )
 }
 
@@ -397,7 +389,7 @@ function Kind({ canEdit }: { canEdit: boolean }) {
       })
   }
   return (
-    <Field id="ws-kind" label={t('settings.general.kind.label')} tip={t('settings.general.kind.tip')}>
+    <FormField id="ws-kind" label={t('settings.general.kind.label')} help={t('settings.general.kind.tip')}>
       <Loading
         what={t('settings.general.kind.what')}
         loading={!data}
@@ -436,7 +428,7 @@ function Kind({ canEdit }: { canEdit: boolean }) {
           />
         )}
       </Loading>
-    </Field>
+    </FormField>
   )
 }
 /** "Choose…" while no kind was ever picked (a workspace from before kinds). */
@@ -466,7 +458,7 @@ function TimeZone({ canEdit }: { canEdit: boolean }) {
     void saveFollow({ timeZone: null })
   }
   return (
-    <Field id="ws-time-zone" label={t('settings.general.timeZone.label')} tip={t('settings.general.timeZone.tip')}>
+    <FormField id="ws-time-zone" label={t('settings.general.timeZone.label')} help={t('settings.general.timeZone.tip')}>
       <Loading
         what={t('settings.general.timeZone.what')}
         loading={!zone}
@@ -503,7 +495,7 @@ function TimeZone({ canEdit }: { canEdit: boolean }) {
           />
         )}
       </Loading>
-    </Field>
+    </FormField>
   )
 }
 
@@ -513,7 +505,11 @@ function Value({ canEdit, toast }: { canEdit: boolean; toast: (text: string) => 
   const query = useWorkspaceSettings()
   const settings = query.data
   return (
-    <Field id="ws-appointment-value" label={t('settings.general.value.label')} tip={t('settings.general.value.tip')}>
+    <FormField
+      id="ws-appointment-value"
+      label={t('settings.general.value.label')}
+      help={t('settings.general.value.tip')}
+    >
       <Loading
         what={t('settings.general.value.what')}
         loading={!settings}
@@ -555,6 +551,6 @@ function Value({ canEdit, toast }: { canEdit: boolean; toast: (text: string) => 
           />
         )}
       </Loading>
-    </Field>
+    </FormField>
   )
 }

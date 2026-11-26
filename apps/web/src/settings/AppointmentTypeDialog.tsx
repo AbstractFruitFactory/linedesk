@@ -6,7 +6,7 @@ import { useT } from '@linedesk/i18n/react'
 import { type FormEvent, useState } from 'react'
 import { useRun } from '../store.tsx'
 import { Checkbox, Select, type SelectOption } from '../ui/controls.tsx'
-import { Dialog, Input } from '../ui/form.tsx'
+import { Dialog, Input, FormField } from '../ui/form.tsx'
 import { Button } from '../ui/kit.tsx'
 import { DeleteButton } from '../ui/list.tsx'
 import { EditBusinessHours } from './BusinessHoursDialog.tsx'
@@ -23,7 +23,6 @@ import {
   fieldLabel,
   typeFields,
 } from './calendarModel.ts'
-import { Field } from './fields.tsx'
 
 /** A new type (no `type`) or a change to one. Saving applies at once (appointmentType.upsert), like the rest of the page. */
 export function AppointmentTypeDialog({
@@ -71,7 +70,9 @@ export function AppointmentTypeDialog({
       onSubmit={save}
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button
             type="submit"
             variant="primary"
@@ -85,15 +86,15 @@ export function AppointmentTypeDialog({
     >
       <div className="cal-type-form">
         <div className="k-fields-2">
-          <Field id="cal-type-name" label={t('settings.calendar.type.name')}>
+          <FormField id="cal-type-name" label={t('settings.calendar.type.name')}>
             <Input
               id="cal-type-name"
               value={name}
               placeholder={t('settings.calendar.type.nameExample')}
               onChange={e => setName(e.target.value)}
             />
-          </Field>
-          <Field id="cal-type-duration" label={t('settings.calendar.type.length')}>
+          </FormField>
+          <FormField id="cal-type-duration" label={t('settings.calendar.type.length')}>
             <Select
               id="cal-type-duration"
               label={t('settings.calendar.type.length')}
@@ -101,12 +102,12 @@ export function AppointmentTypeDialog({
               options={durationOptions}
               onChange={setDuration}
             />
-          </Field>
+          </FormField>
         </div>
-        <Field
+        <FormField
           id="cal-type-when"
           label={t('settings.calendar.condition.type')}
-          tip={t('settings.calendar.type.conditionTip')}
+          help={t('settings.calendar.type.conditionTip')}
         >
           <Input
             id="cal-type-when"
@@ -115,12 +116,12 @@ export function AppointmentTypeDialog({
             maxLength={CONDITION_MAX}
             onChange={e => setCondition(e.target.value)}
           />
-        </Field>
+        </FormField>
         <div className="cal-type-rules">
-          <Field
+          <FormField
             id="cal-type-before"
             label={t('settings.calendar.type.bufferBefore')}
-            tip={t('settings.calendar.type.bufferBeforeTip')}
+            help={t('settings.calendar.type.bufferBeforeTip')}
           >
             <Select
               id="cal-type-before"
@@ -129,11 +130,11 @@ export function AppointmentTypeDialog({
               options={bufferOptions}
               onChange={setBefore}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id="cal-type-after"
             label={t('settings.calendar.type.bufferAfter')}
-            tip={t('settings.calendar.type.bufferAfterTip')}
+            help={t('settings.calendar.type.bufferAfterTip')}
           >
             <Select
               id="cal-type-after"
@@ -142,8 +143,8 @@ export function AppointmentTypeDialog({
               options={bufferOptions}
               onChange={setAfter}
             />
-          </Field>
-          <Field id="cal-type-hours" label={t('settings.calendar.type.canBeBooked')}>
+          </FormField>
+          <FormField id="cal-type-hours" label={t('settings.calendar.type.canBeBooked')}>
             <span className="bh-with">
               <Select
                 id="cal-type-hours"
@@ -154,9 +155,9 @@ export function AppointmentTypeDialog({
               />
               {when !== 'any_time' && <EditBusinessHours canEdit />}
             </span>
-          </Field>
+          </FormField>
         </div>
-        <Field label={t('settings.calendar.type.askFor')} tip={t('settings.calendar.type.askForTip')}>
+        <FormField label={t('settings.calendar.type.askFor')} help={t('settings.calendar.type.askForTip')}>
           <span className="cal-type-fields">
             {BOOKING_FIELDS.map(f => (
               <Checkbox
@@ -168,7 +169,7 @@ export function AppointmentTypeDialog({
               </Checkbox>
             ))}
           </span>
-        </Field>
+        </FormField>
         {type && (
           <div className="cal-type-delete">
             <span>{t('settings.calendar.type.deleteNote')}</span>

@@ -12,9 +12,10 @@ import { SettingRow } from './SettingRow.tsx'
 
 /**
  * A line's state in a word or two; null while it loads. `danger` for a state that needs the admin (sign-up closed),
- * `warning` for one that needs a look soon (bills owing money).
+ * `warning` for one that needs a look soon (bills owing money). `value`: not a status but a value (a language, a number
+ * of days, an amount), shown as grey text instead of a badge (badges are only for status).
  */
-export type LineState = { text: string; on: boolean; danger?: boolean; warning?: boolean } | null
+export type LineState = { text: string; on: boolean; danger?: boolean; warning?: boolean; value?: boolean } | null
 
 const stateTone = (state: NonNullable<LineState>) =>
   state.danger ? 'danger' : state.warning ? 'warning' : state.on ? 'ok' : 'neutral'
@@ -37,7 +38,9 @@ function LineHead({ title, summary, help, state, action }: HeadProps) {
       help={help}
       control={
         <>
-          {state ? (
+          {state?.value ? (
+            <span className="k-setrow-value">{state.text}</span>
+          ) : state ? (
             <Badge tone={stateTone(state)}>{state.text}</Badge>
           ) : (
             state === null && <Skeleton width={72} height={20} className="sk-round" />

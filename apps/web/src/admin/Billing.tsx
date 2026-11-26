@@ -2316,7 +2316,9 @@ function ReasonDialog({
       onSubmit={e => void onSubmit(e)}
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button type="submit" variant={danger ? 'danger' : 'primary'} busy={busy}>
             {submit}
           </Button>

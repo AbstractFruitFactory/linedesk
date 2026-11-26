@@ -11,7 +11,7 @@ import { useT } from '@linedesk/i18n/react'
 import { type FormEvent, useEffect, useState } from 'react'
 import { useRun } from '../store.tsx'
 import { Checkbox, Select, Switch } from '../ui/controls.tsx'
-import { DateInput, Dialog, Input } from '../ui/form.tsx'
+import { DateInput, Dialog, Input, FormField } from '../ui/form.tsx'
 import { Button } from '../ui/kit.tsx'
 import { Loading, SkeletonList } from '../ui/LoadStates.tsx'
 import { List, ListEmpty, ListRow, MenuButton, type MenuItem } from '../ui/list.tsx'
@@ -33,7 +33,7 @@ import {
   withChange,
   withDays,
 } from './closedDaysModel.ts'
-import { Field, Section, TextArea } from './fields.tsx'
+import { Section, TextArea } from './fields.tsx'
 import {
   callAction,
   patchWorkspaceSettings,
@@ -546,7 +546,7 @@ function CalendarDialog({ calendar, today, onClose, onSave }: CalendarDialogProp
     >
       {data && (
         <div className="hd-place">
-          <Field id="hd-country" label={t('settings.holidays.calendar.country')}>
+          <FormField id="hd-country" label={t('settings.holidays.calendar.country')}>
             <Select
               id="hd-country"
               label={t('settings.holidays.calendar.country')}
@@ -554,9 +554,9 @@ function CalendarDialog({ calendar, today, onClose, onSave }: CalendarDialogProp
               options={data.countries.map(c => ({ value: c.code, label: c.name }))}
               onChange={country => setPlace({ country })}
             />
-          </Field>
+          </FormField>
           {data.states.length > 0 && (
-            <Field id="hd-state" label={t('settings.holidays.calendar.state')}>
+            <FormField id="hd-state" label={t('settings.holidays.calendar.state')}>
               <Select
                 id="hd-state"
                 label={t('settings.holidays.calendar.state')}
@@ -567,7 +567,7 @@ function CalendarDialog({ calendar, today, onClose, onSave }: CalendarDialogProp
                 ]}
                 onChange={state => setPlace({ country: data.country, state: state || undefined })}
               />
-            </Field>
+            </FormField>
           )}
         </div>
       )}
@@ -657,14 +657,14 @@ export function VacationMode({ canEdit, toast }: Props) {
       {draft ? (
         <form className="hd-vac" onSubmit={save}>
           <div className="hd-range">
-            <Field id="hd-from" label={t('settings.holidays.vacation.from')}>
+            <FormField id="hd-from" label={t('settings.holidays.vacation.from')}>
               <DateInput id="hd-from" value={draft.from} min={today} onChange={from => setDraft({ ...draft, from })} />
-            </Field>
-            <Field id="hd-until" label={t('settings.holidays.vacation.until')}>
+            </FormField>
+            <FormField id="hd-until" label={t('settings.holidays.vacation.until')}>
               <DateInput id="hd-until" value={draft.until} min={draft.from || today} onChange={setUntil} />
-            </Field>
+            </FormField>
           </div>
-          <Field
+          <FormField
             id="hd-greeting"
             label={t('settings.holidays.vacation.greeting')}
             aside={t('settings.holidays.vacation.optional')}
@@ -675,7 +675,7 @@ export function VacationMode({ canEdit, toast }: Props) {
               onChange={greeting => setDraft({ ...draft, greeting })}
               placeholder={t('settings.holidays.vacation.greetingPlaceholder')}
             />
-          </Field>
+          </FormField>
           <div className="hd-actions">
             <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
               {t('common.action.cancel')}

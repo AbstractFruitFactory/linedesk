@@ -9,7 +9,7 @@ import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 import { useRef, useState } from 'react'
 import { Checkbox, Select, type SelectOption, Switch } from '../ui/controls.tsx'
-import { Input, Textarea } from '../ui/form.tsx'
+import { Input, Textarea, FormField } from '../ui/form.tsx'
 import { HelpTip } from '../ui/HelpTip.tsx'
 import { NO_PASSWORD_MANAGER } from '../ui/passwordManager.ts'
 import { Badge, Button, cx } from '../ui/kit.tsx'
@@ -35,7 +35,7 @@ import {
   transferRows,
 } from './assistantDraft.ts'
 import { EditBusinessHours } from './BusinessHoursDialog.tsx'
-import { Field, Section } from './fields.tsx'
+import { Section } from './fields.tsx'
 import { brandName } from '../brand.ts'
 import { i18n } from '../i18n/index.tsx'
 import { fmt, intlLocale } from '../i18n/format.ts'
@@ -464,7 +464,7 @@ export function ContactRow(props: RowProps) {
       {open && (
         <div className="tc-edit">
           <div className="tc-grid tc-grid-who">
-            <Field id={id('name')} label={t('settings.transfer.name')} error={error('name')}>
+            <FormField id={id('name')} label={t('settings.transfer.name')} error={error('name')}>
               <Input
                 id={id('name')}
                 {...NO_PASSWORD_MANAGER}
@@ -474,8 +474,8 @@ export function ContactRow(props: RowProps) {
                 placeholder={t('settings.transfer.namePlaceholder')}
                 invalid={!!error('name')}
               />
-            </Field>
-            <Field id={id('number')} label={t('settings.transfer.number')} error={error('number')} tip={numberTip}>
+            </FormField>
+            <FormField id={id('number')} label={t('settings.transfer.number')} error={error('number')} help={numberTip}>
               <PhoneInput
                 id={id('number')}
                 value={c.number}
@@ -488,7 +488,7 @@ export function ContactRow(props: RowProps) {
               {noNumber && !error('number') && (
                 <p className="k-field-desc tc-note">{t('settings.transfer.noNumberNote')}</p>
               )}
-            </Field>
+            </FormField>
           </div>
           <div className="tc-briefing">
             <span className="bh-with">
@@ -503,7 +503,7 @@ export function ContactRow(props: RowProps) {
               {t(c.briefing ? 'settings.transfer.consent' : 'settings.transfer.briefingOff')}
             </p>
           </div>
-          <Field id={id('condition')} label={t('settings.transfer.condition')} error={error('condition')}>
+          <FormField id={id('condition')} label={t('settings.transfer.condition')} error={error('condition')}>
             <Textarea
               id={id('condition')}
               ref={el => {
@@ -539,9 +539,9 @@ export function ContactRow(props: RowProps) {
                 ))}
               </span>
             )}
-          </Field>
+          </FormField>
           <div className="tc-grid tc-grid-then">
-            <Field id={`tc-${index}-ring`} label={t('settings.transfer.ringFor')}>
+            <FormField id={`tc-${index}-ring`} label={t('settings.transfer.ringFor')}>
               <Select
                 id={`tc-${index}-ring`}
                 label={t('settings.transfer.ringFor')}
@@ -549,8 +549,8 @@ export function ContactRow(props: RowProps) {
                 options={ringOptions}
                 onChange={v => onChange({ ring_seconds: Number(v) })}
               />
-            </Field>
-            <Field id={`tc-${index}-fallback`} label={t('settings.transfer.ifNobody')}>
+            </FormField>
+            <FormField id={`tc-${index}-fallback`} label={t('settings.transfer.ifNobody')}>
               <Select
                 id={`tc-${index}-fallback`}
                 label={t('settings.transfer.ifNobody')}
@@ -558,7 +558,7 @@ export function ContactRow(props: RowProps) {
                 options={fallbackOptions}
                 onChange={v => onChange({ if_no_answer: v })}
               />
-            </Field>
+            </FormField>
           </div>
           <div className="tc-foot">
             {/* The icon is inside the page's fieldset: disabled with it for members who cannot edit. */}

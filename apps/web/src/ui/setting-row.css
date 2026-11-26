@@ -40,6 +40,12 @@
   align-items: center;
   gap: 8px;
 }
+/* A value at the right end (a language, a number of days): grey text, not a badge. */
+.k-setrow-value {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
 .k-setrow.is-dimmed .k-setrow-title,
 .k-setrow.is-dimmed .help {
   color: var(--ink-disabled);

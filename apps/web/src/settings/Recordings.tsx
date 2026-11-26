@@ -12,9 +12,9 @@ import { Select, type SelectOption } from '../ui/controls.tsx'
 import type { LineState } from '../ui/FeatureLine.tsx'
 import { Note } from '../ui/kit.tsx'
 import { Loading, Skeleton } from '../ui/LoadStates.tsx'
-import { Field } from './fields.tsx'
 import { useReadOnlyNote } from './readOnly.ts'
 import { patchWorkspaceSettings, useWorkspaceSettings } from './settings-api.ts'
+import { FormField } from '../ui/form.tsx'
 
 type Days = (typeof recordingRetentionChoices)[number]
 type Choice = `${Days}` | 'forever'
@@ -104,16 +104,16 @@ export function Recordings({ canEdit, toast }: { canEdit: boolean; toast: (text:
         error={error}
         onRetry={() => void settings.reload()}
         skeleton={
-          <Field label={t('settings.recordings.keepFor')}>
+          <FormField label={t('settings.recordings.keepFor')}>
             <Skeleton shape="field" width={260} />
-          </Field>
+          </FormField>
         }
       >
         {days !== undefined && (
-          <Field
+          <FormField
             id="st-retention"
             label={t('settings.recordings.keepFor')}
-            help={canEdit || !recordingOn ? lawHints.join(' ') || undefined : readOnly}
+            description={canEdit || !recordingOn ? lawHints.join(' ') || undefined : readOnly}
           >
             <div>
               <Select
@@ -125,7 +125,7 @@ export function Recordings({ canEdit, toast }: { canEdit: boolean; toast: (text:
                 disabled={!editable}
               />
             </div>
-          </Field>
+          </FormField>
         )}
       </Loading>
     </>
@@ -142,7 +142,11 @@ export function useRecordingState(): LineState {
   if (!data) return null
   if (!data.recordingOn) return { text: t('settings.recordings.state.off'), on: false, warning: true }
   const days = data.recordingRetentionDays
-  if (days === RECORDINGS_NOT_KEPT) return { text: t('settings.recordings.state.notKept'), on: false }
-  if (days === null) return { text: t('settings.recordings.state.forever'), on: false }
-  return { text: days === 365 ? t('settings.recordings.oneYear') : t('settings.recordings.days', { days }), on: false }
+  if (days === RECORDINGS_NOT_KEPT) return { text: t('settings.recordings.state.notKept'), on: false, value: true }
+  if (days === null) return { text: t('settings.recordings.state.forever'), on: false, value: true }
+  return {
+    text: days === 365 ? t('settings.recordings.oneYear') : t('settings.recordings.days', { days }),
+    on: false,
+    value: true,
+  }
 }

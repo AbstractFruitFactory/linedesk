@@ -8,10 +8,10 @@ import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Dialog, Input } from '../ui/form.tsx'
+import { Dialog, Input, FormField } from '../ui/form.tsx'
 import { Button, cx } from '../ui/kit.tsx'
 import type { Draft } from './assistantDraft.ts'
-import { Field, TextArea } from './fields.tsx'
+import { TextArea } from './fields.tsx'
 import {
   applyImport,
   defaultPicks,
@@ -174,10 +174,10 @@ export function WriteWithHelp({ assistant, draft, replace, toast, onClose }: Pro
     >
       {step === 'website' && (
         <div className="ww-step">
-          <Field
+          <FormField
             id="ww-url"
             label={t('settings.writeHelp.website')}
-            tip={t('settings.writeHelp.websiteTip', { brand: brandName() })}
+            help={t('settings.writeHelp.websiteTip', { brand: brandName() })}
           >
             <Input
               id="ww-url"
@@ -195,16 +195,16 @@ export function WriteWithHelp({ assistant, draft, replace, toast, onClose }: Pro
                 }
               }}
             />
-          </Field>
+          </FormField>
           {busy && <p className="help">{t('settings.writeHelp.readingWebsite')}</p>}
         </div>
       )}
       {step === 'business' && (
         <div className="ww-step">
-          <Field
+          <FormField
             id="ww-business"
             label={t('settings.writeHelp.business')}
-            help={site ? t('settings.writeHelp.businessFromSite') : t('settings.writeHelp.businessHelp')}
+            description={site ? t('settings.writeHelp.businessFromSite') : t('settings.writeHelp.businessHelp')}
           >
             <TextArea
               id="ww-business"
@@ -212,7 +212,7 @@ export function WriteWithHelp({ assistant, draft, replace, toast, onClose }: Pro
               onChange={v => setBusiness(v.slice(0, BUSINESS_TEXT_MAX))}
               placeholder={t('settings.writeHelp.businessPlaceholder')}
             />
-          </Field>
+          </FormField>
         </div>
       )}
       {step === 'goals' && (
@@ -237,14 +237,14 @@ export function WriteWithHelp({ assistant, draft, replace, toast, onClose }: Pro
               </label>
             ))}
           </fieldset>
-          <Field id="ww-note" label={t('settings.writeHelp.note')} aside={t('settings.writeHelp.optional')}>
+          <FormField id="ww-note" label={t('settings.writeHelp.note')} aside={t('settings.writeHelp.optional')}>
             <TextArea
               id="ww-note"
               value={goalsNote}
               onChange={setGoalsNote}
               placeholder={t('settings.writeHelp.notePlaceholder')}
             />
-          </Field>
+          </FormField>
           {busy && (
             <p className="help">
               {url.trim() && !site

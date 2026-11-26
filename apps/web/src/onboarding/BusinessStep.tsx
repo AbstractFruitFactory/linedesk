@@ -21,7 +21,7 @@ import { useDefaultPhoneCountry } from '../phoneCountry.ts'
 import { TimeZoneSelect } from '../settings/BusinessHours.tsx'
 import { kindOptions } from '../settings/businessKind.ts'
 import { CountrySelect } from '../settings/CountrySelect.tsx'
-import { Field, TextArea, TextInput } from '../settings/fields.tsx'
+import { TextArea, TextInput } from '../settings/fields.tsx'
 import { callAction, patchWorkspaceSettings, useWorkspaceSettings } from '../settings/settings-api.ts'
 import { preloadVoiceCatalog } from '../settings/VoiceSettings.tsx'
 import { explicitCountryPatch } from '../settings/workspaceLocaleModel.ts'
@@ -56,6 +56,7 @@ import { useClientWord } from './clientWords.tsx'
 import { Foot, StepLoading } from './Frame.tsx'
 import { useSetupKeys } from './setup-keys.ts'
 import { readStoredJson, writeStoredJson } from '../safeStorage.ts'
+import { FormField } from '../ui/form.tsx'
 
 type Props = {
   businessName: string
@@ -260,7 +261,7 @@ function FindBusiness({
       {phase.kind === 'loading' && <ImportProgress what={phase.what} stages={phase.stages} />}
       {phase.kind === 'find' && (
         <>
-          <Field id="ob-biz-q" label={t('onboarding.business.find.label')}>
+          <FormField id="ob-biz-q" label={t('onboarding.business.find.label')}>
             <div className="ob-biz-search">
               <TextInput
                 id="ob-biz-q"
@@ -279,7 +280,7 @@ function FindBusiness({
                 {t('common.search.button')}
               </Button>
             </div>
-          </Field>
+          </FormField>
           {results && results.length === 0 && <p className="ob2-note">{t('onboarding.business.find.none')}</p>}
           {results && results.length > 0 && (
             <ResultList
@@ -313,20 +314,20 @@ function FindBusiness({
       )}
       {phase.kind === 'manual' && (
         <>
-          <Field id="ob-biz-name" label={t('onboarding.business.field.name')}>
+          <FormField id="ob-biz-name" label={t('onboarding.business.field.name')}>
             <TextInput
               id="ob-biz-name"
               value={name}
               onChange={setName}
               placeholder={t(word('onboarding.business.manual.namePlaceholder'))}
             />
-          </Field>
+          </FormField>
           {site === 'field' && (
-            <Field
+            <FormField
               id="ob-biz-site"
               label={t('onboarding.business.field.website')}
               aside={t('onboarding.business.field.optional')}
-              tip={t('onboarding.business.manual.websiteTip')}
+              help={t('onboarding.business.manual.websiteTip')}
             >
               <TextInput
                 id="ob-biz-site"
@@ -334,7 +335,7 @@ function FindBusiness({
                 onChange={setWebsite}
                 placeholder={t('onboarding.business.field.websitePlaceholder')}
               />
-            </Field>
+            </FormField>
           )}
           {site === 'paused' && <p className="ob2-note">{t('onboarding.business.manual.paused')}</p>}
           {site === 'needs_model' && (
@@ -687,13 +688,13 @@ function ReviewProfile({
               countries: i18n().format.list((served ?? []).map(c => phoneCountryName(c, i18n()))),
             })}
           </Note>
-          <Field
+          <FormField
             id="ob-biz-country"
             label={t('settings.general.country.label')}
-            tip={t('settings.general.country.tip')}
+            help={t('settings.general.country.tip')}
           >
             <CountrySelect id="ob-biz-country" value="" onChange={pickCountry} served={served} />
-          </Field>
+          </FormField>
         </div>
         <Foot onBack={onBack} canContinue={false} />
       </>
@@ -712,18 +713,18 @@ function ReviewProfile({
         {proposal.failures.map(f => (
           <ProblemNote key={f.provider} problem={providerProblem(f, 'listing')} admin={admin} />
         ))}
-        <Field id="ob-biz-name" label={t('onboarding.business.field.name')} error={problems.name}>
+        <FormField id="ob-biz-name" label={t('onboarding.business.field.name')} error={problems.name}>
           <TextInput
             id="ob-biz-name"
             value={draft.name}
             onChange={v => setDraft(d => renameBusiness(d, v))}
             invalid={!!problems.name}
           />
-        </Field>
-        <Field
+        </FormField>
+        <FormField
           id="ob-biz-kind"
           label={t('onboarding.business.field.kind')}
-          tip={t('onboarding.business.field.kindTip')}
+          help={t('onboarding.business.field.kindTip')}
           error={problems.kind}
         >
           <Select<BusinessKind | typeof NO_KIND>
@@ -733,20 +734,20 @@ function ReviewProfile({
             options={kindOptions()}
             onChange={kind => kind && setDraft(d => switchKind(d, kind))}
           />
-        </Field>
+        </FormField>
         <div className="ob-biz-pair">
-          <Field id="ob-biz-addr" label={t('onboarding.business.field.address')}>
+          <FormField id="ob-biz-addr" label={t('onboarding.business.field.address')}>
             <TextInput id="ob-biz-addr" value={draft.address} onChange={v => set({ address: v })} />
-          </Field>
-          <Field id="ob-biz-area" label={t('onboarding.business.field.area')}>
+          </FormField>
+          <FormField id="ob-biz-area" label={t('onboarding.business.field.area')}>
             <TextInput
               id="ob-biz-area"
               value={draft.area}
               onChange={v => set({ area: v })}
               placeholder={t('onboarding.business.field.areaPlaceholder')}
             />
-          </Field>
-          <Field id="ob-biz-phone" label={t('onboarding.business.field.phone')} error={problems.phone}>
+          </FormField>
+          <FormField id="ob-biz-phone" label={t('onboarding.business.field.phone')} error={problems.phone}>
             <PhoneInput
               id="ob-biz-phone"
               value={draft.phone}
@@ -755,8 +756,8 @@ function ReviewProfile({
               onChange={v => set({ phone: v })}
               invalid={!!problems.phone}
             />
-          </Field>
-          <Field id="ob-biz-web" label={t('onboarding.business.field.website')} error={problems.website}>
+          </FormField>
+          <FormField id="ob-biz-web" label={t('onboarding.business.field.website')} error={problems.website}>
             {changingWebsite || !draft.website.trim() || problems.website ? (
               <TextInput
                 id="ob-biz-web"
@@ -781,11 +782,11 @@ function ReviewProfile({
                 </Button>
               </span>
             )}
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id="ob-biz-country"
             label={t('settings.general.country.label')}
-            tip={t('settings.general.country.tip')}
+            help={t('settings.general.country.tip')}
           >
             {changingCountry ? (
               <CountrySelect id="ob-biz-country" value={country} onChange={pickCountry} served={served} />
@@ -804,16 +805,16 @@ function ReviewProfile({
                 </Button>
               </span>
             )}
-          </Field>
+          </FormField>
           {zone && (
-            <Field
+            <FormField
               id="ob-biz-zone"
               label={t('settings.general.timeZone.label')}
-              tip={t('settings.general.timeZone.tip')}
+              help={t('settings.general.timeZone.tip')}
             >
               {/* Not asked before, so a plain field: the owner checks it here (the country above was given already). */}
               <TimeZoneSelect id="ob-biz-zone" value={zone} onChange={setPickedZone} />
-            </Field>
+            </FormField>
           )}
         </div>
         {!!draft.hours?.length && (
@@ -838,17 +839,17 @@ function ReviewProfile({
             <span>{t('onboarding.business.more.what')}</span>
           </summary>
           <div className="ob-more-body">
-            <Field
+            <FormField
               id="ob-biz-services"
               label={t('onboarding.business.field.services')}
-              help={t('onboarding.business.field.servicesHelp')}
+              description={t('onboarding.business.field.servicesHelp')}
             >
               <TextArea id="ob-biz-services" value={draft.services} onChange={v => set({ services: v })} />
-            </Field>
-            <Field
+            </FormField>
+            <FormField
               id="ob-biz-about"
               label={t('onboarding.business.field.about')}
-              help={t('onboarding.business.field.aboutHelp', { assistant: assistant.name })}
+              description={t('onboarding.business.field.aboutHelp', { assistant: assistant.name })}
             >
               <TextArea
                 id="ob-biz-about"
@@ -856,14 +857,14 @@ function ReviewProfile({
                 onChange={v => set({ about: v })}
                 placeholder={t('onboarding.business.field.aboutPlaceholder')}
               />
-            </Field>
-            <Field
+            </FormField>
+            <FormField
               id="ob-biz-calls"
               label={t('onboarding.business.field.calls')}
-              help={t('onboarding.business.field.callsHelp')}
+              description={t('onboarding.business.field.callsHelp')}
             >
               <TextArea id="ob-biz-calls" value={draft.useCases} onChange={v => set({ useCases: v })} tall />
-            </Field>
+            </FormField>
           </div>
         </details>
         {/* The greeting with the business's name is saved too; the owner hears and edits it in the next step. */}

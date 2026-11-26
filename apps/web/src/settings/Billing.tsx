@@ -775,7 +775,7 @@ export function IntervalDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             {t('common.action.cancel')}
           </Button>
-          <Button variant="primary" type="submit" busy={busy} shortcut={['⏎']}>
+          <Button variant="primary" type="submit" busy={busy}>
             {title}
           </Button>
         </>

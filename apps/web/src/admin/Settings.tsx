@@ -59,7 +59,7 @@ export function CallQualityPage(providers: ProvidersProps) {
     : null
   const transcriptState: LineState = transcript
     ? transcript.selected
-      ? { text: transcriptServiceLabels[transcript.selected], on: true }
+      ? { text: transcriptServiceLabels[transcript.selected], on: true, value: true }
       : { text: t('admin.features.off'), on: false }
     : null
   const median = latency ? replyMedian(latency.pipelines) : undefined

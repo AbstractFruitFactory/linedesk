@@ -48,7 +48,7 @@ import { openGroupCount } from '../review/reviewModel.ts'
 import { useAssistants, useRows, useRun } from '../store.tsx'
 import { appLink } from '../ui/AppLink.tsx'
 import { RadioCard, Select, Switch } from '../ui/controls.tsx'
-import { FormMessage, Input, onSaveKey, SaveBar, Textarea } from '../ui/form.tsx'
+import { FormMessage, Input, onSaveKey, SaveBar, Textarea, FormField } from '../ui/form.tsx'
 import { Button, Icon, Note } from '../ui/kit.tsx'
 import { Loading, LoadProblem, Skeleton, useLoading, useLoadState } from '../ui/LoadStates.tsx'
 import { type SearchOption, SearchSelect } from '../ui/SearchSelect.tsx'
@@ -101,7 +101,6 @@ import { CallQualitySettings, levelSavedNote } from './CallQuality.tsx'
 import { CONNECT_RETURN_KEY, needsCalendar } from './calendarModel.ts'
 import {
   countryDefaultOptions,
-  Field,
   FollowsLine,
   ReadOnlyNote,
   Section,
@@ -279,7 +278,7 @@ function AssistantNameSection({ draft, set }: SectionProps) {
   const problem = nameProblem(draft.name)
   return (
     <Section id="as-name-section">
-      <Field id="as-name" label={t('settings.assistant.name.label')} error={problem}>
+      <FormField id="as-name" label={t('settings.assistant.name.label')} error={problem}>
         <TextInput
           id="as-name"
           value={draft.name}
@@ -287,7 +286,7 @@ function AssistantNameSection({ draft, set }: SectionProps) {
           invalid={!!problem}
           placeholder="Maya"
         />
-      </Field>
+      </FormField>
     </Section>
   )
 }
@@ -315,7 +314,7 @@ function Greeting({
   const canAddOutside = hoursOn && !outsideGreeting.shown
   return (
     <Section id="as-greeting">
-      <Field
+      <FormField
         id="as-greet"
         label={t(outsideShown ? 'settings.assistant.greeting.labelDuringHours' : 'settings.assistant.greeting.label')}
         aside={draft.greeting.trim() ? spokenLength(draft.greeting) : undefined}
@@ -342,9 +341,9 @@ function Greeting({
             </Button>
           </span>
         )}
-      </Field>
+      </FormField>
       {outsideShown && (
-        <Field
+        <FormField
           id="as-greet-out"
           label={t('settings.assistant.greeting.outside')}
           labelAfter={<EditBusinessHours canEdit={canEdit} />}
@@ -374,7 +373,7 @@ function Greeting({
             draft={draft}
           />
           <CallerDetailsHint greeting={draft.greeting_outside} />
-        </Field>
+        </FormField>
       )}
       {canAddOutside && (
         <div className="as-greet-add">
@@ -685,7 +684,7 @@ export function Languages({
       }}
     >
       <div className="as-languages-main">
-        <Field id="as-languages-main" label={t('settings.assistant.languages.main')}>
+        <FormField id="as-languages-main" label={t('settings.assistant.languages.main')}>
           {/* Searchable: the list has every language a voice provider speaks, too long to scroll. */}
           <SearchSelect
             id="as-languages-main"
@@ -705,7 +704,7 @@ export function Languages({
               onReset={onCountryLanguage}
             />
           )}
-        </Field>
+        </FormField>
       </div>
       <fieldset className="as-languages-switch">
         <legend className="as-languages-q">{t('settings.assistant.languages.switch.label')}</legend>

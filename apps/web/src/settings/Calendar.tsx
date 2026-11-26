@@ -13,14 +13,13 @@ import type { AppointmentType, Assistant, AssistantCalendar, CalendarConnection 
 import { T, useFormat, useT } from '@linedesk/i18n/react'
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { useQuery } from '../cachedQuery.ts'
-import { intlLocale } from '../i18n/format.ts'
 import { i18n } from '../i18n/index.tsx'
 import { refreshOnReturn } from '../refreshOnReturn.ts'
 import { useRows, useRun } from '../store.tsx'
 import { LinkButton } from '../ui/AppLink.tsx'
 import { SignInMark } from '../ui/brand-logos.tsx'
 import { Checkbox, RadioCard, Switch } from '../ui/controls.tsx'
-import { Card, Dialog, Input } from '../ui/form.tsx'
+import { Card, Dialog, Input, FormField } from '../ui/form.tsx'
 import { Badge, Button, cx, Icon } from '../ui/kit.tsx'
 import { Loading, SkeletonList, useLoadState } from '../ui/LoadStates.tsx'
 import { EditButton, List, ListEmpty, ListRow, MenuButton } from '../ui/list.tsx'
@@ -47,7 +46,6 @@ import {
   rulesLabel,
   toolTypeRows,
 } from './calendarModel.ts'
-import { Field } from './fields.tsx'
 import { KeyConnectDialog } from './KeyConnect.tsx'
 import { MissingProviderNote } from './MissingProviderNote.tsx'
 import { kindLabel } from './businessKind.ts'
@@ -342,17 +340,19 @@ function WhenDialog({
       onSubmit={save}
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button type="submit" variant="primary" title={t('common.action.saveWithKey', { key: '⌘S' })}>
             {t('common.action.save')}
           </Button>
         </>
       }
     >
-      <Field
+      <FormField
         id="cal-when-input"
         label={kind === 'type' ? t('settings.calendar.condition.type') : t('settings.calendar.condition.calendar')}
-        tip={t('settings.calendar.type.conditionTip')}
+        help={t('settings.calendar.type.conditionTip')}
       >
         <Input
           id="cal-when-input"
@@ -367,7 +367,7 @@ function WhenDialog({
           }
           onChange={e => setText(e.target.value)}
         />
-      </Field>
+      </FormField>
       {offerDefault && (
         <Checkbox checked={makeDefault} disabled={calendar.is_default} onChange={setMakeDefault}>
           {t('settings.calendar.whenDialog.default')}
@@ -466,7 +466,7 @@ function EventTypeRow({
       title={
         <>
           <span className="k-row-text">{name}</span>
-          {added?.is_default && <Badge tone="outline">{t('settings.calendar.default')}</Badge>}
+          {added?.is_default && <Badge>{t('settings.calendar.default')}</Badge>}
           {connection && (
             <span className="cal-source" title={toolTypeSource(connection, listed?.group)}>
               {listed?.group ? `${provider} · ${listed.group}` : provider}
@@ -696,7 +696,7 @@ function CalendarRow({
       title={
         <>
           <span className="k-row-text">{calendar.name}</span>
-          {calendar.is_default && <Badge tone="outline">{t('settings.calendar.default')}</Badge>}
+          {calendar.is_default && <Badge>{t('settings.calendar.default')}</Badge>}
         </>
       }
       actions={
@@ -867,7 +867,9 @@ function CalendarPicker({
       size="sm"
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button
             type="submit"
             variant="primary"
@@ -1196,7 +1198,9 @@ function SwitchModeDialog({
       onSubmit={confirm}
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button
             type="submit"
             variant="primary"

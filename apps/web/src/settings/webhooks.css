@@ -49,15 +49,6 @@
 }
 
 /* Settings > Export calls: the date range and button on one line. */
-.cf-export {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-}
-.cf-export .k-field {
-  margin: 0;
-}
 
 /* The during-call lookups: a sub-list under its switch, indented like a nested setting row (.k-setrow.is-nested);
    a lookup's fields in its dialog, one row each. */

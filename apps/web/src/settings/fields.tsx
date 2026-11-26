@@ -4,7 +4,7 @@ import { useT } from '@linedesk/i18n/react'
 import { type ReactNode, useCallback, useState } from 'react'
 import { LinkButton } from '../ui/AppLink.tsx'
 import type { SelectOption } from '../ui/controls.tsx'
-import { Card, FormField, Input, Textarea } from '../ui/form.tsx'
+import { Card, Input, Textarea } from '../ui/form.tsx'
 import type { HelpContent } from '../ui/HelpTip.tsx'
 import { Note } from '../ui/kit.tsx'
 import { Skeleton, SkeletonFields } from '../ui/LoadStates.tsx'
@@ -36,29 +36,6 @@ export function Section({ id, title, description, help, actions, children }: Sec
  */
 export function ReadOnlyNote() {
   return <Note tone="info">{useReadOnlySection()}</Note>
-}
-
-type FieldProps = {
-  id?: string
-  label: string
-  /** Muted line under the label, only when the label is not enough. */
-  help?: ReactNode
-  error?: string | null
-  /** Next to the label, e.g. "Optional". */
-  aside?: ReactNode
-  /** Detail behind a (?) next to the label. */
-  tip?: HelpContent
-  /** Right after the label, outside it (e.g. the edit-business-hours icon). */
-  labelAfter?: ReactNode
-  children: ReactNode
-}
-
-export function Field({ id, label, help, error, aside, tip, labelAfter, children }: FieldProps) {
-  return (
-    <FormField id={id} label={label} description={help} error={error} aside={aside} help={tip} labelAfter={labelAfter}>
-      {children}
-    </FormField>
-  )
 }
 
 type TextProps = {
@@ -112,7 +89,7 @@ export function TextArea({ id, value, onChange, placeholder, label, tall, invali
 
 /**
  * A settings card whose title is not known yet (a whole section waits for data): the card itself, a short
- * grey title and `fields` labelled controls, each as tall as a Field with its input.
+ * grey title and `fields` labelled controls, each as tall as a FormField with its input.
  */
 export function SkeletonSection({ fields = 2 }: { fields?: number }) {
   return (

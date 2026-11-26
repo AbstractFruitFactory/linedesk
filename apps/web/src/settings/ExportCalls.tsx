@@ -3,11 +3,9 @@
 import type { CallExportData } from '@linedesk/actions'
 import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
-import { DateInput } from '../ui/form.tsx'
+import { DateInput, FormField } from '../ui/form.tsx'
 import { Button } from '../ui/kit.tsx'
-import { Field } from './fields.tsx'
 import { callAction } from './settings-api.ts'
-import './webhooks.css'
 
 type Props = { toast: (text: string) => void }
 
@@ -46,13 +44,13 @@ export function ExportCalls({ toast }: Props) {
     }
   }
   return (
-    <div className="cf-export">
-      <Field id="ex-from" label={t('settings.export.from')}>
+    <div className="k-fields-row">
+      <FormField id="ex-from" label={t('settings.export.from')}>
         <DateInput id="ex-from" value={from} max={to} onChange={setFrom} />
-      </Field>
-      <Field id="ex-to" label={t('settings.export.to')}>
+      </FormField>
+      <FormField id="ex-to" label={t('settings.export.to')}>
         <DateInput id="ex-to" value={to} min={from} onChange={setTo} />
-      </Field>
+      </FormField>
       <Button busy={busy} disabled={busy || !from || !to} onClick={run}>
         {busy ? t('settings.export.exporting') : t('settings.export.button')}
       </Button>

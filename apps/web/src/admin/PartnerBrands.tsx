@@ -218,7 +218,9 @@ function ReviewDialog({
       onSubmit={e => void submit(e)}
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button type="submit" variant={approve ? 'primary' : 'danger'} busy={busy}>
             {t(approve ? 'admin.partners.brands.approve' : 'admin.partners.brands.reset')}
           </Button>

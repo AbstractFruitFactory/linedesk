@@ -721,3 +721,28 @@
   line-height: 18px;
   color: var(--ink-muted);
 }
+
+/* A key's prefix in a line ("ld_live_ab12…"), and a new key shown once with its Copy button (API keys, personal keys,
+   Zapier). */
+.k-key-prefix {
+  font-family: var(--font-mono);
+}
+.k-secret-row {
+  display: flex;
+  gap: 8px;
+}
+.k-secret-row .k-input {
+  flex: 1;
+}
+.k-secret-row input {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+/* Fields side by side with their button, all on the fields' bottom line, wrapping on a phone (Export calls). */
+.k-fields-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}

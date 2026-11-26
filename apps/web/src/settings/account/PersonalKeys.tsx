@@ -8,14 +8,13 @@ import { useT } from '@linedesk/i18n/react'
 import { type FormEvent, useState } from 'react'
 import { setQueryData, useQuery } from '../../cachedQuery.ts'
 import { fmt } from '../../i18n/format.ts'
-import { Dialog, Input } from '../../ui/form.tsx'
+import { Dialog, Input, FormField } from '../../ui/form.tsx'
 import { Badge, Button } from '../../ui/kit.tsx'
 import { List, ListEmpty, ListRow } from '../../ui/list.tsx'
 import { Loading, SkeletonList } from '../../ui/LoadStates.tsx'
-import { Field, Section } from '../fields.tsx'
+import { Section } from '../fields.tsx'
 import { callAction, readAction } from '../settings-api.ts'
 import { StepUpFields, StepUpSubmit, useKeyStepUp } from './KeyStepUp.tsx'
-import '../../integrations/developers.css'
 
 const KEYS = 'personalKey.list'
 const loadKeys = () => readAction<PersonalKeyListData>(KEYS)
@@ -100,7 +99,7 @@ function KeyRow({ personalKey, onDone }: { personalKey: PersonalKeySummary; onDo
               {t('account.apiKeys.connectedWith', { name: personalKey.name })} ·{' '}
             </span>
           )}
-          <code className="dev-prefix">{personalKey.prefix}…</code> ·{' '}
+          <code className="k-key-prefix">{personalKey.prefix}…</code> ·{' '}
           {personalKey.last_used_at
             ? t('settings.developers.usedOn', {
                 created: day(personalKey.created_at),
@@ -173,7 +172,7 @@ function CreateKey({ onClose }: { onClose: () => void }) {
           </Button>
         }
       >
-        <div className="dev-secret">
+        <div className="k-secret-row">
           <Input
             readOnly
             value={created}
@@ -207,7 +206,9 @@ function CreateKey({ onClose }: { onClose: () => void }) {
       onSubmit={submit}
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <StepUpSubmit
             stepUp={stepUp}
             label={t('settings.developers.dialog.create')}
@@ -217,7 +218,7 @@ function CreateKey({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <Field
+      <FormField
         id="ac-key-name"
         label={t('settings.developers.dialog.name')}
         error={stepUp.signInFirst ? t('account.apiKeys.signInFirst') : stepUp.error}
@@ -230,7 +231,7 @@ function CreateKey({ onClose }: { onClose: () => void }) {
           invalid={Boolean(stepUp.error)}
           onChange={e => setName(e.target.value)}
         />
-      </Field>
+      </FormField>
       <StepUpFields
         stepUp={stepUp}
         id="ac-key-code"

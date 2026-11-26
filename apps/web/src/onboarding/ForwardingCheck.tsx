@@ -12,7 +12,6 @@ import { useT } from '@linedesk/i18n/react'
 import { i18n } from '../i18n/index.tsx'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { callAction, readAction, useWriteAction } from '../settings/settings-api.ts'
-import { Field } from '../settings/fields.tsx'
 import { refreshGoLiveChecklist } from '../inbox/GoLiveChecklist.tsx'
 import { codeOf, rejectionText } from '../shell/rejections.ts'
 import { useAssistantName, useRun } from '../store.tsx'
@@ -30,6 +29,7 @@ import { formatNumber, outboundE164 } from './flow.ts'
 import { useClientWord } from './clientWords.tsx'
 import { useOutboundCountries } from './outbound-number.ts'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
+import { FormField } from '../ui/form.tsx'
 
 const POLL_MS = 2000
 /** Reads that fail in a row before the check says so and offers to try again; until then it backs off. */
@@ -222,10 +222,10 @@ export function ForwardingCheck({
   return (
     <div className="fc">
       {canCheck && (
-        <Field
+        <FormField
           id={fieldId}
           label={t(word('onboarding.forwardingCheck.numberLabel'))}
-          tip={t(word('onboarding.forwardingCheck.numberTip'))}
+          help={t(word('onboarding.forwardingCheck.numberTip'))}
         >
           <PhoneInput
             id={fieldId}
@@ -245,7 +245,7 @@ export function ForwardingCheck({
               if (businessNumber) void lookUp(businessNumber)
             }}
           />
-        </Field>
+        </FormField>
       )}
       {canCheck && policyProblem && <Note tone="danger">{policyProblem}</Note>}
       {line && (

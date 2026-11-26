@@ -5,7 +5,7 @@ import type { Assistant } from '@linedesk/db/types'
 import { T, useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { ASSISTANT_NAME_MAX, staleGreetingName } from '../settings/assistantDraft.ts'
-import { Field, TextArea, TextInput } from '../settings/fields.tsx'
+import { TextArea, TextInput } from '../settings/fields.tsx'
 import { useWriteAction } from '../settings/settings-api.ts'
 import { TestCallButton, useTestCall } from '../settings/TestCall.tsx'
 import { TestCallPanel } from '../settings/TestCallPanel.tsx'
@@ -18,6 +18,7 @@ import { useClientWord } from './clientWords.tsx'
 import { Foot, StepLoading } from './Frame.tsx'
 import { type AssistantDraft, assistantChanges, greetingInLanguage, renameInGreeting } from './flow.ts'
 import { useSetupKeys } from './setup-keys.ts'
+import { FormField } from '../ui/form.tsx'
 
 /**
  * `operator`: the member runs the server (a test call nobody answers says what to fix there). `assistantId`: the
@@ -119,7 +120,7 @@ function AssistantForm({ assistant, onBack, onNext, operator = false }: Props & 
         <p className="ob-lede">
           {name ? t('onboarding.assistant.lede', { name }) : t('onboarding.assistant.ledeUnnamed')}
         </p>
-        <Field id="ob-name" label={t('onboarding.assistant.nameLabel')} error={nameProblem}>
+        <FormField id="ob-name" label={t('onboarding.assistant.nameLabel')} error={nameProblem}>
           <TextInput
             id="ob-name"
             value={draft.name}
@@ -127,11 +128,11 @@ function AssistantForm({ assistant, onBack, onNext, operator = false }: Props & 
             placeholder="Maya"
             invalid={!!nameProblem}
           />
-        </Field>
-        <Field
+        </FormField>
+        <FormField
           id="ob-greeting"
           label={t('onboarding.assistant.greetingLabel')}
-          tip={t('onboarding.assistant.greetingTip')}
+          help={t('onboarding.assistant.greetingTip')}
           error={greetingProblem}
         >
           <TextArea
@@ -152,7 +153,7 @@ function AssistantForm({ assistant, onBack, onNext, operator = false }: Props & 
               </Button>
             </span>
           )}
-        </Field>
+        </FormField>
         <VoiceLoading>
           {realtime ? (
             <RealtimeVoiceSettings

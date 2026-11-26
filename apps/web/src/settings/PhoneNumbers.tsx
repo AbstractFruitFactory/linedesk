@@ -55,7 +55,7 @@ import { notAnsweringWhy } from '../inbox/goLive.ts'
 import { type Presence, usePresence } from '../shell/presence.ts'
 import { useAssistantName, useAssistants, useClaimedRejection, useRows, useRun } from '../store.tsx'
 import { RadioCard, Select } from '../ui/controls.tsx'
-import { Dialog } from '../ui/form.tsx'
+import { Dialog, FormField } from '../ui/form.tsx'
 import { AppLink } from '../ui/AppLink.tsx'
 import { Badge, Button, Note } from '../ui/kit.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
@@ -68,7 +68,7 @@ import { OwnPhoneSystemLine } from './OwnPhoneSystem.tsx'
 import { AreaCodeInput } from './AreaCodeInput.tsx'
 import { NearbyAreaCodes } from './NearbyAreaCodes.tsx'
 import { CarrierNumberInput } from './CarrierNumberInput.tsx'
-import { Field, Section } from './fields.tsx'
+import { Section } from './fields.tsx'
 import { NumberModeField } from './NumberMode.tsx'
 import { useWorkspaceSettings } from './settings-api.ts'
 import { useWorkspaceCountry } from '../workspaceLocale.ts'
@@ -189,7 +189,7 @@ export function PhoneNumbers({ canEdit, status: serverStatus, isInstanceAdmin, e
                       </Badge>
                     </button>
                   ) : (
-                    <AnsweringBadge
+                    <AnsweringMark
                       presence={presence}
                       waiting={statusWaiting}
                       reserved={statusView.phase === 'reserve'}
@@ -260,10 +260,10 @@ export function PhoneNumbers({ canEdit, status: serverStatus, isInstanceAdmin, e
 
 /**
  * Whether the assistant answers a number's calls (one answer for every number: usePresence). Only a known "not
- * answering" says so: while the answer is on its way a skeleton holds the badge's place (the list is aria-busy), and
+ * answering" says so: while the answer is on its way a skeleton holds the mark's place (the list is aria-busy), and
  * offline a neutral "Offline" (the app-wide offline bar says why), never a false "Not answering" (LIN-771).
  */
-function AnsweringBadge({ presence, waiting, reserved }: { presence: Presence; waiting: boolean; reserved: boolean }) {
+function AnsweringMark({ presence, waiting, reserved }: { presence: Presence; waiting: boolean; reserved: boolean }) {
   const t = useT()
   if (waiting)
     return (
@@ -273,18 +273,18 @@ function AnsweringBadge({ presence, waiting, reserved }: { presence: Presence; w
     )
   if (presence.kind === 'answering')
     return (
-      <Badge tone="ok">
+      <span className="pn-answering">
         <StatusMark state="works" label={t('settings.phone.row.answering')} />
         {t('settings.phone.row.answering')}
-      </Badge>
+      </span>
     )
   if (presence.kind === 'offline')
     return <Badge title={t('inbox.presence.offlineTitle')}>{t('settings.phone.row.offline')}</Badge>
   return (
-    <Badge>
+    <span className="pn-answering">
       <StatusMark state="off" label={t('settings.phone.row.notAnswering')} />
       {t('settings.phone.row.notAnswering')}
-    </Badge>
+    </span>
   )
 }
 
@@ -408,10 +408,10 @@ export function ManageNumber({ number, assistants, canEdit, release = false, onC
       ) : (
         <>
           {assistants.length > 1 && (
-            <Field
+            <FormField
               id="pn-who"
               label={t('settings.phone.manage.assistant')}
-              tip={t('settings.phone.manage.assistantTip')}
+              help={t('settings.phone.manage.assistantTip')}
             >
               <div>
                 <Select
@@ -431,7 +431,7 @@ export function ManageNumber({ number, assistants, canEdit, release = false, onC
                   }
                 />
               </div>
-            </Field>
+            </FormField>
           )}
           {ownSystem && assistants.length <= 1 && <Note tone="info">{t('settings.sip.manageNote')}</Note>}
           {!ownSystem && (
@@ -454,10 +454,10 @@ export function ManageNumber({ number, assistants, canEdit, release = false, onC
               onCarrier={pick.setGuide}
               pickedByOwner={pick.pickedByOwner}
             >
-              <Field
+              <FormField
                 id="pn-codes"
                 label={t('settings.phone.manage.forwarding')}
-                tip={
+                help={
                   number.mode === 'forward_all'
                     ? t('settings.phone.manage.forwardingAllTip')
                     : t('settings.phone.manage.forwardingConditionalTip')
@@ -468,7 +468,7 @@ export function ManageNumber({ number, assistants, canEdit, release = false, onC
                   e164={number.e164}
                   mode={number.mode === 'forward_all' ? 'forward_all' : 'forward_conditional'}
                 />
-              </Field>
+              </FormField>
             </CheckWhenEditing>
           )}
         </>
@@ -576,7 +576,7 @@ function ReleaseNumber({ number, onCancel }: { number: PhoneNumber; onCancel: ()
                 : []),
             ].join(' ')}
       </span>
-      <Field id={`rel-in-${number.id}`} label={t('settings.phone.release.confirmLabel')}>
+      <FormField id={`rel-in-${number.id}`} label={t('settings.phone.release.confirmLabel')}>
         <PhoneInput
           id={`rel-in-${number.id}`}
           value={typed}
@@ -588,7 +588,7 @@ function ReleaseNumber({ number, onCancel }: { number: PhoneNumber; onCancel: ()
           }}
           placeholder={phoneFromValue(number.e164, phoneCountry).display}
         />
-      </Field>
+      </FormField>
       {problem && <Note tone="danger">{problem}</Note>}
       <div className="st-connect-foot">
         <Button size="sm" variant="ghost" onClick={onCancel} disabled={sent}>
@@ -826,7 +826,7 @@ export function ConnectNumber({
       )}
       {nothingToConnect ? null : !buying ? (
         <>
-          <Field
+          <FormField
             id="st-pn-number"
             label={carrier ? t('settings.phone.connect.numberIn', { carrier }) : t('settings.phone.connect.number')}
           >
@@ -839,7 +839,7 @@ export function ConnectNumber({
               }}
               defaultCountry={phoneCountry}
             />
-          </Field>
+          </FormField>
           {dev && <p className="help">{t('settings.phone.connect.dev')}</p>}
           {buyable && (
             <div>
@@ -852,7 +852,11 @@ export function ConnectNumber({
       ) : (
         <>
           {!noAreaCode && (
-            <Field id="st-pn-area" label={t('settings.phone.connect.areaCode')} help={monthly ? undefined : price}>
+            <FormField
+              id="st-pn-area"
+              label={t('settings.phone.connect.areaCode')}
+              description={monthly ? undefined : price}
+            >
               <AreaCodeInput
                 id="st-pn-area"
                 openOnFocus={false}
@@ -865,7 +869,7 @@ export function ConnectNumber({
                   setProblem(null)
                 }}
               />
-            </Field>
+            </FormField>
           )}
           {/* While the question shows, it says the cost itself: the line would say it twice. */}
           {!confirming && (billedLine || (noAreaCode && price && <p className="help">{price}</p>))}
@@ -1003,17 +1007,17 @@ function ForwardStep({
       </div>
       {answer === 'forward' && (
         <CheckWhenEditing number={number} canEdit onCarrier={pick.setGuide} pickedByOwner={pick.pickedByOwner}>
-          <Field
+          <FormField
             id="pn-codes"
             label={t('settings.phone.manage.forwarding')}
-            tip={
+            help={
               mode === 'forward_all'
                 ? t('settings.phone.manage.forwardingAllTip')
                 : t('settings.phone.manage.forwardingConditionalTip')
             }
           >
             <Forwarding pick={pick} e164={number.e164} mode={mode} />
-          </Field>
+          </FormField>
         </CheckWhenEditing>
       )}
       <div className="st-connect-foot">

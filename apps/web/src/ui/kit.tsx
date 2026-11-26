@@ -164,7 +164,7 @@ const initials = (name: string) =>
 
 type AvatarProps = {
   name: string
-  size?: 20 | 24 | 32 | 40 | 56
+  size?: 20 | 24 | 32 | 40 | 48 | 56
   /** The person's profile picture (avatarUrlOf); without one, or while it cannot load, their initials show. */
   src?: string | null
 }

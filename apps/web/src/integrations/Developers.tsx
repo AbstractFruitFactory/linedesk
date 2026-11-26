@@ -14,11 +14,11 @@ import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 import { type FormEvent, useEffect, useState } from 'react'
 import { pollWhileVisible, setQueryData, useQuery } from '../cachedQuery.ts'
-import { Field, Section } from '../settings/fields.tsx'
+import { Section } from '../settings/fields.tsx'
 import { callAction, readAction } from '../settings/settings-api.ts'
 import { ZapierGuide } from '../settings/ZapierGuide.tsx'
 import { Select, type SelectOption } from '../ui/controls.tsx'
-import { Dialog, Input } from '../ui/form.tsx'
+import { Dialog, Input, FormField } from '../ui/form.tsx'
 import { Badge, Button } from '../ui/kit.tsx'
 import { Loading, SkeletonList } from '../ui/LoadStates.tsx'
 import { List, ListEmpty, ListRow } from '../ui/list.tsx'
@@ -223,7 +223,7 @@ function SubscriptionRow({
       sub={
         <>
           {t('settings.developers.integrations.viaKey', { name: subscription.api_key_name })}{' '}
-          <code className="dev-prefix">{subscription.api_key_prefix}…</code> ·{' '}
+          <code className="k-key-prefix">{subscription.api_key_prefix}…</code> ·{' '}
           {subscription.last_delivery_at
             ? t('settings.developers.usedOn', {
                 created: day(subscription.created_at),
@@ -291,7 +291,7 @@ function KeyRow({ apiKey, toast }: { apiKey: ApiKeySummary; toast: Props['toast'
       title={apiKey.name}
       sub={
         <>
-          <code className="dev-prefix">{apiKey.prefix}…</code> ·{' '}
+          <code className="k-key-prefix">{apiKey.prefix}…</code> ·{' '}
           {apiKey.last_used_at
             ? t('settings.developers.usedOn', { created: day(apiKey.created_at), used: day(apiKey.last_used_at) })
             : t('settings.developers.neverUsed', { created: day(apiKey.created_at) })}
@@ -370,7 +370,7 @@ function CreateKey({ onClose, toast }: { onClose: () => void; toast: Props['toas
           </Button>
         }
       >
-        <div className="dev-secret">
+        <div className="k-secret-row">
           <Input
             readOnly
             value={created}
@@ -398,14 +398,16 @@ function CreateKey({ onClose, toast }: { onClose: () => void; toast: Props['toas
       onSubmit={submit}
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button busy={saving} type="submit" variant="primary" disabled={saving || !name.trim()}>
             {saving ? t('settings.developers.dialog.creating') : t('settings.developers.dialog.create')}
           </Button>
         </>
       }
     >
-      <Field id="dev-key-name" label={t('settings.developers.dialog.name')} error={error}>
+      <FormField id="dev-key-name" label={t('settings.developers.dialog.name')} error={error}>
         <Input
           id="dev-key-name"
           maxLength={60}
@@ -414,8 +416,8 @@ function CreateKey({ onClose, toast }: { onClose: () => void; toast: Props['toas
           invalid={Boolean(error)}
           onChange={e => setName(e.target.value)}
         />
-      </Field>
-      <Field id="dev-key-role" label={t('settings.developers.dialog.access')}>
+      </FormField>
+      <FormField id="dev-key-role" label={t('settings.developers.dialog.access')}>
         <div>
           <Select
             id="dev-key-role"
@@ -425,7 +427,7 @@ function CreateKey({ onClose, toast }: { onClose: () => void; toast: Props['toas
             label={t('settings.developers.dialog.access')}
           />
         </div>
-      </Field>
+      </FormField>
     </Dialog>
   )
 }
