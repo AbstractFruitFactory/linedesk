@@ -298,7 +298,11 @@ function PutThrough({ outbound, guide }: { outbound: SipOutboundData | null; gui
   return (
     <form onSubmit={save} className="pn-sip-add pn-sip-transfer">
       <Note tone="info">
-        {guide === 'freepbx' ? t('settings.sip.guide.freepbx.transfer') : t('settings.sip.transfer.help')}
+        {guide === 'freepbx'
+          ? t('settings.sip.guide.freepbx.transfer')
+          : guide === 'threecx'
+            ? t('settings.sip.guide.threecx.transfer', { brand: brandName() })
+            : t('settings.sip.transfer.help')}
       </Note>
       <Field id="sip-out-host" label={t('settings.sip.transfer.host')} tip={t('settings.sip.transfer.hostTip')}>
         <TextInput id="sip-out-host" value={host} onChange={setHost} />
@@ -342,12 +346,14 @@ function PutThrough({ outbound, guide }: { outbound: SipOutboundData | null; gui
   )
 }
 
-type GuideId = 'freepbx' | 'other'
-const GUIDES: readonly GuideId[] = ['other', 'freepbx']
+type GuideId = 'freepbx' | 'threecx' | 'other'
+const GUIDES: readonly GuideId[] = ['other', 'threecx', 'freepbx']
 
 /**
  * The steps in the phone system, with this workspace's values in them. FreePBX: checked on FreePBX 15 (a chan_pjsip
- * trunk named after the user name, so the same trunk also takes the calls the assistant puts through).
+ * trunk named after the user name, so the same trunk also takes the calls the assistant puts through). 3CX: checked on
+ * 3CX 20 Update 10 for incoming calls (a generic trunk that does not register; the number without its plus, which
+ * 3CX would cut off with the country code); putting calls through 3CX is not confirmed.
  */
 function SetupGuide({
   guide,
@@ -372,20 +378,28 @@ function SetupGuide({
     brand: brandName(),
   }
   const steps =
-    guide === 'freepbx'
+    guide === 'threecx'
       ? [
-          t('settings.sip.guide.freepbx.transport', values),
-          t('settings.sip.guide.freepbx.trunk', values),
-          t('settings.sip.guide.freepbx.settings', values),
-          t('settings.sip.guide.freepbx.route', values),
-          t('settings.sip.guide.freepbx.send', values),
+          t('settings.sip.guide.threecx.trunk', values),
+          t('settings.sip.guide.threecx.account', values),
+          t('settings.sip.guide.threecx.transport', { ...values, transport: trunk.transport.toUpperCase() }),
+          t('settings.sip.guide.threecx.rule', { ...values, plain: number.replace(/^\+/, '') }),
+          t('settings.sip.guide.threecx.send', { ...values, plain: number.replace(/^\+/, '') }),
         ]
-      : [
-          t('settings.sip.guide.other.trunk', { ...values, transport: trunk.transport.toUpperCase() }),
-          t('settings.sip.guide.other.signIn', values),
-          t('settings.sip.guide.other.send', values),
-          t('settings.sip.guide.other.noTrunk', values),
-        ]
+      : guide === 'freepbx'
+        ? [
+            t('settings.sip.guide.freepbx.transport', values),
+            t('settings.sip.guide.freepbx.trunk', values),
+            t('settings.sip.guide.freepbx.settings', values),
+            t('settings.sip.guide.freepbx.route', values),
+            t('settings.sip.guide.freepbx.send', values),
+          ]
+        : [
+            t('settings.sip.guide.other.trunk', { ...values, transport: trunk.transport.toUpperCase() }),
+            t('settings.sip.guide.other.signIn', values),
+            t('settings.sip.guide.other.send', values),
+            t('settings.sip.guide.other.noTrunk', values),
+          ]
   return (
     <div className="pn-sip-guide">
       <Field id="sip-guide" label={t('settings.sip.guide.label')}>
