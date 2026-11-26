@@ -5,7 +5,8 @@
 // Overview (Funnel.tsx), the setup reports in the Audit log.
 import type { FounderEmailData, SetupEmailsData } from '@linedesk/actions'
 import { type MessageKey, msg } from '@linedesk/i18n'
-import { useT } from '@linedesk/i18n/react'
+import { T, useT } from '@linedesk/i18n/react'
+import { appLink } from '../ui/AppLink.tsx'
 import { useMemo, useState } from 'react'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
 import { fmt } from '../i18n/format.ts'
@@ -26,8 +27,12 @@ export const loadSetupEmails = async () => (await runAdmin('setupEmails.get', {}
  * then, so it cannot be turned on; one already on can still be turned off.
  */
 function notConnectedLine(on: boolean): MessageKey {
-  return on ? msg('admin.onboarding.emailNotConnectedOn') : msg('admin.onboarding.emailNotConnectedOff')
+  return on ? msg('admin.onboarding.emailNotConnectedOnLink') : msg('admin.onboarding.emailNotConnectedOffLink')
 }
+/** That line, "Providers" a link to the email providers. */
+const NotConnected = ({ on }: { on: boolean }) => (
+  <T k={notConnectedLine(on)} values={{ link: appLink('#admin/providers/email') }} />
+)
 
 export function SetupEmails() {
   const t = useT()
@@ -54,7 +59,7 @@ export function SetupEmails() {
     >
       <SettingRow
         title={t('admin.onboarding.sendSetupEmails')}
-        description={note && t(note)}
+        description={note && <NotConnected on={on} />}
         control={
           <Loading
             what={t('admin.onboarding.setupEmails')}
@@ -172,7 +177,7 @@ export function FounderEmail() {
             </form>
             <SettingRow
               title={t('admin.onboarding.sendFounderEmail')}
-              description={!data.emailConnected && t(notConnectedLine(on))}
+              description={!data.emailConnected && <NotConnected on={on} />}
               control={
                 <Switch
                   on={on}

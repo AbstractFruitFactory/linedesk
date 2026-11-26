@@ -970,16 +970,6 @@
   z-index: 1;
   margin-left: 6px;
 }
-/* Phones (the list wraps a row below 560px): a value that no longer fits next to the name keeps to the right edge
-   on the next line, as on wide screens, instead of starting under the mark. */
-@media (max-width: 559px) {
-  .adm-status-row .k-row-aside {
-    margin-left: auto;
-  }
-  .adm-status-row .k-row-main {
-    flex-basis: 110px;
-  }
-}
 /* A command or a docs link in a problem: above the row's stretched link, so they copy and open instead. */
 .adm-status-problem .adm-cmd,
 .adm-status-problem .k-link {
@@ -2281,4 +2271,9 @@
   margin-top: 0;
   padding-top: 0;
   border-top: 0;
+}
+
+/* A last word and its (?) that wrap together (StatusCard's WithHelp). */
+.adm-nowrap {
+  white-space: nowrap;
 }

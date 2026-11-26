@@ -77,8 +77,9 @@ function optionsOf(t: Translate, tool: CalendarTool, hasApp: boolean): SelectOpt
   ]
 }
 
-function describe(t: Translate, tool: CalendarTool, mode: CalendarToolMode): string {
-  if (mode === 'off') return t('admin.calendarTools.offState')
+/** A tool that is on says how it connects; one that is off says nothing (the line under the rows says it once). */
+function describe(t: Translate, tool: CalendarTool, mode: CalendarToolMode): string | undefined {
+  if (mode === 'off') return undefined
   const texts = TOOL[tool]
   if (mode === 'keys' || !texts.oauthState) return t(texts.keysState)
   return t(texts.oauthState)
@@ -129,6 +130,9 @@ export function CalendarTools() {
               }
             />
           ))}
+        {data && tools.some(tool => data.modes[tool] === 'off') && (
+          <p className="help">{t('admin.calendarTools.offState')}</p>
+        )}
       </Loading>
       {problem && (
         <p className="k-field-msg" role="alert">
