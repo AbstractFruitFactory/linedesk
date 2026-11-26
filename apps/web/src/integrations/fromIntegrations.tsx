@@ -32,8 +32,8 @@ function unmark() {
 }
 
 /**
- * The way back to Integrations at the bottom, the same "All integrations" link as on every integration's own page; only
- * when the person came from Integrations. At the bottom, since the webhook link scrolls the page down to its card, the
+ * The way back to Integrations at the bottom ("All integrations"; Integrations' own detail pages have the breadcrumb in
+ * their title bar instead); only when the person came from Integrations. At the bottom, since the webhook link scrolls the page down to its card, the
  * last one.
  */
 export function BackToIntegrations() {

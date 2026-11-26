@@ -1178,7 +1178,6 @@
   "integrations.folded.showTip": "Die Integrationen anzeigen, die dieser Server noch nicht anbietet",
   "integrations.keyNeeded": "Lege einen API-Schlüssel in die Variable {variable}. Erstelle einen unter <link>Integrationen › API-Schlüssel</link>.",
   "integrations.keys.title": "Deine Schlüssel",
-  "integrations.lede": "Verbinde deinen Assistenten mit den Tools, die du schon nutzt: Automatisierungen, Kalender, dein CRM, Team-Chat und deine eigenen Programme.",
   "integrations.mail.connect": "{provider} verbinden",
   "integrations.mail.connectFailed": "Das Postfach konnte nicht verbunden werden. Versuch es noch einmal.",
   "integrations.mail.connectTip": "{provider} öffnen, um Lesezugriff auf ein Postfach zu erlauben",

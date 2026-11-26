@@ -41,6 +41,7 @@ import { NewWorkspaceDialog } from './shell/NewWorkspace.tsx'
 import { newWorkspaceChoice } from './NoWorkspace.tsx'
 import { openSignup } from './signup.ts'
 import { Overlays, type Picker } from './shell/Overlays.tsx'
+import { PageBar } from './shell/PageBar.tsx'
 import { ReportHost } from './feedback/ReportDialog.tsx'
 import { useOpenReport } from './feedback/report.ts'
 import { rejectionText } from './shell/rejections.ts'
@@ -81,7 +82,7 @@ import { ErrorBoundary } from './ui/ErrorBoundary.tsx'
 import { useBrand } from './brand.ts'
 import { setProviderAudience } from './providerAudience.ts'
 import { DangerConfirmDialog } from './ui/DangerConfirmDialog.tsx'
-import { cx, Icon, Note } from './ui/kit.tsx'
+import { cx, Note } from './ui/kit.tsx'
 import { useMediaQuery } from './ui/useMediaQuery.ts'
 import { useT } from '@linedesk/i18n/react'
 
@@ -606,7 +607,13 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
   const menu = <MenuButton open={navOpen} onOpen={() => setNavOpen(true)} badge={invites.invitations.length > 0} />
   const page: Page | null = nav.route === 'calls' ? null : pages[nav.route]
   return (
-    <div className={cx('app', navDocked ? 'nav-docked' : navOpen && 'nav-open', navDocked && navCollapsed && 'nav-collapsed')}>
+    <div
+      className={cx(
+        'app',
+        navDocked ? 'nav-docked' : navOpen && 'nav-open',
+        navDocked && navCollapsed && 'nav-collapsed',
+      )}
+    >
       <Nav
         open={navOpen || navDocked}
         docked={navDocked}
@@ -648,18 +655,19 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
         {page ? (
           <>
             {!page.ownHeader && (
-              <div className="pagebar">
-                {menu}
-                {'inSettings' in page && (
-                  <>
-                    <a className="pagebar-up" href="#settings" title={t('shell.page.backToSettings', { keys: 'G S' })}>
-                      {pages.settings.title}
-                    </a>
-                    <Icon name="right" size={13} className="pagebar-sep" />
-                  </>
-                )}
-                <b>{page.title}</b>
-              </div>
+              <PageBar
+                menu={menu}
+                up={
+                  'inSettings' in page
+                    ? {
+                        href: '#settings',
+                        label: pages.settings.title,
+                        title: t('shell.page.backToSettings', { keys: 'G S' }),
+                      }
+                    : undefined
+                }
+                title={page.title}
+              />
             )}
             <ErrorBoundary
               key={nav.route}

@@ -109,7 +109,9 @@ export const pages = {
       return i18n().t('shell.page.integrations')
     },
     sections: true,
-    render: p => <Integrations canManageKeys={p.canManageKeys} toast={p.toast} />,
+    // Its own header: the catalog's title and Search (/), a detail view's breadcrumb (Integrations › Zapier).
+    ownHeader: true,
+    render: p => <Integrations menu={p.menu} canManageKeys={p.canManageKeys} toast={p.toast} />,
   },
   // Everything about the workspace that is not the assistant: its name, the team, numbers, recordings, export
   // and leaving it (#workspace/<section>). Old #settings and #team links are rewritten (useRoute.ts).

@@ -1201,7 +1201,6 @@
   "integrations.folded.showTip": "Show the integrations this server does not offer yet",
   "integrations.keyNeeded": "Put an API key in the variable {variable}. Create one in <link>Integrations › API keys</link>.",
   "integrations.keys.title": "Your keys",
-  "integrations.lede": "Connect your assistant to the tools you already use: automations, calendars, your CRM, team chat and your own programs.",
   "integrations.mail.connect": "Connect {provider}",
   "integrations.mail.connectFailed": "The mailbox could not be connected. Try again.",
   "integrations.mail.connectTip": "Open {provider} to allow read-only access to a mailbox",

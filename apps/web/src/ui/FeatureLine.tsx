@@ -129,18 +129,21 @@ export function LinkLine({ href, label, ...head }: LinkLineProps) {
  * never capitals. `after`: a status in normal weight after the label; `help`: a (?) at the end.
  */
 export function LineGroup({
+  id,
   children,
   after,
   help,
   as: Tag = 'h3',
 }: {
+  /** For a group that names its section (`aria-labelledby`). */
+  id?: string
   children: ReactNode
   after?: ReactNode
   help?: HelpContent
   as?: 'h2' | 'h3'
 }) {
   return (
-    <Tag className="k-line-group">
+    <Tag id={id} className="k-line-group">
       {after || help ? <span>{children}</span> : children}
       {after && <span className="k-line-group-after">{after}</span>}
       {help && <HelpTip {...helpContent(help)} />}

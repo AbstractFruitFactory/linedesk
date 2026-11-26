@@ -1178,7 +1178,6 @@
   "integrations.folded.showTip": "Afficher les intégrations que ce serveur ne propose pas encore",
   "integrations.keyNeeded": "Mettez une clé d'API dans la variable {variable}. Créez-en une dans <link>Intégrations › Clés d'API</link>.",
   "integrations.keys.title": "Vos clés",
-  "integrations.lede": "Connectez votre assistant aux outils que vous utilisez déjà : automatisations, agendas, votre CRM, la messagerie d'équipe et vos propres programmes.",
   "integrations.mail.connect": "Connecter {provider}",
   "integrations.mail.connectFailed": "Impossible de connecter la boîte mail. Réessayez.",
   "integrations.mail.connectTip": "Ouvrir {provider} pour autoriser l'accès en lecture seule à une boîte mail",

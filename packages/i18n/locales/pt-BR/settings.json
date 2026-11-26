@@ -1178,7 +1178,6 @@
   "integrations.folded.showTip": "Mostrar as integrações que este servidor ainda não oferece",
   "integrations.keyNeeded": "Coloque uma chave de API na variável {variable}. Crie uma em <link>Integrações › Chaves de API</link>.",
   "integrations.keys.title": "Suas chaves",
-  "integrations.lede": "Conecte seu assistente às ferramentas que você já usa: automações, agendas, seu CRM, chat da equipe e seus próprios programas.",
   "integrations.mail.connect": "Conectar {provider}",
   "integrations.mail.connectFailed": "Não foi possível conectar a caixa de e-mail. Tente de novo.",
   "integrations.mail.connectTip": "Abrir {provider} para permitir acesso somente leitura a uma caixa de e-mail",

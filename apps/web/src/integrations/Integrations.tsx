@@ -3,11 +3,14 @@
 // /gmail, /outlook-mail, /api-keys, /rest-api, /mcp) or
 // the place where it is set up (the assistant's webhooks and booking; #integrations/make and the like go there too); one not
 // built yet shows "Coming soon", and an address with nothing behind it says so. The catalog itself is catalog.ts; API keys and
-// Zapier were Workspace settings › Developers (old links are rewritten, useRoute.ts).
+// Zapier were Workspace settings › Developers (old links are rewritten, useRoute.ts). The catalog's header is the list
+// pages' (ui/listPage.tsx: the title, Search (/) opening the field across the bar); a detail view's is the breadcrumb
+// "Integrations › Zapier" (PageBar), whose first part, like Esc, goes back to the catalog.
 import type { AgentClient } from '@linedesk/actions'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { T, useT } from '@linedesk/i18n/react'
-import { type ChangeEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { brandName } from '../brand.ts'
 import { pollWhileVisible, useQuery } from '../cachedQuery.ts'
 import { AgentSteps } from '../onboarding/AgentForm.tsx'
@@ -19,14 +22,19 @@ import type { ProviderId } from '../settings/calendarModel.ts'
 import { Section } from '../settings/fields.tsx'
 import { useWorkspaceSettings } from '../settings/settings-api.ts'
 import { setPageKeys } from '../shell/keys.ts'
+import { PageBar } from '../shell/PageBar.tsx'
 import { useRows } from '../store.tsx'
 import { AppLink, adminLink, appLink, LinkButton } from '../ui/AppLink.tsx'
+import { FilterChip, FilterChips } from '../ui/FilterChips.tsx'
+import { LineGroup } from '../ui/FeatureLine.tsx'
 import { FoldOut } from '../ui/FoldOut.tsx'
-import { Input } from '../ui/form.tsx'
+import { Card } from '../ui/form.tsx'
 import { copyText } from '../ui/HelpTip.tsx'
-import { Badge, Button, cx, Kbd, Note } from '../ui/kit.tsx'
+import { Badge, Button, cx, Note } from '../ui/kit.tsx'
 import { SkeletonText, useLoadState } from '../ui/LoadStates.tsx'
 import { ListEmpty } from '../ui/list.tsx'
+import { PageTitle, SearchButton, SearchField } from '../ui/listPage.tsx'
+import { StatusMark } from '../ui/StatusMark.tsx'
 import { ConnectedApp } from './ConnectedApp.tsx'
 import {
   CATALOG,
@@ -71,12 +79,15 @@ const SEARCH_ID = 'integrations-search'
 const HOME = '#integrations'
 
 type Props = {
+  /** The navigation's menu button, first in the header bar. */
+  menu: ReactNode
   /** Owners and admins, also during support access: API keys and Zapier (settings:write). */
   canManageKeys: boolean
   toast: (text: string) => void
 }
 
-export function Integrations({ canManageKeys, toast }: Props) {
+export function Integrations({ menu, canManageKeys, toast }: Props) {
+  const t = useT()
   const place = usePlace()
   const inside = place.view === 'detail' || place.view === 'missing'
   // Esc in a detail view (or the note that there is none) goes back to the catalog (the catalog's own keys are in Catalog).
@@ -89,17 +100,35 @@ export function Integrations({ canManageKeys, toast }: Props) {
     })
     return () => setPageKeys(null)
   }, [inside])
+  if (place.view === 'catalog') return <Catalog menu={menu} canManageKeys={canManageKeys} toast={toast} />
+  const title = t('settings.integrations.title')
   return (
-    <div className="page">
-      <div className={cx('page-in st-page ig-page', place.view !== 'catalog' && 'is-detail')}>
+    <>
+      {place.view === 'detail' ? (
+        <PageBar
+          menu={menu}
+          up={{ href: HOME, label: title, title: t('settings.integrations.backTip') }}
+          title={t(nameKey(place.id))}
+        />
+      ) : (
+        <PageBar menu={menu} title={title} />
+      )}
+      <Body detail>
         {place.view === 'detail' ? (
           <Detail id={place.id} canManageKeys={canManageKeys} toast={toast} />
         ) : place.view === 'missing' ? (
           <Missing section={place.section} />
-        ) : place.view === 'catalog' ? (
-          <Catalog canManageKeys={canManageKeys} toast={toast} />
         ) : null}
-      </div>
+      </Body>
+    </>
+  )
+}
+
+/** The scrolling page under the header bar: the catalog's width, or a settings page's for a detail view. */
+function Body({ detail, children }: { detail?: boolean; children: ReactNode }) {
+  return (
+    <div className="page">
+      <div className={cx('page-in st-page ig-page', detail && 'is-detail')}>{children}</div>
     </div>
   )
 }
@@ -202,10 +231,12 @@ function useFacts(canManageKeys: boolean): Facts {
 /** The keys that pick a category: 0 shows all, 1 to 7 one category each (as in the chips' tooltips). */
 const categoryKey = (i: number) => String(i + 1)
 
-function Catalog({ canManageKeys, toast }: Props) {
+function Catalog({ menu, canManageKeys, toast }: Props) {
   const t = useT()
   const connect = useDirectConnect(canManageKeys, toast)
   const [query, setQuery] = useState('')
+  // The search field is open across the header bar (like Contacts'); closing it ends the search.
+  const [searching, setSearching] = useState(false)
   const [only, setOnly] = useState<CategoryId | null>(null)
   const [showFolded, setShowFolded] = useState(false)
   const facts = useFacts(canManageKeys)
@@ -222,10 +253,21 @@ function Catalog({ canManageKeys, toast }: Props) {
     },
   )
 
+  // The field renders and takes the focus in the same task, so a key typed right after goes into it, not to the
+  // page's shortcuts (as in Contacts).
+  const openSearch = () => {
+    flushSync(() => setSearching(true))
+    document.getElementById(SEARCH_ID)?.focus()
+  }
+  const closeSearch = () => {
+    setSearching(false)
+    setQuery('')
+  }
+
   const keys = useRef<(key: string) => boolean>(() => false)
   keys.current = key => {
     if (key === '/') {
-      document.getElementById(SEARCH_ID)?.focus()
+      openSearch()
       return true
     }
     if (key === '0') {
@@ -237,8 +279,8 @@ function Catalog({ canManageKeys, toast }: Props) {
       setOnly(c => (c === CATEGORIES[i] ? null : CATEGORIES[i]!))
       return true
     }
-    if (key === 'Escape' && (query || only)) {
-      setQuery('')
+    if (key === 'Escape' && (searching || only)) {
+      closeSearch()
       setOnly(null)
       return true
     }
@@ -251,87 +293,98 @@ function Catalog({ canManageKeys, toast }: Props) {
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>{t('settings.integrations.title')}</h1>
-          <p>{t('settings.integrations.lede')}</p>
-        </div>
-      </div>
-      <div className="ig-tools">
-        <Input
-          id={SEARCH_ID}
-          type="search"
-          size="sm"
-          className="ig-search"
-          value={query}
-          placeholder={t('settings.integrations.search.placeholder')}
-          aria-label={t('settings.integrations.search.label')}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
-          end={<Kbd keys={['/']} />}
-        />
-        <div className="ig-chips" role="group" aria-label={t('settings.integrations.category.label')}>
-          <Chip
-            label={t('settings.integrations.category.all')}
-            shortcut="0"
-            on={only === null}
-            onClick={() => setOnly(null)}
+      <div className="ib-head">
+        {menu}
+        {searching ? (
+          <SearchField
+            id={SEARCH_ID}
+            value={query}
+            placeholder={t('settings.integrations.search.placeholder')}
+            label={t('settings.integrations.search.label')}
+            onChange={setQuery}
+            onClose={closeSearch}
+            escapeCloses
           />
+        ) : (
+          <>
+            <PageTitle title={t('settings.integrations.title')} />
+            <div className="ib-right">
+              <SearchButton label={t('settings.integrations.search.label')} onClick={openSearch} />
+            </div>
+          </>
+        )}
+      </div>
+      <Body>
+        <FilterChips label={t('settings.integrations.category.label')}>
+          <FilterChip
+            pressed={only === null}
+            title={t('common.withKey', { label: t('settings.integrations.category.all'), key: '0' })}
+            onClick={() => setOnly(null)}
+          >
+            {t('settings.integrations.category.all')}
+          </FilterChip>
           {CATEGORIES.map((c, i) =>
             chips.includes(c) ? (
-              <Chip
+              <FilterChip
                 key={c}
-                label={t(CATEGORY_LABEL[c])}
-                shortcut={categoryKey(i)}
-                on={only === c}
+                pressed={only === c}
+                title={t('common.withKey', { label: t(CATEGORY_LABEL[c]), key: categoryKey(i) })}
                 onClick={() => setOnly(only === c ? null : c)}
-              />
+              >
+                {t(CATEGORY_LABEL[c])}
+              </FilterChip>
             ) : null,
           )}
-        </div>
-      </div>
-      {kind && suggested.length > 0 && (
-        <section className="ig-group ig-suggested" aria-labelledby="ig-cat-suggested">
-          <h2 id="ig-cat-suggested">
-            {t('settings.integrations.suggested.title', { kind: kindLabel(kind) })}
-            <span className="ig-group-change">
-              <AppLink to="#workspace/general/edit" title={t('settings.integrations.suggested.changeTip')}>
-                {t('settings.integrations.suggested.change')}
-              </AppLink>
-            </span>
-          </h2>
-          <div className="k-card ig-list">
-            {suggested.map(i => (
-              <Row key={i.id} integration={i} status={statusById(i.id)} connect={connect} suggested />
-            ))}
-          </div>
-        </section>
-      )}
-      {groups.length === 0 && folded.length === 0 ? (
-        <ListEmpty>{t('settings.integrations.search.none', { query })}</ListEmpty>
-      ) : (
-        groups.map(g => (
-          <section key={g.category} className="ig-group" aria-labelledby={`ig-cat-${g.category}`}>
-            <h2 id={`ig-cat-${g.category}`}>{t(CATEGORY_LABEL[g.category])}</h2>
-            <div className="k-card ig-list">
-              {g.items.map(i => (
-                <Row key={i.id} integration={i} status={statusById(i.id)} connect={connect} />
+        </FilterChips>
+        {kind && suggested.length > 0 && (
+          <section className="ig-group" aria-labelledby="ig-cat-suggested">
+            <LineGroup
+              as="h2"
+              id="ig-cat-suggested"
+              after={
+                <AppLink to="#workspace/general/edit" title={t('settings.integrations.suggested.changeTip')}>
+                  {t('settings.integrations.suggested.change')}
+                </AppLink>
+              }
+            >
+              {t('settings.integrations.suggested.title', { kind: kindLabel(kind) })}
+            </LineGroup>
+            <Card className="ig-list">
+              {suggested.map(i => (
+                <Row key={i.id} integration={i} status={statusById(i.id)} connect={connect} suggested />
               ))}
-            </div>
+            </Card>
           </section>
-        ))
-      )}
-      {folded.length > 0 && (
-        <Folded
-          count={folded.length}
-          open={showFolded || groups.length === 0}
-          // A search that finds only these lists them at once, with nothing to toggle.
-          onToggle={groups.length === 0 ? undefined : () => setShowFolded(v => !v)}
-        >
-          {folded.map(i => (
-            <Row key={i.id} integration={i} status={statusById(i.id)} connect={connect} />
-          ))}
-        </Folded>
-      )}
+        )}
+        {groups.length === 0 && folded.length === 0 ? (
+          <ListEmpty>{t('settings.integrations.search.none', { query })}</ListEmpty>
+        ) : (
+          groups.map(g => (
+            <section key={g.category} className="ig-group" aria-labelledby={`ig-cat-${g.category}`}>
+              <LineGroup as="h2" id={`ig-cat-${g.category}`}>
+                {t(CATEGORY_LABEL[g.category])}
+              </LineGroup>
+              <Card className="ig-list">
+                {g.items.map(i => (
+                  <Row key={i.id} integration={i} status={statusById(i.id)} connect={connect} />
+                ))}
+              </Card>
+            </section>
+          ))
+        )}
+        {folded.length > 0 && (
+          <Folded
+            count={folded.length}
+            open={showFolded || groups.length === 0}
+            // A search that finds only these lists them at once, with nothing to toggle.
+            onToggle={groups.length === 0 ? undefined : () => setShowFolded(v => !v)}
+          >
+            {folded.map(i => (
+              <Row key={i.id} integration={i} status={statusById(i.id)} connect={connect} />
+            ))}
+          </Folded>
+        )}
+      </Body>
       {connect.dialog}
     </>
   )
@@ -375,16 +428,8 @@ function Folded({
           </>
         )}
       </p>
-      {open && <div className="k-card ig-list">{children}</div>}
+      {open && <Card className="ig-list">{children}</Card>}
     </section>
-  )
-}
-
-function Chip({ label, shortcut, on, onClick }: { label: string; shortcut: string; on: boolean; onClick: () => void }) {
-  return (
-    <button type="button" className="ig-chip" aria-pressed={on} title={`${label} (${shortcut})`} onClick={onClick}>
-      {label}
-    </button>
   )
 }
 
@@ -499,11 +544,12 @@ function StatusBadge({ id, status }: { id: Integration['id']; status: Status }) 
     case 'connected': {
       const counted = COUNTED[id]
       return (
-        <Badge tone="ok" dot>
+        <span className="ig-row-state">
+          <StatusMark state="works" label={t('settings.integrations.status.connected')} />
           {counted && status.count !== undefined
             ? t(counted, { count: status.count })
             : t('settings.integrations.status.connected')}
-        </Badge>
+        </span>
       )
     }
     case 'notConnected':
@@ -516,10 +562,12 @@ function StatusBadge({ id, status }: { id: Integration['id']; status: Status }) 
         </Badge>
       )
     case 'needsAttention':
+      // Red words only next to the failing mark (design-principles.md, Status marks).
       return (
-        <Badge tone="danger" dot title={t('settings.integrations.status.needsAttentionTip')}>
+        <span className="ig-row-state is-bad">
+          <StatusMark state="failing" label={t('settings.integrations.status.needsAttentionTip')} />
           {t('settings.integrations.status.needsAttention')}
-        </Badge>
+        </span>
       )
     case 'ready':
       return <Badge tone="outline">{t('settings.integrations.status.ready')}</Badge>
@@ -553,19 +601,14 @@ const CARD_SAYS_WHAT: ReadonlySet<DetailId> = new Set([
 ])
 
 /**
- * A detail view: back to the catalog (the one way back, also Esc), the integration's header, and what is set up here.
- * The card's own action (Connect, Create key) is the screen's one primary.
+ * A detail view: the integration's header and what is set up here; the way back is the title bar's breadcrumb (also
+ * Esc). The card's own action (Connect, Create key) is the screen's one primary.
  */
 function Detail({ id, canManageKeys, toast }: { id: DetailId; canManageKeys: boolean; toast: Props['toast'] }) {
   const t = useT()
   const integration = CATALOG.find(i => i.id === id)!
   return (
     <>
-      <p className="ig-back">
-        <AppLink to={HOME} title={t('settings.integrations.backTip')}>
-          {t('settings.integrations.back')}
-        </AppLink>
-      </p>
       <div className="ig-detail-head">
         <IntegrationMark mark={integration.mark} />
         <div className="ig-detail-title">

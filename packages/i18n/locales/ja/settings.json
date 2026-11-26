@@ -1178,7 +1178,6 @@
   "integrations.folded.showTip": "このサーバーでまだ提供されていない連携を表示",
   "integrations.keyNeeded": "変数{variable}にAPIキーを入れてください。キーは<link>連携 › APIキー</link>で作成できます。",
   "integrations.keys.title": "あなたのキー",
-  "integrations.lede": "アシスタントを、すでに使っているツールとつなぎます：自動化、カレンダー、CRM、チームチャット、自社のプログラム。",
   "integrations.mail.connect": "{provider}を接続",
   "integrations.mail.connectFailed": "メールボックスを接続できませんでした。もう一度お試しください。",
   "integrations.mail.connectTip": "{provider}を開いて、メールボックスへの読み取り専用アクセスを許可",
