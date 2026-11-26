@@ -1,7 +1,8 @@
-// Settings (#settings, G S): the one place every setting starts from. Three areas, each saying whom it is for: the
-// assistant (what callers hear) large on top, with its sections as tiles and a switcher when the workspace has more
+// Settings (#settings, G S): the one place every setting starts from. Three areas: the assistant (what callers hear)
+// first, with its sections as tiles and a switcher when the workspace has more
 // than one; Workspace settings (everyone in the workspace) and User settings (only you) below: a general icon, one
-// sentence on what is in there and whom it is for, and the sections as short rows.
+// sentence on what is in there and whom it is for, and the sections as short rows. Leaving or deleting the workspace
+// is a quiet link under its rows, not a row like the others.
 // Every tile and row opens that section directly (#assistant/<id>/<section>, #workspace/<section>, #account/<section>).
 // Server admin stays its own entry in the navigation.
 import type { Assistant, PhoneNumber } from '@linedesk/db/types'
@@ -119,10 +120,9 @@ function AssistantArea({ canEdit, isInstanceAdmin }: { canEdit: boolean; isInsta
           id="sh-assistant-title"
           mark={
             <span className="sh-mark sh-mark-lg" aria-hidden="true">
-              <Icon name="waveform" size={36} />
+              <Icon name="waveform" size={22} />
             </span>
           }
-          scope={t('settings.home.assistant.scope')}
           title={pages.assistant.title}
           line={t('settings.home.assistant.lineNone')}
           href="#assistant"
@@ -154,10 +154,9 @@ function AssistantBody({
         big
         mark={
           <span className="sh-mark sh-mark-lg" aria-hidden="true">
-            <Icon name="waveform" size={36} />
+            <Icon name="waveform" size={22} />
           </span>
         }
-        scope={t('settings.home.assistant.scope')}
         title={name}
         extra={<AnswerState assistant={name} numbers={numbers} isInstanceAdmin={isInstanceAdmin} />}
         line={t('settings.home.assistant.line', { name })}
@@ -240,7 +239,9 @@ function WorkspaceArea({
   workspaceName: string
 }) {
   const t = useT()
-  const sections = useWorkspaceSections(canEdit, billing)
+  const all = useWorkspaceSections(canEdit, billing)
+  const sections = all.filter(s => s.id !== 'danger')
+  const danger = all.find(s => s.id === 'danger')
   return (
     <section className="sh-card" aria-labelledby="sh-workspace-title">
       <AreaHead
@@ -253,6 +254,11 @@ function WorkspaceArea({
         href="#workspace"
       />
       <SectionRows page="workspace" sections={sections} icons={WORKSPACE_ICONS} />
+      {danger && (
+        <a className="sh-danger" href={sectionHash('workspace', danger.id)}>
+          {danger.description}
+        </a>
+      )}
     </section>
   )
 }
@@ -283,11 +289,10 @@ function AreaMark({ icon }: { icon: IconName }) {
   )
 }
 
-/** An area's head: its mark, whom it is for (assistant only), its name (a link to the area) and one line. */
+/** An area's head: its mark, its name (a link to the area) and one line on what is set there and for whom. */
 function AreaHead({
   id,
   mark,
-  scope,
   title,
   extra,
   line,
@@ -297,7 +302,6 @@ function AreaHead({
 }: {
   id: string
   mark: ReactNode
-  scope?: string
   title: string
   extra?: ReactNode
   line: string
@@ -309,7 +313,6 @@ function AreaHead({
     <div className={cx('sh-head', big && 'is-big')}>
       {mark}
       <div className="sh-head-text">
-        {scope && <span className="sh-scope">{scope}</span>}
         <span className="sh-title-row">
           <a id={id} className="sh-title" href={href}>
             {title}

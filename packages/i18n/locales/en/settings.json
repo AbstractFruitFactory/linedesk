@@ -906,7 +906,6 @@
   "home.assistant.line": "How {name} answers your phone and what happens on each call.",
   "home.assistant.lineNone": "How your assistant answers your phone and what happens on each call.",
   "home.assistant.noNumber": "No number yet",
-  "home.assistant.scope": "What callers hear",
   "home.assistant.switch": "Assistants",
   "home.workspace.line": "Shared by everyone in {workspace}: business details, the team, phone numbers, call recordings and exports, and billing.",
   "home.workspace.lineNoBilling": "Shared by everyone in {workspace}: business details, the team, phone numbers, call recordings and exports.",
