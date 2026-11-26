@@ -6,12 +6,14 @@
 import type { FounderEmailData, SetupEmailsData } from '@linedesk/actions'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
+import { fmt } from '../i18n/format.ts'
 import { Select, Switch } from '../ui/controls.tsx'
 import { Card, Input } from '../ui/form.tsx'
 import { Button } from '../ui/kit.tsx'
 import { Loading, Skeleton, SkeletonRows } from '../ui/LoadStates.tsx'
+import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
 import { type AtRiskWorkspace, loadAtRisk, runAdmin } from './api.ts'
 import { day, when } from './parts.tsx'
 
@@ -223,17 +225,87 @@ function emptyText(t: ReturnType<typeof useT>, oldEnough: number, days: string) 
   return t('admin.onboarding.empty', { count: oldEnough, days: Number(days) })
 }
 
-export function AtRisk() {
+type Translate = ReturnType<typeof useT>
+
+/** The setup emails sent, oldest first. */
+const emailsSent = (w: AtRiskWorkspace, t: Translate) =>
+  Object.entries(w.emails)
+    .sort(([, a], [, b]) => a.localeCompare(b))
+    .map(([kind, at]) => ({ label: emailLabels[kind] ? t(emailLabels[kind]) : kind, at }))
+
+/** The same columns, row height and type as the All list: name with the owner under it, then the facts. */
+const atRiskColumns = (t: Translate): Column<AtRiskWorkspace>[] => [
+  {
+    key: 'name',
+    label: t('admin.onboarding.column.workspace'),
+    sort: w => w.name,
+    render: w => (
+      <span className="adm-who">
+        <span className="adm-strong">{w.name}</span>
+        <span className="adm-sub">{w.owner_email ?? t('admin.onboarding.noOwner')}</span>
+      </span>
+    ),
+  },
+  {
+    key: 'added',
+    label: t('admin.onboarding.column.added'),
+    firstDir: 'desc',
+    sort: w => Date.parse(w.signed_up_at),
+    render: w => day(w.signed_up_at),
+  },
+  {
+    key: 'stopped',
+    label: t('admin.onboarding.column.stoppedAfter'),
+    render: w => {
+      const steps = reached(w, t)
+      const last = steps.at(-1)
+      return (
+        <span className="adm-who" title={steps.map(s => `${s.label} · ${when(s.at)}`).join('\n') || undefined}>
+          <span>{last ? last.label : t('admin.onboarding.milestone.signup')}</span>
+          {last && <span className="adm-sub">{when(last.at)}</span>}
+        </span>
+      )
+    },
+  },
+  {
+    key: 'emails',
+    label: t('admin.onboarding.setupEmails'),
+    wide: true,
+    render: w => {
+      const sent = emailsSent(w, t)
+      return sent.length ? (
+        <span title={sent.map(e => `${e.label} · ${when(e.at)}`).join('\n')}>
+          {fmt().list(
+            sent.map(e => e.label),
+            { type: 'unit', style: 'short' },
+          )}
+        </span>
+      ) : (
+        <span className="adm-usage-empty">{t('admin.onboarding.noEmails')}</span>
+      )
+    },
+  },
+]
+
+type AtRiskProps = {
+  /** The views of Workspaces; the "added more than" pick sits on the right, where All has New workspace. */
+  views: React.ReactNode
+  onOpen: (id: string) => void
+  keysRef: { current: ListKeys | null }
+}
+
+/** Workspaces › At risk: the All list's frame (search, sorting, J/K, a click opens the workspace). */
+export function AtRisk({ views, onOpen, keysRef }: AtRiskProps) {
   const t = useT()
   const [days, setDays] = useState<(typeof DAYS)[number]>('1')
   const key = `admin.onboarding.${days}`
   const query = useQuery(key, () => loadAtRisk(Number(days)))
   const rows = query.data?.workspaces ?? null
+  const columns = useMemo(() => atRiskColumns(t), [t])
   return (
-    <Card
-      title={t('admin.onboarding.atRisk')}
-      description={t('admin.onboarding.atRiskDescription')}
-      actions={
+    <>
+      <div className="adm-risk-bar">
+        {views}
         <Select
           size="sm"
           align="end"
@@ -242,74 +314,32 @@ export function AtRisk() {
           onChange={setDays}
           options={DAYS.map(d => ({ value: d, label: t('admin.onboarding.moreThanDays', { days: Number(d) }) }))}
         />
-      }
-    >
-      {!rows ? (
-        <Loading
-          what={t('admin.onboarding.listWhat')}
-          loading
-          error={query.error}
-          onRetry={() => void query.reload()}
-          skeleton={<SkeletonRows rows={6} columns={4} className="adm-sk-rows" />}
+      </div>
+      {rows ? (
+        <AdminList
+          rows={rows}
+          rowId={w => w.id}
+          columns={columns}
+          initialSort={{ key: 'added', dir: 'desc' }}
+          className="adm-risk-list"
+          searchText={w => `${w.name} ${w.owner_email ?? ''}`}
+          searchLabel={t('admin.workspaces.search')}
+          label={t('admin.onboarding.atRisk')}
+          onOpen={w => onOpen(w.id)}
+          keysRef={keysRef}
+          empty={emptyText(t, query.data?.oldEnough ?? 0, days)}
         />
-      ) : rows.length === 0 ? (
-        <p className="adm-empty">{emptyText(t, query.data?.oldEnough ?? 0, days)}</p>
       ) : (
-        <div className="adm-scroll">
-          <table className="adm-table">
-            <thead>
-              <tr>
-                <th scope="col">{t('admin.onboarding.column.workspace')}</th>
-                <th scope="col">{t('admin.onboarding.column.added')}</th>
-                <th scope="col">{t('admin.onboarding.column.stoppedAfter')}</th>
-                <th scope="col">{t('admin.onboarding.setupEmails')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(w => {
-                const steps = reached(w, t)
-                const last = steps.at(-1)
-                return (
-                  <tr key={w.id}>
-                    <th scope="row">
-                      <a href={`#admin/workspaces/${encodeURIComponent(w.id)}`}>{w.name}</a>
-                      <span className="adm-sub">{w.owner_email ?? t('admin.onboarding.noOwner')}</span>
-                    </th>
-                    <td>{day(w.signed_up_at)}</td>
-                    <td>
-                      {last ? last.label : t('admin.onboarding.milestone.signup')}
-                      {last && <span className="adm-sub">{when(last.at)}</span>}
-                      {steps.length > 1 && (
-                        <details className="adm-steps">
-                          <summary>{t('admin.onboarding.allSteps')}</summary>
-                          <ol>
-                            {steps.map(s => (
-                              <li key={s.label}>
-                                {s.label} <span className="adm-sub-inline">{when(s.at)}</span>
-                              </li>
-                            ))}
-                          </ol>
-                        </details>
-                      )}
-                    </td>
-                    <td>
-                      {Object.keys(w.emails).length
-                        ? Object.entries(w.emails)
-                            .sort(([, a], [, b]) => a.localeCompare(b))
-                            .map(([kind, at]) => (
-                              <span key={kind} className="adm-line" title={when(at)}>
-                                {emailLabels[kind] ? t(emailLabels[kind]) : kind}
-                              </span>
-                            ))
-                        : t('admin.onboarding.noEmails')}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+        <div className="adm-card adm-listcard">
+          <Loading
+            what={t('admin.onboarding.listWhat')}
+            loading
+            error={query.error}
+            onRetry={() => void query.reload()}
+            skeleton={<SkeletonRows rows={6} columns={4} className="adm-sk-rows" />}
+          />
         </div>
       )}
-    </Card>
+    </>
   )
 }

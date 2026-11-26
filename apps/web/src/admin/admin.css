@@ -2208,6 +2208,53 @@ a.adm-chip {
 .adm-usage td {
   min-width: 96px;
 }
+/* Usage in the list frame of All and At risk: the same heading row, row height, type and inset hairlines. */
+.adm-usage-scroll {
+  margin: 0;
+  padding: 0 12px;
+}
+@media (min-width: 560px) {
+  .adm-usage th,
+  .adm-usage td {
+    height: 44px;
+    padding: 4px 12px 4px 0;
+    vertical-align: middle;
+  }
+  .adm-usage thead th {
+    height: 32px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 11px;
+  }
+  .adm-usage tbody th {
+    font-weight: 600;
+  }
+  .adm-usage tbody tr:first-child > * {
+    border-top: 0;
+  }
+}
+/* Workspaces › At risk: the views on the left, "added more than" on the right; room for the step a workspace stopped at. */
+.adm-risk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+/* On a phone the facts run on one line after the name, as in All: the step without its time. */
+@media (max-width: 719px) {
+  .adm-risk-list .adm-cell:not(:first-child) .adm-who {
+    display: inline;
+  }
+  .adm-risk-list .adm-cell:not(:first-child) .adm-sub {
+    display: none;
+  }
+}
+@media (min-width: 720px) {
+  .adm-risk-list > .adm-row.adm-row {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.1fr);
+  }
+}
 @media (min-width: 560px) {
   .adm-usage tbody th,
   .adm-usage thead th:first-child {
@@ -2224,6 +2271,9 @@ a.adm-chip {
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
+}
+.adm-listcard > .adm-usage-foot {
+  padding: 4px 20px 0;
 }
 .adm-usage-foot .k-btn-ghost {
   margin-left: -10px;

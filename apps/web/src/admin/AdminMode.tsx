@@ -221,10 +221,11 @@ export function AdminMode({ currentUserId, onExit }: Props) {
     // Workspaces at risk load their own rows.
     if (place.section === 'workspaces' && !place.id && workspaceView === 'at-risk')
       return (
-        <>
-          <WorkspaceViews view={workspaceView} onPick={setWorkspaceView} />
-          <AtRisk />
-        </>
+        <AtRisk
+          views={<WorkspaceViews view={workspaceView} onPick={setWorkspaceView} />}
+          onOpen={id => go({ section: 'workspaces', id })}
+          keysRef={listKeys}
+        />
       )
     // Billing loads its own rows (the bills, the Stripe events), and says itself when a bill is not found.
     if (place.section === 'billing')

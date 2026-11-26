@@ -55,8 +55,8 @@ export function Usage({ workspaces, usage, months }: Props) {
   const billed = listed.some(u => u.charged_micros !== null)
 
   return (
-    <div className="adm-card">
-      <div className="adm-scroll" ref={scroller}>
+    <div className="adm-card adm-listcard">
+      <div className="adm-scroll adm-usage-scroll" ref={scroller}>
         <table className="adm-table adm-stack adm-stack-grid adm-usage">
           <thead>
             <tr>
@@ -92,7 +92,7 @@ export function Usage({ workspaces, usage, months }: Props) {
             {[...active, ...(idleShown ? idle : [])].map(w => (
               <tr key={w.id}>
                 <th scope="row">
-                  <span className="adm-usage-name" title={w.name}>
+                  <span className="adm-usage-name adm-strong" title={w.name}>
                     {w.name}
                   </span>
                 </th>
