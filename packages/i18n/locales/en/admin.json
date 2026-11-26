@@ -1621,7 +1621,7 @@
   "secondPasskey.dismiss": "Dismiss",
   "secondPasskey.dismissTip": "Hide this note",
   "secondPasskey.text": "Add a second passkey, e.g. on your phone or a security key, so a lost device does not lock you out.",
-  "sections.access.description": "Who may sign up and from where, its limits, the emails new workspaces get, and the names no partner may use.",
+  "sections.access.description": "Who may sign up and from where, its limits, and the emails new workspaces get.",
   "sections.access.label": "Sign-up & access",
   "sections.audit.description": "Who changed what, newest first. Stripe's events and the setup reports are here too.",
   "sections.audit.label": "Audit log",
