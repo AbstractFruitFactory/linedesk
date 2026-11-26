@@ -1,6 +1,7 @@
 import type { Call, TranscriptSegment } from '@linedesk/db/types'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
+import { flushSync } from 'react-dom'
 import type { SegmentsByCall } from '../call/segments.ts'
 import type { CallGroups, InboxTab } from '../inbox-model.ts'
 import { useAssistantName, useContact } from '../store.tsx'
@@ -15,6 +16,7 @@ import { InboxHead, type InboxHeadProps } from './InboxHead.tsx'
 import { InboxEmpty } from './InboxEmpty.tsx'
 import { listFrame } from './listFrame.ts'
 import { Row, type RowHandlers, rowLabel } from './Row.tsx'
+import { focusInboxSearch } from './useInboxView.ts'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 
@@ -266,6 +268,11 @@ export function Inbox({
   })
   // Nothing in the view, once the skeleton (if it showed) has gone.
   const empty = frame.empty && !waiting
+  /** A search without hits: Clear search empties the field and puts the caret back into it. */
+  const clearSearch = () => {
+    flushSync(() => rest.onSearchChange(''))
+    focusInboxSearch()
+  }
   // Screen readers hear the call under the cursor as J and K move it (the rows themselves never take focus).
   const cursorCall = cursorIndex >= 0 ? list[cursorIndex] : undefined
   const cursorContact = useContact(cursorCall?.contact_id ?? null)
@@ -356,6 +363,7 @@ export function Inbox({
                 handledCount={counts.ai}
                 hasAnyCalls={Object.values(counts).some(n => n > 0)}
                 quiet={frame.firstCallLine}
+                onClearSearch={clearSearch}
               />
             )
           )}

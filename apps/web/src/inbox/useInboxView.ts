@@ -1,6 +1,7 @@
 // What the inbox shows and what is selected: the view, the search, the list, the cursor and the open call.
 import type { Call } from '@linedesk/db/types'
 import { useEffect, useMemo } from 'react'
+import { flushSync } from 'react-dom'
 import { useSegmentsByCall } from '../call/segments.ts'
 import {
   type CallGroups,
@@ -17,6 +18,13 @@ import { useAssistantName, useRows, useRun, useTable } from '../store.tsx'
 import { SEARCH_INPUT_ID } from './InboxHead.tsx'
 import { matchesSearch } from './search.tsx'
 import { useCursor } from './useCursor.ts'
+
+/** Put the caret into the search field, its text selected (rendered by then: the callers flush the render first). */
+export function focusInboxSearch() {
+  const el = document.getElementById(SEARCH_INPUT_ID) as HTMLInputElement | null
+  el?.focus()
+  el?.select()
+}
 
 /**
  * `me`: the signed-in member's user id (Assigned to me).
@@ -111,15 +119,15 @@ export function useInboxView(
     nav.setView({ tab: next, search: null, member: next === 'member' ? forMember : null })
     setCursor(null)
   }
+  // The field renders and takes the focus in the same task, so a key typed right after the click goes into it, not
+  // to the inbox's shortcuts (as Contacts' search, useContactsPage).
   function openSearch() {
-    if (nav.callId) nav.closeCall()
-    else if (!onInbox) nav.go('calls')
-    nav.setView({ tab, search: search ?? '', member })
-    setTimeout(() => {
-      const el = document.getElementById(SEARCH_INPUT_ID) as HTMLInputElement | null
-      el?.focus()
-      el?.select()
-    }, 0)
+    flushSync(() => {
+      if (nav.callId) nav.closeCall()
+      else if (!onInbox) nav.go('calls')
+      nav.setView({ tab, search: search ?? '', member })
+    })
+    focusInboxSearch()
   }
 
   return {

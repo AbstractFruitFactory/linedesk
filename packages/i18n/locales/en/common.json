@@ -161,6 +161,7 @@
   "saveBar.undoTip": "Undo the changes",
   "search.button": "Search",
   "search.closeTip": "Close search ({key})",
+  "search.noneLine": "{message}. <clear>Clear search</clear>",
   "searchSelect.noMatch": "Nothing matches “{query}”.",
   "searchSelect.placeholder": "Search",
   "searchSelect.searchLabel": "Search: {label}",

@@ -86,6 +86,11 @@ export function useContactsPage({ remove }: { remove: (contactId: string) => voi
     focusSearch()
   }
   const closeSearch = () => update({ searching: false, query: '', cursorId: null })
+  /** Clear search on a search without hits: the field stays open, empty, with the caret in it. */
+  const clearQuery = () => {
+    flushSync(() => update({ query: '', cursorId: null }))
+    focusSearch()
+  }
   function step(by: number) {
     const i = cursor ? rows.indexOf(cursor) : -1
     const next = rows[Math.max(0, Math.min(rows.length - 1, i + by))]
@@ -120,6 +125,7 @@ export function useContactsPage({ remove }: { remove: (contactId: string) => voi
     searching: place.searching,
     openSearch,
     closeSearch,
+    clearQuery,
     creating: place.creating,
     startCreate,
     stopCreate: () => update({ creating: false }),

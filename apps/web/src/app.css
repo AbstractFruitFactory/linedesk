@@ -1074,6 +1074,15 @@ a.auth-switch {
   grid-template-columns: var(--ib-columns);
   white-space: nowrap;
 }
+/* A search without hits (SearchEmpty, ui/listPage.tsx): the list's grey line right under the headings, where the
+   first column starts. */
+.ib-list .ib-search-none {
+  width: 100%;
+  max-width: var(--w-list);
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 10px var(--gutter) 0 var(--row-lead);
+}
 .ib-cols > span {
   min-width: 0;
   overflow: hidden;
@@ -2669,6 +2678,26 @@ button.k-link:disabled {
 }
 .cv-contact-link .k-icon {
   color: var(--ink-muted);
+}
+
+/* Call view: the recording player and the summary as one raised card (CallView), the player on top with one hairline
+   under it. The parts lose their own card look; a call with neither draws no card. */
+.cv-sum.k-card {
+  padding: 0;
+  gap: 0;
+}
+.cv-sum:empty {
+  display: none;
+}
+.cv-sum > .vn,
+.cv-sum > .sumcard {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+}
+.cv-sum > .vn + .sumcard {
+  border-top: 1px solid var(--line);
 }
 
 /* Call view: where the player would be, when the workspace keeps no recordings. */

@@ -1,12 +1,14 @@
 // The frame of a full-window list page (the inbox views, Contacts): one header bar with the page's title
 // at the left and its actions and Search (/) at the right, which the search field replaces while it is
 // open; the column headings and rows below (ColumnHeads in list.tsx); one empty state in the middle of the
-// list; the shortcut hints at the bottom. Styles: `.ib-head`, `.ib-search`, `.ib-mode`, `.zero`, `.ib-hint`
-// in styles.css and app.css.
+// list (a search without hits: one grey line under the headings instead); the shortcut hints at the bottom. Styles:
+// `.ib-head`, `.ib-search`, `.ib-mode`, `.zero`, `.ib-search-none`, `.ib-hint` in styles.css and app.css.
 import type { ReactNode } from 'react'
+import { LinkButton } from './AppLink.tsx'
 import { icons } from './icons.ts'
 import { Button, Icon, Kbd } from './kit.tsx'
-import { useT } from '@linedesk/i18n/react'
+import { ListEmpty } from './list.tsx'
+import { T, useT } from '@linedesk/i18n/react'
 
 /** The page's visible title at the left of the header bar, with the number of items in it. */
 export function PageTitle({ title, count }: { title: string; count?: number }) {
@@ -136,6 +138,23 @@ export function ZeroState({ title, line, mark = 'check' }: { title: ReactNode; l
       <ZeroArt mark={mark} />
       <h2>{title}</h2>
       {line && <p className="zero-greet">{line}</p>}
+    </div>
+  )
+}
+
+/**
+ * A search without hits: no picture and no heading (nothing is wrong, the words just don't match), only the list's
+ * plain grey line right under the column headings, aligned with the first column, and Clear search.
+ */
+export function SearchEmpty({ message, onClear }: { message: string; onClear: () => void }) {
+  return (
+    <div className="ib-search-none" role="status">
+      <ListEmpty>
+        <T
+          k="common.search.noneLine"
+          values={{ message, clear: chunks => <LinkButton onClick={onClear}>{chunks}</LinkButton> }}
+        />
+      </ListEmpty>
     </div>
   )
 }

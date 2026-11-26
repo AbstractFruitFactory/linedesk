@@ -7,7 +7,7 @@ import { parseTs, timeLabel } from '../time.ts'
 import { Button, cx } from '../ui/kit.tsx'
 import { Loading, SkeletonRows, useLoading, useLoadState } from '../ui/LoadStates.tsx'
 import { ColumnHeads } from '../ui/list.tsx'
-import { PageTitle, SearchButton, SearchField, ShortcutHints, ZeroState } from '../ui/listPage.tsx'
+import { PageTitle, SearchButton, SearchEmpty, SearchField, ShortcutHints, ZeroState } from '../ui/listPage.tsx'
 import { ContactDetail } from './ContactDetail.tsx'
 import './contacts.css'
 import { ImportContacts } from './ImportContacts.tsx'
@@ -209,7 +209,12 @@ export function Contacts({ menu, toast, openCall, runUndoable }: Props) {
                 skeleton={<SkeletonRows rows={8} columns={withCompany ? 5 : 4} />}
               />
             ) : (
-              empty && <ZeroState {...contactsEmptyCopy(query)} />
+              empty &&
+              (query.trim() ? (
+                <SearchEmpty message={contactsEmptyCopy(query).title} onClear={page.clearQuery} />
+              ) : (
+                <ZeroState {...contactsEmptyCopy(query)} />
+              ))
             )}
           </div>
           <Hints open={!!opened} />
