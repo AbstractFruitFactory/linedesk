@@ -1844,7 +1844,7 @@
   "system.transfers.minutes": "{minutes, number} min",
   "system.transfers.onServerAccount": "On this server’s carrier account",
   "system.transfers.onlyOwn": "Only each workspace’s own countries",
-  "system.transfers.perCall": "Longest call abroad",
+  "system.transfers.perCall": "Longest transfer, every call",
   "system.transfers.perDay": "{minutes, number} min a day",
   "system.transfers.perServer": "Limit for the server",
   "system.transfers.perWorkspace": "Limit per workspace",
