@@ -22,7 +22,6 @@ import { ADMIN_HEALTH, type HealthPart, loadHealth, watchAdminSignIn } from './a
 import { Billing, billingPartIntro, billingPartTitle, useBillTitle } from './Billing.tsx'
 import { BrandingSettings } from './Branding.tsx'
 import { Features } from './Features.tsx'
-import { Funnel } from './Funnel.tsx'
 import { NeedsYou } from './NeedsYou.tsx'
 import { errorText, type Notify } from './notify.ts'
 import { AtRisk } from './Onboarding.tsx'
@@ -220,7 +219,6 @@ export function AdminMode({ currentUserId, onExit }: Props) {
           <StatusCard status={status} keys={{ providers, record: status.record, reload, notify }} />
           <NeedsYou />
           <Overview onOpen={section => go({ section, id: null })} />
-          <Funnel />
         </>
       )
     // Workspaces at risk load their own rows.

@@ -2215,6 +2215,10 @@ a.adm-chip {
 .adm-funnel-stats {
   margin-bottom: 14px;
 }
+.adm-funnel-range {
+  display: flex;
+  justify-content: flex-end;
+}
 .adm-funnel-pct {
   display: inline-block;
   min-width: 4ch;

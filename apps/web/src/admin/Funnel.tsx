@@ -1,12 +1,13 @@
 // Server admin › Overview › Funnel (LIN-425): the workspaces that signed up each week and how far they got, from
-// our own tables (apps/api/src/admin-funnel.ts). The tiles are the whole range, the table one row per sign-up week.
+// our own tables (apps/api/src/admin-funnel.ts). One line like the other Overview parts (FeatureLine); Show opens the
+// range, the tiles for the whole range and the table with one row per sign-up week.
 import { useFormat, useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { useQuery } from '../cachedQuery.ts'
 import { Select } from '../ui/controls.tsx'
-import { Card } from '../ui/form.tsx'
 import { Loading, Skeleton, SkeletonRows } from '../ui/LoadStates.tsx'
 import { type FunnelCounts, loadFunnel } from './api.ts'
+import { FeatureLine } from './FeatureLine.tsx'
 
 const RANGES = ['4', '8', '12', '26'] as const
 type Range = (typeof RANGES)[number]
@@ -63,7 +64,7 @@ const tilesSkeleton = (
   </div>
 )
 
-export function Funnel() {
+export function Funnel({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const t = useT()
   const format = useFormat()
   const labels = useLabels()
@@ -75,12 +76,24 @@ export function Funnel() {
     index === 0
       ? t('admin.funnel.thisWeek')
       : format.dateTime(new Date(`${iso}T00:00:00Z`), { month: 'short', day: 'numeric', timeZone: 'UTC' })
+  // The line's badge: sign-ups and paid in the chosen range, so the funnel reads without opening it.
+  const state = data
+    ? {
+        text: t('admin.funnel.state', { signedUp: data.total.signed_up, paid: data.total.paid }),
+        on: false,
+      }
+    : null
   return (
-    <Card
+    <FeatureLine
       title={t('admin.funnel.title')}
-      description={t('admin.funnel.description')}
+      summary={t('admin.funnel.description')}
       help={t('admin.funnel.help')}
-      actions={
+      state={state}
+      open={open}
+      onToggle={onToggle}
+      view
+    >
+      <div className="adm-funnel-range">
         <Select
           size="sm"
           align="end"
@@ -89,8 +102,7 @@ export function Funnel() {
           onChange={setRange}
           options={RANGES.map(r => ({ value: r, label: t('admin.funnel.lastWeeks', { weeks: Number(r) }) }))}
         />
-      }
-    >
+      </div>
       <Loading
         what={t('admin.funnel.title')}
         loading={!data}
@@ -139,6 +151,6 @@ export function Funnel() {
           </>
         )}
       </Loading>
-    </Card>
+    </FeatureLine>
   )
 }
