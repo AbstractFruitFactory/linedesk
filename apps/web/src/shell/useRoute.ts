@@ -136,12 +136,12 @@ export function linkNotice(target: LinkTarget): string | null {
 }
 
 /**
- * Old links, exact paths first. Settings became Workspace settings (Team is a section of it), your notifications
+ * Old links, exact paths first. Settings' sections went to Workspace settings (Team is a section of it), your notifications
  * are in Account › Preferences, Business hours and the webhook (Advanced) in the assistant's settings, Call details became Export calls, Needs
  * review became How <assistant> did.
  */
 const MOVED: Record<string, string> = {
-  settings: 'workspace',
+  // `#settings` itself is Settings again (LIN-827); its old sections still go to Workspace settings (movedPath).
   'settings/assistant': 'assistant',
   'settings/hours': 'assistant/hours',
   'settings/webhooks': 'assistant/advanced/webhook',

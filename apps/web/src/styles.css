@@ -722,6 +722,9 @@ body { font-size: 13px; }
 .menu-btn { margin-left: -6px; }
 .pagebar { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-bottom: 1px solid var(--line); flex: none; }
 .pagebar b { font-size: 14px; font-weight: 600; }
+.pagebar-up { font-size: 14px; font-weight: 500; color: var(--ink-muted); text-decoration: none; }
+.pagebar-up:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.pagebar-sep { color: var(--ink-disabled); margin: 0 -2px; }
 .page-head h1 { display: none; }
 .page-head p { margin: 0; }
 

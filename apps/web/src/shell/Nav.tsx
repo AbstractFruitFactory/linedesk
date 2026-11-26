@@ -6,7 +6,7 @@ import { assigneeTabs, type InboxTab } from '../inbox-model.ts'
 import type { IconName } from '../ui/icons.ts'
 import { Button, cx, Icon, Kbd } from '../ui/kit.tsx'
 import { useBrand } from '../brand.ts'
-import { pages, type PageRoute, type Route } from './pages.tsx'
+import { isSettingsRoute, pages, type PageRoute, type Route } from './pages.tsx'
 import { useFocusTrap } from '../ui/useFocusTrap.ts'
 import { HelpMenu } from '../feedback/HelpMenu.tsx'
 import { openReport } from '../feedback/report.ts'
@@ -26,7 +26,7 @@ type Props = {
   /** Open calls assigned to the signed-in member, and Needs you calls nobody has; null hides both (a workspace of one). */
   mineCount: number | null
   unassignedCount: number | null
-  /** Owners and admins: open items in How <assistant> did (calls to look at, questions), on Assistant; null for members. */
+  /** Owners and admins: open items in How <assistant> did (calls to look at, questions), on Settings; null for members. */
   reviewCount: number | null
   workspaceName: string
   workspaceId: string
@@ -69,7 +69,8 @@ function UnreadDot({ label }: { label: string }) {
 
 /** Slide-in navigation: opens from ☰ or M; closes with Esc, the close button, a click outside or after choosing.
  * On very wide windows it is docked: always open beside the content. Two parts: the workspace button on top (one
- * menu: switch workspace, your account, sign out) and one list of pages, Workspace settings once at its end. */
+ * menu: switch workspace, your account, sign out) and one list of pages, Settings once at its end (the assistant,
+ * Workspace settings and User settings are its areas). */
 export function Nav({ open, docked = false, route, tab, unreadCount, reminderCount, mineCount, unassignedCount, reviewCount, workspaceName, workspaceId, avatarUrl, toast, invitations, onInvitationsChanged, isInstanceAdmin, onNewWorkspace, newWorkspaceLabel, onClose, ...on }: Props) {
   const t = useT()
   const ref = useRef<HTMLElement>(null)
@@ -105,13 +106,12 @@ export function Nav({ open, docked = false, route, tab, unreadCount, reminderCou
           badge={unassignedCount ? <span className="nav-n">{unassignedCount}</span> : null} />
       )}
       <NavItem sub label={t('shell.nav.done')} icon="check" keys={['G', 'E']} current={onCalls && tab === 'done'} onClick={go(() => on.onInbox('done'))} />
-      <NavItem label={pages.assistant.title} icon="waveform" keys={['G', 'A']} current={route === 'assistant'} onClick={go(() => on.onPage('assistant'))}
-        badge={reviewCount ? <span className="nav-n" title={t('shell.nav.reviewTip')}>{reviewCount}</span> : null} />
       <NavItem label={pages.contacts.title} icon="contact" keys={['G', 'C']} current={route === 'contacts'} onClick={go(() => on.onPage('contacts'))} />
       <NavItem label={pages.insights.title} icon="chart" keys={['G', 'N']} current={route === 'insights'} onClick={go(() => on.onPage('insights'))} />
       <NavItem label={pages.integrations.title} icon="plug" keys={['G', 'O']} current={route === 'integrations'} onClick={go(() => on.onPage('integrations'))} />
       <hr className="nav-sep" />
-      <NavItem label={pages.workspace.title} icon="gear" keys={['G', 'S']} current={route === 'workspace'} onClick={go(() => on.onPage('workspace'))} />
+      <NavItem label={pages.settings.title} icon="gear" keys={['G', 'S']} current={isSettingsRoute(route)} onClick={go(() => on.onPage('settings'))}
+        badge={reviewCount ? <span className="nav-n" title={t('shell.nav.reviewTip')}>{reviewCount}</span> : null} />
       {isInstanceAdmin && <NavItem muted label={pages.admin.title} icon="shield" keys={['G', 'D']}
         title={t('shell.nav.adminTip')} onClick={go(() => on.onPage('admin'))} />}
       <div className="nav-foot">

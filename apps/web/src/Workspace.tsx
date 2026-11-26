@@ -81,7 +81,7 @@ import { ErrorBoundary } from './ui/ErrorBoundary.tsx'
 import { useBrand } from './brand.ts'
 import { setProviderAudience } from './providerAudience.ts'
 import { DangerConfirmDialog } from './ui/DangerConfirmDialog.tsx'
-import { cx, Note } from './ui/kit.tsx'
+import { cx, Icon, Note } from './ui/kit.tsx'
 import { useMediaQuery } from './ui/useMediaQuery.ts'
 import { useT } from '@linedesk/i18n/react'
 
@@ -623,6 +623,14 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
             {!page.ownHeader && (
               <div className="pagebar">
                 {menu}
+                {'inSettings' in page && (
+                  <>
+                    <a className="pagebar-up" href="#settings" title={t('shell.page.backToSettings', { keys: 'G S' })}>
+                      {pages.settings.title}
+                    </a>
+                    <Icon name="right" size={13} className="pagebar-sep" />
+                  </>
+                )}
                 <b>{page.title}</b>
               </div>
             )}

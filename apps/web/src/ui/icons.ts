@@ -68,6 +68,7 @@ export const icons = {
     ['circle', { cx: 12, cy: 11, r: 3 }],
   ],
   left: [['path', { d: 'M15 5l-7 7 7 7' }]],
+  right: [['path', { d: 'M9 5l7 7-7 7' }]],
   'arrow-up-right': [['path', { d: 'M7 17L17 7M8 7h9v9' }]],
   chart: [
     ['path', { d: 'M4 20h16' }],

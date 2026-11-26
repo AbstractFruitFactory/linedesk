@@ -10,6 +10,7 @@ import { Integrations } from '../integrations/Integrations.tsx'
 import { AccountSettings } from '../settings/account/index.tsx'
 import type { PhoneSetupStatus } from '../auth.ts'
 import { AssistantSettings } from '../settings/AssistantSettings.tsx'
+import { SettingsHome } from '../settings/SettingsHome.tsx'
 import { WorkspaceSettings } from '../settings/WorkspaceSettings.tsx'
 import { i18n } from '../i18n/index.tsx'
 
@@ -45,9 +46,16 @@ export type PageProps = {
 }
 /**
  * `ownHeader`: the page draws its own header (with `menu`) instead of the title bar. `sections`: the
- * page shows one section at a time, named in the hash after the page (`#workspace/recordings`).
+ * page shows one section at a time, named in the hash after the page (`#workspace/recordings`). `inSettings`: an area
+ * of Settings (#settings): its title bar says Settings › title, and the navigation's Settings entry is current.
  */
-export type Page = { title: string; render: (props: PageProps) => ReactNode; ownHeader?: boolean; sections?: true }
+export type Page = {
+  title: string
+  render: (props: PageProps) => ReactNode
+  ownHeader?: boolean
+  sections?: true
+  inSettings?: true
+}
 
 export const pages = {
   contacts: {
@@ -63,11 +71,26 @@ export const pages = {
     },
     render: p => <Insights canEdit={p.canEditSettings} toast={p.toast} />,
   },
+  // Every setting starts here: the assistant, Workspace settings and User settings in one overview (G S).
+  settings: {
+    get title() {
+      return i18n().t('shell.page.settings')
+    },
+    render: p => (
+      <SettingsHome
+        canEdit={p.canEditSettings}
+        billing={!!p.billing}
+        workspaceName={p.workspaceName}
+        isInstanceAdmin={p.isInstanceAdmin}
+      />
+    ),
+  },
   assistant: {
     get title() {
       return i18n().t('shell.page.assistant')
     },
     sections: true,
+    inSettings: true,
     render: p => (
       <AssistantSettings
         canEdit={p.canEditSettings}
@@ -94,6 +117,7 @@ export const pages = {
       return i18n().t('shell.page.workspace')
     },
     sections: true,
+    inSettings: true,
     render: p => (
       <WorkspaceSettings
         canEdit={p.canEditSettings}
@@ -115,6 +139,7 @@ export const pages = {
       return i18n().t('shell.page.account')
     },
     sections: true,
+    inSettings: true,
     render: () => <AccountSettings hasWorkspace />,
   },
   // Shown in the navigation and ⌘K to instance admins only; the API refuses everyone else.
@@ -132,3 +157,6 @@ export type Route = 'calls' | PageRoute
 export const isPageRoute = (value: string): value is PageRoute => Object.hasOwn(pages, value)
 /** A page whose sections have their own hash (`#workspace/recordings`). */
 export const hasSections = (route: PageRoute) => 'sections' in pages[route]
+/** Settings itself or one of its areas (Assistant, Workspace settings, User settings). */
+export const isSettingsRoute = (route: Route) =>
+  route === 'settings' || (route !== 'calls' && 'inSettings' in pages[route])

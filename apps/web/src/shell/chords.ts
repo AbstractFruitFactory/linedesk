@@ -1,5 +1,5 @@
 // G chords (G then a letter): where each one goes. Pure, so the keys can be tested without the app (Workspace.tsx runs
-// the result). G S opens Workspace settings at General, G T its Team section.
+// the result). G S opens Settings (the assistant, Workspace settings, User settings), G A the assistant, G T the team.
 import { assigneeTabs, type InboxTab } from '../inbox-model.ts'
 import type { PageRoute } from './pages.tsx'
 
@@ -16,7 +16,7 @@ const chordPages: Record<string, { route: PageRoute; section?: string }> = {
   r: { route: 'assistant', section: 'business' },
   n: { route: 'insights' },
   o: { route: 'integrations' },
-  s: { route: 'workspace' },
+  s: { route: 'settings' },
   t: { route: 'workspace', section: 'team' },
 }
 

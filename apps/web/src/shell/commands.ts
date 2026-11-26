@@ -381,10 +381,16 @@ export function commandGroups(c: CommandContext): CommandGroup<Command>[] {
           run: () => c.goPage('integrations', 'zapier'),
         },
         {
+          label: t('shell.command.goToSettings'),
+          keywords: 'settings preferences assistant workspace account',
+          icon: 'gear',
+          shortcut: ['G', 'S'],
+          run: () => c.goPage('settings'),
+        },
+        {
           label: t('shell.command.goToWorkspaceSettings'),
           keywords: 'settings phone numbers recordings export rename team leave',
           icon: 'gear',
-          shortcut: ['G', 'S'],
           run: () => c.goPage('workspace'),
         },
         {

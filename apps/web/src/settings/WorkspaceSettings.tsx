@@ -30,8 +30,8 @@ export function shownSectionIds(canEdit: boolean, billing = false): SectionId[] 
   return SECTION_IDS.filter(id => (id !== 'export' || canEdit) && (id !== 'billing' || billing))
 }
 
-/** The page's sections in the active language (shownSectionIds). */
-function useSections(canEdit: boolean, billing: boolean): readonly PageSection<SectionId>[] {
+/** The page's sections in the active language (shownSectionIds); also listed on Settings (SettingsHome). */
+export function useWorkspaceSections(canEdit: boolean, billing: boolean): readonly PageSection<SectionId>[] {
   const t = useT()
   return useMemo(
     () =>
@@ -97,7 +97,7 @@ export function WorkspaceSettings({
   const t = useT()
   const team = useTeam().data
   const role = team?.members.find(m => m.userId === team.me)?.role
-  const sections = useSections(canEdit, !!billing)
+  const sections = useWorkspaceSections(canEdit, !!billing)
   // What the role offers, also during support access (the section itself then says it is read-only).
   const danger = t(dangerDescription(canManageKeys, role))
   const shown = useMemo(

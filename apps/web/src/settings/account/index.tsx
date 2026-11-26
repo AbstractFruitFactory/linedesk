@@ -1070,8 +1070,8 @@ function Sessions() {
 type SectionId = 'profile' | 'preferences' | 'security' | 'sessions' | 'apiKeys'
 const SECTION_IDS: readonly SectionId[] = ['profile', 'preferences', 'security', 'sessions', 'apiKeys']
 
-/** The page's sections in the active language; without a workspace Preferences is the language alone. */
-function useSections(hasWorkspace: boolean): readonly PageSection<SectionId>[] {
+/** The page's sections in the active language; without a workspace Preferences is the language alone. Also listed on Settings (SettingsHome). */
+export function useAccountSections(hasWorkspace: boolean): readonly PageSection<SectionId>[] {
   const t = useT()
   return useMemo(
     () =>
@@ -1135,7 +1135,7 @@ export function AccountLegalLine() {
 /** Account settings during support access: the sections, each saying it is the person's own. */
 function SupportAccessAccount({ hasWorkspace }: Pick<Props, 'hasWorkspace'>) {
   const t = useT()
-  const shown = useSections(hasWorkspace)
+  const shown = useAccountSections(hasWorkspace)
   const current = useSection('account', shown)
   const email = auth.useSession().data?.user.email ?? null
   return (
@@ -1194,7 +1194,7 @@ function OwnAccount({ hasWorkspace }: Props) {
     await Promise.all([query.reload(), refreshQuery(SESSIONS)])
   }, [query.reload])
 
-  const shown = useSections(hasWorkspace)
+  const shown = useAccountSections(hasWorkspace)
   const current = useSection('account', shown)
   const props = account ? { account, reload } : null
   // On a white-label partner's own address: the install's own, where sign-in methods, sessions and keys are managed.

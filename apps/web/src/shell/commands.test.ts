@@ -40,10 +40,14 @@ const find = (c: CommandContext, label: string) => {
 }
 
 describe('⌘K places (LIN-165)', () => {
-  it('Workspace settings (G S) and its Team section (G T)', () => {
+  it('Settings (G S), Workspace settings and its Team section (G T)', () => {
     const c = context()
+    const home = find(c, 'Go to Settings')
+    expect(home.shortcut).toEqual(['G', 'S'])
+    home.run()
+    expect(c.goPage).toHaveBeenLastCalledWith('settings')
     const settings = find(c, 'Go to Workspace settings')
-    expect(settings.shortcut).toEqual(['G', 'S'])
+    expect(settings.shortcut).toBeUndefined()
     for (const word of ['settings', 'phone numbers', 'recordings', 'export', 'rename', 'team', 'leave'])
       expect(settings.keywords).toContain(word)
     settings.run()
@@ -102,7 +106,6 @@ describe('⌘K places (LIN-165)', () => {
     find(c, 'Go to User settings').run()
     expect(c.goPage).toHaveBeenLastCalledWith('account')
     const labels = commandGroups(c).flatMap(g => g.items.map(i => i.label))
-    expect(labels).not.toContain('Go to Settings')
     expect(labels).not.toContain('User settings')
   })
 })
