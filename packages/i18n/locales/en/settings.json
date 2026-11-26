@@ -1440,7 +1440,7 @@
   "keyConnect.other.step3": "Enter the address, your user name and the password here.",
   "keyConnect.other.username": "User name",
   "keyConnect.stepByStep": "Step by step",
-  "knowledge.description": "Write it like you would brief a new hire.",
+  "knowledge.aboutHint": "What you do, the area you cover, your address and how {name} handles common calls",
   "knowledge.emptyDescription": "Not sure where to start? Write with help asks a few questions and drafts it for you.",
   "knowledge.help": "What {name} should know and how to answer: what you do, the area you cover, how you handle prices, what to ask callers. Opening hours and holidays go under Hours & holidays; {name} reads them from there.",
   "knowledge.issue.duplicate": "Looks like a duplicate",

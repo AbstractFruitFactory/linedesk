@@ -1286,7 +1286,6 @@
   "keyConnect.other.step3": "Saisissez ici l'adresse, votre nom d'utilisateur et le mot de passe.",
   "keyConnect.other.username": "Nom d'utilisateur",
   "keyConnect.stepByStep": "Étape par étape",
-  "knowledge.description": "Rédigez-le comme pour briefer une nouvelle recrue.",
   "knowledge.emptyDescription": "Vous ne savez pas par où commencer ? Rédiger avec de l'aide pose quelques questions et rédige un brouillon pour vous.",
   "knowledge.help": "Ce que {name} doit savoir et comment répondre : votre activité, la zone que vous couvrez, votre façon de gérer les prix, ce qu'il faut demander aux appelants. Les horaires et jours fériés vont dans Horaires et jours fériés ; {name} les lit à partir de là.",
   "knowledge.issue.duplicate": "Ressemble à un doublon",

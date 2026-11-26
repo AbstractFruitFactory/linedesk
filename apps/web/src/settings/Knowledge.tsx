@@ -75,7 +75,7 @@ export function Knowledge(props: Props) {
     <Section
       id="as-instructions"
       title={t('settings.knowledge.title')}
-      description={empty ? t('settings.knowledge.emptyDescription') : t('settings.knowledge.description')}
+      description={empty ? t('settings.knowledge.emptyDescription') : t('settings.knowledge.aboutHint', { name })}
       actions={
         <Button
           size="sm"

@@ -1286,7 +1286,6 @@
   "keyConnect.other.step3": "アドレス、ユーザー名、パスワードをここに入力します。",
   "keyConnect.other.username": "ユーザー名",
   "keyConnect.stepByStep": "手順",
-  "knowledge.description": "新しく入ったスタッフに説明するつもりで書いてください。",
   "knowledge.emptyDescription": "何から書けばよいかわからない場合は、「サポート付きで作成」がいくつか質問して下書きを作ります。",
   "knowledge.help": "{name}が知っておくべきことと答え方：事業内容、対応エリア、料金の扱い方、発信者に尋ねること。営業時間と祝日は「営業時間と休日」に入力してください。{name}はそこから読み取ります。",
   "knowledge.issue.duplicate": "重複の可能性",

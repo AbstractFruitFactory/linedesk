@@ -1286,7 +1286,6 @@
   "keyConnect.other.step3": "Ingresa aquí la dirección, tu nombre de usuario y la contraseña.",
   "keyConnect.other.username": "Nombre de usuario",
   "keyConnect.stepByStep": "Paso a paso",
-  "knowledge.description": "Escríbelo como si le explicaras el trabajo a alguien nuevo.",
   "knowledge.emptyDescription": "¿No sabes por dónde empezar? Escribir con ayuda te hace unas preguntas y redacta un borrador.",
   "knowledge.help": "Lo que {name} debe saber y cómo responder: qué haces, la zona que cubres, cómo manejas los precios, qué preguntar a quien llama. El horario y los feriados van en Horario y feriados; {name} los lee de ahí.",
   "knowledge.issue.duplicate": "Parece un duplicado",
