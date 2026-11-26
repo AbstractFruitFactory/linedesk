@@ -312,7 +312,7 @@ export function eventFilterOfHash(hash: string): BillingEventFilter {
   return (BILLING_EVENT_FILTERS as readonly string[]).includes(filter ?? '') ? (filter as BillingEventFilter) : 'all'
 }
 
-/** The address of the Stripe events, filtered: in the Audit log (LIN-747). */
+/** The address of the Stripe events, filtered: a part of Billing (`#admin/billing/events`, LIN-833). */
 export const eventsHref = (filter: BillingEventFilter) => stripeEventsHref(filter)
 
 // ---- Billing's own page: a line per part, under Money and Setup ----
@@ -371,7 +371,7 @@ function reviewLine(s: AdminBillingSummary): HubLine {
   }
 }
 
-/** Stripe events that failed need the admin; unhandled ones a look. They are in the Audit log. */
+/** Stripe events that failed need the admin; unhandled ones a look. */
 function eventsLine(s: AdminBillingSummary): HubLine {
   const { t } = i18n()
   const stuck = s.events.failed + s.events.unhandled

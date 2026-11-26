@@ -15,8 +15,8 @@ import { useEffect, useState } from 'react'
 
 // Overview, then three groups with a heading each (Customers, Assistant, Server; Janik 2026-11-24, proposal 1 of the nav
 // round): one place for each thing. Usage and Onboarding are views of Workspaces; Calls, Phone numbers and Tools one
-// Features page; Server status the call audio group of Providers; Stripe events and setup reports kinds of the Audit
-// log (LIN-747). Call quality holds the quality levels, the reply delay, after-call transcription and the call reviews;
+// Features page; Server status the call audio group of Providers; setup reports a kind of the Audit log (LIN-747),
+// Stripe events a part of Billing (LIN-833). Call quality holds the quality levels, the reply delay, after-call transcription and the call reviews;
 // Sign-up & access who may sign up, its limits and emails. The number keys follow this order
 // (1 to 9, then 0); the sections past the tenth have none.
 const customers = msg('admin.sections.group.customers')
@@ -72,7 +72,7 @@ export const adminSections = [
   {
     id: 'audit',
     label: msg('admin.sections.audit.label'),
-    description: msg('admin.sections.audit.description'),
+    description: msg('admin.sections.audit.summary'),
   },
 ] as const satisfies readonly {
   id: string
@@ -147,7 +147,7 @@ export function useAdminPlace() {
  * Server admin › Billing's sections: `#admin/billing` is its overview, `#admin/billing/<tab>` one section, anything else
  * after `billing/` a bill (`#admin/billing/<bill id>`).
  */
-export const BILLING_TABS = ['overview', 'bills', 'review', 'rules', 'stripe'] as const
+export const BILLING_TABS = ['overview', 'bills', 'review', 'events', 'rules', 'stripe'] as const
 export type BillingTab = (typeof BILLING_TABS)[number]
 
 /** The section of Billing that `#admin/billing/<id>` shows; null when `id` is a bill. */
@@ -176,8 +176,8 @@ export function placeUp(place: AdminPlace): AdminPlace | null {
 export const WORKSPACE_VIEWS = ['all', 'at-risk', 'usage'] as const
 export type WorkspaceView = (typeof WORKSPACE_VIEWS)[number]
 
-/** The Audit log's kinds that are lists of their own (`#admin/audit?kind=`): Stripe's events, the setup reports. */
-export const AUDIT_LISTS = ['stripe', 'setup-reports'] as const
+/** The Audit log's kinds that are lists of their own (`#admin/audit?kind=`): the setup reports. */
+export const AUDIT_LISTS = ['setup-reports'] as const
 export type AuditList = (typeof AUDIT_LISTS)[number]
 
 const queryOf = (hash: string) => new URLSearchParams(hash.split('?')[1] ?? '')
@@ -188,16 +188,16 @@ export const workspaceViewOfHash = (hash: string): WorkspaceView => {
 }
 export const workspacesHref = (view: WorkspaceView) => `#admin/workspaces${view === 'all' ? '' : `?view=${view}`}`
 
-/** Stripe's events in the Audit log, optionally only those in one state (`all`, `waiting`, `failed`, `unhandled`). */
+/** Billing › Stripe events, optionally only those in one state (`all`, `waiting`, `failed`, `unhandled`). */
 export const stripeEventsHref = (filter = 'all') =>
-  `#admin/audit?kind=stripe${filter === 'all' ? '' : `&filter=${encodeURIComponent(filter)}`}`
+  `#admin/billing/events${filter === 'all' ? '' : `?filter=${encodeURIComponent(filter)}`}`
 
 /**
  * Where an old address goes now (a hash), null for every other one. Links from before (emails, the setup agent's links,
  * bookmarks) keep working:
  * - LIN-747: Usage and Onboarding are views of Workspaces; Sign-up is a part of Billing; Calls, Phone numbers and Tools
- *   are Features; Server (and System before it) is the call audio group of Providers; Billing's Stripe events are in
- *   the Audit log.
+ *   are Features; Server (and System before it) is the call audio group of Providers.
+ * - LIN-833: Stripe events are back under Billing (`#admin/billing/events`); the Audit log's `?kind=stripe` goes there.
  * - The nav groups (2026-11-24): Call reviews is a part of Call quality; Billing's Sign-up is Sign-up & access.
  * - LIN-693: Settings' tabs (`#admin/settings/<tab>`) became sections, which LIN-747 moved again.
  */
@@ -223,8 +223,9 @@ export function movedHash(hash: string): string | null {
       return '#admin/providers/call-audio'
     case 'settings':
       return id === 'signup' ? '#admin/access' : '#admin/features'
+    case 'audit':
+      return queryOf(hash).get('kind') === 'stripe' ? stripeEventsHref(queryOf(hash).get('filter') ?? 'all') : null
     case 'billing':
-      if (id === 'events') return stripeEventsHref(queryOf(hash).get('filter') ?? 'all')
       if (id === 'signup') return '#admin/access'
       return null
     default:

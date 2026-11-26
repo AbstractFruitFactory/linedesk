@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { auditLabel, auditReason } from './AuditLog.tsx'
+import { actorLabel, auditHref, auditLabel, auditReason, kindOfHash } from './AuditLog.tsx'
 
 const label = (what: string, input: unknown = {}, subject: string | null = null) =>
   auditLabel({ what, method: null, input, subject: subject ? { email: subject } : null })
@@ -518,4 +518,23 @@ test('a sign-up limits change shows each value before and after', () => {
     'Changed the sign-up limits (Days to finish Checkout 7 to 3, Bot check (Cloudflare Turnstile) on to off, Hold for review at Radar risk Elevated and Highest to none, Blocked email domains 2 added, 1 removed)',
   )
   expect(entry([])).toBe('Changed the sign-up limits')
+})
+
+test('who did it: the name, else the address; a deleted account or the command line, never a raw id (LIN-833)', () => {
+  expect(actorLabel({ id: 'u_1', email: 'mike@brightwater.example', name: 'Mike Brennan' })).toBe('Mike Brennan')
+  expect(actorLabel({ id: 'u_1', email: 'mike@brightwater.example', name: ' ' })).toBe('mike@brightwater.example')
+  expect(actorLabel({ id: 'u_1', email: 'mike@brightwater.example', name: null })).toBe('mike@brightwater.example')
+  expect(actorLabel({ id: 'u_gone', email: null, name: null })).toBe('Deleted account')
+  expect(actorLabel({ id: null, email: null, name: null })).toBe('Command line')
+})
+
+test("the kind chips keep their pick in the address; Stripe's events are no kind here (LIN-833)", () => {
+  expect(kindOfHash('#admin/audit')).toBe('all')
+  expect(kindOfHash('#admin/audit?kind=sign_in')).toBe('sign_in')
+  expect(kindOfHash('#admin/audit?kind=impersonation')).toBe('impersonation')
+  expect(kindOfHash('#admin/audit?kind=setup-reports')).toBe('setup-reports')
+  expect(kindOfHash('#admin/audit?kind=stripe')).toBe('all')
+  expect(kindOfHash('#admin/audit?kind=nope')).toBe('all')
+  expect(auditHref('all')).toBe('#admin/audit')
+  expect(auditHref('keys')).toBe('#admin/audit?kind=keys')
 })

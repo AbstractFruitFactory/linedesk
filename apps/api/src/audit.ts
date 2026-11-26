@@ -638,7 +638,7 @@ export type AuditEntry = {
   method: string | null
   actor: { id: string | null; email: string | null; name: string | null }
   /** The instance admin acting as `actor` (impersonation). */
-  impersonatedBy: { id: string; email: string | null } | null
+  impersonatedBy: { id: string; email: string | null; name: string | null } | null
   /** Done by an AI agent with the actor's setup key (agent_setup_keys.id): "via agent setup link". */
   viaSetupKey: string | null
   workspace: { id: string; name: string | null } | null
@@ -777,7 +777,8 @@ export async function listAudit(tx: Db, f: AuditFilter): Promise<{ entries: Audi
   const rows = (
     await tx.execute(sql`
       select a.*, to_char(a.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at_iso,
-        u.email as actor_email, u.name as actor_name, ib.email as impersonator_email, o.name as workspace_name
+        u.email as actor_email, u.name as actor_name, ib.email as impersonator_email, ib.name as impersonator_name,
+        o.name as workspace_name
       from (${union}) a
       left join "user" u on u.id = a.actor_id
       left join "user" ib on ib.id = a.impersonated_by
@@ -811,7 +812,9 @@ export async function listAudit(tx: Db, f: AuditFilter): Promise<{ entries: Audi
         email: r.actor_email ?? r.email_then ?? null,
         name: r.actor_name ?? null,
       },
-      impersonatedBy: r.impersonated_by ? { id: r.impersonated_by, email: r.impersonator_email ?? null } : null,
+      impersonatedBy: r.impersonated_by
+        ? { id: r.impersonated_by, email: r.impersonator_email ?? null, name: r.impersonator_name ?? null }
+        : null,
       viaSetupKey: r.setup_key_id ?? null,
       workspace: r.workspace_id ? { id: r.workspace_id, name: r.workspace_name ?? null } : null,
       subject: r.subject_email ? { email: r.subject_email } : null,

@@ -223,6 +223,8 @@ export function Billing({ id, onOpen, notify, keysRef, data }: Props) {
       return <BillsList onOpen={onOpen} keysRef={keysRef} />
     case 'review':
       return <ReviewCard onOpen={onOpen} notify={notify} />
+    case 'events':
+      return <EventsCard notify={notify} />
     case 'rules':
       return <RulesCard notify={notify} />
     case 'stripe':
@@ -239,6 +241,7 @@ const TAB_LABELS: Record<BillingTab, MessageKey> = {
   overview: msg('admin.bills.tab.overview'),
   bills: msg('admin.bills.tab.bills'),
   review: msg('admin.bills.tab.review'),
+  events: msg('admin.bills.tab.events'),
   rules: msg('admin.bills.tab.rules'),
   stripe: msg('admin.bills.tab.stripe'),
 }
@@ -589,8 +592,8 @@ const FILTERS: Record<BillingEventFilter, MessageKey> = {
   unhandled: msg('admin.bills.events.filter.unhandled'),
 }
 
-/** Stripe's events, in the Audit log (LIN-747: a part of Billing before). */
-export function EventsCard({ notify }: { notify: Notify }) {
+/** Stripe's events: Billing › Stripe events (`#admin/billing/events`; in the Audit log from LIN-747 to LIN-833). */
+function EventsCard({ notify }: { notify: Notify }) {
   const t = useT()
   const [filter, setFilter] = useHashFilter(eventFilterOfHash, eventsHref)
   const query = useQuery(eventsKey(filter), loadEvents(filter))

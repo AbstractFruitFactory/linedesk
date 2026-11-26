@@ -575,7 +575,7 @@ export type AuditEntry = {
   what: string
   method: string | null
   actor: { id: string | null; email: string | null; name: string | null }
-  impersonatedBy: { id: string; email: string | null } | null
+  impersonatedBy: { id: string; email: string | null; name: string | null } | null
   /** Done by an AI agent with the actor's setup link (agent setup): the setup key's id. */
   viaSetupKey?: string | null
   workspace: { id: string; name: string | null } | null

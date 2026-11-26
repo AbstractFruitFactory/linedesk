@@ -1,19 +1,21 @@
 // Server admin › Audit log: who did what on this install, newest first. Sign-ins with their method,
 // sign-in methods added or removed, admin actions, team changes, provider keys and impersonation.
-// Kept forever; filters by kind, person, workspace and dates; "Show older" pages back. Two kinds are lists of their own
-// (LIN-747): Stripe's events (Billing's part before, with Process again) and the setup reports AI agents sent.
+// Kept forever; the kinds are chips above the list (LIN-833), the other filters (person, workspace, dates) one row in
+// it; "Show older" pages back. The setup reports AI agents sent are a list of their own (LIN-747); Stripe's events are
+// a part of Billing again (LIN-833, `#admin/billing/events`).
 import { CALL_QUALITY_LABELS, type CallQuality } from '@linedesk/actions'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useMenu } from '../shell/useMenu.ts'
 import { dateTimeLabel } from '../time.ts'
-import { Select, type SelectOption } from '../ui/controls.tsx'
+import { OptionCheck, Select, type SelectOption } from '../ui/controls.tsx'
+import { useAnchoredList } from '../ui/floating.ts'
 import { DateInput, Input } from '../ui/form.tsx'
-import { Badge, Button } from '../ui/kit.tsx'
+import { Badge, Button, Icon } from '../ui/kit.tsx'
 import { Loading, SkeletonRows } from '../ui/LoadStates.tsx'
 import { type AdminWorkspace, type AuditEntry, type AuditFilter, type AuditKind, loadAudit } from './api.ts'
-import { EventsCard } from './Billing.tsx'
-import { errorText, type Notify } from './notify.ts'
+import { errorText } from './notify.ts'
 import { AUDIT_LISTS, type AuditList } from './route.ts'
 import { SetupReports } from './SettingsCards.tsx'
 import { fmt } from '../i18n/format.ts'
@@ -24,66 +26,126 @@ type Translate = ReturnType<typeof i18n>['t']
 /** The active language's `t`, looked up on each call (the language can change while the module stays loaded). */
 const t = ((...args: Parameters<Translate>) => i18n().t(...args)) as Translate
 
-const kinds: { value: AuditKind | 'all'; label: MessageKey }[] = [
+type KindValue = AuditKind | 'all' | AuditList
+type Kind = { value: KindValue; label: MessageKey }
+
+/** The chips: the kinds looked at most, then the setup reports (a list of their own). */
+const mainKinds: Kind[] = [
   { value: 'all', label: msg('admin.audit.kind.all') },
-  { value: 'sign_in', label: msg('admin.audit.kind.signIn') },
-  { value: 'account', label: msg('admin.audit.kind.account') },
   { value: 'admin', label: msg('admin.audit.kind.admin') },
-  { value: 'team', label: msg('admin.audit.kind.team') },
+  { value: 'sign_in', label: msg('admin.audit.kind.signIn') },
   { value: 'keys', label: msg('admin.audit.kind.keys') },
+  { value: 'team', label: msg('admin.audit.kind.team') },
+  { value: 'setup-reports', label: msg('admin.audit.kind.setupReports') },
+]
+/** The rest, behind More. */
+const moreKinds: Kind[] = [
+  { value: 'account', label: msg('admin.audit.kind.account') },
   { value: 'integrations', label: msg('admin.audit.kind.integrations') },
   { value: 'partners', label: msg('admin.audit.kind.partners') },
   { value: 'impersonation', label: msg('admin.audit.kind.impersonation') },
 ]
-
-/** The kinds that are lists of their own, after the entries' kinds. */
-const listKinds: { value: AuditList; label: MessageKey }[] = [
-  { value: 'stripe', label: msg('admin.audit.kind.stripe') },
-  { value: 'setup-reports', label: msg('admin.audit.kind.setupReports') },
-]
+const KIND_VALUES = new Set<string>([...mainKinds, ...moreKinds].map(k => k.value))
 
 const isAuditList = (value: string): value is AuditList => (AUDIT_LISTS as readonly string[]).includes(value)
 
-/** The list the address asks for (`#admin/audit?kind=stripe`), else null: the entries. */
-const listOfHash = (hash: string): AuditList | null => {
+/** The kind the address asks for (`#admin/audit?kind=sign_in`), else everything. */
+export const kindOfHash = (hash: string): KindValue => {
   const kind = new URLSearchParams(hash.split('?')[1] ?? '').get('kind') ?? ''
-  return isAuditList(kind) ? kind : null
+  return KIND_VALUES.has(kind) ? (kind as KindValue) : 'all'
 }
+export const auditHref = (kind: KindValue) => `#admin/audit${kind === 'all' ? '' : `?kind=${kind}`}`
 
-type KindValue = AuditKind | 'all' | AuditList
-
-/** The "What" picker: every kind of entry, then the lists. */
-function KindSelect({ value, onChange }: { value: KindValue; onChange: (value: KindValue) => void }) {
+/** The kinds as chips, the less used ones behind More (which shows the one picked from it). */
+function KindChips({ value, onPick }: { value: KindValue; onPick: (value: KindValue) => void }) {
   const t = useT()
+  const menu = useMenu(true)
+  const list = useRef<HTMLDivElement>(null)
+  useAnchoredList(menu.open, menu.trigger, list, { minWidth: 200, natural: true })
+  const picked = moreKinds.find(k => k.value === value)
+  // On a phone the row scrolls sideways: the chip picked (also from More, or from the address) stays in view.
+  const row = useRef<HTMLDivElement>(null)
+  const pressed = picked ? 'more' : value
+  useEffect(() => {
+    row.current
+      ?.querySelector<HTMLElement>(`[data-kind="${pressed}"]`)
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [pressed])
   return (
-    <Select
-      value={value}
-      options={[...kinds, ...listKinds].map(k => ({ value: k.value, label: t(k.label) }))}
-      onChange={onChange}
-      label={t('admin.audit.column.what')}
-    />
+    <div ref={row} className="adm-chips adm-audit-kinds" role="group" aria-label={t('admin.audit.kind.label')}>
+      {mainKinds.map(k => (
+        <button
+          key={k.value}
+          type="button"
+          className="adm-chip"
+          data-kind={k.value}
+          aria-pressed={value === k.value}
+          onClick={() => onPick(k.value)}
+        >
+          {t(k.label)}
+        </button>
+      ))}
+      <div className="adm-audit-more-kinds" ref={menu.root}>
+        <button
+          ref={menu.trigger}
+          type="button"
+          className="adm-chip"
+          data-kind="more"
+          aria-pressed={Boolean(picked)}
+          aria-haspopup="menu"
+          aria-expanded={menu.open}
+          onClick={() => menu.setOpen(!menu.open)}
+          onKeyDown={menu.onTriggerKeyDown}
+          title={picked ? t(picked.label) : undefined}
+        >
+          <span className="adm-audit-more-label">{t(picked?.label ?? 'admin.audit.kind.more')}</span>
+          <Icon name="down" size={13} />
+        </button>
+        {menu.open && (
+          <div
+            ref={list}
+            popover="manual"
+            className="ws-menu k-float"
+            role="menu"
+            aria-label={t('admin.audit.kind.more')}
+            onKeyDown={menu.onKeyDown}
+          >
+            {moreKinds.map(k => (
+              <button
+                key={k.value}
+                type="button"
+                role="menuitemradio"
+                aria-checked={value === k.value}
+                className="nav-item"
+                onClick={menu.choose(() => onPick(k.value))}
+              >
+                <span className="lbl">{t(k.label)}</span>
+                <OptionCheck selected={value === k.value} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   )
 }
 
-export function AuditLog({ workspaces, notify }: { workspaces: AdminWorkspace[]; notify: Notify }) {
-  const [list, setList] = useState<AuditList | null>(() => listOfHash(window.location.hash))
+export function AuditLog({ workspaces }: { workspaces: AdminWorkspace[] }) {
+  const [kind, setKind] = useState<KindValue>(() => kindOfHash(window.location.hash))
   useEffect(() => {
-    const onHash = () => setList(listOfHash(window.location.hash))
+    const onHash = () => setKind(kindOfHash(window.location.hash))
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
   /** A pick replaces the address (no history entry), so a reload or a shared link keeps it. */
-  const pickList = (next: AuditList | null) => {
-    setList(next)
-    window.history.replaceState(window.history.state, '', `#admin/audit${next ? `?kind=${next}` : ''}`)
+  const pick = (next: KindValue) => {
+    setKind(next)
+    window.history.replaceState(window.history.state, '', auditHref(next))
   }
-  if (!list) return <AuditEntries workspaces={workspaces} onPickList={pickList} />
   return (
     <>
-      <div className="adm-audit-filters">
-        <KindSelect value={list} onChange={value => pickList(isAuditList(value) ? value : null)} />
-      </div>
-      {list === 'stripe' ? <EventsCard notify={notify} /> : <SetupReports />}
+      <KindChips value={kind} onPick={pick} />
+      {isAuditList(kind) ? <SetupReports /> : <AuditEntries workspaces={workspaces} kind={kind} />}
     </>
   )
 }
@@ -718,26 +780,29 @@ const changedFields = (input: Record<string, unknown>) => {
   return names.length ? fmt().list(names, { type: 'unit', style: 'short' }) : t('admin.audit.notification.none')
 }
 
+/**
+ * Who did it, as the Users list shows a person: the name (the address under it), the address alone when there is no
+ * name; never a raw id. An account deleted since has neither; no account at all is the command line.
+ */
+export function actorLabel(actor: AuditEntry['actor']): string {
+  const name = actor.name?.trim()
+  if (name) return name
+  if (actor.email) return actor.email
+  return t(actor.id ? 'admin.audit.deletedAccount' : 'admin.audit.commandLine')
+}
+
 const today = () => new Date().toISOString().slice(0, 10)
 /** The day after, so "to" includes the whole day picked. */
 const dayAfter = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
 
-function AuditEntries({
-  workspaces,
-  onPickList,
-}: {
-  workspaces: AdminWorkspace[]
-  onPickList: (list: AuditList) => void
-}) {
+function AuditEntries({ workspaces, kind }: { workspaces: AdminWorkspace[]; kind: AuditKind | 'all' }) {
   const t = useT()
   const [filter, setFilter] = useState<{
-    kind: AuditKind | 'all'
     who: string
     workspace: string
     from: string
     to: string
   }>({
-    kind: 'all',
     who: '',
     workspace: 'all',
     from: '',
@@ -750,14 +815,14 @@ function AuditEntries({
 
   const query = useCallback(
     (before?: string): AuditFilter => ({
-      ...(filter.kind !== 'all' ? { kind: filter.kind } : {}),
+      ...(kind !== 'all' ? { kind } : {}),
       ...(filter.who.trim() ? { who: filter.who.trim() } : {}),
       ...(filter.workspace !== 'all' ? { workspace: filter.workspace } : {}),
       ...(filter.from ? { from: filter.from } : {}),
       ...(filter.to ? { to: dayAfter(filter.to) } : {}),
       ...(before ? { before } : {}),
     }),
-    [filter],
+    [filter, kind],
   )
 
   useEffect(() => {
@@ -807,10 +872,6 @@ function AuditEntries({
   return (
     <div className="adm-card">
       <div className="adm-audit-filters">
-        <KindSelect
-          value={filter.kind}
-          onChange={value => (isAuditList(value) ? onPickList(value) : set('kind')(value))}
-        />
         <Input
           className="adm-audit-who"
           value={filter.who}
@@ -873,12 +934,13 @@ function AuditEntries({
                     </time>
                   </td>
                   <th scope="row">
-                    {e.actor.email ?? (e.actor.id ? e.actor.id : t('admin.audit.commandLine'))}
+                    {actorLabel(e.actor)}
+                    {e.actor.name?.trim() && e.actor.email && <span className="adm-sub">{e.actor.email}</span>}
                     {e.impersonatedBy && (
                       <span className="adm-sub">
                         {t('admin.audit.impersonatedBy', {
-                          email: e.impersonatedBy.email ?? '',
-                          known: e.impersonatedBy.email ? 'yes' : 'no',
+                          email: e.impersonatedBy.name?.trim() || e.impersonatedBy.email || '',
+                          known: e.impersonatedBy.name?.trim() || e.impersonatedBy.email ? 'yes' : 'no',
                         })}
                       </span>
                     )}

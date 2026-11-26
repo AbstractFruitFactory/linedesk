@@ -308,7 +308,7 @@ export function AdminMode({ currentUserId, onExit }: Props) {
           />
         ) : null
       case 'audit':
-        return <AuditLog workspaces={ready.workspaces} notify={notify} />
+        return <AuditLog workspaces={ready.workspaces} />
     }
   }
 

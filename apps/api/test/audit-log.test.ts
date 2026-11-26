@@ -7,7 +7,7 @@ import { pruneSet } from '../src/command-log.ts'
 import type { Actor } from '../src/context.ts'
 import { db } from '../src/db.ts'
 import { runAction } from '../src/run-action.ts'
-import { commands } from '@linedesk/db'
+import { commands, user as users } from '@linedesk/db'
 import { and, eq } from 'drizzle-orm'
 import { act, addMember, createWorkspace } from './helpers.ts'
 
@@ -257,5 +257,27 @@ describe('API keys', () => {
     const { entries } = await listAudit(db, { kind: 'integrations', workspaceId: ws.id, limit: 50 })
     expect(entries.find(e => e.what === 'apiKey.revoke')).toMatchObject({ apiKeyName: 'Zapier', input: { apiKeyId } })
     expect(entries.find(e => e.what === 'apiKey.create')?.apiKeyName).toBeUndefined()
+  })
+})
+
+describe('who did it', () => {
+  test('each entry names its person and the admin signed in as them, so the log never shows a raw id (LIN-833)', async () => {
+    const ws = await createWorkspace('Brightwater Plumbing & Heating')
+    await db.update(users).set({ name: 'Mike Brennan' }).where(eq(users.id, ws.owner.userId))
+    const admin = await addMember(ws.id, 'admin')
+    await db.update(users).set({ name: 'Rosa Diaz' }).where(eq(users.id, admin.userId))
+    const created = await act(ws.owner, 'apiKey.create', { name: 'Zapier', role: 'member' })
+    expect(created.status).toBe(200)
+    // As if support had done it signed in as Mike.
+    await db
+      .update(commands)
+      .set({ impersonated_by: admin.userId })
+      .where(and(eq(commands.workspace_id, ws.id), eq(commands.action, 'apiKey.create')))
+
+    const { entries } = await listAudit(db, { kind: 'integrations', workspaceId: ws.id, limit: 50 })
+    expect(entries.find(e => e.what === 'apiKey.create')).toMatchObject({
+      actor: { id: ws.owner.userId, name: 'Mike Brennan', email: expect.any(String) },
+      impersonatedBy: { id: admin.userId, name: 'Rosa Diaz', email: expect.any(String) },
+    })
   })
 })

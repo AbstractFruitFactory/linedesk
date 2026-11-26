@@ -1172,6 +1172,45 @@
   flex: 1 1 140px;
   max-width: 180px;
 }
+/* Its kinds as chips above the card (LIN-833); More holds the less used ones in a small menu. */
+.adm-audit-kinds {
+  margin-bottom: 12px;
+}
+.adm-audit-more-kinds {
+  display: inline-flex;
+}
+.adm-audit-more-kinds .adm-chip {
+  gap: 4px;
+  padding-right: 8px;
+}
+/* A long kind picked from More ("API keys, webhooks and AI agent setup") is cut with …, the full name in its tooltip. */
+.adm-audit-more-label {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* On a phone the chips stay one row that scrolls sideways; the person and workspace each take a line, the dates share
+   one. */
+@media (max-width: 559px) {
+  .adm-chips.adm-audit-kinds {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .adm-audit-kinds > * {
+    flex: none;
+  }
+  .adm-audit-filters > .adm-audit-who,
+  .adm-audit-filters > .k-select {
+    flex: 1 1 100%;
+  }
+  .adm-audit-filters .k-date {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+}
 .adm-audit-more {
   display: flex;
   justify-content: center;

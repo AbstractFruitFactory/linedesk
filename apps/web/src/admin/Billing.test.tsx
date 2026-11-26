@@ -229,7 +229,7 @@ test("Billing's own page: lines like Features under Money and Setup, each a link
   expect(html).toContain('href="#admin/billing/rules"><span>Change</span></a>')
   expect(html).toContain('href="#admin/billing/review"><span>Open</span></a>')
   expect(html).toContain('href="#admin/billing/bills?status=')
-  expect(html).toContain('href="#admin/audit?kind=stripe')
+  expect(html).toContain('href="#admin/billing/events')
   // Sign-up has one place: Sign-up &amp; access.
   expect(html).toContain('href="#admin/access"><span>Open</span></a>')
   expect(html).not.toContain('href="#admin/billing/signup"')
