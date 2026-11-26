@@ -224,8 +224,8 @@ test('a bought number the business forwards to is bought with that forwarding, n
 test('the phone step leads with keeping the business number; a new number to give out comes last', () => {
   // Two cards for everyone; a number already in the carrier account is a link (admins only), not a card.
   expect(phoneOptions).toEqual(['forward', 'new'])
-  expect(existingLinkText('Telnyx')).toBe('Already have a number in Telnyx? Use it')
-  expect(existingLinkText(null)).toBe('Already have a number? Use it')
+  expect(existingLinkText('Telnyx')).toBe('Use a number you already have in Telnyx')
+  expect(existingLinkText(null)).toBe('Use a number you already have')
   const fields = { number: '(503) 555-0142', areaCode: '503', confirmed: true }
   // Every pick-up choice: keeping the number buys a number to forward to, with the forwarding the choice needs.
   for (const pickup of ['no_answer', 'after_hours', 'always'] as const) {
@@ -541,22 +541,23 @@ test("a partner's team reads the client's words on the last step and in the phon
     left: [{ label: "Connect the client's number" }],
   })
   expect(phoneOptionText('forward', 'Maya', null, forClient)).toEqual({
-    title: 'Keep their number, forward calls to Linedesk',
-    description:
-      "The client's customers keep calling the number they know. Linedesk gets Maya its own number, and the client forwards their calls to it once with a short code.",
+    title: "Keep the client's number",
+    description: 'Calls the client misses forward to Maya with a short code.',
   })
   expect(phoneOptionText('new', 'Maya', null, forClient)).toEqual({
-    title: "Get a new number from Linedesk for the client's customers",
-    description:
-      'The client gives this number to their customers, and Maya answers it. Their current number rings as it does today.',
+    title: 'Get a new number',
+    description: 'The client gives it to their customers. Their current number rings as it does today.',
   })
 })
 
 test('the phone options read the same in onboarding and Settings › Phone numbers', () => {
-  expect(phoneOptionText('forward', 'Maya', 'Telnyx').title).toBe('Keep my number, forward calls to Linedesk')
-  expect(phoneOptionText('new', 'Maya', null).title).toBe('Get a new number from Linedesk for my customers')
+  expect(phoneOptionText('forward', 'Maya', 'Telnyx').title).toBe('Keep your number')
+  expect(phoneOptionText('forward', 'Maya', null, undefined, 'forward_all').description).toBe(
+    'Every call forwards to Maya with a short code.',
+  )
+  expect(phoneOptionText('new', 'Maya', null).title).toBe('Get a new number')
   expect(phoneOptionText('existing', 'Maya', 'Twilio').title).toBe('Use a number you have in Twilio')
-  expect(existingLinkText(null)).toBe('Already have a number? Use it')
+  expect(existingLinkText(null)).toBe('Use a number you already have')
 })
 
 test('carrier names come from the provider registry', () => {

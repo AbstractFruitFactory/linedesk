@@ -222,26 +222,18 @@ function Choose({
   return (
     <>
       <div className="ob-body">
-        <h1>
-          {forwarding === 'forward_all'
-            ? t(word('onboarding.phone.choose.titleAll'))
-            : t(word('onboarding.phone.choose.titleMissed'))}
-        </h1>
-        <p className="ob-lede">
-          {forwarding === 'forward_all'
-            ? t('onboarding.phone.choose.ledeAll', { name })
-            : t(word('onboarding.phone.choose.ledeMissed'), { name })}
-        </p>
+        <h1>{t('onboarding.phone.choose.title', { name })}</h1>
+        <p className="ob-lede">{t('onboarding.phone.choose.lede')}</p>
         {nothingToConnect ? (
           // Nothing this member can connect here: only why (numbers are being set up, or where they can be bought)
           // and "Connect later"; no carrier name, no button that cannot do anything.
-          <p className="ob2-note" role="status">
+          <p className="help" role="status">
             {settingUp ? beingSetUpText() : buyUnavailableText(carrier, canAttach, offers)}
           </p>
         ) : option === 'existing' ? (
           <div className="ob-existing">
             <b>{existing.title}</b>
-            <span className="ob2-note">
+            <span className="help">
               {buyable
                 ? existing.description
                 : settingUp
@@ -258,18 +250,18 @@ function Choose({
                   name="ob-mode"
                   checked={option === o}
                   onPick={() => pick(o)}
-                  {...phoneOptionText(o, name, carrier, word)}
+                  {...phoneOptionText(o, name, carrier, word, forwarding)}
                 />
               ))}
             </div>
             {canAttach && (
-              <p className="ob2-note">
+              <p className="help">
                 <LinkButton onClick={() => pick('existing')}>{existingLinkText(carrier)}</LinkButton>
               </p>
             )}
           </>
         )}
-        {dev && option === 'existing' && <p className="ob2-note">{t('onboarding.phone.choose.dev')}</p>}
+        {dev && option === 'existing' && <p className="help">{t('onboarding.phone.choose.dev')}</p>}
         {nothingToConnect ? null : option === 'existing' ? (
           <>
             <FormField
@@ -288,7 +280,7 @@ function Choose({
               />
             </FormField>
             {buyable && (
-              <p className="ob2-note">
+              <p className="help">
                 <LinkButton onClick={toChoices} title={t('onboarding.phone.choose.backToChoicesTip', { key: 'Esc' })}>
                   {t('onboarding.phone.choose.backToChoices')}
                 </LinkButton>
@@ -320,7 +312,7 @@ function Choose({
               </FormField>
             )}
             {!partnerManaged && (
-              <p className="ob2-note">
+              <p className="help">
                 {/* The same note as Settings › Phone numbers: on a bill the first number is in the plan. */}
                 {billedNumberNote(extraNumberCents, status.provider, boughtNumbers) ??
                   priceNote(status.provider, priceCountry(areaCode, country))}
@@ -424,9 +416,12 @@ function Connected({
               ? t(word('onboarding.phone.connected.titleMissed'))
               : t(word('onboarding.phone.connected.titleReady'))}
         </h1>
-        <Note tone="success">
-          {t('onboarding.phone.connected.answers', { name, number: formatNumber(number.e164) })}
-        </Note>
+        {/* Forwarding shows the assistant's number as a row of the number card (ForwardingCheck); said once. */}
+        {!forwards && (
+          <Note tone="success">
+            {t('onboarding.phone.connected.answers', { name, number: formatNumber(number.e164) })}
+          </Note>
+        )}
         {offer && (
           <>
             <p className="ob-lede">
@@ -455,22 +450,27 @@ function Connected({
               onCarrier={setCarrierId}
               pickedByOwner={pickedByOwner}
               lookupOnOpen
+              rows
+              carrierName={carrier?.name ?? null}
+              pickers={
+                <div className="field">
+                  <label htmlFor="ob-carrier" className="ob-label">
+                    {t(word('onboarding.phone.connected.carrier'))}
+                  </label>
+                  <GuidePickers
+                    id="ob-carrier"
+                    country={country}
+                    onCountry={setCountry}
+                    guideId={carrierId}
+                    onGuide={setCarrierId}
+                  />
+                </div>
+              }
             >
-              <div className="field">
-                <label htmlFor="ob-carrier" className="ob-label">
-                  {t(word('onboarding.phone.connected.carrier'))}
-                </label>
-                <GuidePickers
-                  id="ob-carrier"
-                  country={country}
-                  onCountry={setCountry}
-                  guideId={carrierId}
-                  onGuide={setCarrierId}
-                />
-              </div>
+              {/* Outside the Change area: a carrier that can't forward abroad must be read by everyone. */}
               <AbroadWarning e164={number.e164} country={country} guide={carrier} />
               {oldOff && (
-                <p className="ob2-note" role="status">
+                <p className="help" role="status">
                   {oldOff}
                 </p>
               )}
@@ -482,7 +482,7 @@ function Connected({
                   country={country}
                 />
               ) : (
-                <p className="ob2-note">{t(word('onboarding.phone.connected.pickCarrier'))}</p>
+                <p className="help">{t(word('onboarding.phone.connected.pickCarrier'))}</p>
               )}
             </ForwardingCheck>
           </>

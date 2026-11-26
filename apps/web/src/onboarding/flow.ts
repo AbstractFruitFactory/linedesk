@@ -479,12 +479,17 @@ export function phoneOptionText(
   carrier: string | null,
   /** A partner setting up a client's workspace reads the client's words (clientWords.tsx); else the keys as they are. */
   word: Words = same,
+  /** How the business's number forwards (the pick-up choice): every call, or the ones nobody answers. */
+  forwarding: 'forward_conditional' | 'forward_all' = 'forward_conditional',
 ): { title: string; description: string } {
   const { t } = i18n()
   if (option === 'forward')
     return {
-      title: t(word(msg('onboarding.flow.option.forward.title')), { brand: brandName() }),
-      description: t(word(msg('onboarding.flow.option.forward.description')), { name, brand: brandName() }),
+      title: t(word(msg('onboarding.flow.option.keep.title'))),
+      description: t(word(msg('onboarding.flow.option.keep.description')), {
+        name,
+        mode: forwarding === 'forward_all' ? 'all' : 'missed',
+      }),
     }
   if (option === 'existing')
     return {
@@ -494,8 +499,8 @@ export function phoneOptionText(
       description: t(word(msg('onboarding.flow.option.existing.description')), { name }),
     }
   return {
-    title: t(word(msg('onboarding.flow.option.new.title')), { brand: brandName() }),
-    description: t(word(msg('onboarding.flow.option.new.description')), { name }),
+    title: t('onboarding.flow.option.newNumber.title'),
+    description: t(word(msg('onboarding.flow.option.newNumber.description')), { name }),
   }
 }
 

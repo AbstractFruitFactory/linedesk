@@ -8,7 +8,12 @@ import type { Assistant, PhoneNumber } from '@linedesk/db/types'
 import { useT } from '@linedesk/i18n/react'
 import { useEffect, useRef, useState } from 'react'
 import { refreshGoLiveChecklist } from '../inbox/GoLiveChecklist.tsx'
-import { checkResultText, type ForwardedCall, noCheckText } from '../onboarding/forwarding-check.ts'
+import {
+  checkResultText,
+  type ForwardedCall,
+  noCheckText,
+  simulatedNothingDialed,
+} from '../onboarding/forwarding-check.ts'
 import { formatNumber, outboundE164 } from '../onboarding/flow.ts'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
 import { codeOf, rejectionText } from '../shell/rejections.ts'
@@ -278,13 +283,18 @@ function ForwardingRow({
     t('settings.phone.card.forwarding.testingLine', { seconds: FORWARDING_RING_SECONDS })
   ) : state.kind === 'failed' ? (
     <>
-      {[result?.title, result?.next].filter(Boolean).join(' ')}{' '}
+      {result?.next
+        ? t('settings.phone.card.forwarding.failedLine', { title: result.title, next: result.next })
+        : result?.title}{' '}
       <LinkButton onClick={onManage} title={t('settings.phone.card.forwarding.codesTip')}>
         {t('settings.phone.card.forwarding.forwardingCodes')}
       </LinkButton>
     </>
   ) : simulated ? (
-    checkResultText(test.check!, assistant, number.mode === 'forward_all').title
+    <>
+      {checkResultText(test.check!, assistant, number.mode === 'forward_all').title}{' '}
+      <span className="k-value">{simulatedNothingDialed()}</span>
+    </>
   ) : canEdit && test.available === false && state.kind !== 'works' ? (
     noCheckText(assistant)
   ) : undefined

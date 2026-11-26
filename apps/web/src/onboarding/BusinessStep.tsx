@@ -343,10 +343,11 @@ function FindBusiness({
             <ProblemNote problem={providerProblem({ provider: 'llm', reason: 'config' }, 'search')} admin />
           )}
           {canSearch && (
-            <p className="ob2-row ob-tight">
-              <Button size="lg" variant="ghost" onClick={() => setPhase({ kind: 'find' })}>
+            // The same quiet link as "Enter your details yourself" on the search side.
+            <p className="ob-biz-manual">
+              <LinkButton onClick={() => setPhase({ kind: 'find' })}>
                 {t('onboarding.business.manual.searchGoogle')}
-              </Button>
+              </LinkButton>
             </p>
           )}
         </>

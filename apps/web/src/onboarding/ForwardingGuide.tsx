@@ -17,7 +17,6 @@ import {
   guidesForCountry,
   hasForwardingCountry,
   OTHER_COUNTRY,
-  phoneChecklist,
   phoneCountryName,
   preselectForwardingCountry,
   type ResolvedCode,
@@ -33,7 +32,9 @@ import { ExternalLink } from '../ui/AppLink.tsx'
 import { optionGroups } from '../ui/controls.tsx'
 import { FoldOut } from '../ui/FoldOut.tsx'
 import { useActiveOptionInView, useAnchoredList } from '../ui/floating.ts'
+import { Card } from '../ui/form.tsx'
 import { cx, Icon } from '../ui/kit.tsx'
+import { SettingRow, SettingRows } from '../ui/SettingRow.tsx'
 import { encodeQr, qrPath } from '../ui/qr.ts'
 import { useMediaQuery } from '../ui/useMediaQuery.ts'
 import { CopyButton } from './Frame.tsx'
@@ -455,8 +456,9 @@ export function QrCode({ text, size = 148, label }: { text: string; size?: numbe
 const codesText = (codes: readonly ResolvedCode[]) => codes.map(c => c.code).join(', ')
 
 /**
- * The instruction for `guide` to forward to `e164` in `mode`. `compact` (Settings) leaves out the phone checklist
- * and shows the extras folded.
+ * The instruction for `guide` to forward to `e164` in `mode`, as one card: the code as a row with Copy (and Dial on
+ * Android), how to turn it off said once, one help line; the QR code and "Good to know" folded away. `compact`
+ * (Settings) also folds a phone system's steps.
  */
 export function ForwardingSteps({
   guide,
@@ -479,25 +481,19 @@ export function ForwardingSteps({
   const steps = forwardingInstructions(guide, mode, e164, country, i18n())
   // The way that works on every phone is typing the code in the Phone app: an iPhone blocks links that turn on call
   // forwarding (Apple's call forwarding guide), so a tel: link (Dial, the QR code) is only an extra for Android. A
-  // laptop shows a QR code that opens the dialer on an Android phone.
+  // laptop shows a QR code (folded away) that opens the dialer on an Android phone.
   const coarse = useMediaQuery('(pointer: coarse)')
   const path = dialPath(navigator.userAgent, navigator.maxTouchPoints ?? 0, coarse)
-  const touch = path !== 'qr'
-  // Which code the QR code dials; back to the first for another carrier or mode.
-  const qrKey = `${guide.id}:${mode}`
-  const [qr, setQr] = useState({ key: qrKey, index: 0 })
-  const qrIndex = qr.key === qrKey ? qr.index : 0
-  const setQrIndex = (index: number) => setQr({ key: qrKey, index })
 
   const system = guide.kind === 'phone_system'
   if (!steps) {
     // A phone system that forwards only the other kind of call: say which one fits, so the owner can switch the mode.
     const other = guideModes(guide)[0]
     return (
-      <div className="fg-card">
+      <Card className="fg-guide">
         <p className="fg-none">{guide.note ?? t('onboarding.forwarding.noSteps', { carrier: guide.name })}</p>
         {system && other && (
-          <p className="fg-meta">
+          <p className="help">
             {t('onboarding.forwarding.systemOtherMode', {
               system: guide.name,
               mode: other === 'forward_all' ? 'all' : 'missed',
@@ -505,120 +501,134 @@ export function ForwardingSteps({
           </p>
         )}
         <Sources guide={guide} />
-      </div>
+      </Card>
     )
   }
 
   const mobile = guide.kind === 'mobile'
-  const qrCode = steps.how === 'dial' ? (steps.on[qrIndex] ?? steps.on[0]) : undefined
-  return (
-    <div className="fg-card">
-      {steps.how === 'dial' ? (
-        <>
-          <p className="fg-lead">
-            {mobile
-              ? t('onboarding.forwarding.leadMobile', { count: steps.on.length })
-              : t('onboarding.forwarding.leadDesk', { count: steps.on.length })}
-          </p>
-          <div className={cx('fg-dial', mobile && !touch && 'with-qr')}>
-            <ol className="fg-codes">
-              {steps.on.map((c, i) => (
-                <li key={c.code} className={cx(mobile && !touch && i === qrIndex && steps.on.length > 1 && 'on')}>
-                  <span className="fg-code">
-                    <b>{c.code}</b>
-                    {c.when && <span className="help">{c.when}</span>}
-                  </span>
-                  <span className="fg-acts">
-                    <CopyButton text={c.code} label={t('common.copy.copy')} />
-                    {mobile && path === 'dial' && (
-                      <a
-                        className="k-btn k-btn-ghost k-btn-sm"
-                        href={c.href}
-                        title={t('onboarding.forwarding.dialTitle')}
-                      >
-                        <Icon name="phone" size={14} />
-                        <span>{t('onboarding.forwarding.dial')}</span>
-                      </a>
-                    )}
-                    {mobile && !touch && steps.on.length > 1 && (
-                      <button
-                        type="button"
-                        className="k-btn k-btn-ghost k-btn-sm"
-                        aria-pressed={i === qrIndex}
-                        title={t('onboarding.forwarding.showQrTitle')}
-                        onClick={() => setQrIndex(i)}
-                      >
-                        <span>{t('onboarding.forwarding.showQr')}</span>
-                      </button>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ol>
-            {mobile && !touch && qrCode && (
-              <figure className="fg-qr-box">
-                <QrCode text={qrCode.href} label={t('onboarding.forwarding.qrLabel', { code: qrCode.code })} />
-                <figcaption>{t('onboarding.forwarding.qrCaption', { code: qrCode.code })}</figcaption>
-              </figure>
-            )}
-          </div>
-          <p className="fg-meta">
-            <T
-              k={
-                steps.off.length > 0
-                  ? steps.check.length > 0
-                    ? 'onboarding.forwarding.offCodesCheck'
-                    : 'onboarding.forwarding.offCodes'
-                  : steps.check.length > 0
-                    ? 'onboarding.forwarding.offAskCheck'
-                    : 'onboarding.forwarding.offAsk'
-              }
-              values={{
-                off: codesText(steps.off),
-                check: codesText(steps.check),
-                carrier: guide.name,
-                code: chunks => <code>{chunks}</code>,
-              }}
-            />
-          </p>
-        </>
-      ) : (
-        <>
-          <p className="fg-lead">{t('onboarding.forwarding.leadSettings', { where: steps.where })}</p>
-          {steps.portal ? (
-            <SystemSteps
-              guide={guide}
-              portal={steps.portal}
-              steps={steps.on}
-              mainNumber={steps.mainNumber}
-              open={!compact}
-            />
-          ) : (
-            <StepList steps={steps.on} />
-          )}
-          {system && testable && <p className="fg-then">{t('onboarding.forwarding.thenTest')}</p>}
-          <p className="fg-meta">
-            {steps.check
-              ? t('onboarding.forwarding.settingsOffCheck', { steps: steps.off.join(' '), where: steps.check })
-              : t('onboarding.forwarding.settingsOff', { steps: steps.off.join(' ') })}
-          </p>
-        </>
-      )}
-      {guide.note && <p className="fg-meta">{guide.note}</p>}
-      {(guide.pitfalls.length > 0 || (mobile && !compact)) && (
-        <FoldOut className="fg-more" defaultOpen={!compact} summary={t('onboarding.forwarding.goodToKnow')}>
-          <ul>
-            {guide.pitfalls.map(p => (
-              <li key={p}>{p}</li>
-            ))}
-            {mobile && !compact && (
-              <li>{t('onboarding.forwarding.checklist', { checklist: phoneChecklist.join(' ') })}</li>
-            )}
-          </ul>
-        </FoldOut>
+  const extras = (guide.pitfalls.length > 0 || guide.sources.length > 0) && (
+    // Good to know: closed, with the sources inside (help on demand, rule 16).
+    <FoldOut className="fg-more" summary={t('onboarding.forwarding.goodToKnow')}>
+      {guide.pitfalls.length > 0 && (
+        <ul>
+          {guide.pitfalls.map(p => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
       )}
       <Sources guide={guide} />
-    </div>
+    </FoldOut>
+  )
+  if (steps.how !== 'dial')
+    return (
+      <Card className="fg-guide" title={t('onboarding.forwarding.titleSettings', { where: steps.where })}>
+        {steps.portal ? (
+          <SystemSteps
+            guide={guide}
+            portal={steps.portal}
+            steps={steps.on}
+            mainNumber={steps.mainNumber}
+            open={!compact}
+          />
+        ) : (
+          <StepList steps={steps.on} />
+        )}
+        {system && testable && <p className="fg-then">{t('onboarding.forwarding.thenTest')}</p>}
+        <p className="help">
+          {steps.check
+            ? t('onboarding.forwarding.settingsOffCheck', { steps: steps.off.join(' '), where: steps.check })
+            : t('onboarding.forwarding.settingsOff', { steps: steps.off.join(' ') })}
+        </p>
+        {guide.note && <p className="help">{guide.note}</p>}
+        <div className="fg-folds">{extras}</div>
+      </Card>
+    )
+
+  // How to turn it off (and check it): said once, under the only code, or under the list of codes.
+  const off = (
+    <T
+      k={
+        steps.off.length > 0
+          ? steps.check.length > 0
+            ? 'onboarding.forwarding.offCodesCheck'
+            : 'onboarding.forwarding.offCodes'
+          : steps.check.length > 0
+            ? 'onboarding.forwarding.offAskCheck'
+            : 'onboarding.forwarding.offAsk'
+      }
+      values={{
+        off: codesText(steps.off),
+        check: codesText(steps.check),
+        carrier: guide.name,
+        code: chunks => <code>{chunks}</code>,
+      }}
+    />
+  )
+  const single = steps.on.length === 1
+  const qr = mobile && path === 'qr'
+  return (
+    <Card
+      className="fg-guide"
+      title={
+        mobile
+          ? t('onboarding.forwarding.titleMobile', { count: steps.on.length })
+          : t('onboarding.forwarding.titleDesk', { count: steps.on.length })
+      }
+    >
+      <SettingRows className="fg-codes">
+        {steps.on.map(c => (
+          <SettingRow
+            key={c.code}
+            title={<span className="fg-code">{c.code}</span>}
+            description={
+              single ? (
+                <>
+                  {c.when && `${t('onboarding.forwarding.whenSentence', { when: c.when })} `}
+                  {off}
+                </>
+              ) : (
+                c.when
+              )
+            }
+            control={
+              <>
+                {mobile && path === 'dial' && (
+                  <a
+                    className="k-btn k-btn-secondary k-btn-sm"
+                    href={c.href}
+                    title={t('onboarding.forwarding.dialTitle')}
+                  >
+                    <Icon name="phone" size={14} />
+                    <span>{t('onboarding.forwarding.dial')}</span>
+                  </a>
+                )}
+                <CopyButton text={c.code} label={t('common.copy.copy')} />
+              </>
+            }
+          />
+        ))}
+      </SettingRows>
+      {!single && <p className="help">{off}</p>}
+      <p className="help">
+        {mobile && path === 'copy' ? t('onboarding.forwarding.typeHelp') : t('onboarding.forwarding.dialHelp')}
+      </p>
+      {guide.note && <p className="help">{guide.note}</p>}
+      <div className="fg-folds">
+        {qr && (
+          <FoldOut className="fg-scan" summary={t('onboarding.forwarding.scanToDial')}>
+            <div className="fg-qrs">
+              {steps.on.map(c => (
+                <figure key={c.code} className="fg-qr-box">
+                  <QrCode text={c.href} size={120} label={t('onboarding.forwarding.qrLabel', { code: c.code })} />
+                  {!single && <figcaption>{c.code}</figcaption>}
+                </figure>
+              ))}
+            </div>
+          </FoldOut>
+        )}
+        {extras}
+      </div>
+    </Card>
   )
 }
 
@@ -667,9 +677,9 @@ function SystemSteps({
       </a>
       <FoldOut className="fg-stepwise" defaultOpen={open} summary={t('settings.keyConnect.stepByStep')}>
         <StepList steps={steps} />
-        {mainNumber && <p className="fg-meta">{mainNumber}</p>}
+        {mainNumber && <p className="help">{mainNumber}</p>}
         {help && (
-          <p className="fg-meta">
+          <p className="help">
             <T
               k="onboarding.forwarding.officialHelp"
               values={{
@@ -685,6 +695,7 @@ function SystemSteps({
 }
 
 function Sources({ guide }: { guide: ForwardingGuide }) {
+  if (guide.sources.length === 0) return null
   const links = (
     <>
       {guide.sources.map((s, i) => (

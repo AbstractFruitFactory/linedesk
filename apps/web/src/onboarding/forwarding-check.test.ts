@@ -4,9 +4,10 @@ import { checkResultText, forwardingUnverified, lineText, lookupGuide, ownerPick
 describe('forwarding check results', () => {
   test('works says how long it rang, and has nothing more to do', () => {
     expect(checkResultText({ status: 'works', ringSeconds: 18, detail: null }, 'Maya')).toEqual({
-      title: 'Verified: calls you don’t answer reach Maya after about 18 seconds.',
+      title: 'Calls you don’t answer reach Maya after about 18 seconds.',
       next: null,
       ok: true,
+      tone: 'success',
     })
   })
 
@@ -22,6 +23,7 @@ describe('forwarding check results', () => {
     ] as const) {
       const text = checkResultText({ status, ringSeconds: null, detail: null }, 'Maya')
       expect(text.ok).toBe(false)
+      expect(text.tone).not.toBe('success')
       expect(text.next).toBeTruthy()
     }
     expect(
@@ -34,13 +36,17 @@ describe('forwarding check results', () => {
 
   test('a simulated check (development carrier) never reads as verified', () => {
     expect(checkResultText({ status: 'works', ringSeconds: 3, detail: null, simulated: true }, 'Maya')).toEqual({
-      title: 'Simulated: calls you don’t answer would reach Maya.',
+      title: 'Calls you don’t answer would reach Maya.',
       next: null,
       ok: false,
+      tone: 'neutral',
     })
   })
 
   test('a line that does not forward missed calls offers forward-all and the assistant’s own number', () => {
+    expect(checkResultText({ status: 'rang_through', ringSeconds: null, detail: null }, 'Maya').next).toMatch(
+      /give out Maya’s number\.$/,
+    )
     expect(checkResultText({ status: 'rang_through', ringSeconds: null, detail: null }, 'Maya').fixes).toEqual([
       'forward_all',
       'new',
@@ -52,7 +58,7 @@ describe('forwarding check results', () => {
 
   test('forward-all speaks of every call, not the unanswered ones', () => {
     expect(checkResultText({ status: 'works', ringSeconds: null, detail: null }, 'Maya', true).title).toBe(
-      'Verified: calls to your number reach Maya.',
+      'Calls to your number reach Maya.',
     )
     expect(checkResultText({ status: 'rang_through', ringSeconds: null, detail: null }, 'Maya', true).next).toMatch(
       /forward-all code/,

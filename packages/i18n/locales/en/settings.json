@@ -1546,6 +1546,7 @@
   "phone.card.forwarding.checked": "Works · checked {date}",
   "phone.card.forwarding.codesTip": "The code to dial on your business phone, and the check step by step",
   "phone.card.forwarding.failed": "Last test didn't work",
+  "phone.card.forwarding.failedLine": "{title}. {next}",
   "phone.card.forwarding.forwardingCodes": "Forwarding codes",
   "phone.card.forwarding.test": "Test forwarding",
   "phone.card.forwarding.testAgain": "Test again",

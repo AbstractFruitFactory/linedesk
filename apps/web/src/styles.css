@@ -100,7 +100,9 @@ body { margin: 0; font-family: var(--font-sans); background: var(--bg); color: v
 .k-note-text a:not(.k-btn), .k-note-text .k-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 /* A note with actions: the icon, the text's first line and the buttons share one centre line; when the text needs the
    room, the buttons move below it, at the right. */
-.k-note-action { flex: none; margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.k-note-action { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2); }
+/* Narrow: the actions get a line of their own under the text (at the right), and wrap there instead of overflowing. */
+@media (max-width: 560px) { .k-note-action { flex-basis: 100%; } }
 .k-note-info { background: var(--info-soft); }
 .k-note-info .k-note-icon { color: var(--info); }
 .k-note-success .k-note-icon { color: var(--ink); }
@@ -1579,16 +1581,11 @@ dd.copy:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 /* Forwarding check (onboarding phone step and Settings, Phone numbers) */
 .fc { display: grid; gap: 8px; }
-.fc-result { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-hover); font-size: 13px; line-height: 19px; }
-.fc-result.ok { background: var(--highlight); color: var(--highlight-ink); }
-.fc-result > span { display: grid; gap: 2px; }
-.fc-result b { font-weight: 500; }
-.fc-next { color: var(--ink-muted); }
-/* A failed check's fixes (forward every call, give out the assistant's number): buttons under its advice. */
-.fc-fixes { margin-top: 6px; flex-wrap: wrap; }
-/* Development carrier: a quiet marker, never alarming, so a made-up result is never read as a real one. */
-.fc-sim { display: inline-block; margin-left: 8px; padding: 0 6px; border: 1px solid var(--line); border-radius: var(--radius-xs); color: var(--ink-muted); font-size: 11px; line-height: 18px; font-weight: 400; }
-.fc-result .fc-sim { margin-left: 0; justify-self: start; }
+/* The number card's Change area (ForwardingCheck, rows): the field, the lookup's words and the carrier pickers. */
+.fc-change { display: grid; gap: 8px; }
+/* Check forwarding, then the one thing to do first, with its "?" (the phone checklist). */
+.fc-check { flex-wrap: wrap; gap: 8px 12px; }
+.fc-screening { display: inline-flex; align-items: center; gap: 4px; }
 
 /* Buttons that open an AI client (ui/ClientLink.tsx): side by side, wrapping on a phone. */
 .client-links {
