@@ -161,6 +161,7 @@
   "saveBar.undoTip": "Annuler les modifications",
   "search.button": "Rechercher",
   "search.closeTip": "Fermer la recherche ({key})",
+  "search.noneLine": "{message}. <clear>Effacer la recherche</clear>",
   "searchSelect.noMatch": "Aucun résultat pour « {query} ».",
   "searchSelect.placeholder": "Rechercher",
   "searchSelect.searchLabel": "Rechercher : {label}",
