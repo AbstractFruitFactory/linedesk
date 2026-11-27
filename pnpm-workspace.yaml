@@ -9,3 +9,8 @@ ignoredBuiltDependencies:
   - '@livekit/blingfire'
   - '@livekit/local-inference'
   - esbuild
+
+# Supply chain: no package version younger than 3 days (in minutes). Most hijacked npm releases are found and pulled
+# within hours to days. A security fix that cannot wait goes into minimumReleaseAgeExclude with a comment why, and out
+# again once it is 3 days old.
+minimumReleaseAge: 4320
