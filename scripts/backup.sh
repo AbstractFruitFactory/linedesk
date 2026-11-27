@@ -43,8 +43,10 @@ trap 'rm -rf "$work"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+# The dumps only: base/ and wal/ (WAL archiving, docs/backups-wal.md) hold thousands of files, and walking them made
+# every listing and the old-backup cleanup take over 10 minutes.
 if [ "${1:-}" = --list ]; then
-  rclone lsl "$target"
+  rclone lsl --max-depth 1 "$target"
   exit 0
 fi
 
@@ -71,5 +73,5 @@ else
 fi
 rclone copyto "/work/$name" "$target/$name"
 log "deleting backups older than $keep_days days"
-rclone delete --min-age "${keep_days}d" --include 'linedesk-*.dump' --include 'linedesk-*.dump.age' "$target"
+rclone delete --max-depth 1 --min-age "${keep_days}d" --include 'linedesk-*.dump' --include 'linedesk-*.dump.age' "$target"
 log "done: $target/$name"

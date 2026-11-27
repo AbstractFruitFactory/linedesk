@@ -31,7 +31,7 @@ Postgres stays on its internal network with no keys and no internet: only the ho
 1. `backup.env` set up and the nightly backup working ([self-hosting.md](self-hosting.md#backups)).
 2. `.env`: append `:docker-compose.wal.yml` to `COMPOSE_FILE`, then `scripts/deploy.sh --no-build`. Postgres is recreated with the new settings at a moment without calls (the deploy waits for one).
 3. `sudo ops/server/setup.sh` (it enables both timers once it sees the file in `COMPOSE_FILE`).
-4. `scripts/wal-base-backup.sh` once, so there is a base backup today; `scripts/backup.sh --list` shows `base/` and `wal/`.
+4. `scripts/wal-base-backup.sh` once, so there is a base backup today; its last line names the upload in `base/`. (`scripts/backup.sh --list` shows only the nightly dumps, not `base/` and `wal/`.)
 
 Encrypted backups: set `BACKUP_AGE_RECIPIENT` in `backup.env` (Security, above); the next run of each timer encrypts. The host needs `age` (`apt install age`).
 
