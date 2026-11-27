@@ -7,6 +7,7 @@
 #   scripts/wal-restore.sh '2026-11-14 09:41:00+00'         # to a moment (UTC), e.g. just before a mistake
 #   scripts/wal-restore.sh --yes [...]                      # without asking
 #   WAL_RESTORE_TIMEOUT=3600 scripts/wal-restore.sh         # seconds the replay may take (default 1800)
+#   BACKUP_AGE_IDENTITY=/path/to/key.txt scripts/wal-restore.sh   # encrypted backups: the age private key
 # Calls cannot be answered while it runs (minutes for a small database). The nightly pg_dump backups
 # (scripts/backup.sh, docs/self-hosting.md "Backups") stay as a second, independent way back.
 set -euo pipefail
@@ -37,8 +38,17 @@ mapfile -t args < <(docker inspect -f '{{range .Config.Cmd}}{{println .}}{{end}}
 
 cutoff=99999999T999999Z
 [ -z "$target_time" ] || cutoff=$(date -u -d "${target_time% UTC}" +%Y%m%dT%H%M%SZ)
-base=$(rclone lsf --include 'base-*.tar.gz' "$base_target" | sort | awk -v c="base-$cutoff" '$0 < c' | tail -n 1)
+base=$(rclone lsf --include 'base-*.tar.gz' --include 'base-*.tar.gz.age' "$base_target" | sort | awk -v c="base-$cutoff" '$0 < c' | tail -n 1)
 [ -n "$base" ] || { echo "wal-restore: no base backup before ${target_time:-now} in $base_target" >&2; exit 1; }
+# Encrypted backups (a base backup or WAL ending in .age) need the private key; checked before anything stops.
+identity=${BACKUP_AGE_IDENTITY:-}
+if [ -n "$age_recipient" ] || [[ "$base" == *.age ]]; then
+  if [ -z "$identity" ] || [ ! -r "$identity" ]; then
+    echo "wal-restore: the backups are encrypted: set BACKUP_AGE_IDENTITY to the age private key file" >&2
+    exit 1
+  fi
+  command -v age >/dev/null || { echo "wal-restore: age is not installed (apt install age)" >&2; exit 1; }
+fi
 log "base backup $base, then WAL up to ${target_time:-the end of the archive}"
 if [ "$yes" = 0 ]; then
   read -r -p "This replaces the database of $(pwd) (calls stop for a few minutes). Type restore: " answer
@@ -60,11 +70,23 @@ if postgres_running; then
 fi
 docker compose stop postgres
 log "uploading what was still on this server, then downloading"
-rclone_volume="$walarchive:/wal"
-rclone move /wal "$wal_target" --include '*.gz' --checksum
-rclone_volume=
-rclone copyto "$base_target/$base" /work/base.tar.gz
-rclone copy "$wal_target" /work/wal --include '*.gz'
+upload_archived_wal "$walarchive"
+if [[ "$base" == *.age ]]; then
+  rclone copyto "$base_target/$base" /work/base.tar.gz.age
+  age -d -i "$identity" -o "$work/base.tar.gz" "$work/base.tar.gz.age"
+  rm -f "$work/base.tar.gz.age"
+else
+  rclone copyto "$base_target/$base" /work/base.tar.gz
+fi
+rclone copy "$wal_target" /work/wal --include '*.gz' --include '*.gz.age'
+# Encrypted segments back to the gzipped files Postgres's restore_command reads.
+while IFS= read -r f; do
+  [ -n "$identity" ] || { echo "wal-restore: $(basename "$f") is encrypted: set BACKUP_AGE_IDENTITY to the age private key file" >&2; exit 1; }
+  age -d -i "$identity" -o "${f%.age}" "$f"
+  # Postgres reads them as its own user in the container; $work itself stays private to this user.
+  chmod 644 "${f%.age}"
+  rm -f "$f"
+done < <(find "$work/wal" -name '*.gz.age')
 log "$(find "$work/wal" -name '*.gz' | wc -l) WAL files"
 
 # The data before the restore, readable by the caller only, in a directory of its own.
@@ -145,9 +167,7 @@ until docker compose exec -T postgres pg_isready -U "$pg_user" -q 2>/dev/null; d
 docker compose up -d --force-recreate electric api
 docker compose up -d
 log "uploading the new timeline and a fresh base backup, so a second restore starts from here"
-rclone_volume="$walarchive:/wal"
-rclone move /wal "$wal_target" --include '*.gz' --checksum
-rclone_volume=
+upload_archived_wal "$walarchive"
 WAL_LOCK_HELD=1 scripts/wal-base-backup.sh
 trap - EXIT
 rm -rf "$work"

@@ -8,11 +8,11 @@
 for name in BACKUP_S3_ENDPOINT BACKUP_S3_BUCKET BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY; do
   [ -n "$(setting "$name")" ] || { echo "wal: $name is not set (backup.env, docs/self-hosting.md \"Backups\")" >&2; exit 1; }
 done
-# Encrypted backups would need each segment encrypted too; not built (yet), so it refuses rather than upload plain WAL.
-[ -z "$(setting BACKUP_AGE_RECIPIENT)" ] || {
-  echo "wal: WAL archiving does not encrypt yet, and BACKUP_AGE_RECIPIENT asks for encrypted backups" >&2
-  exit 1
-}
+# Encrypted backups (BACKUP_AGE_RECIPIENT, the age public key, as for the dumps): every WAL segment and base backup is
+# encrypted on the host before it leaves (`*.gz.age`, `base-*.tar.gz.age`); only the private key (off the server)
+# reads them. Without it, everything is uploaded as it is.
+age_recipient=$(setting BACKUP_AGE_RECIPIENT)
+[ -z "$age_recipient" ] || command -v age >/dev/null || { echo "wal: BACKUP_AGE_RECIPIENT is set, but age is not installed (apt install age)" >&2; exit 1; }
 prefix=$(setting BACKUP_S3_PREFIX)
 prefix=${prefix:-linedesk/}
 # shellcheck disable=SC2034 # used by the scripts that source this
@@ -61,3 +61,43 @@ check_system_id() {
     exit 1
   fi
 }
+
+# Encrypted WAL waits here between "out of the volume" and "in the bucket", so a failed upload loses nothing (the next
+# run tries again). It holds only encrypted files. The timer's state directory; a run by hand uses the same one.
+wal_spool=${STATE_DIRECTORY:-/var/lib/linedesk-wal}/spool
+mkdir -p "$wal_spool" 2>/dev/null || { wal_spool=/var/tmp/linedesk-wal-spool-$(id -u); mkdir -p "$wal_spool"; }
+chmod 700 "$wal_spool"
+
+# A shell command in a throwaway container (the rclone image, already on the host) with a volume mounted (`name:/path`).
+in_volume() { docker run --rm --network none -v "$1" --entrypoint sh rclone/rclone:1.68.2 -c "$2"; }
+
+# Every finished segment in the volume `walarchive` to the bucket, then gone from the volume. Plain: one rclone move
+# (deleted once uploaded and its checksum matches). Encrypted: each segment is read out of the volume, encrypted into
+# the spool on the host, and only then removed from the volume; then the spool is moved up the same way.
+# $1: the volume. Returns rclone's exit code.
+upload_archived_wal() {
+  local volume=$1 rc=0 f
+  if [ -z "$age_recipient" ]; then
+    rclone_volume="$volume:/wal"
+    rclone move /wal "$wal_target" --include '*.gz' --checksum || rc=$?
+    rclone_volume=
+    return "$rc"
+  fi
+  # Called as `upload_archived_wal ... || rc=$?`, so `set -e` does not apply in here: every step checks itself, and a
+  # segment leaves the volume only once its encrypted copy is complete in the spool.
+  local names
+  # shellcheck disable=SC2016 # expanded by the container's shell
+  names=$(in_volume "$volume:/wal:ro" 'cd /wal && for f in *.gz; do [ -f "$f" ] && echo "$f"; done; true') || return 1
+  for f in $names; do
+    [[ "$f" =~ ^[0-9A-Za-z._-]+\.gz$ ]] || { echo "wal: unexpected file in the archive volume: $f" >&2; return 1; }
+    in_volume "$volume:/wal:ro" "cat /wal/$f" | age -r "$age_recipient" -o "$wal_spool/$f.age.tmp" || return 1
+    mv "$wal_spool/$f.age.tmp" "$wal_spool/$f.age" || return 1
+    in_volume "$volume:/wal" "rm -f /wal/$f" || return 1
+  done
+  rm -f "$wal_spool"/*.tmp
+  rclone_volume="$wal_spool:/spool"
+  rclone move /spool "$wal_target" --include '*.gz.age' --checksum || rc=$?
+  rclone_volume=
+  return "$rc"
+}
+

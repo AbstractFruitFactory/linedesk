@@ -15,14 +15,14 @@ volume=$(postgres_volume /walarchive)
 check_system_id
 
 # Upload first, so a full disk is freed even when something else is wrong; each file is deleted once uploaded and
-# its checksum matches.
+# its checksum matches (encrypted first when BACKUP_AGE_RECIPIENT is set, wal-settings.sh).
 rc=0
-rclone_volume="$volume:/wal"
-rclone move /wal "$wal_target" --include '*.gz' --checksum || rc=$?
+upload_archived_wal "$volume" || rc=$?
 problem=""
-[ "$rc" = 0 ] || problem="upload failed (rclone exit $rc)"
-# Waiting segments: anything still there 15 minutes later is not getting out.
+[ "$rc" = 0 ] || problem="upload failed (exit $rc)"
+# Waiting segments: anything still there 15 minutes later is not getting out (in the volume, or encrypted in the spool).
 waiting=$(docker compose exec -T postgres find /walarchive -name '*.gz' -mmin +15 | wc -l)
+waiting=$((waiting + $(find "$wal_spool" -name '*.gz.age' -mmin +15 | wc -l)))
 [ "$waiting" = 0 ] || problem="${problem:+$problem; }$waiting segments wait over 15 minutes"
 # Postgres's own view: an archive_command that fails keeps the WAL in pg_wal (the disk fills) and is retried.
 failing=$(psql_stack "select coalesce(last_failed_time > coalesce(last_archived_time, '-infinity'), false) || ' ' || coalesce(last_failed_wal, '') from pg_stat_archiver")
