@@ -76,6 +76,8 @@ const expectedRights: Record<Right, readonly string[]> = {
     'call.export',
     // Outbound AI calls (LIN-873): they cost money and reach people outside the business.
     'call.dial',
+    // Live call steering (LIN-873): the business's instruction for a running call, read by the assistant.
+    'call.guide',
     'assistant.update',
     // Call email routing (LIN-369): who gets which call, and the outside addresses it may name.
     'emailRouting.get',

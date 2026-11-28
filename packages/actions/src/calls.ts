@@ -276,6 +276,41 @@ export const callDial = defineAction({
   logged: 'ids',
 })
 
+/** Most one `call.guide` instruction may hold. */
+export const CALL_GUIDE_MAX = 1000
+/** The LiveKit data topic the API sends `call.guide` instructions on (apps/api/src/call-guide.ts). */
+export const CALL_GUIDE_TOPIC = 'linedesk.guide'
+
+/**
+ * Steer a running phone call (LIN-873): the API sends `instruction` to the voice agent in the call's room, and the
+ * assistant follows it from then on. For an AI agent that watches the call over MCP (calls_get with since_ms). Owners
+ * and admins only, like call.dial: what the assistant says reaches a person outside the business.
+ */
+export const callGuide = defineAction({
+  name: 'call.guide',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    'Give the assistant a new instruction during a running phone call (one that has not ended; see calls_get, `live`). It follows it from then on, over the call\'s goal where they differ, and acts on it at once when it is not speaking. `instruction`: in full sentences, as you would tell a colleague on the call (e.g. "Offer Thursday at 2 pm instead; Monday is taken."). The call\'s transcript shows it as an instruction line. A call keeps the last 10 instructions.',
+  input: z.object({
+    callId: z.string().min(1),
+    instruction: z.string().trim().min(1).max(CALL_GUIDE_MAX),
+  }),
+  permission: 'call:dial',
+  public: true,
+  logged: 'ids',
+})
+
+/**
+ * What the API sends the voice agent for `call.guide`, as JSON on CALL_GUIDE_TOPIC. `by`: who sent it (a member's or
+ * an API key's name; null: unknown). `sig`: HMAC-SHA256 with the install's LiveKit secret over callGuideSigned, so a
+ * packet from anyone else in the room (a browser test call) is ignored.
+ */
+export type CallGuidePacket = { instruction: string; at: string; by: string | null; sig: string }
+
+/** The text `CallGuidePacket.sig` signs: the room binds it to one call. */
+export const callGuideSigned = (room: string, packet: Omit<CallGuidePacket, 'sig'>) =>
+  JSON.stringify([room, packet.at, packet.by, packet.instruction])
+
 /** What the voice agent reads from the job metadata of a room `call.dial` started (apps/api/src/outbound-call.ts). */
 export type OutboundDialMetadata = {
   source: 'outbound'

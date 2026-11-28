@@ -42,6 +42,14 @@ An AI agent with a workspace key (owner or admin role) or a personal key asks th
 - **How it runs:** the API starts the voice agent in a new room (`outbound-<uuid>`) through LiveKit's `AgentDispatchService/CreateDispatch`, with whom to call and why in the dispatch metadata (set with the install's LiveKit key, so no client can write it). The agent registers the call (`call.startOutbound`, agent only: direction `out`, `from_number` the business number, `to_number` the person), then dials through the same trunk a warm transfer from that number uses and shows the business number. Only after the pickup does the assistant speak: the first sentence, then the conversation with the goal added to its instructions for this call (`outboundInstructions`). Nobody answering, busy or refused: the call is filed with a system line and the room closes.
 - **Limits:** 5 a minute and 200 a day per workspace (`DIALS_PER_MINUTE`, `DIALS_PER_DAY`), besides the workspace's spending cap, billing and live-call limit, which apply as for any phone call.
 - **After the call:** like every call: `calls_list` and `calls_get` (transcript, summary), the call-end webhook (`direction: "out"`), the inbox.
+- **Watching a running call:** `calls_get` answers `live: true` while the call has not ended; its transcript grows as the agent writes it. Poll with `since_ms` set to the last line's `at_ms` (milliseconds from the start of the call) to get only the newer lines. The caller's words stay in `untrusted_caller_content`.
+- **Steering it:** `call.guide` (`call_guide` over MCP, `POST /v1/actions/call.guide`), public, `call:dial` like `call.dial` (`apps/api/src/call-guide.ts`, `apps/agent/src/live-guide.ts`). Input: `callId` and `instruction` (1 to 1000 characters). Only a phone call that has not ended, in the key's workspace; anything else is refused. The API sends the instruction to the voice agent with LiveKit's `RoomService/SendData` (topic `linedesk.guide`, a token for that room only), signed with the install's LiveKit secret; the agent takes only packets from the server with a valid signature, so nobody in the room (a caller, a browser) can add one. The assistant gets it as a live instruction at the end of its instructions (newest last, the last 10 kept; it overrides the goal where they differ), acts on it at once when nobody is speaking, and the transcript gets a system line "Instruction from <member or key name>". After a take-over or a put-through call the assistant is out of the conversation and ignores it. Answers `data: { callId, at }`.
+
+```sh
+curl -X POST "$LINEDESK_URL/v1/actions/call.guide" \
+  -H "authorization: Bearer $LINEDESK_API_KEY" -H 'content-type: application/json' \
+  -d '{"callId":"call_…","instruction":"Offer Thursday at 2 pm instead; Monday is taken."}'
+```
 
 ## Feedback to the Linedesk team
 

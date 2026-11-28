@@ -154,6 +154,7 @@ import { ALL_PARTICIPANT_KINDS, waitForCounterpart } from './counterpart.ts'
 import { runTestCaller } from './test-caller/caller.ts'
 import { type Dialable, transferContactsFor } from './transfer.ts'
 import { watchTakeOver } from './take-over.ts'
+import { guideLogLine, liveGuide, watchLiveGuide } from './live-guide.ts'
 import { dialerLookup, onCallDialerFor } from './transfer-tool.ts'
 import { parseTestCallerMetadata, type TestCallerMetadata } from './test-caller/scenarios.ts'
 import { type OnCallResponderMetadata, parseOnCallResponderMetadata, runOnCallResponder } from './oncall-responder.ts'
@@ -709,6 +710,8 @@ async function converse(
   const known: { details: CallerDetails | null } = { details: null }
   // What the business's Shopify store knows about the caller: added to the instructions once it arrives.
   const store: { context: ShopifyCallContextData | null } = { context: null }
+  // The business's live instructions for this call (call.guide over MCP, live-guide.ts).
+  const guide = liveGuide()
   // A realtime model says the greeting itself; the voice provider says it before the model's first turn otherwise.
   // Once the caller switched to another allowed language, the assistant is told to reply in it (spokenLanguageRule).
   const callAssistant = withCallLanguages(call.assistant, languages)
@@ -734,6 +737,7 @@ async function converse(
           ),
       spokenLanguageRule(callAssistant, spokenNow()),
       shopifyInstructions(call.shopify ?? null, store.context),
+      guide.block(),
       notes?.current(),
     ]
       .filter(Boolean)
@@ -845,6 +849,22 @@ async function converse(
     endCall: deleteRoom,
   })
   session.on(voice.AgentSessionEventTypes.Close, stopWatching)
+  // The business steers the call (call.guide): only a signed packet from the server counts, never one from the room.
+  const stopGuide = watchLiveGuide(ctx.room, requireLivekitEnv().LIVEKIT_API_SECRET, ({ instruction, by }) => {
+    // Taken over or put through: the assistant is out of the conversation.
+    if (log.transferred) return
+    guide.add(instruction)
+    log.record('system', guideLogLine(instruction, by), 'call.guide')
+    void agent
+      .updateInstructions(instructionsNow())
+      .then(() => {
+        if (session.agentState !== 'speaking' && session.userState !== 'speaking') session.generateReply()
+      })
+      .catch(e =>
+        console.warn(`call ${call.callId}: live instruction not given: ${e instanceof Error ? e.message : String(e)}`),
+      )
+  })
+  session.on(voice.AgentSessionEventTypes.Close, stopGuide)
   void callerDetails
     .then(async details => {
       if (!details) return

@@ -450,6 +450,31 @@
     ]
   },
   {
+    "name": "call.guide",
+    "key": "call_guide",
+    "kind": "create",
+    "label": "Guide Call",
+    "noun": "Call",
+    "description": "Give the assistant a new instruction during a running phone call (one that has not ended; see calls_get, `live`). It follows it from then on, over the call's goal where they differ, and acts on it at once when it is not speaking. `instruction`: in full sentences, as you would tell a colleague on the call (e.g. \"Offer Thursday at 2 pm instead; Monday is taken.\"). The call's transcript shows it as an instruction line. A call keeps the last 10 instructions.",
+    "permission": "call:dial",
+    "fields": [
+      {
+        "key": "callId",
+        "label": "Call",
+        "type": "string",
+        "required": true,
+        "helpText": "The Call ID, e.g. from the Call Finished trigger.",
+        "dynamic": "calls"
+      },
+      {
+        "key": "instruction",
+        "label": "Instruction",
+        "type": "text",
+        "required": true
+      }
+    ]
+  },
+  {
     "name": "contact.update",
     "key": "contact_update",
     "kind": "create",

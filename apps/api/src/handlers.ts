@@ -1,5 +1,6 @@
 // Server side of the registry. Patch actions run generically; the rest have a handler here.
 import { DIALS_PER_DAY, DIALS_PER_MINUTE, outboundCallHandlers, outboundCallPreparers } from './outbound-call.ts'
+import { callGuideHandlers, callGuidePreparers } from './call-guide.ts'
 import {
   type CallQuality,
   raisesLevel,
@@ -1091,6 +1092,7 @@ function usageLevelChange(stored: LevelFields, after: LevelFields): UsageLevelCh
 /** Actions with work before their transaction (handler-context.ts, Preparer). */
 export const preparers: Record<string, Preparer> = {
   ...outboundCallPreparers(),
+  ...callGuidePreparers(),
   ...voicePreparers,
   ...authenticatorPreparers,
   ...stripeEventPreparers,
@@ -1387,6 +1389,7 @@ const handlers: Record<string, Handler> = {
   ...transferTrunkHandlers(),
   ...outboundHandlers(),
   ...outboundCallHandlers,
+  ...callGuideHandlers,
   ...liveCallHandlers(),
   ...apiKeyHandlers,
   ...personalKeyHandlers,
