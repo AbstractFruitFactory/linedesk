@@ -280,6 +280,7 @@ describe('access', () => {
       'workspace.delete',
       'workspace.disable',
       'workspace.enable',
+      'workspace.setOutboundCalls',
       'workspace.setSpendingCap',
       'zapierApp.get',
       'zapierApp.set',

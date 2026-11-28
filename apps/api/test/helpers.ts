@@ -146,11 +146,19 @@ export async function createWorkspace(name: string, emailVerified = true) {
   if (status !== 200) throw new Error(`workspace not created: ${status} ${JSON.stringify(body)}`)
   const id: string = body.workspace.id
   const [assistant] = await db.select().from(assistants).where(eq(assistants.workspace_id, id))
-  const number = randomNumber()
   // Set up as phoneNumber.setup does: created_at on the API's clock, the one calls.started_at uses.
-  await db
-    .insert(phone_numbers)
-    .values({ id: uid('pn'), workspace_id: id, e164: number, provider: 'dev', created_at: new Date().toISOString() })
+  // A number is unique in the install, and a test file makes thousands of workspaces from 8 million random numbers:
+  // one already taken (by this file or another one in the same database) is drawn again, not an error.
+  let number = randomNumber()
+  for (;;) {
+    const added = await db
+      .insert(phone_numbers)
+      .values({ id: uid('pn'), workspace_id: id, e164: number, provider: 'dev', created_at: new Date().toISOString() })
+      .onConflictDoNothing({ target: phone_numbers.e164 })
+      .returning({ id: phone_numbers.id })
+    if (added.length) break
+    number = randomNumber()
+  }
   const [contact] = await db
     .insert(contacts)
     .values({ id: uid('ct'), workspace_id: id, phone: randomNumber(), name: 'Known Caller' })
