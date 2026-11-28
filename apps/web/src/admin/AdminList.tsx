@@ -129,6 +129,7 @@ export function ListTable<T>({
           key={rowId(row)}
           role="row"
           tabIndex={-1}
+          data-row-id={rowId(row)}
           data-cursor={cursor === undefined ? undefined : i === cursor}
           className={cx('adm-row', i === cursor && 'is-cursor')}
           onMouseEnter={onCursor && (() => onCursor(i))}

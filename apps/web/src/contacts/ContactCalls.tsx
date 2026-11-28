@@ -7,7 +7,8 @@ import type { Call } from '@linedesk/db/types'
 import { type KeyboardEvent, useState } from 'react'
 import { callTitle, tabOf } from '../inbox-model.ts'
 import { type Change, doneChange, notDoneChange, unreadChange } from '../inbox/changes.ts'
-import { RowAction, Status } from '../inbox/Row.tsx'
+import { openInNewTabOnly, RowAction, Status } from '../inbox/Row.tsx'
+import { callHash } from '../shell/useRoute.ts'
 import { parseTs, listDuration, timeLabel } from '../time.ts'
 import { cx } from '../ui/kit.tsx'
 import { useT } from '@linedesk/i18n/react'
@@ -84,6 +85,9 @@ function CallItem({
       tabIndex={0}
       aria-label={[title, call.unread && t('inbox.row.unread'), done && t('inbox.row.done')].filter(Boolean).join(', ')}
       aria-current={current || undefined}
+      data-call-id={call.id}
+      data-state={live ? 'live' : done ? 'done' : 'open'}
+      data-unread={call.unread || undefined}
       className={cx('ct-call', call.unread && 'is-unread', done && 'is-done', current && 'is-current')}
       onClick={open}
       onKeyDown={onKeyDown}
@@ -102,9 +106,16 @@ function CallItem({
           toggleUnread()
         }}
       />
-      <span className="ct-call-title" title={title}>
+      <a
+        className="ct-call-title r-link"
+        href={callHash(call.id)}
+        tabIndex={-1}
+        title={title}
+        draggable={false}
+        onClick={openInNewTabOnly}
+      >
         {title}
-      </span>
+      </a>
       <span className="ct-call-when">{current ? t('call.contact.thisCall') : timeLabel(parseTs(call.started_at))}</span>
       <span className="ct-call-line">
         <span className="ct-call-status">
@@ -125,6 +136,8 @@ function CallItem({
               : t('common.withKey', { label: t('shell.command.markDone'), key: 'E' })
           }
           icon={done ? 'restart' : 'check'}
+          // In the page for every row now; Tab goes from row to row, and E on the row does the same.
+          tabbable={false}
           onClick={toggleDone}
         />
       </span>

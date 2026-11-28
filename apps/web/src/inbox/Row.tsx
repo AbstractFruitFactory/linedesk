@@ -12,6 +12,7 @@ import { memberAvatar, memberLabel, useMember } from '../team/members.ts'
 import { Avatar, Badge, cx, Icon, Kbd } from '../ui/kit.tsx'
 import { LiveIndicator } from '../ui/LiveIndicator.tsx'
 import { highlight, searchHit } from './search.tsx'
+import { callHash } from '../shell/useRoute.ts'
 import { useT } from '@linedesk/i18n/react'
 import { i18n } from '../i18n/index.tsx'
 import { MissingInfoFlags, missingInfoOf, missingInfoText } from '../call/MissingInfo.tsx'
@@ -66,16 +67,40 @@ export function rowLabel(call: Call, contact: Contact | undefined, group: Call[]
     .join(', ')
 }
 
+/**
+ * On a link inside a row that opens on click: ⌘/Ctrl-click follows the href (a new tab, as a middle click does) and
+ * stays away from the row; every other click does not follow it, the row's own handler opens the place in this tab.
+ */
+export const openInNewTabOnly = (e: MouseEvent) => {
+  if (e.metaKey || e.ctrlKey) e.stopPropagation()
+  else e.preventDefault()
+}
+
 const stop = (run: () => void) => (e: MouseEvent) => {
   e.stopPropagation()
   run()
 }
 
-export function RowAction({ title, icon, onClick }: { title: string; icon: IconName; onClick: () => void }) {
+/**
+ * `tabbable` false: the button is in the page (assistive tech and browser agents find it by its name) but Tab
+ * skips it. The inbox sets it for every row but the one under the cursor, whose buttons are the ones on screen.
+ */
+export function RowAction({
+  title,
+  icon,
+  onClick,
+  tabbable = true,
+}: {
+  title: string
+  icon: IconName
+  onClick: () => void
+  tabbable?: boolean
+}) {
   return (
     <button
       type="button"
       className="r-act"
+      tabIndex={tabbable ? undefined : -1}
       title={title}
       // The name without the key and without the line that explains the action (common.withKeyHint).
       aria-label={title.split('\n')[0]!.replace(/ \(.*\)$/, '')}
@@ -203,7 +228,15 @@ function AssigneeMark({ userId }: { userId: string }) {
 }
 
 /** Opens the member picker under itself. Always the assign icon; the assignee's initials sit next to the caller's name. */
-function AssignAction({ call, onAssign }: { call: Call; onAssign: (call: Call, anchor: DOMRect) => void }) {
+function AssignAction({
+  call,
+  onAssign,
+  tabbable,
+}: {
+  call: Call
+  onAssign: (call: Call, anchor: DOMRect) => void
+  tabbable: boolean
+}) {
   const t = useT()
   const assignee = useMember(call.assignee_id)
   const name = memberLabel(assignee)
@@ -215,6 +248,7 @@ function AssignAction({ call, onAssign }: { call: Call; onAssign: (call: Call, a
     <button
       type="button"
       className="r-act r-act-assign"
+      tabIndex={tabbable ? undefined : -1}
       title={title}
       aria-label={call.assignee_id ? t('inbox.row.reassignLabel', { name }) : t('inbox.assign.label')}
       aria-haspopup="dialog"
@@ -256,6 +290,10 @@ export const Row = memo(function Row({
     <div
       ref={measure}
       data-index={index}
+      // For browser agents and tests: which call this row is and its state, without reading the classes.
+      data-call-id={call.id}
+      data-state={live ? 'live' : done ? 'done' : reminded ? 'reminder' : 'open'}
+      data-unread={unread || undefined}
       role="listitem"
       aria-posinset={index === undefined ? undefined : index + 1}
       aria-setsize={setSize}
@@ -288,7 +326,15 @@ export const Row = memo(function Row({
         {listTime(parseTs(call.started_at))}
       </span>
       <span className="r-name">
-        <span>{highlight(callerName(call, contact), search)}</span>
+        {on.onOpen ? (
+          // The call's own address: a link an agent or a screen reader finds, and ⌘/Ctrl-click opens in a new tab.
+          // A plain click bubbles to the row, which opens the call in place. Tab skips it: the list is driven by keys.
+          <a className="r-link" href={callHash(call.id)} tabIndex={-1} draggable={false} onClick={openInNewTabOnly}>
+            {highlight(callerName(call, contact), search)}
+          </a>
+        ) : (
+          <span>{highlight(callerName(call, contact), search)}</span>
+        )}
         {group && (
           <span className="r-count" title={t('inbox.row.callsFromNumber', { count: group.length })}>
             {group.length}
@@ -324,15 +370,17 @@ export const Row = memo(function Row({
                 : t('common.withKey', { label: t('shell.command.markDone'), key: 'E' })
             }
             icon={done ? 'restart' : 'check'}
+            tabbable={isCursor}
             onClick={() => on.onToggleDone!(call)}
           />
         )}
-        {on.onAssign && <AssignAction call={call} onAssign={on.onAssign} />}
+        {on.onAssign && <AssignAction call={call} onAssign={on.onAssign} tabbable={isCursor} />}
         {reminded
           ? on.onClearReminder && (
               <RowAction
                 title={t('common.withKey', { label: t('inbox.goLive.clearReminder'), key: '⇧H' })}
                 icon="restart"
+                tabbable={isCursor}
                 onClick={() => on.onClearReminder!(call)}
               />
             )
@@ -340,6 +388,7 @@ export const Row = memo(function Row({
               <RowAction
                 title={t('common.withKey', { label: t('shell.command.remindMe'), key: 'H' })}
                 icon="clock"
+                tabbable={isCursor}
                 onClick={() => on.onRemind!(call)}
               />
             )}
@@ -347,6 +396,7 @@ export const Row = memo(function Row({
           <RowAction
             title={t('common.withKey', { label: t('inbox.action.allCommands'), key: '⌘ K' })}
             icon="more"
+            tabbable={isCursor}
             onClick={() => on.onCommands!(call)}
           />
         )}

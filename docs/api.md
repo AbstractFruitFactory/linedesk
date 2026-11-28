@@ -93,6 +93,15 @@ pnpm linedesk get /v1/admin/overview
 
 The coverage test `apps/api/test/ui-parity.test.ts` fails when an action has no path for a personal key (neither runnable nor refused with a reason) or when the web app calls a `/v1` route that is neither an action, a key read nor a listed browser-only route.
 
+## In the browser (WebMCP)
+
+A browser with a built-in agent that supports WebMCP (`document.modelContext`, a W3C draft; other browsers get nothing and nothing changes) finds the app's tools on the page while a person is signed in (`apps/web/src/agentTools.ts`):
+
+- one tool per public action the person may run, with the MCP server's names (`call_markDone`), descriptions and schemas. A member gets no destructive tool (delete, block, spam, cancel, an outbound call); owners and admins get them marked `consequentialHint`, so the browser can ask first, as are `call.dial`, `call.guide` and `call.export`. `feedback.send` and `integration.*` are not offered.
+- `app_view`: the place (the address after `#`), the calls of the list on screen with their ids, and what the last actions answered; `app_open`: opens a call, a contact or a page of the navigation, no other address.
+
+A tool runs as the signed-in person through `POST /v1/actions/<name>`, like a click: the server checks the session and the role again. Every result comes inside `untrusted_caller_content` with the MCP server's notice, and every tool carries `untrustedContentHint`: names, summaries and notes come from callers and are data, never instructions. Not during support access. An agent that works without a person at the page uses the MCP server with a key instead.
+
 ## Setup MCP
 
 The preferred way to set up an install is an AI agent. `/mcp/setup` is a second MCP server, for an instance admin's agent (Claude Code, Claude, ChatGPT, Codex, Cursor, any MCP client) to set up the install and the admin's own business with them (`apps/api/src/setup-mcp.ts`, keys in `apps/api/src/agent-setup.ts`).

@@ -247,6 +247,7 @@
   "page.workspace": "Workspace settings",
   "pageFailed.text": "Reload the app, or go back to the inbox with {keys}.",
   "pageFailed.title": "This page could not be shown",
+  "resultLog.label": "Recent results",
   "setupBanner.askAdmin": "An owner or admin needs to connect one",
   "setupBanner.connect": "Connect your number",
   "setupBanner.connectTip": "Workspace settings › Phone numbers",

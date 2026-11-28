@@ -387,6 +387,19 @@
 .ct-call:focus-visible .ct-call-acts {
   display: flex;
 }
+/* With a mouse the actions stay in the page, unseen until the row is hovered or holds the focus: a screen reader and
+   a browser agent find them by name without hovering first (as the inbox rows, styles.css). */
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) and (min-width: 720px) {
+  .ct-call-acts {
+    display: flex;
+    opacity: 0;
+  }
+  .ct-call:hover .ct-call-acts,
+  .ct-call:focus-visible .ct-call-acts,
+  .ct-call:focus-within .ct-call-acts {
+    opacity: 1;
+  }
+}
 .ct-call:hover .ct-call-when,
 .ct-call:focus-visible .ct-call-when {
   visibility: hidden;

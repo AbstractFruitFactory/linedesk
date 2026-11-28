@@ -57,12 +57,57 @@ export function isRedrawOf(next: Element | null, previous: Element | null): bool
   )
 }
 
-/** The element whose tooltip applies to this event target, with its title moved to data-sc so the browser's own tooltip never shows. */
+/** The elements whose `title` is in `data-sc` right now: the one under the pointer and those around it. */
+const borrowed = new Set<Element>()
+
+/**
+ * Gives an element its `title` back once the pointer is no longer on it. Without the title a control named only by
+ * it has no name, and one with a label loses its description (the keys): a screen reader or a browser agent that
+ * reads the page after a hover would find other names than before it.
+ */
+function giveBack(el: Element) {
+  borrowed.delete(el)
+  // Gone from the page: it keeps data-sc, which isRedrawOf compares with the element drawn in its place.
+  if (!el.isConnected) return
+  if (el.hasAttribute('data-sc-name')) {
+    el.removeAttribute('aria-label')
+    el.removeAttribute('data-sc-name')
+  }
+  if (el.hasAttribute('data-sc-desc')) {
+    el.removeAttribute('aria-description')
+    el.removeAttribute('data-sc-desc')
+  }
+  if (!el.hasAttribute('title') && el.hasAttribute('data-sc')) el.setAttribute('title', el.getAttribute('data-sc')!)
+  el.removeAttribute('data-sc')
+}
+
+/** Whether something other than its title names the element: a label, its text, or what a field or picture has. */
+const namedWithoutTitle = (el: Element) =>
+  (el.hasAttribute('aria-label') && !el.hasAttribute('data-sc-name')) ||
+  el.hasAttribute('aria-labelledby') ||
+  el.matches('input, select, textarea, img') ||
+  !!el.textContent?.trim()
+
+/**
+ * The element whose tooltip applies to this event target. While the pointer is on it, its title is in data-sc, so
+ * the browser's own tooltip never shows; what the title said to assistive tech stays (its name, or its description).
+ */
 function tipTarget(target: EventTarget | null): Element | null {
   const el = (target as Element | null)?.closest?.('[title], [data-sc]') ?? null
+  // The pointer left these; an element around the new one keeps its title away, or the browser would show it.
+  for (const other of [...borrowed]) if (!el || (other !== el && !other.contains(el))) giveBack(other)
   if (el?.hasAttribute('title')) {
-    el.setAttribute('data-sc', el.getAttribute('title')!)
+    const title = el.getAttribute('title')!
+    el.setAttribute('data-sc', title)
     el.removeAttribute('title')
+    if (!namedWithoutTitle(el)) {
+      el.setAttribute('aria-label', title)
+      el.setAttribute('data-sc-name', '')
+    } else if (!el.hasAttribute('aria-description') || el.hasAttribute('data-sc-desc')) {
+      el.setAttribute('aria-description', title)
+      el.setAttribute('data-sc-desc', '')
+    }
+    borrowed.add(el)
   }
   return el
 }
@@ -140,8 +185,10 @@ export function installTooltips() {
     if (track(e)) consider(tipTarget(e.target))
   })
   document.addEventListener('mouseout', e => {
+    // Also with no tooltip up (dismissed by a click): where the pointer goes decides which titles come back.
+    const next = tipTarget(e.relatedTarget)
     if (!current || current.contains(e.relatedTarget as Node | null)) return
-    if (isRedrawOf(tipTarget(e.relatedTarget), current)) return // the mouseover that follows takes it over
+    if (isRedrawOf(next, current)) return // the mouseover that follows takes it over
     hide(true)
   })
   document.addEventListener('click', e => {

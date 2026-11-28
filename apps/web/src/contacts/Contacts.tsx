@@ -13,6 +13,8 @@ import './contacts.css'
 import { ImportContacts } from './ImportContacts.tsx'
 import { MergeContacts } from './MergeContacts.tsx'
 import { contactLabel, type ContactRow, contactsEmptyCopy, duplicatePairs } from './model.ts'
+import { openInNewTabOnly } from '../inbox/Row.tsx'
+import { contactHash } from '../shell/useRoute.ts'
 import { NewContact } from './NewContact.tsx'
 import { CONTACT_SEARCH_ID, useContactsPage } from './useContactsPage.ts'
 import { msg } from '@linedesk/i18n'
@@ -43,6 +45,7 @@ function Row({
   return (
     <div
       role="listitem"
+      data-contact-id={contact.id}
       className={cx('row', 'cust-row', 'ct-row', isCursor && 'is-cursor')}
       onClick={onOpen}
       onMouseMove={() => {
@@ -51,7 +54,10 @@ function Row({
     >
       <span className="c-cell c-last">{lastCall ? timeLabel(parseTs(lastCall.started_at)) : '—'}</span>
       <span className="r-name c-name">
-        <span>{contactLabel(contact)}</span>
+        {/* The contact's own address, as the inbox rows have (inbox/Row.tsx). */}
+        <a className="r-link" href={contactHash(contact.id)} tabIndex={-1} draggable={false} onClick={openInNewTabOnly}>
+          {contactLabel(contact)}
+        </a>
       </span>
       {withCompany && <span className="c-cell c-company">{contact.company}</span>}
       <span className="c-cell c-sum">

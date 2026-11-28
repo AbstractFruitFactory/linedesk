@@ -1,5 +1,5 @@
 import { formatStarCount, type MyInvitation, STAR_REPO, STAR_REPO_URL } from '@linedesk/actions'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { auth } from '../auth.ts'
 import { setReportedMember } from '../errorReporting.ts'
 import { assigneeTabs, type InboxTab } from '../inbox-model.ts'
@@ -10,6 +10,7 @@ import { isSettingsRoute, pages, type PageRoute, type Route } from './pages.tsx'
 import { useFocusTrap } from '../ui/useFocusTrap.ts'
 import { HelpMenu } from '../feedback/HelpMenu.tsx'
 import { openReport } from '../feedback/report.ts'
+import { listHash } from './useRoute.ts'
 import { WorkspaceMenu } from './WorkspaceMenu.tsx'
 import { useT } from '@linedesk/i18n/react'
 
@@ -53,14 +54,24 @@ type Props = {
   onClose: () => void
 }
 
-function NavItem({ label, icon, keys, current, sub, muted, badge, count, title, onClick }: { label: string; icon: IconName; keys?: string[]; current?: boolean; sub?: boolean; muted?: boolean; badge?: ReactNode; count?: number | null; title?: string; onClick: () => void }) {
+/** A plain click opens the place in this tab, through the app's own navigation; ⌘/Ctrl/middle click follows the href (a new tab). */
+const inPlace = (run: () => void) => (e: ReactMouseEvent) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+  e.preventDefault()
+  run()
+}
+
+/** A page of the app: a real link (`href`), so the address shows where it leads and it opens in a new tab too. */
+function NavItem({ label, icon, keys, current, sub, muted, badge, count, title, href, onClick }: { label: string; icon: IconName; keys?: string[]; current?: boolean; sub?: boolean; muted?: boolean; badge?: ReactNode; count?: number | null; title?: string; href: string; onClick: () => void }) {
   // Folded to icons the label is gone: the tooltip names the page, its number and its keys.
   const named = title && !title.startsWith(label) ? `${label} · ${title}` : (title ?? label)
   const tip = [named, count ? String(count) : null, keys ? keys.join(' ') : null].filter(Boolean).join(' · ')
   return (
-    <button type="button" className={cx('nav-item', sub && 'nav-sub', muted && 'is-admin')} aria-current={current ? 'page' : undefined} title={tip} onClick={onClick}>
+    <a className={cx('nav-item', sub && 'nav-sub', muted && 'is-admin')} href={href} aria-current={current ? 'page' : undefined} title={tip} onClick={inPlace(onClick)}
+      // Space opens it, as it did while this was a button.
+      onKeyDown={e => { if (e.key === ' ') { e.preventDefault(); onClick() } }}>
       <Icon name={icon} size={15} /><span className="lbl">{label}</span>{badge}{keys && <Kbd keys={keys} />}
-    </button>
+    </a>
   )
 }
 
@@ -109,28 +120,28 @@ export function Nav({ open, docked = false, collapsed = false, onToggleCollapsed
           <Button size="sm" variant="ghost" icon="left" aria-label={t('shell.nav.closeMenu')} title={t('common.action.closeWithKey', { key: 'esc' })} onClick={onClose} />
         )}
       </div>
-      <NavItem label={t('shell.nav.inbox')} icon="phone" keys={['G', 'I']} current={onCalls && tab !== 'reminders' && tab !== 'done' && !assigneeTabs.includes(tab)} onClick={go(() => on.onInbox('you'))}
+      <NavItem label={t('shell.nav.inbox')} icon="phone" keys={['G', 'I']} current={onCalls && tab !== 'reminders' && tab !== 'done' && !assigneeTabs.includes(tab)} href={listHash({ tab: 'you', search: null })} onClick={go(() => on.onInbox('you'))}
         title={unreadCount ? t('shell.nav.inboxUnreadTip', { count: unreadCount }) : undefined}
         badge={unreadCount ? <UnreadDot label={t('shell.nav.inboxUnreadTip', { count: unreadCount })} /> : null} />
-      <NavItem sub label={t('shell.nav.reminders')} icon="clock" keys={['G', 'H']} current={onCalls && tab === 'reminders'} onClick={go(() => on.onInbox('reminders'))}
+      <NavItem sub label={t('shell.nav.reminders')} icon="clock" keys={['G', 'H']} current={onCalls && tab === 'reminders'} href={listHash({ tab: 'reminders', search: null })} onClick={go(() => on.onInbox('reminders'))}
         count={reminderCount} badge={reminderCount ? <span className="nav-n">{reminderCount}</span> : null} />
       {mineCount !== null && (
-        <NavItem sub label={t('shell.nav.mine')} icon="user" keys={['G', 'M']} current={onCalls && tab === 'mine'} onClick={go(() => on.onInbox('mine'))}
+        <NavItem sub label={t('shell.nav.mine')} icon="user" keys={['G', 'M']} current={onCalls && tab === 'mine'} href={listHash({ tab: 'mine', search: null })} onClick={go(() => on.onInbox('mine'))}
           count={mineCount} badge={mineCount ? <span className="nav-n">{mineCount}</span> : null} />
       )}
       {unassignedCount !== null && (
-        <NavItem sub label={t('shell.nav.unassigned')} icon="users" keys={['G', 'U']} current={onCalls && tab === 'unassigned'} onClick={go(() => on.onInbox('unassigned'))}
+        <NavItem sub label={t('shell.nav.unassigned')} icon="users" keys={['G', 'U']} current={onCalls && tab === 'unassigned'} href={listHash({ tab: 'unassigned', search: null })} onClick={go(() => on.onInbox('unassigned'))}
           count={unassignedCount} badge={unassignedCount ? <span className="nav-n">{unassignedCount}</span> : null} />
       )}
-      <NavItem sub label={t('shell.nav.done')} icon="check" keys={['G', 'E']} current={onCalls && tab === 'done'} onClick={go(() => on.onInbox('done'))} />
-      <NavItem label={pages.contacts.title} icon="contact" keys={['G', 'C']} current={route === 'contacts'} onClick={go(() => on.onPage('contacts'))} />
-      <NavItem label={pages.insights.title} icon="chart" keys={['G', 'N']} current={route === 'insights'} onClick={go(() => on.onPage('insights'))} />
-      <NavItem label={pages.integrations.title} icon="plug" keys={['G', 'O']} current={route === 'integrations'} onClick={go(() => on.onPage('integrations'))} />
+      <NavItem sub label={t('shell.nav.done')} icon="check" keys={['G', 'E']} current={onCalls && tab === 'done'} href={listHash({ tab: 'done', search: null })} onClick={go(() => on.onInbox('done'))} />
+      <NavItem label={pages.contacts.title} icon="contact" keys={['G', 'C']} current={route === 'contacts'} href="#contacts" onClick={go(() => on.onPage('contacts'))} />
+      <NavItem label={pages.insights.title} icon="chart" keys={['G', 'N']} current={route === 'insights'} href="#insights" onClick={go(() => on.onPage('insights'))} />
+      <NavItem label={pages.integrations.title} icon="plug" keys={['G', 'O']} current={route === 'integrations'} href="#integrations" onClick={go(() => on.onPage('integrations'))} />
       <hr className="nav-sep" />
-      <NavItem label={pages.settings.title} icon="gear" keys={['G', 'S']} current={isSettingsRoute(route)} onClick={go(() => on.onPage('settings'))}
+      <NavItem label={pages.settings.title} icon="gear" keys={['G', 'S']} current={isSettingsRoute(route)} href="#settings" onClick={go(() => on.onPage('settings'))}
         count={reviewCount} badge={reviewCount ? <span className="nav-n" title={t('shell.nav.reviewTip')}>{reviewCount}</span> : null} />
       {isInstanceAdmin && <NavItem muted label={pages.admin.title} icon="server" keys={['G', 'D']}
-        title={t('shell.nav.adminTip')} onClick={go(() => on.onPage('admin'))} />}
+        title={t('shell.nav.adminTip')} href="#admin" onClick={go(() => on.onPage('admin'))} />}
       <div className="nav-foot">
         <HelpMenu navOpen={open} onReport={kind => go(() => openReport(kind))()} />
         <div className="nav-foot-row">

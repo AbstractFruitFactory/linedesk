@@ -29,6 +29,7 @@ import {
   callTitle,
   dial,
   type InboxTab,
+  tabOf,
   visibleSplits,
 } from './inbox-model.ts'
 import { chordTarget } from './shell/chords.ts'
@@ -62,20 +63,21 @@ import { SampleCallsBar } from './inbox/SampleCallsBar.tsx'
 import { StarPrompt } from './shell/StarPrompt.tsx'
 import { SyncBar } from './shell/SyncBar.tsx'
 import { pages, type Page, type PageRoute } from './shell/pages.tsx'
-import { Toast } from './shell/Toast.tsx'
+import { ResultLog, Toast } from './shell/Toast.tsx'
 import { useKeyboard } from './shell/useKeyboard.ts'
-import { useRoute } from './shell/useRoute.ts'
+import { callHash, useRoute } from './shell/useRoute.ts'
 import { useSignOut } from './shell/useSignOut.ts'
 import { useCallNotifications } from './shell/useCallNotifications.ts'
 import { useToast, type Source } from './shell/useToast.ts'
+import { PAGE_VIEW_CALLS, type PageView, registerPageTools } from './agentTools.ts'
 import { mayChangeWithAgent } from './settings/agentChange.ts'
 import { settingsAccess } from './settings/readOnly.ts'
 import { unknownPageText } from './supportAccess.ts'
-import { preloadWorkspaceSettings } from './settings/settings-api.ts'
+import { preloadWorkspaceSettings, runActionDirect } from './settings/settings-api.ts'
 import { memberLabel, useAssignableMembers } from './team/members.ts'
 import { preloadTeam } from './team/team-api.ts'
 import { takeDeleted } from './session.ts'
-import { useAssistantName, useRejection, useRun, useWorkspaceState } from './store.tsx'
+import { useAssistantName, useRejection, useRun, useStore, useWorkspaceState } from './store.tsx'
 import { useAppointmentsInUse } from './settings/appointmentsInUse.ts'
 import type { SelectVia } from './ui/CommandMenu.tsx'
 import { ErrorBoundary } from './ui/ErrorBoundary.tsx'
@@ -192,6 +194,39 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
   const canAssign = members.length > 1
   const signOut = useSignOut({ onSignedOut, toast: toaster.show })
   const { list, tab, search, openCall, target } = view
+  // WebMCP (agentTools.ts): a browser with a built-in agent gets the public actions this person may run, and what the
+  // page shows. Not during support access (the person signed in is not the member). The view is read when a tool runs.
+  const store = useStore()
+  const pageView = useRef<() => PageView>(null!)
+  pageView.current = () => ({
+    place: window.location.hash.replace(/^#/, ''),
+    workspace: me.workspace!.name,
+    calls: list.slice(0, PAGE_VIEW_CALLS).map(c => ({
+      id: c.id,
+      place: callHash(c.id).slice(1),
+      caller: callerName(c, c.contact_id ? view.contacts.get(c.contact_id) : undefined),
+      title: callTitle(c),
+      state: c.status === 'live' ? 'live' : tabOf(c),
+      unread: c.unread,
+      at: c.started_at,
+    })),
+    callCount: list.length,
+    results: toaster.log.map(line => line.text),
+  })
+  const agentRole = me.impersonation ? null : me.role
+  const agentPermissions = me.permissions.join(' ')
+  useEffect(() => {
+    if (agentRole === null) return
+    return registerPageTools({
+      actor: { role: agentRole, permissions: agentPermissions.split(' ') },
+      view: () => pageView.current(),
+      run: runActionDirect,
+      applyResult: result => store.applyResult(result),
+      open: hash => {
+        window.location.hash = hash
+      },
+    })
+  }, [agentRole, agentPermissions, store])
   // An instance admin who must sign in again counts (auth.ts): the admin area asks them to sign in first.
   const instanceAdmin = isInstanceAdmin(me)
   const appointmentsInUse = useAppointmentsInUse()
@@ -841,6 +876,7 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
         </DangerConfirmDialog>
       )}
       {toaster.toast && <Toast toast={toaster.toast} onUndo={actions.undo} />}
+      <ResultLog log={toaster.log} />
       {/* Last, so the passkey a delete asks for (Workspace settings › Danger zone) opens over its dialog. */}
       <PasskeyStepUpHost />
     </div>

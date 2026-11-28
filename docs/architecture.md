@@ -85,6 +85,7 @@ From that definition we generate:
 | REST | `POST /v1/actions/<name>` + OpenAPI spec |
 | MCP | one tool per action, same schema and permission; a result that can carry caller text comes back inside `untrusted_caller_content` (docs/api.md, MCP) |
 | Voice agent | tool with the same schema (e.g. `appointment.book`) |
+| Browser agent | WebMCP tool on the page (`document.modelContext`) for each public action the signed-in person may run, same name and schema as MCP (docs/api.md, "In the browser") |
 | Events | internal event per action; an assistant's webhook at call start, during the call (its lookups) and after the call (docs/webhooks.md) |
 
 Reads are defined once as named queries and exposed to the UI (live via sync), REST and MCP.
