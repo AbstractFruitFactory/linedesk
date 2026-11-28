@@ -463,7 +463,7 @@ export function CallView({ call, segments, search, side, repeatCount = 1, canRev
                   one of them shows that part alone, with neither the card is not drawn (.cv-sum:empty, app.css). */}
               <Card className="cv-sum">
                 {!live && call.recording_key && (
-                  <RecordingPlayer callId={call.id} callDurationSec={call.duration_sec} />
+                  <RecordingPlayer key={call.id} callId={call.id} callDurationSec={call.duration_sec} />
                 )}
                 <SummaryCard call={call} />
               </Card>

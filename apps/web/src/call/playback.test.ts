@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nextSpeed, recordingLength, recordingMissing, registerPlayer, seekSeconds, togglePlayback } from './playback.ts'
+import {
+  nextSpeed,
+  recordingLength,
+  recordingMissing,
+  registerPlayer,
+  seekSeconds,
+  togglePlayback,
+} from './playback.ts'
 
 describe('recording playback', () => {
   it('cycles the speed 1, 1.5, 2 and back', () => {
@@ -15,6 +22,11 @@ describe('recording playback', () => {
     expect(recordingLength(42.5, 96)).toBe(42.5)
     expect(recordingLength(Number.POSITIVE_INFINITY, 96)).toBe(96)
     expect(recordingLength(Number.NaN, null)).toBe(0)
+  })
+  it('takes the call duration when the reported length is a wrong guess, far longer than the call', () => {
+    expect(recordingLength(1484, 148)).toBe(148)
+    expect(recordingLength(150, 148)).toBe(150)
+    expect(recordingLength(1484, null)).toBe(1484)
   })
   it('tells a call without a recording file (404) from a recording that failed to load', async () => {
     const answering = (status: number) => vi.fn(async () => new Response(null, { status })) as unknown as typeof fetch
