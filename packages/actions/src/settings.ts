@@ -601,6 +601,8 @@ export type WorkspaceSettingsData = {
    * `usageCentsPerMinute` is absent; and its partner's owner picks Premium or Ultra for its assistants, not its own owner.
    */
   partnerManaged?: boolean
+  /** A server admin turned outbound calls on for this workspace (workspace.setOutboundCalls). Missing from an older API: off. */
+  outboundCallsEnabled?: boolean
 }
 
 /**

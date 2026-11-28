@@ -33,6 +33,8 @@ type Props = {
   unassignedCount: number | null
   /** Owners and admins: open items in How <assistant> did (calls to look at, questions), on Settings; null for members. */
   reviewCount: number | null
+  /** Owners and admins in a workspace with outbound calls on (outbound/model.ts outboundAccess): the Outbound calls entry. */
+  outboundCalls?: boolean
   workspaceName: string
   workspaceId: string
   /** The signed-in member's profile picture (/v1/me), for their row in the workspace menu. */
@@ -90,7 +92,7 @@ function UnreadDot({ label }: { label: string }) {
  * or after choosing. Two parts: the workspace button on top (one
  * menu: switch workspace, your account, sign out) and one list of pages, Settings once at its end (the assistant,
  * Workspace settings and User settings are its areas). */
-export function Nav({ open, docked = false, collapsed = false, onToggleCollapsed, route, tab, unreadCount, reminderCount, mineCount, unassignedCount, reviewCount, workspaceName, workspaceId, avatarUrl, toast, invitations, onInvitationsChanged, isInstanceAdmin, onNewWorkspace, newWorkspaceLabel, onClose, ...on }: Props) {
+export function Nav({ open, docked = false, collapsed = false, onToggleCollapsed, route, tab, unreadCount, reminderCount, mineCount, unassignedCount, reviewCount, outboundCalls = false, workspaceName, workspaceId, avatarUrl, toast, invitations, onInvitationsChanged, isInstanceAdmin, onNewWorkspace, newWorkspaceLabel, onClose, ...on }: Props) {
   const t = useT()
   const ref = useRef<HTMLElement>(null)
   useFocusTrap(ref, open && !docked, { initial: '.nav-item[aria-current="page"]' }) // opens on the current page, gives focus back when it closes
@@ -134,6 +136,9 @@ export function Nav({ open, docked = false, collapsed = false, onToggleCollapsed
           count={unassignedCount} badge={unassignedCount ? <span className="nav-n">{unassignedCount}</span> : null} />
       )}
       <NavItem sub label={t('shell.nav.done')} icon="check" keys={['G', 'E']} current={onCalls && tab === 'done'} href={listHash({ tab: 'done', search: null })} onClick={go(() => on.onInbox('done'))} />
+      {outboundCalls && (
+        <NavItem label={pages.outbound.title} icon="phone-out" current={route === 'outbound'} href="#outbound" onClick={go(() => on.onPage('outbound'))} />
+      )}
       <NavItem label={pages.contacts.title} icon="contact" keys={['G', 'C']} current={route === 'contacts'} href="#contacts" onClick={go(() => on.onPage('contacts'))} />
       <NavItem label={pages.insights.title} icon="chart" keys={['G', 'N']} current={route === 'insights'} href="#insights" onClick={go(() => on.onPage('insights'))} />
       <NavItem label={pages.integrations.title} icon="plug" keys={['G', 'O']} current={route === 'integrations'} href="#integrations" onClick={go(() => on.onPage('integrations'))} />

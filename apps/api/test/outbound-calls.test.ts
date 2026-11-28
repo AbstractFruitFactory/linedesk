@@ -97,3 +97,9 @@ test('outbound calls stay off until a server admin turns them on, and stay in th
   const abroad = await act(ws.owner, 'call.dial', { to: '+4915112345678', goal, first_sentence: firstSentence })
   expect(abroad.status).toBe(409)
 })
+
+test('workspace.getSettings tells the web app whether outbound calls are on', async () => {
+  const off = await createWorkspace('Still off')
+  expect((await act(off.owner, 'workspace.getSettings', {})).body.data.outboundCallsEnabled).toBe(false)
+  expect((await act(ws.owner, 'workspace.getSettings', {})).body.data.outboundCallsEnabled).toBe(true)
+})

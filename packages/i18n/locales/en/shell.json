@@ -243,6 +243,7 @@
   "page.contacts": "Contacts",
   "page.insights": "Insights",
   "page.integrations": "Integrations",
+  "page.outbound": "Outbound calls",
   "page.settings": "Settings",
   "page.workspace": "Workspace settings",
   "pageFailed.text": "Reload the app, or go back to the inbox with {keys}.",

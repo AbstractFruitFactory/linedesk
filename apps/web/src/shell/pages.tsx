@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { AdminNotice } from '../admin/AdminMode.tsx'
 import { Contacts } from '../contacts/Contacts.tsx'
 import { Insights } from '../insights/Insights.tsx'
+import { Outbound } from '../outbound/Outbound.tsx'
 import { Integrations } from '../integrations/Integrations.tsx'
 import { AccountSettings } from '../settings/account/index.tsx'
 import type { PhoneSetupStatus } from '../auth.ts'
@@ -64,6 +65,16 @@ export const pages = {
     },
     ownHeader: true,
     render: p => <Contacts menu={p.menu} toast={p.toast} openCall={p.openCall} runUndoable={p.runUndoable} />,
+  },
+  // Outbound calls (LIN-873): owners and admins, once a server admin turned them on (outbound/model.ts
+  // outboundAccess; Workspace.tsx shows "not found" otherwise). One call open: `#outbound/<call id>`.
+  outbound: {
+    get title() {
+      return i18n().t('shell.page.outbound')
+    },
+    ownHeader: true,
+    sections: true,
+    render: p => <Outbound menu={p.menu} toast={p.toast} workspaceName={p.workspaceName} />,
   },
   insights: {
     get title() {

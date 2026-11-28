@@ -243,6 +243,7 @@
   "page.contacts": "Kontakte",
   "page.insights": "Statistiken",
   "page.integrations": "Integrationen",
+  "page.outbound": "Ausgehende Anrufe",
   "page.settings": "Einstellungen",
   "page.workspace": "Workspace-Einstellungen",
   "pageFailed.text": "Lade die App neu oder geh mit {keys} zurück zum Posteingang.",

@@ -78,6 +78,7 @@ export const workspaceSettingsHandlers: Record<string, Handler> = {
       usageLevels: await usageLevelsBilled(tx),
       // A white-label client's people see minutes, never our prices (docs/white-label.md; review of #1109, L-2).
       ...(partnerManaged ? { partnerManaged } : { usageCentsPerMinute: await levelCentsPerMinute(tx) }),
+      outboundCallsEnabled: row?.outbound_calls_enabled ?? false,
     }
     return { rows: {}, data }
   },

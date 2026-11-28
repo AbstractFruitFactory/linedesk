@@ -73,7 +73,8 @@ import { PAGE_VIEW_CALLS, type PageView, registerPageTools } from './agentTools.
 import { mayChangeWithAgent } from './settings/agentChange.ts'
 import { settingsAccess } from './settings/readOnly.ts'
 import { unknownPageText } from './supportAccess.ts'
-import { preloadWorkspaceSettings, runActionDirect } from './settings/settings-api.ts'
+import { preloadWorkspaceSettings, runActionDirect, useWorkspaceSettings } from './settings/settings-api.ts'
+import { outboundAccess } from './outbound/model.ts'
 import { memberLabel, useAssignableMembers } from './team/members.ts'
 import { preloadTeam } from './team/team-api.ts'
 import { takeDeleted } from './session.ts'
@@ -175,6 +176,8 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
   const assistantName = useAssistantName()
   // During support access the settings are read-only, API keys aside (settingsAccess, settings/readOnly.ts).
   const { canEdit: canEditSettings, canManageKeys } = settingsAccess(me)
+  // Outbound calls: owners and admins, once a server admin turned them on for this workspace (LIN-873).
+  const outbound = outboundAccess(me, useWorkspaceSettings())
   // Until the first real call, the inbox says what happens when one comes in (goLive.ts).
   const hadRealCall = useHadRealCall(useGoLiveChecklist(canEditSettings, me.workspace!.id))
   const showGoLive = useShowGoLive(canEditSettings, me.workspace!.id)
@@ -476,9 +479,11 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
   // During support access the agent setup links say why they did not open (supportAccess.ts).
   const lost = !nav.known
     ? unknownPageText(window.location.hash, !!me.impersonation)
-    : view.missingCall
-      ? t('shell.lost.call')
-      : null
+    : nav.route === 'outbound' && outbound === 'off'
+      ? t('shell.lost.page')
+      : view.missingCall
+        ? t('shell.lost.call')
+        : null
   useEffect(() => {
     if (!lost) return
     toaster.show(lost, false, NOT_FOUND_TOAST_MS)
@@ -661,6 +666,7 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
         mineCount={canAssign ? view.counts.mine : null}
         unassignedCount={canAssign ? view.counts.unassigned : null}
         reviewCount={reviewCount}
+        outboundCalls={outbound === 'on'}
         workspaceName={me.workspace!.name}
         workspaceId={me.workspace!.id}
         avatarUrl={me.avatarUrl}
@@ -715,7 +721,7 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
                 </div>
               }
             >
-              {page.render({
+              {nav.route !== 'outbound' || outbound === 'on' ? page.render({
                 toast: toaster.show,
                 canEditSettings,
                 canManageKeys,
@@ -732,7 +738,7 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
                 onRenamed,
                 runUndoable: actions.runUndoable,
                 undoable: actions.undoable,
-              })}
+              }) : null}
             </ErrorBoundary>
           </>
         ) : openCall ? (
