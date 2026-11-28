@@ -714,3 +714,25 @@ test('a demo call still ends by the stale-call sweep backstop: limit, last line 
     ROOM_DELETE_ATTEMPTS * ROOM_DELETE_TIMEOUT_MS + ROOM_DELETE_RETRY_MS * (2 ** (ROOM_DELETE_ATTEMPTS - 1) - 1)
   expect(DEMO_CALL_MAX_SECONDS * 1000 + LINE_PLAYOUT_MAX_MS + deleting).toBeLessThanOrEqual(demoRoomMaxMs)
 })
+
+test("silence after an outbound call's thanks (closeOnSilence): the closing line at the first gap, no reminder", () => {
+  const { session, emit } = userStates()
+  const remind = vi.fn()
+  const close = vi.fn()
+  let waiting = false
+  remindOnSilence(session, policy, { remind, close, transferred: () => false, closeOnSilence: () => waiting })
+  waiting = true
+  emit('away')
+  expect(remind).not.toHaveBeenCalled()
+  expect(close).toHaveBeenCalledOnce()
+})
+
+test('saysGoodbye: German and English goodbyes, not thanks alone', async () => {
+  const { saysGoodbye, saysFarewell } = await import('./hang-up.ts')
+  expect(saysFarewell('Super, ist notiert. Bis dann!')).toBe(true)
+  expect(saysFarewell('Einen schönen Abend noch!')).toBe(true)
+  expect(saysFarewell('Um 20 Uhr ist leider voll.')).toBe(false)
+  expect(saysGoodbye('Tschüss, bis dann!')).toBe(true)
+  expect(saysGoodbye('Auf Wiederhören!')).toBe(true)
+  expect(saysGoodbye('Super, vielen Dank, dann bis 20:30!')).toBe(false)
+})

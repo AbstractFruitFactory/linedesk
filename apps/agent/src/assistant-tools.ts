@@ -20,7 +20,7 @@ import { transferTool } from './transfer-tool.ts'
  */
 /** end_call on an outbound call (LIN-873): hangs up after the goodbye (hangUpWithGoodbye), like a person ending a call. */
 export const OUTBOUND_END_CALL =
-  'End the call once you said goodbye; it hangs up, with a short goodbye if you did not say one. Not while the person is still talking and not right after a question of yours. Never in the same response as another tool.'
+  'Call it with your thanks once the goal is reached: the call then waits for their goodbye, and ends with a goodbye after a short silence. Call it again with your goodbye after theirs: it hangs up. Not while the person is still talking and not right after a question of yours. Never in the same response as another tool.'
 
 export function saving(opts: llm.ToolOptions): void {
   opts.ctx.disallowInterruptions()

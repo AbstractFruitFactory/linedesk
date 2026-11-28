@@ -23,6 +23,9 @@ export const GOODBYE_MAX_MS = 20_000
  */
 export const END_CALL_ASKED =
   "The caller was asked whether there is anything else. Wait for their answer. Everything said in this call goes to the owner, so don't offer to take a message again."
+/** end_call on an outbound call after the assistant's thanks (LIN-873): the call waits for the person's goodbye. */
+export const OUTBOUND_WAIT_FOR_GOODBYE =
+  'Not hung up yet: wait quietly for their goodbye. When it comes, say goodbye too and call end_call; if they say something else, answer it.'
 export const END_CALL_ENDS = 'The goodbye is said and the call ends. Say nothing.'
 
 /**
@@ -83,6 +86,12 @@ const GOODBYE =
 /** A request for something from the caller ("Please tell me…", "Go ahead."), in English and the languages calls mostly use. */
 const REQUEST =
   /^(?:(?:so|okay|ok|alright|great|sure|perfect),?\s+)?(?:please\s+)?(?:(?:briefly|quickly|just)\s+)?(?:tell me|let me know|go ahead|describe|share|spell|give me|say)\b|\b(?:please|kindly)\s+(?:(?:briefly|quickly|just)\s+)?(?:tell|let me know|go ahead|describe|share|spell|give|say|leave)\b|\b(?:sagen sie|erz[aä]hlen sie|nennen sie|dites[- ]moi|d[ií]game|cu[eé]nteme|mi dica|me diga)\b/i
+/** Whether words say goodbye (GOODBYE), in the languages calls mostly use. */
+export const saysGoodbye = (text: string) => GOODBYE.test(text)
+/** The other side's farewell on an outbound call (LIN-873): a goodbye, or "see you"/"bis dann" words that end a call. */
+const FAREWELL =
+  /\b(?:see you|bis (?:dann|bald|später|gleich|morgen)|sch[oö]nen (?:tag|abend|feierabend|sonntag|wochenende)|à bientôt|hasta pronto|a presto)\b/i
+export const saysFarewell = (text: string) => GOODBYE.test(text) || FAREWELL.test(text)
 
 /** The last sentence of `text`. */
 const lastSentence = (text: string) =>
@@ -289,6 +298,11 @@ type SilenceOptions = {
   remind: () => void
   /** Says the closing line and hangs up once it has played. */
   close: () => void
+  /**
+   * The call is done and only waits for a goodbye (an outbound call after the assistant's thanks, LIN-873): silence then
+   * ends it at the first reminder step, with the closing line and no "are you still there?".
+   */
+  closeOnSilence?: () => boolean
   /** Put through to a person: the assistant is out of the call, so silence on its side means nothing. */
   transferred: () => boolean
   /** On hold while a transfer rings: the caller is meant to be quiet; the reminders wait until the hold is over. */
@@ -312,7 +326,7 @@ type SilenceOptions = {
 export function remindOnSilence(
   session: UserStates,
   policy: Pick<SilencePolicy, 'firstGapS' | 'reminders' | 'hangUpS'>,
-  { remind, close, transferred, onHold = () => false, greeted }: SilenceOptions,
+  { remind, close, transferred, onHold = () => false, greeted, closeOnSilence = () => false }: SilenceOptions,
 ) {
   const at = silenceSchedule(policy)
   let counting = !greeted
@@ -337,7 +351,7 @@ export function remindOnSilence(
       next = 0
       return after(policy.firstGapS)
     }
-    if (next >= at.length - 1) {
+    if (next >= at.length - 1 || closeOnSilence()) {
       ended = true
       return close()
     }

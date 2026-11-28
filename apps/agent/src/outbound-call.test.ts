@@ -83,5 +83,5 @@ test('outbound instructions: Maya is the caller who wants something, closes like
   expect(text).toContain('You are the caller: you want something from them, and they are the ones who help you.')
   expect(text).toContain('do not offer them anything')
   expect(text).not.toMatch(/anything else/i)
-  expect(text).toContain('say goodbye, then call end_call')
+  expect(text).toContain('it waits for their goodbye')
 })

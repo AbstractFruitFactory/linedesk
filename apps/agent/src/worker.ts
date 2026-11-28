@@ -119,6 +119,9 @@ import {
   asksCaller,
   closingFlow,
   END_CALL_ASKED,
+  OUTBOUND_WAIT_FOR_GOODBYE,
+  saysFarewell,
+  saysGoodbye,
   END_CALL_ENDS,
   endRoom,
   ROOM_DELETE_TIMEOUT_MS,
@@ -625,14 +628,24 @@ async function converse(
       session.input.setAudioEnabled(true)
     })
   }
+  // An outbound call waiting for the person's goodbye after the assistant's thanks (LIN-873).
+  let outboundWaiting = false
   const endCall = (toolReply: Reply, voicemail = false): string => {
     if (ending || asking) return END_CALL_ASKED
     // An outbound call (LIN-873): the assistant is the caller and ends like one, with thanks and a goodbye; no "anything
     // else?" step. hangUpWithGoodbye still says a goodbye when its words had none, and never hangs up after its own
     // question or while the person speaks.
     if (call.outbound) {
-      hangUp(toolReply)
-      return END_CALL_ENDS
+      // Hang up after a goodbye (the assistant's, or the person's it answers) and on a voicemail. After only its thanks
+      // the call waits for the person's goodbye (Tim, 2026-11-28: no "anything else?"); silence then ends it with the
+      // goodbye line (closeOnSilence below).
+      const words = wordsOf(toolReply)
+      if (voicemail || saysGoodbye(words) || (!!callerSince && saysFarewell(callerSince))) {
+        hangUp(toolReply)
+        return END_CALL_ENDS
+      }
+      outboundWaiting = true
+      return OUTBOUND_WAIT_FOR_GOODBYE
     }
     if (closing.step(idsOf(toolReply)) === 'ask') {
       void askAnythingElse(toolReply)
@@ -659,6 +672,7 @@ async function converse(
     hangUp: deleteRoom,
   })
   const stopSilence = remindOnSilence(session, silence, {
+    closeOnSilence: () => outboundWaiting,
     remind: () => {
       const line = silence.reminder ?? lines().stillThere
       reminders.add(line.trim())
