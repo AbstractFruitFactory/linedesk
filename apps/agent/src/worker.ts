@@ -139,7 +139,7 @@ import {
 import { lineAudio, playLine, unansweredLine } from './busy-line.ts'
 import { realtimeLineSpeaker, type SayFixedLine } from './realtime-lines.ts'
 import { promisesUrgent, urgentFlagger } from './urgent-promise.ts'
-import { buildInstructions, collectLanguageRule, outboundInstructions, spokenLanguageRule } from './prompt.ts'
+import { buildInstructions, buildOutboundInstructions, collectLanguageRule, spokenLanguageRule } from './prompt.ts'
 import { shopifyContext, shopifyInstructions } from './shopify-tools.ts'
 import {
   describeRecording,
@@ -604,7 +604,8 @@ async function converse(
     void hangUpWithGoodbye({
       toolReply,
       said,
-      sayGoodbye: () => sayLine(goodbyeLine()),
+      // An outbound call: the assistant said goodbye in its own words (buildOutboundInstructions); no inbound "thanks for calling".
+      sayGoodbye: () => (call.outbound ? Promise.resolve() : sayLine(goodbyeLine())),
       stopListening: () => session.input.setAudioEnabled(false),
       callerSpeaking: () => session.userState === 'speaking',
       callerLastWords: () => callerSince,
@@ -622,6 +623,11 @@ async function converse(
   }
   const endCall = (toolReply: Reply): string => {
     if (ending || asking) return END_CALL_ASKED
+    // An outbound call ends when the goal is done: no "anything else?" (the person did not call with a request).
+    if (call.outbound) {
+      hangUp(toolReply)
+      return END_CALL_ENDS
+    }
     if (closing.step(idsOf(toolReply)) === 'ask') {
       void askAnythingElse(toolReply)
       return END_CALL_ASKED
@@ -632,7 +638,8 @@ async function converse(
   // The assistant said it hangs up now (or wrote end_call) without the tool: the same flow.
   keepHangUpPromises(session, log, (id, said) => {
     if (ending || asking) return
-    if (closing.step(new Set([id])) === 'ask') void askAnythingElse(null)
+    if (call.outbound) hangUp(null, said)
+    else if (closing.step(new Set([id])) === 'ask') void askAnythingElse(null)
     else hangUp(null, said)
   })
   // After a warm transfer or a take-over the caller talks with a person and the assistant is out of it: neither silence on its
@@ -654,6 +661,12 @@ async function converse(
     },
     close: () => {
       log.record('system', 'Hung up after silence on the line')
+      // An outbound call: nobody to ask to call back; it ends after the reminder without the inbound closing line.
+      if (call.outbound) {
+        session.input.setAudioEnabled(false)
+        deleteRoom()
+        return
+      }
       // The default closing line in the language spoken now (the reminder before it is too), not only in the main language.
       lastLine(swapDefault(silence.closing, languages.main, spokenNow()))
     },
@@ -665,7 +678,11 @@ async function converse(
   session.on(voice.AgentSessionEventTypes.Close, stopSilence)
   // A test call from the web app ends sooner, so a forgotten browser tab does not run up provider minutes; a public demo
   // call sooner still (callLimitOf).
-  const limit = callLimitOf(call, lines())
+  // An outbound call also ends before the outbound minutes the API left it run out (call.startOutbound).
+  const ownLimit = callLimitOf(call, lines())
+  const limit = call.outboundMaxMinutes
+    ? { ...ownLimit, ms: Math.min(ownLimit.ms, call.outboundMaxMinutes * 60_000) }
+    : ownLimit
   // A realtime call's lines in its voice are made now, so the first one does not wait for it (then cached for every call).
   if (realtimeLines && !languages.others.length) {
     const texts = [
@@ -700,22 +717,23 @@ async function converse(
   const notes = realtime ? callNotesKeeper(log, (): Promise<void> => agent.updateInstructions(instructionsNow())) : null
   const instructionsNow = (): string =>
     [
-      buildInstructions(
-        callAssistant,
-        call.businessHours,
-        call.booking,
-        transfer?.contacts ?? [],
-        call.caller,
-        call.timeZone,
-        undefined,
-        known.details,
-        call.lookups.length > 0,
-        call.teamLanguage,
-        call.promptOverrides,
-      ),
+      call.outbound
+        ? buildOutboundInstructions(callAssistant, call.outbound, call.caller, call.timeZone)
+        : buildInstructions(
+            callAssistant,
+            call.businessHours,
+            call.booking,
+            transfer?.contacts ?? [],
+            call.caller,
+            call.timeZone,
+            undefined,
+            known.details,
+            call.lookups.length > 0,
+            call.teamLanguage,
+            call.promptOverrides,
+          ),
       spokenLanguageRule(callAssistant, spokenNow()),
       shopifyInstructions(call.shopify ?? null, store.context),
-      outboundInstructions(call.outbound),
       notes?.current(),
     ]
       .filter(Boolean)

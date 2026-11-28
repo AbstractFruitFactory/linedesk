@@ -243,13 +243,18 @@ async function summarizeWithRetry(
     return await summarizeCall(lines, complete, log.messages, call.teamLanguage, {
       callbackKnown,
       details: log.details,
+      outboundGoal: call.outbound?.goal ?? null,
     })
   } catch (e) {
     if (isTimeout(e)) throw e
     console.warn(`summary of call ${call.callId} failed, trying once more: ${message(e)}`)
     const pause = retry?.wait ?? ((ms: number) => new Promise(resolve => setTimeout(resolve, ms)))
     await pause(SUMMARY_RETRY_DELAY_MS)
-    return summarizeCall(lines, complete, log.messages, call.teamLanguage, { callbackKnown, details: log.details })
+    return summarizeCall(lines, complete, log.messages, call.teamLanguage, {
+      callbackKnown,
+      details: log.details,
+      outboundGoal: call.outbound?.goal ?? null,
+    })
   }
 }
 

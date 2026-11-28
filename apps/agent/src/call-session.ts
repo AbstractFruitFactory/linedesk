@@ -138,7 +138,7 @@ export interface CallSession {
    * limit line, and its opening says it is a demo (demoLines, in the call's main language). Missing on every other call.
    */
   demo?: boolean
-  /** An outbound call call.dial started: whom the assistant phoned and why (outboundInstructions). Missing otherwise. */
+  /** An outbound call call.dial started: whom the assistant phoned and why (buildOutboundInstructions). Missing otherwise. */
   outbound?: { to: string; goal: string }
   /** An outbound call: the longest it may last, the outbound minutes the API left it (call.startOutbound). */
   outboundMaxMinutes?: number

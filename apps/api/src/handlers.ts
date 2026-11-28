@@ -656,7 +656,8 @@ async function openCall(
   // Caller ID is cheap to fake: unless the carrier vouched for the number (or the owner turned the check off), the
   // caller is handled like one from an unknown number (no booking changes, no history, no name or note). The contact
   // stays linked to the call for the team.
-  const recognized = callerRecognized(source, attestation, assistant?.behaviours)
+  // An outbound call: the business picked the number, so the person is who the contact says (not a caller ID to doubt).
+  const recognized = direction === 'out' || callerRecognized(source, attestation, assistant?.behaviours)
   // What the assistant may know about the caller: a recognized caller's contact, unless the call test asked for a new
   // caller (LIN-531), whose number's earlier test calls must not steer the assistant.
   const known = recognized && !newCaller

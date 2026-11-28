@@ -18,6 +18,10 @@ import { transferTool } from './transfer-tool.ts'
  * A tool that saves something (a booking, the urgent flag): from its start the caller can't interrupt the
  * turn, so an interruption never cancels the tool after the API saved and the assistant always hears the result.
  */
+/** end_call on an outbound call (LIN-873): it hangs up at once, the assistant has said goodbye in its own words. */
+export const OUTBOUND_END_CALL =
+  'End the call. Say a short goodbye first in the same response; it hangs up right away. Never in the same response as another tool.'
+
 export function saving(opts: llm.ToolOptions): void {
   opts.ctx.disallowInterruptions()
 }
@@ -130,6 +134,11 @@ export function assistantTools(
   collect: CollectContext,
   filler: ToolStarted,
 ) {
+  // An outbound call (LIN-873) asks only for what its goal needs: no messages, names, numbers, bookings or transfers.
+  if (call.outbound)
+    return {
+      end_call: llm.tool({ description: OUTBOUND_END_CALL, execute: async (_, { ctx }) => endCall(ctx.speechHandle) }),
+    }
   return {
     // A slow tool gets a filler when the assistant said nothing before it (tool-filler.ts).
     ...withFillers(

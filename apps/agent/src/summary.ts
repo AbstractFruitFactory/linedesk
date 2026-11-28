@@ -41,8 +41,8 @@ const summarySchema = z.object({
  * The system prompt; `language` is the team's (the language the call is answered in, callLanguageOf): what the title,
  * summary and items are written in.
  */
-export function summarySystem(language = 'en'): string {
-  return `You summarize a phone call between an AI assistant and a caller, for the owner's inbox.
+export function summarySystem(language = 'en', outboundGoal?: string | null): string {
+  return `${outboundGoal ? `${outboundSummaryNote(outboundGoal)}\n` : ''}You summarize a phone call between an AI assistant and a caller, for the owner's inbox.
 Answer with one JSON object and nothing else:
 {
   "title": short headline of what the call is about, at most 8 words, no caller name,
@@ -57,6 +57,13 @@ ${languageRule(language)}
 Lines starting with "system:" are tools the assistant used. Messages the assistant already saved are listed after the transcript: they are action items already, never repeat or rephrase them in "action_items".
 The details the caller gave when the assistant asked for them (name, phone number, address, email, date) are listed after the transcript too. Use them exactly as listed, and say when one is not confirmed. Never write a phone number that is not listed there: the transcript can hold numbers that were heard wrong.`
 }
+
+/**
+ * An outbound call (call.dial, LIN-873): the assistant phoned the person with a goal from the business; the summary
+ * says whether it was reached. The goal is the business's own text, quoted.
+ */
+export const outboundSummaryNote = (goal: string) =>
+  `This was an outbound call: the assistant phoned the person with this goal: ${JSON.stringify(goal.slice(0, 4000))}. "Caller" below means the person it phoned. The summary says whether the goal was reached and what the person said; outcome "answered" when the goal was reached, "callback" when a follow-up is still needed, "hangup" when the person said nothing or hung up right away.`
 
 /** In English as before; in another team language, the summary says in that language when the call was in another one. */
 function languageRule(language: string): string {
@@ -238,12 +245,19 @@ export async function summarizeCall(
   complete: CompleteJson,
   savedMessages: string[] = [],
   teamLanguage = 'en',
-  { callbackKnown = true, details = [] }: { callbackKnown?: boolean; details?: readonly CollectedDetail[] } = {},
+  {
+    callbackKnown = true,
+    details = [],
+    outboundGoal = null,
+  }: { callbackKnown?: boolean; details?: readonly CollectedDetail[]; outboundGoal?: string | null } = {},
 ): Promise<CallResult> {
   if (!lines.some(l => l.speaker === 'caller')) return hangupResult(teamLanguage)
   const parsed = summarySchema.parse(
     JSON.parse(
-      await complete(summarySystem(teamLanguage), summaryRequest(lines, savedMessages, callbackKnown, details)),
+      await complete(
+        summarySystem(teamLanguage, outboundGoal),
+        summaryRequest(lines, savedMessages, callbackKnown, details),
+      ),
     ),
   )
   return {
