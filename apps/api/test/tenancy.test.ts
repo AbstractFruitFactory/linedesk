@@ -171,6 +171,7 @@ describe('agent-facing actions', () => {
         ...onCall('x').map(([name]) => name),
         'call.start',
         'call.startTest',
+        'call.startOutbound',
         'call.findForTest',
         'call.listNumbers',
         'call.newCallerForTest',

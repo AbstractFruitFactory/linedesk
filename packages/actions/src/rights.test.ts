@@ -74,6 +74,8 @@ const expectedRights: Record<Right, readonly string[]> = {
     'agentSetup.createWorkspaceKey',
     'agentSetup.revokeWorkspace',
     'call.export',
+    // Outbound AI calls (LIN-873): they cost money and reach people outside the business.
+    'call.dial',
     'assistant.update',
     // Call email routing (LIN-369): who gets which call, and the outside addresses it may name.
     'emailRouting.get',
@@ -206,6 +208,7 @@ const expectedRights: Record<Right, readonly string[]> = {
   ],
   agent: [
     'call.start',
+    'call.startOutbound',
     'call.appendTranscript',
     'call.finish',
     'call.recordTimings',
@@ -453,7 +456,7 @@ describe('workspace rights', () => {
   it('members change no workspace setting: settings, team, keys and webhooks are for admins', () => {
     for (const name of expectedRights.member) {
       const def = actions.get(name)!
-      expect(['settings:write', 'team:write', 'workspace:own', 'call:export'], name).not.toContain(def.permission)
+      expect(['settings:write', 'team:write', 'workspace:own', 'call:export', 'call:dial'], name).not.toContain(def.permission)
     }
   })
 

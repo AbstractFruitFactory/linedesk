@@ -269,7 +269,7 @@ export const callDial = defineAction({
     language: z.enum(languageCodes as [Language, ...Language[]]).optional(),
     assistantId: z.string().min(1).optional(),
   }),
-  permission: 'settings:write',
+  permission: 'call:dial',
   public: true,
   // It reaches a person outside the business: MCP clients ask first, and only admin keys get it.
   destructive: true,

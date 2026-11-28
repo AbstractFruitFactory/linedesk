@@ -19,7 +19,7 @@ describe('OpenAPI document', () => {
 
   test('deleting, cancelling, moving, blocking and filing as spam are marked destructive (MCP: admin keys only)', () => {
     const destructive = [...actions.values()].filter(a => a.destructive).map(a => a.name)
-    expect(destructive.sort()).toEqual(['appointment.cancel', 'appointment.reschedule', 'call.delete', 'call.markSpam', 'contact.block', 'contact.delete'])
+    expect(destructive.sort()).toEqual(['appointment.cancel', 'appointment.reschedule', 'call.delete', 'call.dial', 'call.markSpam', 'contact.block', 'contact.delete'])
     for (const a of actions.values()) if (a.destructive) expect(a.public).toBe(true)
   })
 
