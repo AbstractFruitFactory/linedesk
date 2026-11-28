@@ -5,7 +5,7 @@ import {
   domesticRefusal,
   outboundCallHandlers,
   outboundCallPreparers,
-  outboundCallsEnabled,
+  outboundSettings,
 } from './outbound-call.ts'
 import { callGuideHandlers, callGuidePreparers } from './call-guide.ts'
 import {
@@ -1550,9 +1550,10 @@ const handlers: Record<string, Handler> = {
       .limit(1)
     const business = (own ?? number).e164
     // Checked again here, where the call is filed: the API decides at dial time, as for transfers.
-    if (!(await outboundCallsEnabled(tx, actor.workspaceId))) throw Reject.t('server.api.dial.notEnabled')
+    const outbound = await outboundSettings(tx, actor.workspaceId)
+    if (!outbound.enabled) throw Reject.t('server.api.dial.notEnabled')
     if (!isE164(input.to)) throw Reject.t('server.api.dial.invalidNumber')
-    const foreign = domesticRefusal(business, input.to)
+    const foreign = domesticRefusal(business, input.to, outbound.extraCountries)
     if (foreign) throw foreign
     const route = await numberRoute(tx, actor.workspaceId, business)
     const refusal = await outboundRefusal(tx, actor.workspaceId, input.to, 'call', { strict: true, route })

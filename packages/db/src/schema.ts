@@ -448,6 +448,8 @@ export const workspace_settings = pgTable(
      * on for the workspace (workspace.setOutboundCalls). Self-serve sign-ups never get them by default.
      */
     outbound_calls_enabled: boolean('outbound_calls_enabled').notNull().default(false),
+    /** Countries outbound AI calls may reach besides the calling number's own (LIN-873; Tim, 2026-11-28: CH for Tom for a week). Only server admins set it. */
+    outbound_extra_countries: text('outbound_extra_countries').array().notNull().default(sql`'{}'::text[]`),
     onboarding_step: text('onboarding_step', {
       enum: [
         'business',

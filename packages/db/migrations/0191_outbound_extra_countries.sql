@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_settings" ADD COLUMN "outbound_extra_countries" text[] DEFAULT '{}'::text[] NOT NULL;

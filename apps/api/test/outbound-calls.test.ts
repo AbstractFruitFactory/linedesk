@@ -103,3 +103,11 @@ test('workspace.getSettings tells the web app whether outbound calls are on', as
   expect((await act(off.owner, 'workspace.getSettings', {})).body.data.outboundCallsEnabled).toBe(false)
   expect((await act(ws.owner, 'workspace.getSettings', {})).body.data.outboundCallsEnabled).toBe(true)
 })
+
+test('domestic rule: same country, or a country a server admin allowed for the workspace', async () => {
+  const { domesticRefusal } = await import('../src/outbound-call.ts')
+  expect(domesticRefusal('+4930123456789', '+4915112345678')).toBeNull()
+  expect(domesticRefusal('+4930123456789', '+41441234567')).not.toBeNull()
+  expect(domesticRefusal('+4930123456789', '+41441234567', ['CH'])).toBeNull()
+  expect(domesticRefusal('+4930123456789', '+43123456789', ['CH'])).not.toBeNull()
+})

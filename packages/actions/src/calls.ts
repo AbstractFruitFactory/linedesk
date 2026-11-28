@@ -316,8 +316,15 @@ export const workspaceSetOutboundCalls = defineAction({
   name: 'workspace.setOutboundCalls',
   // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
   description:
-    'Turn outbound AI calls (call.dial, call.guide, the Outbound calls page) on or off for a workspace. Server admins only; every workspace starts with them off.',
-  input: z.object({ workspaceId: z.string().min(1), enabled: z.boolean() }),
+    'Turn outbound AI calls (call.dial, call.guide, the Outbound calls page) on or off for a workspace. Server admins only; every workspace starts with them off. `extraCountries`: countries (ISO codes, e.g. ["CH"]) its calls may reach besides the calling number\'s own; missing: unchanged, []: none.',
+  input: z.object({
+    workspaceId: z.string().min(1),
+    enabled: z.boolean(),
+    extraCountries: z
+      .array(z.string().regex(/^[A-Z]{2}$/))
+      .max(10)
+      .optional(),
+  }),
   permission: 'instance:admin',
 })
 

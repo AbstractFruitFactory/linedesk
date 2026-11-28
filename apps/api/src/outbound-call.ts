@@ -18,18 +18,29 @@ type Env = Record<string, string | undefined>
 
 /** Whether a server admin turned outbound calls on for the workspace (workspace_settings.outbound_calls_enabled). */
 export async function outboundCallsEnabled(tx: Pick<typeof db, 'select'>, workspaceId: string): Promise<boolean> {
-  const [row] = await tx
-    .select({ on: workspace_settings.outbound_calls_enabled })
-    .from(workspace_settings)
-    .where(eq(workspace_settings.workspace_id, workspaceId))
-  return row?.on === true
+  return (await outboundSettings(tx, workspaceId)).enabled
 }
 
-/** Calls stay in the country of the number they come from (Tim, 2026-11-28): no international outbound calls. */
-export function domesticRefusal(from: string, to: string): Reject | null {
+/** Whether outbound calls are on for the workspace, and the countries it may call besides the calling number's. */
+export async function outboundSettings(
+  tx: Pick<typeof db, 'select'>,
+  workspaceId: string,
+): Promise<{ enabled: boolean; extraCountries: string[] }> {
+  const [row] = await tx
+    .select({ on: workspace_settings.outbound_calls_enabled, extra: workspace_settings.outbound_extra_countries })
+    .from(workspace_settings)
+    .where(eq(workspace_settings.workspace_id, workspaceId))
+  return { enabled: row?.on === true, extraCountries: row?.extra ?? [] }
+}
+
+/**
+ * Calls stay in the country of the number they come from (Tim, 2026-11-28): no international outbound calls, except to
+ * the countries a server admin allowed for the workspace (`extraCountries`, workspace.setOutboundCalls).
+ */
+export function domesticRefusal(from: string, to: string, extraCountries: readonly string[] = []): Reject | null {
   const a = phoneCountry(from)
   const b = phoneCountry(to)
-  return a && b && a === b ? null : Reject.t('server.api.dial.notDomestic')
+  return a && b && (a === b || extraCountries.includes(b)) ? null : Reject.t('server.api.dial.notDomestic')
 }
 
 /** The voice agent's name (apps/agent/src/env.ts); it only joins rooms it is dispatched to by name. */
@@ -92,14 +103,15 @@ export function outboundCallPreparers(deps: () => Deps = () => ({})): Record<str
       const { env = process.env, dispatch = livekitDispatcher(env), now = Date.now } = deps()
       const workspaceId = actor.workspaceId
       if (!workspaceId) throw new Reject('no workspace (send x-workspace-id)')
-      if (!(await outboundCallsEnabled(db, workspaceId))) throw Reject.t('server.api.dial.notEnabled')
+      const settings = await outboundSettings(db, workspaceId)
+      if (!settings.enabled) throw Reject.t('server.api.dial.notEnabled')
       if (!dispatch) throw Reject.t('server.api.dial.unavailable')
       const to = input.to.replace(/[\s().-]/g, '')
       if (!isE164(to)) throw Reject.t('server.api.dial.invalidNumber')
       const from = await caller(workspaceId, input.assistantId)
       if (!from) throw Reject.t('server.api.dial.noNumber')
       if (to === from.from) throw Reject.t('server.api.dial.ownNumber')
-      const foreign = domesticRefusal(from.from, to)
+      const foreign = domesticRefusal(from.from, to, settings.extraCountries)
       if (foreign) throw foreign
       const refusal = await outboundRefusal(db, workspaceId, to, 'call', {
         strict: true,
@@ -129,14 +141,23 @@ export function outboundCallPreparers(deps: () => Deps = () => ({})): Record<str
 
 export const outboundCallHandlers: Record<string, Handler> = {
   // A server admin turns outbound calls on or off for one workspace (the setting row exists for every workspace).
-  'workspace.setOutboundCalls': async ({ tx }, input: { workspaceId: string; enabled: boolean }) => {
+  'workspace.setOutboundCalls': async (
+    { tx },
+    input: { workspaceId: string; enabled: boolean; extraCountries?: string[] },
+  ) => {
     const [row] = await tx
       .update(workspace_settings)
-      .set({ outbound_calls_enabled: input.enabled })
+      .set({
+        outbound_calls_enabled: input.enabled,
+        ...(input.extraCountries ? { outbound_extra_countries: [...new Set(input.extraCountries)] } : {}),
+      })
       .where(eq(workspace_settings.workspace_id, input.workspaceId))
       .returning()
     if (!row) throw Reject.t('server.api.noSuchWorkspace')
-    return { rows: {}, data: { workspaceId: input.workspaceId, enabled: input.enabled } }
+    return {
+      rows: {},
+      data: { workspaceId: input.workspaceId, enabled: input.enabled, extraCountries: row.outbound_extra_countries },
+    }
   },
   // Everything happened in the preparer (the dispatch is a network call, kept out of the transaction).
   'call.dial': async ({ prepared }) => ({ rows: {}, data: prepared as DialResult }),
