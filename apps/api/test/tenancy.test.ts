@@ -226,6 +226,19 @@ describe('handler actions for members', () => {
     })
   })
 
+  test("call.cancelRetry cannot stop the tries of another workspace's call, whatever id it is sent", async () => {
+    const before = await getCall(b.call.id)
+    expect(await act(a.owner, 'call.cancelRetry', { callId: b.call.id })).toMatchObject({
+      status: 409,
+      body: { error: 'call not found' },
+    })
+    expect(await getCall(b.call.id)).toEqual(before)
+    expect(await act(b.owner, 'call.cancelRetry', { callId: b.call.id })).toMatchObject({
+      status: 200,
+      body: { data: { cancelled: false } },
+    })
+  })
+
   test("phoneNumber.setup stores the number in the caller's workspace and cannot take a number of another", async () => {
     const e164 = randomNumber()
     const own = await act(a.owner, 'phoneNumber.setup', { e164 })

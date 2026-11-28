@@ -23,9 +23,16 @@ vi.mock('../brand.ts', async importOriginal => ({
   useBrand: () => ({ starPrompt: false, starCount: null }),
 }))
 
-const { dialInput, goalOf, instructionLog, outboundAccess, outboundCallIdOf, outboundCalls } = await import(
-  './model.ts'
-)
+const {
+  dialInput,
+  goalOf,
+  goalOfChain,
+  instructionLog,
+  outboundAccess,
+  outboundCallIdOf,
+  outboundCalls,
+  retryPresetLabel,
+} = await import('./model.ts')
 const { dial, sendGuide } = await import('./outbound-api.ts')
 const { Nav } = await import('../shell/Nav.tsx')
 
@@ -114,6 +121,7 @@ describe('New call', () => {
     goal: 'Ask if Monday at 8 AM still works for the install.',
     firstSentence: 'Hello, this is Maya from Brightwater Plumbing.',
     assistantId: '',
+    retry: 'none' as const,
   }
   test('says what is missing, under its field', () => {
     expect(dialInput({ ...form, to: '' })).toMatchObject({ problem: { field: 'to' } })
@@ -136,6 +144,28 @@ describe('New call', () => {
     // The default assistant is not named.
     const plain = dialInput(form)
     expect('input' in plain && plain.input).not.toHaveProperty('assistantId')
+  })
+  test('"If not reached, try again" sends the preset\'s delays; "Don\'t try again" sends none', () => {
+    const three = dialInput({ ...form, retry: 'three' })
+    expect('input' in three && three.input.retry).toEqual(['10m', '1h', '1d'])
+    const once = dialInput({ ...form, retry: 'once' })
+    expect('input' in once && once.input.retry).toEqual(['10m'])
+    const none = dialInput(form)
+    expect('input' in none && none.input).not.toHaveProperty('retry')
+  })
+  test('the presets read as plain words', () => {
+    expect(retryPresetLabel('none')).toBe("Don't try again")
+    expect(retryPresetLabel('once')).toBe('Once more, 10 min later')
+    expect(retryPresetLabel('three')).toBe('3 more times: 10 min later, 1 hr later, and next day, same time')
+  })
+  test('a try of the same chain shows the goal its first call was dialled with', async () => {
+    const result = dialInput(form)
+    if (!('input' in result)) throw new Error('expected an input')
+    await dial(result.input)
+    const first = { id: 'c1', room: 'outbound-1', retry_chain_id: 'ocr_1' } as Call
+    const second = { id: 'c2', room: 'outbound-2', retry_chain_id: 'ocr_1' } as Call
+    expect(goalOfChain(second, [first, second])).toBe(form.goal)
+    expect(goalOfChain({ ...second, retry_chain_id: null }, [first])).toBeNull()
   })
   test('a refusal comes back as the reason to show', async () => {
     answer.refuse = 'Calls can only go to numbers in the same country as the number they come from.'

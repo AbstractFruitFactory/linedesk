@@ -3,15 +3,15 @@
 // metadata says whom to call and why. The metadata is set here with the install's LiveKit key, so nobody else can
 // write it. The agent registers the call (call.startOutbound) and dials out through the same trunk as warm transfers
 // (apps/agent/src/outbound-dial.ts); from there on it is an ordinary call: transcript, summary, call-end webhook.
-import { type OutboundDialMetadata, isE164, phoneCountry } from '@linedesk/actions'
+import { type Language, type OutboundDialMetadata, isE164, phoneCountry } from '@linedesk/actions'
 import { assistants, phone_numbers, workspace_settings } from '@linedesk/db'
 import { and, asc, eq } from 'drizzle-orm'
-import { randomUUID } from 'node:crypto'
 import { assistantForNumber } from './assistants.ts'
 import { db } from './db.ts'
 import { type Handler, type Preparer, Reject } from './handler-context.ts'
 import { livekitToken } from './livekit-status.ts'
 import { numberRoute, outboundRefusal } from './outbound-policy.ts'
+import { cancelRetry, openRetryChain, outboundRoom } from './outbound-retry.ts'
 import { createRateLimiter } from './rate-limit.ts'
 
 type Env = Record<string, string | undefined>
@@ -97,44 +97,66 @@ async function caller(workspaceId: string, assistantId: string | undefined) {
 
 type Deps = { env?: Env; dispatch?: Dispatcher | null; now?: () => number }
 
+/** call.dial's input (packages/actions calls.ts). */
+export type DialInput = {
+  to: string
+  goal: string
+  first_sentence: string
+  language?: Language
+  assistantId?: string
+  retry?: string[]
+}
+
+/**
+ * Checks an outbound call and starts the agent for it in `room`: outbound calls on for the workspace, a valid number
+ * in the country of the calling number and allowed by the outbound countries, the dial limits. call.dial and each try
+ * of its `retry` (outbound-retry.ts) go through here. A Reject says why the call may not go out.
+ */
+export async function startDial(
+  workspaceId: string,
+  input: DialInput,
+  room: string = outboundRoom(),
+  { env = process.env, dispatch = livekitDispatcher(env), now = Date.now }: Deps = {},
+): Promise<DialResult> {
+  const settings = await outboundSettings(db, workspaceId)
+  if (!settings.enabled) throw Reject.t('server.api.dial.notEnabled')
+  if (!dispatch) throw Reject.t('server.api.dial.unavailable')
+  const to = input.to.replace(/[\s().-]/g, '')
+  if (!isE164(to)) throw Reject.t('server.api.dial.invalidNumber')
+  const from = await caller(workspaceId, input.assistantId)
+  if (!from) throw Reject.t('server.api.dial.noNumber')
+  if (to === from.from) throw Reject.t('server.api.dial.ownNumber')
+  const foreign = domesticRefusal(from.from, to, settings.extraCountries)
+  if (foreign) throw foreign
+  const refusal = await outboundRefusal(db, workspaceId, to, 'call', {
+    strict: true,
+    env,
+    route: await numberRoute(db, workspaceId, from.from),
+  })
+  if (refusal) throw new Reject(refusal)
+  const at = now()
+  if (perMinute.full(workspaceId, at) || perDay.full(workspaceId, at)) throw Reject.t('server.api.dial.tooMany')
+  perMinute(workspaceId, at)
+  perDay(workspaceId, at)
+  await dispatch(room, {
+    source: 'outbound',
+    workspaceId,
+    assistantId: from.assistantId,
+    to,
+    from: from.from,
+    goal: input.goal,
+    firstSentence: input.first_sentence,
+    ...(input.language ? { language: input.language } : {}),
+  })
+  return { room, to, from: from.from, assistantId: from.assistantId }
+}
+
 export function outboundCallPreparers(deps: () => Deps = () => ({})): Record<string, Preparer> {
   return {
-    'call.dial': async ({ actor }, input): Promise<DialResult> => {
-      const { env = process.env, dispatch = livekitDispatcher(env), now = Date.now } = deps()
+    'call.dial': async ({ actor }, input: DialInput): Promise<DialResult> => {
       const workspaceId = actor.workspaceId
       if (!workspaceId) throw new Reject('no workspace (send x-workspace-id)')
-      const settings = await outboundSettings(db, workspaceId)
-      if (!settings.enabled) throw Reject.t('server.api.dial.notEnabled')
-      if (!dispatch) throw Reject.t('server.api.dial.unavailable')
-      const to = input.to.replace(/[\s().-]/g, '')
-      if (!isE164(to)) throw Reject.t('server.api.dial.invalidNumber')
-      const from = await caller(workspaceId, input.assistantId)
-      if (!from) throw Reject.t('server.api.dial.noNumber')
-      if (to === from.from) throw Reject.t('server.api.dial.ownNumber')
-      const foreign = domesticRefusal(from.from, to, settings.extraCountries)
-      if (foreign) throw foreign
-      const refusal = await outboundRefusal(db, workspaceId, to, 'call', {
-        strict: true,
-        env,
-        route: await numberRoute(db, workspaceId, from.from),
-      })
-      if (refusal) throw new Reject(refusal)
-      const at = now()
-      if (perMinute.full(workspaceId, at) || perDay.full(workspaceId, at)) throw Reject.t('server.api.dial.tooMany')
-      perMinute(workspaceId, at)
-      perDay(workspaceId, at)
-      const room = `outbound-${randomUUID()}`
-      await dispatch(room, {
-        source: 'outbound',
-        workspaceId,
-        assistantId: from.assistantId,
-        to,
-        from: from.from,
-        goal: input.goal,
-        firstSentence: input.first_sentence,
-        ...(input.language ? { language: input.language } : {}),
-      })
-      return { room, to, from: from.from, assistantId: from.assistantId }
+      return startDial(workspaceId, input, outboundRoom(), deps())
     },
   }
 }
@@ -159,6 +181,15 @@ export const outboundCallHandlers: Record<string, Handler> = {
       data: { workspaceId: input.workspaceId, enabled: input.enabled, extraCountries: row.outbound_extra_countries },
     }
   },
-  // Everything happened in the preparer (the dispatch is a network call, kept out of the transaction).
-  'call.dial': async ({ prepared }) => ({ rows: {}, data: prepared as DialResult }),
+  // The call went out in the preparer (the dispatch is a network call, kept out of the transaction). With `retry`, the
+  // chain of tries opens here for the room it rings in (outbound-retry.ts).
+  'call.dial': async ({ tx, actor, prepared }, input: DialInput) => {
+    const dialled = prepared as DialResult
+    if (actor.workspaceId) await openRetryChain(tx, actor.workspaceId, dialled, input)
+    return { rows: {}, data: dialled }
+  },
+  'call.cancelRetry': async ({ tx, actor }, input: { callId: string }) => {
+    if (!actor.workspaceId) throw new Reject('no workspace (send x-workspace-id)')
+    return cancelRetry(tx, actor.workspaceId, input.callId)
+  },
 }

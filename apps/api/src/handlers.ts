@@ -8,6 +8,7 @@ import {
   outboundSettings,
 } from './outbound-call.ts'
 import { callGuideHandlers, callGuidePreparers } from './call-guide.ts'
+import { afterOutboundCallEnded, cancelRetry, linkRetryCall } from './outbound-retry.ts'
 import {
   type CallQuality,
   raisesLevel,
@@ -1421,6 +1422,10 @@ const handlers: Record<string, Handler> = {
     if (input.permanent && !ctx.actor.permissions.includes('call:erase'))
       throw Forbidden.t('server.api.eraseNeedsAdmin')
     const result = await runPatch(ctx, actions.get('call.delete')!, input)
+    // A deleted outbound call rings nobody again: the tries still to come of its chain stop (call.dial `retry`).
+    const stopped = await cancelRetry(ctx.tx, ctx.actor.workspaceId!, input.callId)
+    for (const row of stopped.rows.calls ?? [])
+      result.rows.calls = (result.rows.calls ?? []).map(c => (c.id === row.id ? row : c))
     await clearCallPayloads(ctx.tx, ctx.actor.workspaceId!, input.callId)
     await purgeCommandsAbout(ctx.tx, ctx.actor.workspaceId!, 'callId', input.callId)
     // Its evaluation goes too (it quotes what went wrong on the call); a restored call can be evaluated again.
@@ -1596,7 +1601,12 @@ const handlers: Record<string, Handler> = {
         direction: 'out',
       }),
     )
-    return { ...opened, data: { ...opened.data, outboundMaxMinutes } }
+    // A try of call.dial's `retry` (or its first call): the call joins its chain of tries (outbound-retry.ts).
+    const linked = await linkRetryCall(tx, actor.workspaceId, input.room, opened.data.callId)
+    const rows = linked
+      ? { ...opened.rows, calls: (opened.rows.calls ?? []).map(c => (c.id === linked.id ? linked : c)) }
+      : opened.rows
+    return { ...opened, rows, data: { ...opened.data, outboundMaxMinutes } }
   },
 
   'call.findForTest': async ({ tx, now, calendars }, input) => {
@@ -1879,6 +1889,14 @@ const handlers: Record<string, Handler> = {
       // This call's minutes may take the workspace to 80 % or 100 % of its spending cap.
       await queueSpendingAlerts(tx, call.workspace_id, now)
       await recordCallFinished(tx, updated!, now)
+      // An outbound call of call.dial with `retry` that did not reach the person: its next try is queued.
+      const retried = await afterOutboundCallEnded(
+        tx,
+        updated!,
+        { notReached: input.notReached === true, reason: input.notReachedReason },
+        now,
+      )
+      if (retried) rows.calls = [retried]
     }
     return { rows, data: { held, named: !!named } satisfies CallFinishData }
   },

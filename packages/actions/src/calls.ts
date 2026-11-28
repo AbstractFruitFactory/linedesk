@@ -4,6 +4,7 @@ import { defineAction, type PatchSpec } from './define.ts'
 import { behaviourOn } from './assistant-prompt.ts'
 import type { Call } from '@linedesk/db/types'
 import { type Language, languageCodes } from './languages.ts'
+import { retryDelays } from './outbound-retry.ts'
 
 const callId = z.object({ callId: z.string().min(1) })
 type CallId = z.infer<typeof callId>
@@ -261,17 +262,34 @@ export const callDial = defineAction({
   name: 'call.dial',
   // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
   description:
-    "Have the assistant phone someone now: it calls `to` (E.164, in a country the workspace may call, see outbound.countries) from its own Linedesk number and works towards `goal` (what to find out, pass on or arrange, and when to end the call; in full sentences). `first_sentence`: the first thing it says when the person picks up, in the call's language (e.g. \"Hello, this is Maya from Brightwater Plumbing, I'm calling about your appointment tomorrow.\"). `language`: the language it speaks on this call (a language code, e.g. de or en; missing: the assistant's main language). `assistantId`: which assistant calls (missing: the one answering the workspace's first number). The answer has the call's `room`; the call shows up in calls_list (direction out) once it rings, with its transcript and summary after it ends, and the call-end webhook is sent like for every call.",
+    "Have the assistant phone someone now: it calls `to` (E.164, in a country the workspace may call, see outbound.countries) from its own Linedesk number and works towards `goal` (what to find out, pass on or arrange, and when to end the call; in full sentences). `first_sentence`: the first thing it says when the person picks up, in the call's language (e.g. \"Hello, this is Maya from Brightwater Plumbing, I'm calling about your appointment tomorrow.\"). `language`: the language it speaks on this call (a language code, e.g. de or en; missing: the assistant's main language). `assistantId`: which assistant calls (missing: the one answering the workspace's first number). The answer has the call's `room`; the call shows up in calls_list (direction out) once it rings, with its transcript and summary after it ends, and the call-end webhook is sent like for every call. `retry`: when the person is not reached (no answer, busy, the call failed to connect, or a voicemail), call again after these delays, one try per delay: `10m`, `1h`, `1d` (`d`: that many days later at the time of day of this call); at most 5, each 5 minutes to 7 days. No try rings between 21:00 and 08:00 in the workspace's time zone (it moves to 08:00); each try is checked like a new call.dial and the tries stop once the person answers. A voicemail counts as not reached: the assistant leaves its message and the next try still rings. calls_get shows `retry` (next_at, remaining); call_cancelRetry stops them.",
   input: z.object({
     to: z.string().trim().min(3).max(20),
     goal: z.string().trim().min(10).max(DIAL_GOAL_MAX),
     first_sentence: z.string().trim().min(1).max(DIAL_FIRST_SENTENCE_MAX),
     language: z.enum(languageCodes as [Language, ...Language[]]).optional(),
     assistantId: z.string().min(1).optional(),
+    retry: retryDelays.optional(),
   }),
   permission: 'call:dial',
   public: true,
   // It reaches a person outside the business: MCP clients ask first, and only admin keys get it.
+  destructive: true,
+  logged: 'ids',
+})
+
+/**
+ * Stop the tries still to come of an outbound call nobody answered (call.dial with `retry`): a try already ringing
+ * goes on, nothing rings after it. Owners and admins only, like call.dial.
+ */
+export const callCancelRetry = defineAction({
+  name: 'call.cancelRetry',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    'Stop the tries still to come of an outbound call that did not reach the person (call.dial with `retry`). `callId`: any call of those tries (calls_get shows `retry`). A try that is ringing goes on; no further try is made. Answers `data: { cancelled }` (false: no try was waiting).',
+  input: callId,
+  permission: 'call:dial',
+  public: true,
   destructive: true,
   logged: 'ids',
 })
@@ -541,6 +559,16 @@ export const callFinish = defineAction({
      * the retries come after the hang-up and are not part of the call. Missing: the call ends when this arrives.
      */
     endedAgoMs: z.number().int().nonnegative().optional(),
+    /**
+     * An outbound call that did not reach the person: nobody answered, the line was busy, the call failed to connect,
+     * or a voicemail answered (LIN-873). A try of call.dial's `retry` is queued then; never after the person answered.
+     */
+    notReached: z.boolean().optional(),
+    /**
+     * Why it did not reach the person. `declined`: the person rejected the call (SIP 603), so the tries end; every other
+     * reason queues the next try. Missing (an older agent): a try is queued.
+     */
+    notReachedReason: z.enum(['busy', 'noAnswer', 'declined', 'failed', 'voicemail']).optional(),
   }),
   permission: 'agent',
   logged: 'ids',

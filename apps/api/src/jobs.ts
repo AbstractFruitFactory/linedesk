@@ -157,6 +157,10 @@ const HOLIDAY_SYNC_CRON = '17 2 * * *'
 export const FORWARDING_CHECK = 'forwarding.check'
 /** Checks one API process runs at the same time; each mostly waits on the phone ringing. */
 const FORWARDING_CHECK_WORKERS = 5
+/** The next try of an outbound call nobody answered (call.dial `retry`, outbound-retry.ts). */
+export const OUTBOUND_RETRY = 'outbound.retry'
+/** What an OUTBOUND_RETRY job carries: the chain, the try it makes, and the workspace (dropped with it). */
+export type RetryJob = { chainId: string; attempt: number; workspaceId: string }
 
 /** Hourly: public demo calls older than DEMO_TRANSCRIPT_DAYS lose their transcript and summary, demo tokens older than a day their visitor hash (demo-rooms.ts). */
 export const DEMO_CALL_CLEANUP = 'demoCalls.cleanup'
@@ -331,6 +335,17 @@ async function runJobs(instance: PgBoss, env: Env) {
       if (result.released) released++
     }
     return { released }
+  })
+  // The next try of an outbound call that did not reach the person (outbound-retry.ts). Loaded when it runs, like the
+  // sign-up sweep: outbound-call.ts pulls in the handler context. Never retried: a try may have rung already.
+  await instance.work<RetryJob>(OUTBOUND_RETRY, async ([job]) => {
+    const { runOutboundRetry } = await import('./outbound-retry.ts')
+    const { startDial } = await import('./outbound-call.ts')
+    return {
+      run: await runOutboundRetry(job!.data, {
+        dial: (workspaceId, input, room) => startDial(workspaceId, input, room),
+      }),
+    }
   })
   await instance.work<{ checkId: string }>(
     FORWARDING_CHECK,
@@ -568,6 +583,7 @@ async function startQueue(instance: PgBoss, env: Env): Promise<PgBoss> {
   })
   await instance.createQueue(CALL_RELEASE, { retryLimit: 4, retryDelay: 30, retryBackoff: true })
   await instance.createQueue(FORWARDING_CHECK, { retryLimit: 0, expireInSeconds: 180 })
+  await instance.createQueue(OUTBOUND_RETRY, { retryLimit: 0, expireInSeconds: 120 })
   await instance.createQueue(WEBHOOK_CLEANUP)
   await instance.createQueue(DEMO_CALL_CLEANUP)
   // One run at a time, never retried: the next hour's run is the retry.

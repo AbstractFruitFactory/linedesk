@@ -1,7 +1,13 @@
 // New call (N on the Outbound calls page): whom the assistant phones, what it should reach, the first thing it
-// says when they pick up and, in a workspace with more than one assistant, which one calls. Start call sends
-// call.dial; a refusal (a number abroad, outbound calls not set up) shows in the dialog.
-import { DIAL_FIRST_SENTENCE_MAX, DIAL_GOAL_MAX } from '@linedesk/actions'
+// says when they pick up, whether to try again when nobody answers and, in a workspace with more than one assistant,
+// which one calls. Start call sends call.dial; a refusal (a number abroad, outbound calls not set up) shows in the
+// dialog.
+import {
+  DIAL_FIRST_SENTENCE_MAX,
+  DIAL_GOAL_MAX,
+  RETRY_QUIET_FROM_HOUR,
+  RETRY_QUIET_UNTIL_HOUR,
+} from '@linedesk/actions'
 import { useT } from '@linedesk/i18n/react'
 import { type FormEvent, type KeyboardEvent, useRef, useState } from 'react'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
@@ -12,7 +18,8 @@ import { confirmErrorText } from '../ui/DangerConfirmDialog.tsx'
 import { Button, Note } from '../ui/kit.tsx'
 import { NO_PASSWORD_MANAGER } from '../ui/passwordManager.ts'
 import { PhoneInput } from '../ui/PhoneInput.tsx'
-import { type DialForm, type DialProblem, dialInput } from './model.ts'
+import { formatDate } from '../time.ts'
+import { type DialForm, type DialProblem, dialInput, RETRY_CHOICES, retryPresetLabel } from './model.ts'
 import { dial } from './outbound-api.ts'
 
 type Props = {
@@ -21,6 +28,9 @@ type Props = {
   /** The call is on its way: the room it will be in, and the number. */
   onDialled: (room: string, to: string) => void
 }
+
+/** An hour as a clock time in the reader's language ("9 PM", "21:00"). */
+const formatHour = (hour: number) => formatDate(new Date(2026, 0, 1, hour), { hour: 'numeric', minute: '2-digit' })
 
 /** Enter in the goal starts the call like in every other field; Shift+Enter starts a new line. */
 function submitOnEnter(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -41,6 +51,7 @@ export function NewOutboundCall({ workspaceName, onClose, onDialled }: Props) {
       business: workspaceName,
     }),
     assistantId: '',
+    retry: 'none',
   }))
   const [problem, setProblem] = useState<DialProblem | null>(null)
   const [refused, setRefused] = useState<string | null>(null)
@@ -159,6 +170,22 @@ export function NewOutboundCall({ workspaceName, onClose, onDialled }: Props) {
             maxLength={DIAL_FIRST_SENTENCE_MAX}
             invalid={!!errorOf('firstSentence')}
             onChange={e => set('firstSentence', e.target.value)}
+          />
+        </FormField>
+        <FormField
+          id="oc-new-retry"
+          label={t('call.outbound.new.retry')}
+          description={t('call.outbound.new.retryHint', {
+            from: formatHour(RETRY_QUIET_FROM_HOUR),
+            until: formatHour(RETRY_QUIET_UNTIL_HOUR),
+          })}
+        >
+          <Select
+            id="oc-new-retry"
+            value={form.retry}
+            options={RETRY_CHOICES.map(value => ({ value, label: retryPresetLabel(value) }))}
+            label={t('call.outbound.new.retry')}
+            onChange={retry => set('retry', retry)}
           />
         </FormField>
         {refused && (

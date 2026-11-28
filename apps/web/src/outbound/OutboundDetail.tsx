@@ -9,13 +9,15 @@ import { SummaryCard } from '../call/SummaryCard.tsx'
 import { Transcript } from '../call/Transcript.tsx'
 import { formatPhone } from '../inbox-model.ts'
 import { callHash } from '../shell/useRoute.ts'
-import { useCallAssistantName } from '../store.tsx'
-import { clock, parseTs, timeLabel } from '../time.ts'
+import { useCallAssistantName, useRows } from '../store.tsx'
+import { clock, parseTs, timeLabel, untilLabel } from '../time.ts'
 import { AppLink } from '../ui/AppLink.tsx'
 import { Card, Textarea } from '../ui/form.tsx'
-import { Button, Icon } from '../ui/kit.tsx'
+import { Button, Icon, Note } from '../ui/kit.tsx'
+import { confirmErrorText } from '../ui/DangerConfirmDialog.tsx'
+import { useWriteAction } from '../settings/settings-api.ts'
 import { CALL_GUIDE_MAX } from '@linedesk/actions'
-import { goalOf, instructionLog, isLive, type SentInstruction } from './model.ts'
+import { goalOfChain, instructionLog, isLive, type SentInstruction } from './model.ts'
 import { OutboundStatus, useCalleeName } from './OutboundStatus.tsx'
 import { sendGuide } from './outbound-api.ts'
 
@@ -71,6 +73,63 @@ function InstructionLog({
   )
 }
 
+/**
+ * "If not reached, try again" (call.dial `retry`): the next try and Cancel (call.cancelRetry), or that the tries were
+ * stopped or the next one could not start. Nothing for a call without tries after it.
+ */
+export function RetryLine({ call }: { call: Call }) {
+  const t = useT()
+  const write = useWriteAction()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  if (!call.retry_state) return null
+  const cancel = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await write('call.cancelRetry', { callId: call.id })
+    } catch (err) {
+      setError(confirmErrorText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="oc-retry" role="status">
+      <Icon name={call.retry_state === 'scheduled' ? 'clock' : 'info'} size={14} />
+      {call.retry_state === 'scheduled' && call.retry_next_at ? (
+        <>
+          <span className="oc-retry-text">
+            {t('call.outbound.retry.next', { when: untilLabel(parseTs(call.retry_next_at)) })}
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            busy={busy}
+            title={t('call.outbound.retry.cancelHint')}
+            onClick={() => void cancel()}
+          >
+            {t('call.outbound.retry.cancel')}
+          </Button>
+        </>
+      ) : (
+        <span className="oc-retry-text">
+          {call.retry_state === 'cancelled'
+            ? t('call.outbound.retry.cancelled')
+            : call.retry_state === 'declined'
+              ? t('call.outbound.retry.declined')
+              : t('call.outbound.retry.refused')}
+        </span>
+      )}
+      {error && (
+        <Note tone="danger" role="alert">
+          {error}
+        </Note>
+      )}
+    </div>
+  )
+}
+
 /** The instruction field: Enter sends, Shift+Enter is a new line. Sticks to the bottom of the call. */
 function GuideField({ assistant, onSend }: { assistant: string; onSend: (text: string) => void }) {
   const t = useT()
@@ -119,7 +178,7 @@ export function OutboundDetail({ call, segments, answered, onBack }: Props) {
   const t = useT()
   const assistant = useCallAssistantName(call.assistant_id)
   const who = useCalleeName(call)
-  const goal = goalOf(call)
+  const goal = goalOfChain(call, useRows('calls'))
   const live = isLive(call)
   const [sent, setSent] = useState<SentInstruction[]>([])
   const turns = segments.filter(s => s.speaker !== 'system').length
@@ -169,12 +228,16 @@ export function OutboundDetail({ call, segments, answered, onBack }: Props) {
             <OutboundStatus call={call} answered={answered} />
             <span>{timeLabel(parseTs(call.started_at))}</span>
             <span>{t('inbox.status.outboundBy', { assistant })}</span>
+            {(call.retry_attempt ?? 1) > 1 && (
+              <span>{t('call.outbound.retry.attempt', { n: call.retry_attempt })}</span>
+            )}
           </div>
           <h2>{call.title ?? goal ?? who}</h2>
           <p className="oc-detail-who">
             {who !== formatPhone(call.to_number) && <span>{who} · </span>}
             <span className="oc-num">{formatPhone(call.to_number)}</span>
           </p>
+          <RetryLine call={call} />
         </header>
         {goal && (
           <Card className="oc-goal" title={t('call.outbound.goal')}>

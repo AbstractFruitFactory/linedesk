@@ -171,6 +171,7 @@ describe('⌘K and the action registry (LIN-878)', () => {
     'call.setActionItems': 'edited in the call view, next to the summary',
     'call.dial': 'the Outbound calls page',
     'call.guide': 'the live call on the Outbound calls page',
+    'call.cancelRetry': 'Cancel next to the next try, on the Outbound calls page',
   }
   const call = (over: Partial<Call>) =>
     ({ id: 'c1', unread: false, inbox_state: 'open', outcome: 'answered', urgency: 'normal', ...over }) as Call

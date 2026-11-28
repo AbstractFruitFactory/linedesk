@@ -104,6 +104,7 @@ export * from './oauth.ts'
 export * from './onboarding.ts'
 export * from './openapi.ts'
 export * from './outbound.ts'
+export * from './outbound-retry.ts'
 export * from './partner.ts'
 export * from './partner-brand.ts'
 export * from './partner-domain.ts'
@@ -167,6 +168,7 @@ const all = [
   calls.callDial,
   calls.workspaceSetOutboundCalls,
   calls.callGuide,
+  calls.callCancelRetry,
   calls.callStartOutbound,
   calls.callFindForTest,
   calls.callListNumbers,

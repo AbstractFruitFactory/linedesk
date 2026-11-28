@@ -84,7 +84,14 @@
 }
 .oc-row-status {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   margin-top: 2px;
+}
+.oc-row-retry {
+  color: var(--ink-muted);
+  font-size: 12px;
 }
 
 .oc-none {
@@ -146,6 +153,27 @@
 .oc-detail-who {
   margin: 0;
   color: var(--ink-muted);
+}
+/* "If not reached, try again": the next try and Cancel, under whom the call went to. */
+.oc-retry {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 4px;
+  padding: 6px 6px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.oc-retry-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+}
+.oc-retry .k-note {
+  flex-basis: 100%;
 }
 .oc-num {
   font-family: var(--font-mono);
@@ -254,7 +282,18 @@
 
 .oc-new {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+}
+/* A long retry choice ends in "…" on a phone instead of widening the form. */
+.oc-new .k-select {
+  min-width: 0;
+}
+.oc-new .k-select-btn > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* One pane at a time: the list, or the open call over the whole page with Back. */

@@ -5,7 +5,11 @@ import { dialogOf } from '../shell/dialogAddress.ts'
 import {
   DIAL_FIRST_SENTENCE_MAX,
   DIAL_GOAL_MAX,
+  parseRetryDelay,
   phoneNumberProblem,
+  RETRY_PRESETS,
+  type RetryPreset,
+  retryDelayMinutes,
   type WorkspaceSettingsData,
 } from '@linedesk/actions'
 import type { Call, TranscriptSegment } from '@linedesk/db/types'
@@ -46,9 +50,12 @@ export const outboundCalls = (calls: readonly Call[]): Call[] =>
 
 export const isLive = (call: Pick<Call, 'status' | 'ended_at'>) => call.status === 'live' && !call.ended_at
 
-/** What New call holds. `assistantId` "" is the workspace's default assistant. */
-export type DialForm = { to: string; goal: string; firstSentence: string; assistantId: string }
-export type DialInput = { to: string; goal: string; first_sentence: string; assistantId?: string }
+/**
+ * What New call holds. `assistantId` "" is the workspace's default assistant. `retry`: "If not reached, try again",
+ * one of RETRY_PRESETS.
+ */
+export type DialForm = { to: string; goal: string; firstSentence: string; assistantId: string; retry: RetryPreset }
+export type DialInput = { to: string; goal: string; first_sentence: string; assistantId?: string; retry?: string[] }
 /** Where a problem with the form is shown. */
 export type DialProblem = { field: 'to' | 'goal' | 'firstSentence'; text: string }
 
@@ -69,7 +76,44 @@ export function dialInput(form: DialForm): { input: DialInput } | { problem: Dia
   if (!first) return { problem: { field: 'firstSentence', text: t('call.outbound.new.enterFirstSentence') } }
   if (first.length > DIAL_FIRST_SENTENCE_MAX)
     return { problem: { field: 'firstSentence', text: t('call.outbound.new.tooLong') } }
-  return { input: { to, goal, first_sentence: first, ...(form.assistantId ? { assistantId: form.assistantId } : {}) } }
+  const retry = RETRY_PRESETS[form.retry]
+  return {
+    input: {
+      to,
+      goal,
+      first_sentence: first,
+      ...(form.assistantId ? { assistantId: form.assistantId } : {}),
+      ...(retry.length ? { retry: [...retry] } : {}),
+    },
+  }
+}
+
+/** The order New call offers the retry presets in. */
+export const RETRY_CHOICES: readonly RetryPreset[] = ['none', 'once', 'three']
+
+/** One delay in words: "10 min later", "1 hr later", "next day, same time". */
+function delayWords(delay: string): string {
+  const { t, format } = i18n()
+  const parsed = parseRetryDelay(delay)
+  if (!parsed) return delay
+  if (parsed.unit === 'd') return t('call.outbound.retry.daysLater', { count: parsed.amount })
+  return t('call.outbound.retry.later', { duration: format.duration(retryDelayMinutes(parsed) * 60, 'short') })
+}
+
+/** A retry preset as New call names it: "Don't try again", "Once more, 10 min later", "3 more times: …". */
+export function retryPresetLabel(preset: RetryPreset): string {
+  const { t, format } = i18n()
+  const delays = RETRY_PRESETS[preset]
+  if (!delays.length) return t('call.outbound.retry.none')
+  return t('call.outbound.retry.after', { count: delays.length, delays: format.list(delays.map(delayWords)) })
+}
+
+/** The goal of a call: the one this browser dialled it with, else the first call's of its tries (call.dial `retry`). */
+export function goalOfChain(call: Pick<Call, 'room' | 'retry_chain_id'>, calls: readonly Call[]): string | null {
+  const own = goalOf(call)
+  if (own || !call.retry_chain_id) return own
+  for (const other of calls) if (other.retry_chain_id === call.retry_chain_id && goalOf(other)) return goalOf(other)
+  return null
 }
 
 /** call.dial's answer. */

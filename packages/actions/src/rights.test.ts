@@ -79,6 +79,8 @@ const expectedRights: Record<Right, readonly string[]> = {
     'call.dial',
     // Live call steering (LIN-873): the business's instruction for a running call, read by the assistant.
     'call.guide',
+    // Stopping the tries of an outbound call nobody answered (call.dial `retry`): owners and admins, like call.dial.
+    'call.cancelRetry',
     'assistant.update',
     // Call email routing (LIN-369): who gets which call, and the outside addresses it may name.
     'emailRouting.get',

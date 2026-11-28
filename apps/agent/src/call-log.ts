@@ -70,6 +70,8 @@ export class CallLog {
   voiceFailed: VoiceStage | null = null
   /** An outbound call that never connected (busy, not answered): why; null when the person picked up or on any other call. */
   notReached: NotReachedReason | null = null
+  /** The assistant reached a voicemail on an outbound call (end_call with voicemail): not the person, so call.dial's retry may call again. */
+  voicemail = false
   private pending: Promise<unknown>[] = []
 
   private call: CallSession
@@ -148,6 +150,10 @@ export async function finishCall(
         ...(call.keySources ? { keySources: call.keySources } : {}),
         // The summary above and every retry come after the hang-up: the API takes them off the call's duration.
         endedAgoMs: Math.max(0, Date.now() - endedAt),
+        // Not reached (no answer, busy, failed) or a voicemail: call.dial's retry calls again; declined ends it (LIN-873).
+        ...(log.notReached || log.voicemail
+          ? { notReached: true, notReachedReason: log.voicemail ? ('voicemail' as const) : log.notReached! }
+          : {}),
       }),
     retry,
   )

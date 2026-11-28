@@ -656,6 +656,8 @@ async function converse(
       // the call waits for the person's goodbye (Tim, 2026-11-28: no "anything else?"); silence then ends it with the
       // goodbye line (closeOnSilence below).
       const words = wordsOf(toolReply)
+      // A voicemail did not reach the person: call.dial's retry calls again (a documented choice, LIN-873).
+      if (voicemail) log.voicemail = true
       if (voicemail || saysGoodbye(words) || (!!callerSince && saysFarewell(callerSince))) {
         hangUp(toolReply)
         return END_CALL_ENDS

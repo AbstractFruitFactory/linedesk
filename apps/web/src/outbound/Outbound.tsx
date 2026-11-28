@@ -10,13 +10,13 @@ import { useSegmentsByCall } from '../call/segments.ts'
 import { formatPhone } from '../inbox-model.ts'
 import { setPageKeys } from '../shell/keys.ts'
 import { useRows } from '../store.tsx'
-import { parseTs, timeLabel } from '../time.ts'
+import { parseTs, timeLabel, untilLabel } from '../time.ts'
 import { Button, cx } from '../ui/kit.tsx'
 import { PageTitle, ShortcutHints, ZeroState } from '../ui/listPage.tsx'
 import { NewOutboundCall } from './NewOutboundCall.tsx'
 import { OutboundStatus, useCalleeName } from './OutboundStatus.tsx'
 import { OutboundDetail } from './OutboundDetail.tsx'
-import { goalOf, isLive, outboundCallIdOf, outboundCalls, outboundHash } from './model.ts'
+import { goalOfChain, isLive, outboundCallIdOf, outboundCalls, outboundHash } from './model.ts'
 import './outbound.css'
 
 type Props = { menu: ReactNode; toast: (text: string) => void; workspaceName: string }
@@ -38,8 +38,9 @@ function open(id: string | null) {
 }
 
 function Row({ call, answered, open, onOpen }: { call: Call; answered: boolean; open: boolean; onOpen: () => void }) {
+  const t = useT()
   const who = useCalleeName(call)
-  const goal = goalOf(call)
+  const goal = goalOfChain(call, useRows('calls'))
   const title = call.title ?? goal ?? who
   // Without a title or goal the name is the title: the line under it then gives the number (once).
   const number = formatPhone(call.to_number)
@@ -59,6 +60,11 @@ function Row({ call, answered, open, onOpen }: { call: Call; answered: boolean; 
       <span className="oc-row-sub">{[to, more].filter(Boolean).join(' · ')}</span>
       <span className="oc-row-status">
         <OutboundStatus call={call} answered={answered} />
+        {call.retry_state === 'scheduled' && call.retry_next_at && (
+          <span className="oc-row-retry">
+            {t('call.outbound.retry.next', { when: untilLabel(parseTs(call.retry_next_at)) })}
+          </span>
+        )}
       </span>
     </button>
   )
