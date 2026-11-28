@@ -14,6 +14,7 @@ import './test-call-panel.css'
 import { loadLiveKit, preloadNow } from '../call/livekit.ts'
 import { microphoneAllowed } from '../call/microphone.ts'
 import { useLiveLines } from '../call/useLiveLines.ts'
+import { TRACK_ATTRIBUTE } from './liveTranscript.ts'
 import {
   agentLeftText,
   noJoinText,
@@ -179,11 +180,11 @@ export function useTestCall(canStart: boolean, assistant?: { id: string; name: s
           })
           // The browser is the caller here: its own speech is the stream about its own track.
           live.listen(next, (reader, from, room) => {
-            const track = reader.info.attributes?.['lk.transcribed_track_id']
-            return (
+            const track = reader.info.attributes?.[TRACK_ATTRIBUTE]
+            const mine =
               from.identity === room.localParticipant.identity ||
               (!!track && room.localParticipant.trackPublications.has(track))
-            )
+            return mine ? 'caller' : 'agent'
           })
           next.on(RoomEvent.Disconnected, () => {
             watch.stop()

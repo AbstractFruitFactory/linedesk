@@ -7,6 +7,8 @@ import {
   type LiveLines,
   pendingLines,
   pruneLines,
+  rowsOf,
+  speakerOf,
 } from './liveTranscript.ts'
 
 const row = (speaker: TranscriptSegment['speaker'], text: string, n = 0) =>
@@ -22,7 +24,7 @@ const row = (speaker: TranscriptSegment['speaker'], text: string, n = 0) =>
 
 const chunk = (
   id: string,
-  speaker: 'caller' | 'agent',
+  speaker: 'caller' | 'agent' | 'unknown',
   text: string,
   extra: Partial<Parameters<typeof applyChunk>[1]> = {},
 ) => ({
@@ -76,4 +78,48 @@ test('a finished line without a row is dropped after a while; one still spoken s
 
 test('empty text is never shown', () => {
   expect(pendingLines(applyChunk([], chunk('u1', 'caller', '  ')), [], 0)).toHaveLength(0)
+})
+
+// A listened-to call: the agent (kind AGENT, its own microphone TR_agent) and the SIP caller (TR_caller).
+const room = (callerIdentity: string) => ({
+  remoteParticipants: new Map([
+    ['agent-1', { isAgent: true, trackPublications: new Map([['TR_agent', {}]]) }],
+    [callerIdentity, { isAgent: false, trackPublications: new Map([['TR_caller', {}]]) }],
+  ]),
+})
+const about = (track?: string, final = false) => ({
+  'lk.transcription_final': String(final),
+  ...(track ? { 'lk.transcribed_track_id': track } : {}),
+})
+
+test("the caller's speech sent in the caller's name is the caller's, while it is recognised and once final", () => {
+  // Inbound (sip_+1503…) and outbound (outbound-callee) callers alike; with or without the track known yet.
+  for (const identity of ['sip_+15035550147', 'outbound-callee']) {
+    expect(speakerOf(about('TR_caller'), { identity }, room(identity))).toBe('caller')
+    expect(speakerOf(about('TR_caller', true), { identity }, room(identity))).toBe('caller')
+    expect(speakerOf(about(), { identity }, room(identity))).toBe('caller')
+  }
+})
+
+test("the assistant's own speech is the assistant's, with or without its track", () => {
+  const r = room('outbound-callee')
+  expect(speakerOf(about('TR_agent'), { identity: 'agent-1' }, r)).toBe('agent')
+  expect(speakerOf(about(), { identity: 'agent-1' }, r)).toBe('agent')
+})
+
+test("a stream the agent sends about the caller's track is the caller's", () => {
+  expect(speakerOf(about('TR_caller'), { identity: 'agent-1' }, room('outbound-callee'))).toBe('caller')
+})
+
+test('a sender not in the room is unknown, never guessed', () => {
+  expect(speakerOf(about('TR_caller'), { identity: 'someone' }, room('outbound-callee'))).toBe('unknown')
+})
+
+test("an unknown speaker's line counts and gives way to either side's row", () => {
+  const rows = [row('caller', 'Hi', 1), row('agent', 'Hello, Brightwater Plumbing', 2)]
+  expect(rowsOf(rows, 'unknown')).toBe(2)
+  const lines = applyChunk([], chunk('u', 'unknown', 'My boiler is leaking', { rowsBefore: 2 }))
+  expect(pendingLines(lines, rows, 1000).map(l => l.speaker)).toEqual(['unknown'])
+  const synced = [...rows, row('caller', 'My boiler is leaking.', 3)]
+  expect(pendingLines(lines, synced, 1000)).toEqual([])
 })

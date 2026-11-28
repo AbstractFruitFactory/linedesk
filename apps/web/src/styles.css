@@ -138,6 +138,9 @@ body { margin: 0; font-family: var(--font-sans); background: var(--bg); color: v
 /* Message bubble */
 .k-msg { display: flex; padding: 1px 0; }
 .k-msg-me { justify-content: flex-end; }
+/* A live line whose speaker is not known yet: on neither side, muted. */
+.k-msg-unknown { justify-content: center; }
+.k-msg-unknown .k-bubble { color: var(--ink-muted); }
 .k-msg-tail { margin-top: var(--space-2); }
 .k-bubble { position: relative; box-sizing: border-box; max-width: min(72%, 520px); padding: 6px 10px 7px; border-radius: var(--radius-bubble); font-size: 14.5px; line-height: 20px; overflow-wrap: anywhere; }
 .k-msg-them .k-bubble { background: var(--bubble-in); border: 1px solid var(--line); }

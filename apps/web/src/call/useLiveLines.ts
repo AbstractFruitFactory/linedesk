@@ -14,18 +14,15 @@ import {
   pruneLines,
   rowsOf,
   SEGMENT_ATTRIBUTE,
+  speakerOf,
   TRANSCRIPTION_TOPIC,
 } from '../settings/liveTranscript.ts'
 
-/** Which of the room's transcription streams is the caller's speech (the rest is the assistant's). */
-export type CallerStream = (reader: TextStreamReader, from: { identity: string }, room: Room) => boolean
+/** Whose speech one of the room's transcription streams is. */
+export type StreamSpeaker = (reader: TextStreamReader, from: { identity: string }, room: Room) => LiveSpeaker
 
-/** The stream transcribes a track its sender does not publish: someone else's speech, the caller's. */
-export const transcribesOthers: CallerStream = (reader, from, room) => {
-  const track = reader.info.attributes?.['lk.transcribed_track_id']
-  const sender = room.remoteParticipants.get(from.identity)
-  return !!track && !sender?.trackPublications.has(track)
-}
+/** Listening in to a call: see speakerOf. */
+export const streamSpeaker: StreamSpeaker = (reader, from, room) => speakerOf(reader.info.attributes, from, room)
 
 export function useLiveLines(rows: TranscriptSegment[]) {
   const [lines, setLines] = useState<LiveLines>([])
@@ -43,15 +40,22 @@ export function useLiveLines(rows: TranscriptSegment[]) {
     return () => clearInterval(id)
   }, [lines.length])
 
-  /** Reads one stream into its line. The caller's line is replaced by each update, the assistant's grows. Stable across renders. */
+  /**
+   * Reads one stream into its line. The caller's line is replaced by each update, the assistant's grows; an unknown
+   * speaker's line shows what its latest stream said so far (right for both kinds). Stable across renders.
+   */
   const read = useCallback(async (reader: TextStreamReader, speaker: LiveSpeaker) => {
     const id = reader.info.attributes?.[SEGMENT_ATTRIBUTE] ?? reader.info.id
     const final = reader.info.attributes?.[FINAL_ATTRIBUTE] === 'true'
-    const mode = speaker === 'caller' ? 'replace' : 'append'
+    const mode = speaker === 'agent' ? 'append' : 'replace'
     const rowsBefore = rowsOf(rowsRef.current, speaker)
+    let said = ''
     try {
-      for await (const text of reader)
+      for await (const chunk of reader) {
+        said += chunk
+        const text = speaker === 'unknown' ? said : chunk
         setLines(current => applyChunk(current, { id, speaker, text, mode, final, now: Date.now(), rowsBefore }))
+      }
     } catch {
       // A stream cut off by the hang-up: what arrived stays until the row replaces it.
     }
@@ -62,10 +66,10 @@ export function useLiveLines(rows: TranscriptSegment[]) {
   return {
     pending: useMemo(() => pendingLines(lines, rows, now), [lines, rows, now]),
     read,
-    /** Reads every transcription stream of the room; `isCaller` tells the caller's from the assistant's. */
-    listen(room: Room, isCaller: CallerStream = transcribesOthers) {
+    /** Reads every transcription stream of the room; `speaker` tells whose speech each one is. */
+    listen(room: Room, speaker: StreamSpeaker = streamSpeaker) {
       room.registerTextStreamHandler(TRANSCRIPTION_TOPIC, (reader, from) => {
-        void read(reader, isCaller(reader, from, room) ? 'caller' : 'agent')
+        void read(reader, speaker(reader, from, room))
       })
     },
     clear,
