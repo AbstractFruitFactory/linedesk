@@ -35,9 +35,13 @@ export function isAddressOrRange(token: string): boolean {
 /** Parses the setting; throws naming the first entry that is neither a carrier, "any" nor an address. */
 export function parseInboundAllowlist(setting: string): InboundAllowlist {
   const tokens = setting.split(/[\s,]+/).filter(Boolean)
-  if (!tokens.length) throw new Error(`${ALLOWED_ADDRESSES_ENV} lists nothing; leave it empty for "${DEFAULT_ALLOWED_ADDRESSES}", or set "any" to accept calls from anywhere`)
+  if (!tokens.length)
+    throw new Error(
+      `${ALLOWED_ADDRESSES_ENV} lists nothing; leave it empty for "${DEFAULT_ALLOWED_ADDRESSES}", or set "any" to accept calls from anywhere`,
+    )
   if (tokens.includes('any')) {
-    if (tokens.length > 1) throw new Error(`${ALLOWED_ADDRESSES_ENV}: "any" accepts every address, so it cannot be combined with others`)
+    if (tokens.length > 1)
+      throw new Error(`${ALLOWED_ADDRESSES_ENV}: "any" accepts every address, so it cannot be combined with others`)
     return { addresses: [], sources: ['any'] }
   }
   const addresses = new Set<string>()
@@ -52,7 +56,9 @@ export function parseInboundAllowlist(setting: string): InboundAllowlist {
       sources.add('custom')
     } else {
       const carriers = Object.keys(CARRIER_SIGNALING_ADDRESSES).join(', ')
-      throw new Error(`${ALLOWED_ADDRESSES_ENV}: "${token}" is not a carrier (${carriers}), "any", or an IP address or CIDR range`)
+      throw new Error(
+        `${ALLOWED_ADDRESSES_ENV}: "${token}" is not a carrier (${carriers}), "any", or an IP address or CIDR range`,
+      )
     }
   }
   return { addresses: [...addresses], sources: [...sources] }

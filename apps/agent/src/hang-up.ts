@@ -23,8 +23,6 @@ export const GOODBYE_MAX_MS = 20_000
  */
 export const END_CALL_ASKED =
   "The caller was asked whether there is anything else. Wait for their answer. Everything said in this call goes to the owner, so don't offer to take a message again."
-/** end_call's answer on an outbound call when it asked the closing question first (LIN-873). */
-export const OUTBOUND_END_CALL_ASKED = 'The person was asked whether there is anything else. Wait for their answer.'
 export const END_CALL_ENDS = 'The goodbye is said and the call ends. Say nothing.'
 
 /**

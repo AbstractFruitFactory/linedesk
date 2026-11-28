@@ -22,7 +22,12 @@ const english: Replies = () => spokenLines('en')
  * `FunctionToolsExecuted`. `say` speaks a fixed sentence; null (a realtime model, which has no voice to say one
  * quickly): only the reply after a turn the assistant already spoke in is skipped, the model answers the others.
  */
-export function quietToolReplies(quietTools: ReadonlySet<string>, say: ((text: string) => void) | null, replies: Replies = english, { callerId = true }: ReplyOptions = {}) {
+export function quietToolReplies(
+  quietTools: ReadonlySet<string>,
+  say: ((text: string) => void) | null,
+  replies: Replies = english,
+  { callerId = true }: ReplyOptions = {},
+) {
   let spokeSinceCaller = false
   return {
     itemAdded(role: string) {
@@ -43,8 +48,15 @@ export function quietToolReplies(quietTools: ReadonlySet<string>, say: ((text: s
   }
 }
 
-export function skipQuietToolReplies(session: voice.AgentSession, quietTools: ReadonlySet<string>, lines: Replies = english, { readyReplies = true, callerId = true } = {}) {
-  const replies = quietToolReplies(quietTools, readyReplies ? text => void session.say(text) : null, lines, { callerId })
+export function skipQuietToolReplies(
+  session: voice.AgentSession,
+  quietTools: ReadonlySet<string>,
+  lines: Replies = english,
+  { readyReplies = true, callerId = true } = {},
+) {
+  const replies = quietToolReplies(quietTools, readyReplies ? text => void session.say(text) : null, lines, {
+    callerId,
+  })
   session.on(voice.AgentSessionEventTypes.ConversationItemAdded, ({ item }) => {
     if (item.type === 'message' && item.textContent) replies.itemAdded(item.role)
   })

@@ -13,7 +13,12 @@ const addDays = (iso: string, days: number) => {
 const weekdayOf = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay()
 /** "Wednesday, November 18": how a date is said back to the caller. */
 export const dayLabel = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
 
 /** Today in a time zone, YYYY-MM-DD. */
 export const todayIn = (timeZone: string, now = Date.now()) =>
@@ -44,7 +49,9 @@ export function resolveDay(said: string, today: string, { end = false } = {}): D
     if ('date' in inner) {
       const named = lead[1]!
       if (WEEKDAYS[weekdayOf(inner.date)] === named) return inner
-      return { ask: `${dayLabel(inner.date)} is not a ${named[0]!.toUpperCase()}${named.slice(1)}. Ask the caller which day they mean, then call this again with it.` }
+      return {
+        ask: `${dayLabel(inner.date)} is not a ${named[0]!.toUpperCase()}${named.slice(1)}. Ask the caller which day they mean, then call this again with it.`,
+      }
     }
   }
   if (s === 'today' || s === 'tonight') return { date: today }
@@ -64,7 +71,9 @@ export function resolveDay(said: string, today: string, { end = false } = {}): D
     const coming = addDays(today, ahead || (weekday[1]?.trim() === 'this' ? 0 : 7))
     if (weekday[1]?.trim() !== 'next') return { date: coming }
     const following = addDays(coming, 7)
-    return { ask: `"${said.trim()}" can mean ${dayLabel(coming)} or ${dayLabel(following)}. Ask the caller which one, then call this again with that date.` }
+    return {
+      ask: `"${said.trim()}" can mean ${dayLabel(coming)} or ${dayLabel(following)}. Ask the caller which one, then call this again with that date.`,
+    }
   }
 
   const dayOfMonth = s.match(/^(?:the )?(\d{1,2})(?:st|nd|rd|th)?$/)
@@ -80,5 +89,7 @@ export function resolveDay(said: string, today: string, { end = false } = {}): D
 
   const date = parseDate(s, today)
   if (date) return { date }
-  return { unknown: `Could not tell which day "${said.trim()}" is. Ask the caller for the date (like "Tuesday" or "November 17").` }
+  return {
+    unknown: `Could not tell which day "${said.trim()}" is. Ask the caller for the date (like "Tuesday" or "November 17").`,
+  }
 }

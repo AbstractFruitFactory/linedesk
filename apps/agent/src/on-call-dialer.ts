@@ -162,10 +162,10 @@ export function simulatedDialer(
         throw new NotAnsweredError('cancelled while dialling')
       }
       const source = await publishVoice(room, lines)
-      const act = briefed ? actOnCall(room, source, answer, lines, { hangUp: () => room.disconnect() }) : greetOnly(room, source, lines)
-      void act.catch(e =>
-        console.warn(`simulated on-call person: ${e instanceof Error ? e.message : String(e)}`),
-      )
+      const act = briefed
+        ? actOnCall(room, source, answer, lines, { hangUp: () => room.disconnect() })
+        : greetOnly(room, source, lines)
+      void act.catch(e => console.warn(`simulated on-call person: ${e instanceof Error ? e.message : String(e)}`))
     },
   }
 }

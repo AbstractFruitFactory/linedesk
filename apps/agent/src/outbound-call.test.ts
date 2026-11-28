@@ -42,8 +42,8 @@ test('outbound instructions: the goal, no inbound receptionist parts (messages, 
     'Europe/Berlin',
     Date.UTC(2026, 10, 28, 15),
   )
-  expect(text).toContain('on a phone call you placed for the person or company you work for')
-  expect(text.length).toBeLessThan(1400)
+  expect(text).toContain('phoning someone for the person or company you work for')
+  expect(text.length).toBeLessThan(1600)
   expect(text).toContain('"Confirm the appointment on Monday."')
   expect(text).not.toMatch(/take a message|callback number|answering the phone|emergency/i)
   expect(text).toContain('Ask only for what the goal needs')
@@ -60,11 +60,11 @@ test('the summary of an outbound call is told the goal and what the outcomes mea
 test("outbound instructions follow the assistant's AI disclosure: no AI in role or call for Don't mention", () => {
   const goal = { to: '+15035550123', goal: 'Book a table for two at eight.' }
   const asAi = buildOutboundInstructions({ name: 'Maya', ai_disclosure: 'at_start' } as never, goal)
-  expect(asAi).toContain('You are Maya, an AI assistant, on a phone call')
+  expect(asAi).toContain('You are Maya, an AI assistant, phoning someone')
   expect(asAi).toContain('say it in your next reply')
   for (const mode of ['never', 'when_asked'] as const) {
     const text = buildOutboundInstructions({ name: 'Maya', ai_disclosure: mode } as never, goal)
-    expect(text).toContain('You are Maya on a phone call')
+    expect(text).toContain('You are Maya, phoning someone')
     expect(text).toContain('Do not bring up on your own that you are an AI.')
     expect(text).not.toContain('say it in your next reply')
     expect(text).toContain('When asked, say truthfully that you are an AI assistant; never claim to be human.')
@@ -75,20 +75,13 @@ test("outbound instructions follow the assistant's AI disclosure: no AI in role 
   expect(open).toContain('never claim to be human')
 })
 
-test('outbound closing: the assistant\'s own "anything else?" counts, so the next end_call hangs up (no silent turn)', async () => {
-  const { closingFlow, asksAnythingElse } = await import('./hang-up.ts')
-  const { spokenLines, languageCodes } = await import('@linedesk/actions')
-  // Production call_5d5865d25bd84158aa1f: the model asked it in its own words, then called end_call without words.
-  const flow = closingFlow()
-  flow.assistantSaid('a1', 'Für zwei Personen. Geht das?')
-  flow.assistantSaid('a2', 'Super, vielen Dank, dann bis 20 Uhr! Haben Sie sonst noch etwas?')
-  expect(flow.step(new Set(['a3']))).toBe('hang_up')
-  // Not asked yet: end_call asks first.
-  const early = closingFlow()
-  early.assistantSaid('a1', 'Ich rufe an, um einen Tisch zu reservieren. Ist das möglich?')
-  expect(early.step()).toBe('ask')
-  for (const code of languageCodes) {
-    const line = spokenLines(code).outboundAnythingElse
-    if (line) expect(asksAnythingElse(line), code).toBe(true)
-  }
+test('outbound instructions: Maya is the caller who wants something, closes like a person, no "anything else?"', () => {
+  const text = buildOutboundInstructions({ name: 'Maya', ai_disclosure: 'never' } as never, {
+    to: '+15035550123',
+    goal: 'Book a table for two at eight.',
+  })
+  expect(text).toContain('You are the caller: you want something from them, and they are the ones who help you.')
+  expect(text).toContain('do not offer them anything')
+  expect(text).not.toMatch(/anything else/i)
+  expect(text).toContain('say goodbye, then call end_call')
 })

@@ -5,7 +5,12 @@ import type { JobContext } from '@livekit/agents'
 import { ParticipantKind, RoomEvent, type RemoteParticipant } from '@livekit/rtc-node'
 
 /** Participant kinds an agent links its microphone input to; agents only for a test between agents. */
-export const ALL_PARTICIPANT_KINDS = [ParticipantKind.STANDARD, ParticipantKind.SIP, ParticipantKind.CONNECTOR, ParticipantKind.AGENT]
+export const ALL_PARTICIPANT_KINDS = [
+  ParticipantKind.STANDARD,
+  ParticipantKind.SIP,
+  ParticipantKind.CONNECTOR,
+  ParticipantKind.AGENT,
+]
 
 /** The first other participant in the room, of any kind, now or once one joins. */
 export function waitForCounterpart(ctx: JobContext, identity?: string): Promise<RemoteParticipant> {

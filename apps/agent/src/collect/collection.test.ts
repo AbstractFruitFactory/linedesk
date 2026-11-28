@@ -80,7 +80,9 @@ test('with caller ID the phone step is only for another number the caller wants'
   expect(tools(null).get_phone_number.description).toBe(PHONE_TOOL)
   // LIN-670: with caller ID the model must quote the caller's words asking for another number, or the call is refused.
   expect(tools('+15035550142').get_phone_number.parameters.safeParse({ what: 'callback number' }).success).toBe(false)
-  expect(tools('+15035550142').get_phone_number.parameters.safeParse({ caller_asked: 'call my cell instead' }).success).toBe(true)
+  expect(
+    tools('+15035550142').get_phone_number.parameters.safeParse({ caller_asked: 'call my cell instead' }).success,
+  ).toBe(true)
   expect(tools(null).get_phone_number.parameters.safeParse({ what: 'callback number' }).success).toBe(true)
 })
 
@@ -107,7 +109,10 @@ test('on realtime (turns not counted) the step counts as heard once its question
   expect(step.handBack('Can the owner call me back?')).toEqual({ say: handBackFirst('callback number') })
   expect(step.decline('no')).toEqual({ say: ASK_FIRST })
   step.askedQuestion()
-  expect(step.handBack('Are you open on Saturday?').outcome).toMatchObject({ status: 'question', question: 'Are you open on Saturday?' })
+  expect(step.handBack('Are you open on Saturday?').outcome).toMatchObject({
+    status: 'question',
+    question: 'Are you open on Saturday?',
+  })
   // With turns counted, a played question alone is not enough.
   const counted = new Collection(phoneCollector())
   counted.askedQuestion()
@@ -121,7 +126,11 @@ test('a step in another language reads the name back without English words (LIN-
   )
   const german = new Collection(nameCollector)
   german.englishOnly = false
-  const said = german.record({ first_name: 'Jürgen', last_name: 'Haselberg', last_name_spelled: 'H A S E L B A C H' }).say
+  const said = german.record({
+    first_name: 'Jürgen',
+    last_name: 'Haselberg',
+    last_name_spelled: 'H A S E L B A C H',
+  }).say
   expect(said).toBe(
     'Heard name: Jürgen Haselbach. Read it back to the caller in the language you are speaking, in that language\'s words: the name "Jürgen Haselbach", then the last name letter by letter, "H, A, S, E, L, B, A, C, H", and ask if it is right. Do not call confirm_name until the caller said yes.',
   )
@@ -159,5 +168,8 @@ test('Japanese, Chinese, Korean and Hindi names are taken as heard, never spelle
   expect(ko.parse({ first_name: '민지', last_name: '김' })).toEqual({ ok: true, value: { first: '민지', last: '김' } })
   expect(ko.readBack({ first: '민지', last: '김' })).toBe('김 민지')
   expect(nameCollectorFor('hi').readBack({ first: 'राहुल', last: 'शर्मा' })).toBe('राहुल शर्मा')
-  expect(nameCollectorFor('zh').parse({ first_name: '伟', last_name: '' })).toEqual({ ok: false, problem: 'The family name is missing. Ask for it.' })
+  expect(nameCollectorFor('zh').parse({ first_name: '伟', last_name: '' })).toEqual({
+    ok: false,
+    problem: 'The family name is missing. Ask for it.',
+  })
 })

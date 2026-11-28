@@ -19,8 +19,6 @@ export type SpokenLines = {
   goodbye: string
   /** The goodbye of an outbound call (LIN-873): the person did not call, so no "thanks for calling". Missing: `goodbye`. */
   outboundGoodbye?: string
-  /** An outbound call's closing question (LIN-873): everything is done, thanks, anything else? Said when end_call came first without it. */
-  outboundAnythingElse?: string
   stillThere: string
   /** Said once when a slow tool (a lookup, the calendar) still runs after seconds and the model wrote no line for it. */
   stillChecking: string
@@ -78,7 +76,6 @@ const en: SpokenLines = {
   consentQuestion: 'Is that okay with you?',
   goodbye: 'Thanks for calling. Goodbye!',
   outboundGoodbye: 'Thank you for your time. Goodbye!',
-  outboundAnythingElse: 'Thank you! Is there anything else?',
   stillThere: 'Are you still there?',
   stillChecking: "This is taking a little longer, I'm still on it.",
   anythingElse: 'Is there anything else I can help you with?',
@@ -116,7 +113,6 @@ const es: SpokenLines = {
   consentQuestion: '¿Le parece bien?',
   goodbye: 'Gracias por llamar. ¡Adiós!',
   outboundGoodbye: 'Gracias por su tiempo. ¡Adiós!',
-  outboundAnythingElse: '¡Muchas gracias! ¿Hay algo más?',
   stillThere: '¿Sigue ahí?',
   stillChecking: 'Esto está tardando un poco más, sigo en ello.',
   anythingElse: '¿Hay algo más en lo que pueda ayudarle?',
@@ -154,7 +150,6 @@ const fr: SpokenLines = {
   consentQuestion: 'Cela vous convient-il ?',
   goodbye: "Merci d'avoir appelé. Au revoir !",
   outboundGoodbye: 'Merci pour votre temps. Au revoir !',
-  outboundAnythingElse: 'Merci beaucoup ! Y a-t-il autre chose ?',
   stillThere: 'Vous êtes toujours là ?',
   stillChecking: 'Cela prend un peu plus de temps, je m’en occupe toujours.',
   anythingElse: 'Puis-je vous aider pour autre chose ?',
@@ -202,7 +197,6 @@ const de: SpokenLines = {
   consentQuestion: 'Ist das für Sie in Ordnung?',
   goodbye: 'Danke für Ihren Anruf. Auf Wiederhören!',
   outboundGoodbye: 'Vielen Dank für Ihre Zeit. Auf Wiederhören!',
-  outboundAnythingElse: 'Vielen Dank! Gibt es sonst noch etwas?',
   stillThere: 'Sind Sie noch da?',
   stillChecking: 'Das dauert etwas länger, ich bin noch dran.',
   anythingElse: 'Kann ich Ihnen sonst noch mit etwas helfen?',
@@ -252,7 +246,6 @@ const it: SpokenLines = {
   consentQuestion: 'Le va bene?',
   goodbye: 'Grazie per aver chiamato. Arrivederci!',
   outboundGoodbye: 'Grazie per il suo tempo. Arrivederci!',
-  outboundAnythingElse: "Grazie mille! C'è qualcos'altro?",
   stillThere: 'È ancora in linea?',
   stillChecking: 'Ci vuole un po’ più del previsto, ci sto ancora lavorando.',
   anythingElse: "Posso aiutarla con qualcos'altro?",
@@ -289,7 +282,6 @@ const pt: SpokenLines = {
   consentQuestion: 'Tudo bem para você?',
   goodbye: 'Obrigado por ligar. Até logo!',
   outboundGoodbye: 'Obrigado pelo seu tempo. Até logo!',
-  outboundAnythingElse: 'Muito obrigado! Há mais alguma coisa?',
   stillThere: 'Você ainda está aí?',
   stillChecking: 'Está demorando um pouco mais, ainda estou verificando.',
   anythingElse: 'Posso ajudar com mais alguma coisa?',
@@ -326,7 +318,6 @@ const nl: SpokenLines = {
   consentQuestion: 'Is dat goed voor u?',
   goodbye: 'Bedankt voor het bellen. Tot ziens!',
   outboundGoodbye: 'Bedankt voor uw tijd. Tot ziens!',
-  outboundAnythingElse: 'Hartelijk bedankt! Is er nog iets anders?',
   stillThere: 'Bent u er nog?',
   stillChecking: 'Dit duurt iets langer, ik ben er nog mee bezig.',
   anythingElse: 'Kan ik u ergens anders nog mee helpen?',

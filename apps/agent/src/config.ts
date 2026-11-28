@@ -257,7 +257,9 @@ export function resolveAgentConfig(settings: ProviderSettings | null, env: Env =
       // The provider's default speech model (STT_MODELS, first); a call hears with its level's (withSttModel).
       model: levelSttModel(stt.provider as SttProvider)!,
       ...(stt.provider === 'assemblyai_stt' && stt.wait_for_caller?.trim() === 'false' ? { fastTurnEnd: true } : {}),
-      ...(stt.provider === 'assemblyai_stt' && settings?.stt_fallback?.provider === 'deepgram' && settings.stt_fallback.api_key
+      ...(stt.provider === 'assemblyai_stt' &&
+      settings?.stt_fallback?.provider === 'deepgram' &&
+      settings.stt_fallback.api_key
         ? { fallback: { provider: 'deepgram' as const, apiKey: settings.stt_fallback.api_key } }
         : {}),
     },
@@ -369,7 +371,10 @@ export const withRealtimeModel = (config: CallConfig, model: string | undefined)
  * on Linedesk Cloud) when a realtime model answers and the model is in the list (realtimeModelFor); else the install's.
  * The call test's `--realtime-model` (withRealtimeModel) still wins over it.
  */
-export const withAssistantRealtimeModel = (config: CallConfig, assistantModel: string | null | undefined): CallConfig =>
+export const withAssistantRealtimeModel = (
+  config: CallConfig,
+  assistantModel: string | null | undefined,
+): CallConfig =>
   isRealtime(config)
     ? { ...config, realtime: { ...config.realtime, model: realtimeModelFor(assistantModel, config.realtime.model) } }
     : config
@@ -424,7 +429,11 @@ export function withSttModel(config: CallConfig, sttModel: string | null | undef
  * Standard ones, a Premium call Standard and Premium ones; a model in neither list never answers a priced call (the
  * API names it in an ALERT). No level (self-hosted) or the workspace's own keys: every fallback stays.
  */
-export function withLevelFallbacks(config: CallConfig, level: UsageLevel | null | undefined, log: (line: string) => void = () => {}): CallConfig {
+export function withLevelFallbacks(
+  config: CallConfig,
+  level: UsageLevel | null | undefined,
+  log: (line: string) => void = () => {},
+): CallConfig {
   const stages = stagesOf(config)
   if (!stages || (level !== 'standard' && level !== 'premium')) return config
   const fits = (m: string) => {
@@ -449,7 +458,9 @@ export const pipelinesOf = (config: CallConfig): PipelinesSetUp => ({
  * it on the assistant): Ultra a realtime model, Standard and Premium the three stages. No
  * assistant (or none named): null, the install's default.
  */
-export const pipelineOfAssistant = (assistant: { call_quality?: CallQuality | null } | null | undefined): VoicePipeline | null =>
+export const pipelineOfAssistant = (
+  assistant: { call_quality?: CallQuality | null } | null | undefined,
+): VoicePipeline | null =>
   assistant?.call_quality ? (assistant.call_quality === 'ultra' ? 'realtime' : 'three_stage') : null
 
 /**

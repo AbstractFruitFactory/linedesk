@@ -1,5 +1,26 @@
 import { describe, expect, test, vi } from 'vitest'
-import { AgentConfigError, configForAssistant, parsePartnerSettings, partnerCallConfig, pipelineOfAssistant, configFromEnv, createConfigLoader, isRealtime, parseProviderSettings, resolveAgentConfig, resolveCallConfig, stageEnvVars, stagesOf, type ProviderSettings, withAssistantModel, withAssistantRealtimeModel, withAssistantRealtimeVoice, withLevelFallbacks, withRealtimeModel, withSttModel } from './config.ts'
+import {
+  AgentConfigError,
+  configForAssistant,
+  parsePartnerSettings,
+  partnerCallConfig,
+  pipelineOfAssistant,
+  configFromEnv,
+  createConfigLoader,
+  isRealtime,
+  parseProviderSettings,
+  resolveAgentConfig,
+  resolveCallConfig,
+  stageEnvVars,
+  stagesOf,
+  type ProviderSettings,
+  withAssistantModel,
+  withAssistantRealtimeModel,
+  withAssistantRealtimeVoice,
+  withLevelFallbacks,
+  withRealtimeModel,
+  withSttModel,
+} from './config.ts'
 
 // OpenRouter named: the tests below were written for it; the default (OpenAI) has its own test.
 const keys = { DEEPGRAM_API_KEY: 'dg', LLM_PROVIDER: 'openrouter', OPENROUTER_API_KEY: 'or', ELEVENLABS_API_KEY: 'el' }
@@ -12,8 +33,14 @@ const stored: ProviderSettings = {
 test('without LLM_PROVIDER the language model is OpenAI, with its default model', async () => {
   const env = { DEEPGRAM_API_KEY: 'dg', OPENAI_API_KEY: 'oa', ELEVENLABS_API_KEY: 'el' }
   expect((await configFromEnv(env)).llm).toEqual({
-    provider: 'openai', apiKey: 'oa', baseUrl: 'https://api.openai.com/v1',
-    model: 'gpt-4.1-mini', fallbacks: [], summaryModel: 'gpt-4.1-mini', summaryFallbacks: [], zeroDataRetention: true,
+    provider: 'openai',
+    apiKey: 'oa',
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4.1-mini',
+    fallbacks: [],
+    summaryModel: 'gpt-4.1-mini',
+    summaryFallbacks: [],
+    zeroDataRetention: true,
   })
   const { OPENAI_API_KEY: _, ...withoutOpenAi } = env
   expect(() => resolveAgentConfig(null, withoutOpenAi)).toThrow('language model: no API key for openai')
@@ -23,9 +50,13 @@ test('env defaults: Deepgram, OpenRouter with a fast live model and a stronger s
   expect(await configFromEnv(keys)).toEqual({
     stt: { provider: 'deepgram', apiKey: 'dg', model: 'flux-general-en' },
     llm: {
-      provider: 'openrouter', apiKey: 'or', baseUrl: 'https://openrouter.ai/api/v1',
-      model: 'google/gemini-3.5-flash-lite', fallbacks: ['openai/gpt-4.1-mini'],
-      summaryModel: 'google/gemini-3.5-flash-lite', summaryFallbacks: ['openai/gpt-5.4-mini'],
+      provider: 'openrouter',
+      apiKey: 'or',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      model: 'google/gemini-3.5-flash-lite',
+      fallbacks: ['openai/gpt-4.1-mini'],
+      summaryModel: 'google/gemini-3.5-flash-lite',
+      summaryFallbacks: ['openai/gpt-5.4-mini'],
       zeroDataRetention: true,
     },
     tts: { provider: 'elevenlabs', apiKey: 'el', others: [] },
@@ -94,8 +125,12 @@ test('settings stored in Linedesk win over the environment, stage by stage', () 
   expect(partly.stt.apiKey).toBe('dg-app')
 })
 
-test('AssemblyAI gets Deepgram\'s key as its fallback when the API sends it; another provider never does (LIN-656)', () => {
-  const aai = { ...stored, stt: { provider: 'assemblyai_stt', api_key: 'aa-app' }, stt_fallback: { provider: 'deepgram', api_key: 'dg-app' } }
+test("AssemblyAI gets Deepgram's key as its fallback when the API sends it; another provider never does (LIN-656)", () => {
+  const aai = {
+    ...stored,
+    stt: { provider: 'assemblyai_stt', api_key: 'aa-app' },
+    stt_fallback: { provider: 'deepgram', api_key: 'dg-app' },
+  }
   expect(resolveAgentConfig(aai, keys).stt).toEqual({
     provider: 'assemblyai_stt',
     apiKey: 'aa-app',
@@ -103,16 +138,32 @@ test('AssemblyAI gets Deepgram\'s key as its fallback when the API sends it; ano
     fallback: { provider: 'deepgram', apiKey: 'dg-app' },
   })
   expect(resolveAgentConfig({ ...aai, stt_fallback: null }, keys).stt.fallback).toBeUndefined()
-  expect(resolveAgentConfig({ ...stored, stt_fallback: { provider: 'deepgram', api_key: 'dg-app' } }, keys).stt.fallback).toBeUndefined()
+  expect(
+    resolveAgentConfig({ ...stored, stt_fallback: { provider: 'deepgram', api_key: 'dg-app' } }, keys).stt.fallback,
+  ).toBeUndefined()
 })
 
 test('names every stage that is missing, and where to set it, without any value', () => {
-  const error = (() => { try { resolveAgentConfig(null, {}) } catch (e) { return e as AgentConfigError } })()!
+  const error = (() => {
+    try {
+      resolveAgentConfig(null, {})
+    } catch (e) {
+      return e as AgentConfigError
+    }
+  })()!
   expect(error).toBeInstanceOf(AgentConfigError)
   expect(error.stages).toEqual(['speech recognition', 'language model', 'voice'])
-  expect(error.message).toBe('Not set up: speech recognition: no API key for deepgram (set it in Linedesk under Providers, or DEEPGRAM_API_KEY in .env); language model: no API key for openai (set it in Linedesk under Providers, or OPENAI_API_KEY in .env); voice: no API key for elevenlabs (set it in Linedesk under Providers, or ELEVENLABS_API_KEY in .env).')
+  expect(error.message).toBe(
+    'Not set up: speech recognition: no API key for deepgram (set it in Linedesk under Providers, or DEEPGRAM_API_KEY in .env); language model: no API key for openai (set it in Linedesk under Providers, or OPENAI_API_KEY in .env); voice: no API key for elevenlabs (set it in Linedesk under Providers, or ELEVENLABS_API_KEY in .env).',
+  )
 
-  const appWithoutKey = (() => { try { resolveAgentConfig({ ...stored, tts: { provider: 'elevenlabs', api_key: null } }, keys) } catch (e) { return e as AgentConfigError } })()!
+  const appWithoutKey = (() => {
+    try {
+      resolveAgentConfig({ ...stored, tts: { provider: 'elevenlabs', api_key: null } }, keys)
+    } catch (e) {
+      return e as AgentConfigError
+    }
+  })()!
   expect(appWithoutKey.stages).toEqual(['voice'])
   expect(appWithoutKey.message).toContain('voice: no API key for elevenlabs (set it in Linedesk under Providers)')
   for (const value of ['dg-app', 'oa-app']) expect(appWithoutKey.message).not.toContain(value)
@@ -122,14 +173,22 @@ test('an unknown provider is an error for its stage, not a silent default', () =
   expect(() => resolveAgentConfig(null, { ...keys, LLM_PROVIDER: 'cohere' })).toThrow(
     'language model: unknown provider "cohere" (use one of openai, openrouter, anthropic, gemini, groq, mistral)',
   )
-  const error = (() => { try { resolveAgentConfig({ ...stored, tts: { provider: 'polly', api_key: 'x' } }, keys) } catch (e) { return e as AgentConfigError } })()!
+  const error = (() => {
+    try {
+      resolveAgentConfig({ ...stored, tts: { provider: 'polly', api_key: 'x' } }, keys)
+    } catch (e) {
+      return e as AgentConfigError
+    }
+  })()!
   expect(error.stages).toEqual(['voice'])
 })
 
 test('the API response is checked, and a bad one never shows its content', () => {
   expect(parseProviderSettings({ stt: null, llm: null, tts: null })).toEqual({ stt: null, llm: null, tts: null })
   expect(parseProviderSettings(stored)).toEqual(stored)
-  expect(() => parseProviderSettings({ stt: { api_key: 'secret-value' } })).toThrow('provider settings from the API have an unexpected shape')
+  expect(() => parseProviderSettings({ stt: { api_key: 'secret-value' } })).toThrow(
+    'provider settings from the API have an unexpected shape',
+  )
   try {
     parseProviderSettings({ stt: { api_key: 'secret-value' } })
   } catch (e) {
@@ -163,19 +222,28 @@ test('without the API the loader uses the environment and logs the problem once'
   clock = 1000
   await load()
   expect(log).toHaveBeenCalledTimes(1)
-  expect(log.mock.calls[0]![0]).toBe('could not read provider settings from the API, using the environment: provider-config failed (502): Bad Gateway')
+  expect(log.mock.calls[0]![0]).toBe(
+    'could not read provider settings from the API, using the environment: provider-config failed (502): Bad Gateway',
+  )
 
   down = false
   clock = 2000
   expect(stagesOf(await load())!.llm.apiKey).toBe('oa-app')
   expect(log).toHaveBeenLastCalledWith('provider settings from the API are available again')
-  for (const [line] of log.mock.calls) for (const value of ['dg', 'or', 'el-app', 'oa-app']) expect(String(line)).not.toContain(`: ${value}`)
+  for (const [line] of log.mock.calls)
+    for (const value of ['dg', 'or', 'el-app', 'oa-app']) expect(String(line)).not.toContain(`: ${value}`)
 })
 
 test('a stage that becomes set up in Linedesk is used from the next fetch on, without a restart', async () => {
   let clock = 0
   let settings: ProviderSettings = { stt: null, llm: null, tts: null }
-  const load = createConfigLoader({ fetchSettings: async () => settings, env: {}, ttlMs: 1000, now: () => clock, log: () => {} })
+  const load = createConfigLoader({
+    fetchSettings: async () => settings,
+    env: {},
+    ttlMs: 1000,
+    now: () => clock,
+    log: () => {},
+  })
   await expect(load()).rejects.toBeInstanceOf(AgentConfigError)
   settings = stored
   clock = 1000
@@ -191,7 +259,12 @@ test('LLM_BASE_URL only applies to an LLM configured in env: a stored key goes t
 
 test('calls that arrive together share one request', async () => {
   let release!: (settings: ProviderSettings) => void
-  const fetchSettings = vi.fn(() => new Promise<ProviderSettings>(resolve => { release = resolve }))
+  const fetchSettings = vi.fn(
+    () =>
+      new Promise<ProviderSettings>(resolve => {
+        release = resolve
+      }),
+  )
   const load = createConfigLoader({ fetchSettings, env: keys, now: () => 0, log: () => {} })
   const both = Promise.all([load(), load(), load()])
   release(stored)
@@ -202,10 +275,18 @@ test('calls that arrive together share one request', async () => {
 test('a different failure is logged again, the same one is not', async () => {
   let clock = 0
   const log = vi.fn()
-  const errors = ['provider-config failed (502): Bad Gateway', 'provider-config failed (502): Bad Gateway', 'provider-config failed (409): stored keys cannot be decrypted']
-  const fetchSettings = vi.fn(async () => { throw new Error(errors.shift()) })
+  const errors = [
+    'provider-config failed (502): Bad Gateway',
+    'provider-config failed (502): Bad Gateway',
+    'provider-config failed (409): stored keys cannot be decrypted',
+  ]
+  const fetchSettings = vi.fn(async () => {
+    throw new Error(errors.shift())
+  })
   const load = createConfigLoader({ fetchSettings, env: keys, ttlMs: 1, now: () => clock++, log })
-  await load(); await load(); await load()
+  await load()
+  await load()
+  await load()
   expect(log.mock.calls.map(([line]) => line)).toEqual([
     'could not read provider settings from the API, using the environment: provider-config failed (502): Bad Gateway',
     'could not read provider settings from the API, using the environment: provider-config failed (409): stored keys cannot be decrypted',
@@ -225,18 +306,27 @@ test('OpenRouter asks for zero data retention unless the instance admin turned i
   expect((await configFromEnv(keys)).llm.zeroDataRetention).toBe(true)
   expect((await configFromEnv({ ...keys, OPENROUTER_ZERO_DATA_RETENTION: 'false' })).llm.zeroDataRetention).toBe(false)
   const app = (value: string | null) =>
-    resolveAgentConfig({ ...stored, llm: { provider: 'openrouter', api_key: 'or-app', zero_data_retention: value } }, keys).llm.zeroDataRetention
+    resolveAgentConfig(
+      { ...stored, llm: { provider: 'openrouter', api_key: 'or-app', zero_data_retention: value } },
+      keys,
+    ).llm.zeroDataRetention
   expect(app(null)).toBe(true)
   expect(app('true')).toBe(true)
   expect(app('false')).toBe(false)
   // The stored setting wins over the environment, as every other field.
-  expect(resolveAgentConfig({ ...stored, llm: { provider: 'openrouter', api_key: 'or-app', zero_data_retention: 'true' } }, { ...keys, OPENROUTER_ZERO_DATA_RETENTION: 'false' }).llm.zeroDataRetention).toBe(true)
+  expect(
+    resolveAgentConfig(
+      { ...stored, llm: { provider: 'openrouter', api_key: 'or-app', zero_data_retention: 'true' } },
+      { ...keys, OPENROUTER_ZERO_DATA_RETENTION: 'false' },
+    ).llm.zeroDataRetention,
+  ).toBe(true)
   expect(stageEnvVars).toContain('OPENROUTER_ZERO_DATA_RETENTION')
 })
 
 test('AssemblyAI ends turns in max_accuracy unless the instance admin turned off Wait for callers to finish, stored or by env', async () => {
   const app = (value: string | null, provider = 'assemblyai_stt') =>
-    resolveAgentConfig({ ...stored, stt: { provider, api_key: 'aa-app', wait_for_caller: value } }, keys).stt.fastTurnEnd
+    resolveAgentConfig({ ...stored, stt: { provider, api_key: 'aa-app', wait_for_caller: value } }, keys).stt
+      .fastTurnEnd
   expect(app(null)).toBeUndefined()
   expect(app('true')).toBeUndefined()
   expect(app('false')).toBe(true)
@@ -249,12 +339,28 @@ test('AssemblyAI ends turns in max_accuracy unless the instance admin turned off
 })
 
 test('recording storage comes with the provider settings; without it (an older API, or null) the environment decides', () => {
-  const s3 = { provider: 's3', endpoint: 'https://s3.test', region: null, bucket: 'calls', access_key_id: 'k', secret_access_key: 's', prefix: null, force_path_style: 'true' }
+  const s3 = {
+    provider: 's3',
+    endpoint: 'https://s3.test',
+    region: null,
+    bucket: 'calls',
+    access_key_id: 'k',
+    secret_access_key: 's',
+    prefix: null,
+    force_path_style: 'true',
+  }
   const parsed = parseProviderSettings({ ...stored, recording: s3 })
-  expect(resolveAgentConfig(parsed, { ...keys, RECORDING_STORE: 'file' }).recording).toMatchObject({ store: 's3', s3: { bucket: 'calls', secretAccessKey: 's' } })
-  expect(resolveAgentConfig(parseProviderSettings(stored), { ...keys, RECORDING_STORE: 'file' }).recording).toEqual({ store: 'file' })
+  expect(resolveAgentConfig(parsed, { ...keys, RECORDING_STORE: 'file' }).recording).toMatchObject({
+    store: 's3',
+    s3: { bucket: 'calls', secretAccessKey: 's' },
+  })
+  expect(resolveAgentConfig(parseProviderSettings(stored), { ...keys, RECORDING_STORE: 'file' }).recording).toEqual({
+    store: 'file',
+  })
   expect(resolveAgentConfig({ ...stored, recording: null }, keys).recording).toEqual({ store: 'off' })
-  expect(() => parseProviderSettings({ ...stored, recording: { provider: 's3', bucket: 42 } })).toThrow('unexpected shape')
+  expect(() => parseProviderSettings({ ...stored, recording: { provider: 's3', bucket: 42 } })).toThrow(
+    'unexpected shape',
+  )
 })
 
 test('every other voice provider with a key comes along, so an assistant can use a voice of it', () => {
@@ -282,7 +388,13 @@ test('without a realtime model connected, a call goes through the three stages, 
 test('a realtime model connected in Linedesk answers calls, with its defaults, and keeps the stages that are set up', () => {
   const config = resolveCallConfig({ ...stored, realtime: { provider: 'openai_realtime', api_key: 'rt-app' } }, {})
   if (!isRealtime(config)) throw new Error('expected a realtime config')
-  expect(config.realtime).toEqual({ provider: 'openai_realtime', apiKey: 'rt-app', model: 'gpt-realtime', voice: 'marin', summaryModel: 'gpt-4.1-mini' })
+  expect(config.realtime).toEqual({
+    provider: 'openai_realtime',
+    apiKey: 'rt-app',
+    model: 'gpt-realtime',
+    voice: 'marin',
+    summaryModel: 'gpt-4.1-mini',
+  })
   expect(config.stages?.llm.apiKey).toBe('oa-app')
 })
 
@@ -350,7 +462,8 @@ test('OPENAI_REALTIME_API_KEY switches the realtime model on from the environmen
 })
 
 test('a realtime model without a key names the realtime model as not set up, never a value', () => {
-  const run = () => resolveCallConfig({ stt: null, llm: null, tts: null, realtime: { provider: 'openai_realtime', api_key: null } }, {})
+  const run = () =>
+    resolveCallConfig({ stt: null, llm: null, tts: null, realtime: { provider: 'openai_realtime', api_key: null } }, {})
   expect(run).toThrow(AgentConfigError)
   try {
     run()
@@ -367,7 +480,10 @@ test('a realtime model without a key leaves the three stages when they are set u
 
 describe('configForAssistant: the pipeline an assistant chose', () => {
   const both = resolveCallConfig({ ...stored, realtime: { provider: 'openai_realtime', api_key: 'rt-app' } }, {})
-  const realtimeOnly = resolveCallConfig({ stt: null, llm: null, tts: null, realtime: { provider: 'openai_realtime', api_key: 'rt' } }, {})
+  const realtimeOnly = resolveCallConfig(
+    { stt: null, llm: null, tts: null, realtime: { provider: 'openai_realtime', api_key: 'rt' } },
+    {},
+  )
   const stagesOnly = resolveCallConfig(stored, {})
 
   test('with both set up: the assistant picks, no choice is the realtime model', () => {
@@ -383,9 +499,13 @@ describe('configForAssistant: the pipeline an assistant chose', () => {
   test('the chosen one not set up: the other answers, with a line in the log', () => {
     const log = vi.fn()
     expect(isRealtime(configForAssistant(realtimeOnly, 'three_stage', log))).toBe(true)
-    expect(log).toHaveBeenLastCalledWith('assistant set to "Speech to text, model and voice", which is not set up: "Realtime model" takes the call')
+    expect(log).toHaveBeenLastCalledWith(
+      'assistant set to "Speech to text, model and voice", which is not set up: "Realtime model" takes the call',
+    )
     expect(isRealtime(configForAssistant(stagesOnly, 'realtime', log))).toBe(false)
-    expect(log).toHaveBeenLastCalledWith('assistant set to "Realtime model", which is not set up: "Speech to text, model and voice" takes the call')
+    expect(log).toHaveBeenLastCalledWith(
+      'assistant set to "Realtime model", which is not set up: "Speech to text, model and voice" takes the call',
+    )
   })
 
   test('no choice: whatever is set up, without a log line', () => {
@@ -426,10 +546,18 @@ test('every language-model provider answers on its own OpenAI-compatible API wit
 })
 
 test('ElevenLabs Scribe and OpenAI transcription as speech recognition, with their streaming models by default', () => {
-  expect(resolveAgentConfig(null, { ...keys, STT_PROVIDER: 'elevenlabs_stt', ELEVENLABS_STT_API_KEY: 'es' }).stt).toEqual({ provider: 'elevenlabs_stt', apiKey: 'es', model: 'scribe_v2_realtime' })
-  expect(resolveAgentConfig(null, { ...keys, STT_PROVIDER: 'openai_stt', OPENAI_STT_API_KEY: 'os' }).stt).toEqual({ provider: 'openai_stt', apiKey: 'os', model: 'gpt-4o-mini-transcribe' })
+  expect(
+    resolveAgentConfig(null, { ...keys, STT_PROVIDER: 'elevenlabs_stt', ELEVENLABS_STT_API_KEY: 'es' }).stt,
+  ).toEqual({ provider: 'elevenlabs_stt', apiKey: 'es', model: 'scribe_v2_realtime' })
+  expect(resolveAgentConfig(null, { ...keys, STT_PROVIDER: 'openai_stt', OPENAI_STT_API_KEY: 'os' }).stt).toEqual({
+    provider: 'openai_stt',
+    apiKey: 'os',
+    model: 'gpt-4o-mini-transcribe',
+  })
   // The language model's or the voice's key does not count for speech recognition.
-  expect(() => resolveAgentConfig(null, { ...keys, STT_PROVIDER: 'openai_stt', OPENAI_API_KEY: 'oa' })).toThrow(/no API key for openai_stt/)
+  expect(() => resolveAgentConfig(null, { ...keys, STT_PROVIDER: 'openai_stt', OPENAI_API_KEY: 'oa' })).toThrow(
+    /no API key for openai_stt/,
+  )
 })
 
 test('AssemblyAI as speech recognition: Universal-3.6 Pro by default, its own key', () => {
@@ -442,7 +570,9 @@ test('AssemblyAI as speech recognition: Universal-3.6 Pro by default, its own ke
   ).stt
   expect(stored).toEqual({ provider: 'assemblyai_stt', apiKey: 'aa-app', model: 'universal-3-6-pro' })
   // The after-call transcriber's key in the environment does not switch speech recognition on.
-  expect(() => resolveAgentConfig(null, { ...keys, STT_PROVIDER: 'assemblyai_stt', ASSEMBLYAI_API_KEY: 'aa' })).toThrow(/no API key for assemblyai_stt/)
+  expect(() => resolveAgentConfig(null, { ...keys, STT_PROVIDER: 'assemblyai_stt', ASSEMBLYAI_API_KEY: 'aa' })).toThrow(
+    /no API key for assemblyai_stt/,
+  )
 })
 
 test('a call test may use another realtime model; the three stages and other calls are left alone', () => {
@@ -534,7 +664,9 @@ test('after one good read, a failing API keeps the last settings instead of the 
   fail = true
   clock = 2000
   expect(await load()).toEqual(first)
-  expect(log).toHaveBeenLastCalledWith('could not read provider settings from the API, using the last settings read: The operation was aborted due to timeout')
+  expect(log).toHaveBeenLastCalledWith(
+    'could not read provider settings from the API, using the last settings read: The operation was aborted due to timeout',
+  )
 })
 
 test('the pipeline of a call follows the call quality the API named: Ultra a realtime model, the others three stages', () => {

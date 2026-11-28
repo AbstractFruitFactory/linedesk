@@ -13,7 +13,9 @@ async function main() {
     spendLimits: telnyxSpendLimits(process.env),
   }).ensureOutboundSip(env.CALL_TEST_FROM)
   const trunkId = await replaceOutboundTrunk(sipClient(), [env.CALL_TEST_FROM], outbound)
-  console.log(`Telnyx: credential connection "linedesk-test-caller" with ${env.CALL_TEST_FROM} as caller ID (SIP user ${outbound.username}, new password set)`)
+  console.log(
+    `Telnyx: credential connection "linedesk-test-caller" with ${env.CALL_TEST_FROM} as caller ID (SIP user ${outbound.username}, new password set)`,
+  )
   console.log(`LiveKit: outbound trunk ${trunkId} through ${outbound.address}`)
 }
 

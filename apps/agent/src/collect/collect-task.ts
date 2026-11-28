@@ -12,13 +12,14 @@ const STEP_RULES = [
   'Call the record tool as soon as you form a new hypothesis about the value, before asking anything else. Do not invent values: stick strictly to what the caller said.',
   'After the record tool, read the value back exactly as it tells you and ask whether it is right, in one short sentence. If the caller says yes, call the confirm tool. If they correct it, record the corrected value right away and read that back; if they only say it is wrong, call the wrong tool.',
   'If the caller says they do not want to give it, or cannot, call decline with their words. Ask your question first: decline and wrong only count once the caller answered it. Always call tools explicitly; never pretend to.',
-  'If the caller asks a short question you can answer from the facts below (today\'s date, the opening hours), answer it in one sentence, then ask for the value again.',
+  "If the caller asks a short question you can answer from the facts below (today's date, the opening hours), answer it in one sentence, then ask for the value again.",
   'Any other question or request: call hand_back with it right away, so the assistant answers it. Never put the caller off ("I will come back to that") twice in a row.',
   'You know nothing else about the caller, their appointments or their account: never confirm or deny anything they ask about (not even "yes, I see that"); call hand_back with it.',
 ].join('\n')
 
 /** A line in which the step put the caller's question off. */
-export const putsOff = (text: string) => /\b(come back to (that|it|this)|get (back )?to (that|it|this) in a (moment|minute|second)|in a moment)\b/i.test(text)
+export const putsOff = (text: string) =>
+  /\b(come back to (that|it|this)|get (back )?to (that|it|this) in a (moment|minute|second)|in a moment)\b/i.test(text)
 
 /**
  * Whether the caller's new line goes back to the assistant: the step's last line put a question off and the caller
@@ -26,7 +27,10 @@ export const putsOff = (text: string) => /\b(come back to (that|it|this)|get (ba
  */
 export function askedAgainAfterPutOff(lastStepLine: string | undefined, callerLine: string): boolean {
   if (!lastStepLine || !putsOff(lastStepLine)) return false
-  return /\?\s*$/.test(callerLine.trim()) || /^(what|which|when|where|who|why|how|can|could|do|does|is|are|will|would)\b/i.test(callerLine.trim())
+  return (
+    /\?\s*$/.test(callerLine.trim()) ||
+    /^(what|which|when|where|who|why|how|can|could|do|does|is|are|will|would)\b/i.test(callerLine.trim())
+  )
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: a step holds one collector of any argument and value type
@@ -81,7 +85,8 @@ export class CollectTask extends voice.AgentTask<CollectOutcome> {
           execute: async () => settle(collection.reject()),
         }),
         hand_back: llm.tool({
-          description: 'The caller asked or wants something other than the value, which the facts here do not answer: the assistant takes it over.',
+          description:
+            'The caller asked or wants something other than the value, which the facts here do not answer: the assistant takes it over.',
           parameters: z.object({ question: z.string().describe("The caller's question or request, in their words.") }),
           execute: async ({ question }) => settle(collection.handBack(question)),
         }),

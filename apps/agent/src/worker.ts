@@ -119,7 +119,6 @@ import {
   asksCaller,
   closingFlow,
   END_CALL_ASKED,
-  OUTBOUND_END_CALL_ASKED,
   END_CALL_ENDS,
   endRoom,
   ROOM_DELETE_TIMEOUT_MS,
@@ -588,7 +587,7 @@ async function converse(
   })
   let ending = false
   let asking = false
-  const askAnythingElse = async (toolReply: Reply | null, line = lines().anythingElse) => {
+  const askAnythingElse = async (toolReply: Reply | null) => {
     asking = true
     try {
       if (toolReply) await playedOut(toolReply)
@@ -596,7 +595,7 @@ async function converse(
       // The model asked it itself, or asked something else the caller answers first (LIN-341): no second question.
       if (words && (asksAnythingElse(words) || asksCaller(words))) return
       closing.questionComing(idsOf(toolReply))
-      await speak(line)
+      await speak(lines().anythingElse)
     } finally {
       asking = false
     }
@@ -625,20 +624,18 @@ async function converse(
       session.input.setAudioEnabled(true)
     })
   }
-  // An outbound call's closing question (LIN-873): everything is done on its side, thanks, anything else?
-  const outboundAnythingElse = () => lines().outboundAnythingElse ?? lines().anythingElse
   const endCall = (toolReply: Reply, voicemail = false): string => {
     if (ending || asking) return END_CALL_ASKED
-    // An outbound call (LIN-873): the same closing flow as inbound calls, with its own question. end_call hangs up only
-    // right after that question was asked and answered (the model's own words count); else it says the question first,
-    // so the call never goes silent. A voicemail hangs up at once.
-    if (call.outbound && voicemail) {
+    // An outbound call (LIN-873): the assistant is the caller and ends like one, with thanks and a goodbye; no "anything
+    // else?" step. hangUpWithGoodbye still says a goodbye when its words had none, and never hangs up after its own
+    // question or while the person speaks.
+    if (call.outbound) {
       hangUp(toolReply)
       return END_CALL_ENDS
     }
     if (closing.step(idsOf(toolReply)) === 'ask') {
-      void askAnythingElse(toolReply, call.outbound ? outboundAnythingElse() : undefined)
-      return call.outbound ? OUTBOUND_END_CALL_ASKED : END_CALL_ASKED
+      void askAnythingElse(toolReply)
+      return END_CALL_ASKED
     }
     hangUp(toolReply)
     return END_CALL_ENDS
@@ -646,8 +643,7 @@ async function converse(
   // The assistant said it hangs up now (or wrote end_call) without the tool: the same flow.
   keepHangUpPromises(session, log, (id, said) => {
     if (ending || asking) return
-    if (closing.step(new Set([id])) === 'ask')
-      void askAnythingElse(null, call.outbound ? outboundAnythingElse() : undefined)
+    if (!call.outbound && closing.step(new Set([id])) === 'ask') void askAnythingElse(null)
     else hangUp(null, said)
   })
   // After a warm transfer or a take-over the caller talks with a person and the assistant is out of it: neither silence on its

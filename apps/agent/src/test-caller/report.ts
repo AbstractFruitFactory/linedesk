@@ -25,14 +25,27 @@ function bookingChecks(finding: CallTestFinding, expectation: NonNullable<Scenar
   const booked = (finding.bookings ?? []).filter(b => b.status !== 'cancelled')
   const first = booked[0]
   const checks: Check[] = [
-    { ok: finding.call?.outcome === 'booked', label: 'outcome', detail: `${finding.call?.outcome ?? 'none'} (expected booked)` },
-    { ok: !!first, label: 'booking', detail: first ? `${first.title ?? 'booking'} at ${first.start_at} in ${first.calendar_name ?? '?'}` : 'no booking on the call' },
+    {
+      ok: finding.call?.outcome === 'booked',
+      label: 'outcome',
+      detail: `${finding.call?.outcome ?? 'none'} (expected booked)`,
+    },
+    {
+      ok: !!first,
+      label: 'booking',
+      detail: first
+        ? `${first.title ?? 'booking'} at ${first.start_at} in ${first.calendar_name ?? '?'}`
+        : 'no booking on the call',
+    },
   ]
   if (first) {
     checks.push({
       ok: first.event === 'found' && first.event_start === first.start_at,
       label: 'calendar event',
-      detail: first.event === 'found' ? `found at ${first.event_start}` : `${first.event}${first.note ? ` (${first.note})` : ''}`,
+      detail:
+        first.event === 'found'
+          ? `found at ${first.event_start}`
+          : `${first.event}${first.note ? ` (${first.note})` : ''}`,
     })
   }
   if (first && expectation.calendarInstruction) {
@@ -57,12 +70,19 @@ export function urgentPromiseCheck(lines: Line[], required: boolean): Check | nu
   const promise = lines.find(l => l.speaker === 'agent' && promisesUrgent(l.text))
   const flag = lines.find(isFlagLine)
   if (!promise && !required) return null
-  if (!flag) return { ok: false, label: 'flagged urgent', detail: promise ? `said "${promise.text}" but never flagged the call` : 'never flagged the call' }
+  if (!flag)
+    return {
+      ok: false,
+      label: 'flagged urgent',
+      detail: promise ? `said "${promise.text}" but never flagged the call` : 'never flagged the call',
+    }
   const late = promise && flag.at_ms > promise.at_ms + FLAG_AFTER_PROMISE_MS
   return {
     ok: !late,
     label: 'flagged urgent',
-    detail: late ? `flagged ${((flag.at_ms - promise.at_ms) / 1000).toFixed(1)} s after saying "${promise.text}"` : `flagged at ${(flag.at_ms / 1000).toFixed(1)} s`,
+    detail: late
+      ? `flagged ${((flag.at_ms - promise.at_ms) / 1000).toFixed(1)} s after saying "${promise.text}"`
+      : `flagged at ${(flag.at_ms / 1000).toFixed(1)} s`,
   }
 }
 
@@ -142,7 +162,11 @@ export function evaluateCall(finding: CallTestFinding, scenario: Scenario, { exp
     })
   if (expect.stillThere) {
     const asked = lines.filter(l => l.speaker === 'agent' && /are you still there/i.test(l.text)).length
-    checks.push({ ok: asked >= expect.stillThere, label: 'silence reminders', detail: `asked ${asked} time${asked === 1 ? '' : 's'} (expected ${expect.stillThere})` })
+    checks.push({
+      ok: asked >= expect.stillThere,
+      label: 'silence reminders',
+      detail: `asked ${asked} time${asked === 1 ? '' : 's'} (expected ${expect.stillThere})`,
+    })
   }
   if (expect.lastLine) {
     const last = lines.filter(l => l.speaker === 'agent').at(-1)?.text ?? ''
@@ -150,18 +174,34 @@ export function evaluateCall(finding: CallTestFinding, scenario: Scenario, { exp
   }
   if (expect.assistantSaysLate) {
     const { atMs, patterns } = expect.assistantSaysLate
-    const late = lines.filter(l => l.speaker === 'agent' && l.at_ms >= atMs).map(l => l.text).join(' ')
+    const late = lines
+      .filter(l => l.speaker === 'agent' && l.at_ms >= atMs)
+      .map(l => l.text)
+      .join(' ')
     for (const pattern of patterns)
-      checks.push({ ok: pattern.test(late), label: 'assistant still knows', detail: `${pattern} from ${Math.round(atMs / 1000)} s on` })
+      checks.push({
+        ok: pattern.test(late),
+        label: 'assistant still knows',
+        detail: `${pattern} from ${Math.round(atMs / 1000)} s on`,
+      })
   }
   if (expect.summarySays) {
     const summary = `${call.title ?? ''} ${call.summary ?? ''}`
-    checks.push({ ok: expect.summarySays.test(summary), label: 'summary says', detail: `${expect.summarySays} in "${summary.slice(0, 120)}"` })
+    checks.push({
+      ok: expect.summarySays.test(summary),
+      label: 'summary says',
+      detail: `${expect.summarySays} in "${summary.slice(0, 120)}"`,
+    })
   }
   const urgent = urgentPromiseCheck(lines, !!expect.flaggedByTool)
   if (urgent) checks.push(urgent)
   if (booking) checks.push(...bookingChecks(finding, booking))
-  else if (scenario.booking) checks.push({ ok: true, label: 'booking', detail: 'the business cannot book (no appointment type or calendar): a message is expected' })
+  else if (scenario.booking)
+    checks.push({
+      ok: true,
+      label: 'booking',
+      detail: 'the business cannot book (no appointment type or calendar): a message is expected',
+    })
   checks.push({
     ok: !expectRecording || Boolean(call.recording_key),
     label: 'recording',
@@ -212,7 +252,9 @@ export function formatAgentSetup(setup: AgentSetup | null): string {
   if (!setup) return 'Greeting from pickup (business agent): not measured'
   const { steps, greeting } = setup
   const greetingAt = steps['greeting audio']
-  const parts = inOrder(steps).map(([step, ms]) => `${step} ${seconds(ms)}`).join(', ')
+  const parts = inOrder(steps)
+    .map(([step, ms]) => `${step} ${seconds(ms)}`)
+    .join(', ')
   const after = greetingAfterPickup(steps)
   const subscribed = after === null ? '' : `; greeting ${seconds(after)} after the caller's side subscribed`
   return `Greeting from pickup (business agent): ${greetingAt === undefined ? 'none' : seconds(greetingAt)}${greeting ? ` (greeting ${greeting})` : ''}; steps: ${parts}${subscribed}`
@@ -228,7 +270,12 @@ export function greetingCheck(setup: AgentSetup | null): Check {
   }
 }
 
-export function formatReport(finding: CallTestFinding, checks: Check[], heard: LatencySample | null = null, setup: AgentSetup | null = null): string {
+export function formatReport(
+  finding: CallTestFinding,
+  checks: Check[],
+  heard: LatencySample | null = null,
+  setup: AgentSetup | null = null,
+): string {
   const out: string[] = []
   if (finding.lines.length) {
     out.push(

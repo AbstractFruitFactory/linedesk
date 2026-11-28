@@ -3,7 +3,14 @@
 // Ported from LiveKit's Python ready-made tasks (beta/workflows: GetPhoneNumberTask, GetNameTask,
 // GetEmailTask, GetAddressTask): the same prompts and checks, but the
 // normalizing of spoken input is done in code (spoken.ts), so it is the same on every model.
-import { callingCodeOf, isPhoneCountry, phoneCountryName, phoneFromDigits, phoneGroups, phonePlaceholder } from '@linedesk/actions'
+import {
+  callingCodeOf,
+  isPhoneCountry,
+  phoneCountryName,
+  phoneFromDigits,
+  phoneGroups,
+  phonePlaceholder,
+} from '@linedesk/actions'
 import { z } from 'zod'
 import { capitalizeName, readDigits, readLetters, spokenDigits, spokenEmail, spokenLetters } from './spoken.ts'
 
@@ -45,12 +52,16 @@ const isNorthAmerican = (country: string) => isPhoneCountry(country) && callingC
 function northAmericanE164(digits: string): Parsed<string> {
   const plain = digits.replace('+', '')
   if (digits.startsWith('+') && !plain.startsWith('1')) {
-    return plain.length >= 8 && plain.length <= 15 ? ok(`+${plain}`) : problem('That number is too short or too long. Ask again, area code first.')
+    return plain.length >= 8 && plain.length <= 15
+      ? ok(`+${plain}`)
+      : problem('That number is too short or too long. Ask again, area code first.')
   }
   const national = plain.length === 11 && plain.startsWith('1') ? plain.slice(1) : plain
-  if (national.length < 10) return problem(`Only ${national.length} digits heard. Ask for the full number with the area code.`)
+  if (national.length < 10)
+    return problem(`Only ${national.length} digits heard. Ask for the full number with the area code.`)
   if (national.length > 10) return problem('Too many digits heard. Ask for the number again, area code first.')
-  if (!/^[2-9]\d{2}[2-9]/.test(national)) return problem('That is not a valid US number (area code or exchange). Ask again.')
+  if (!/^[2-9]\d{2}[2-9]/.test(national))
+    return problem('That is not a valid US number (area code or exchange). Ask again.')
   return ok(`+1${national}`)
 }
 
@@ -66,9 +77,12 @@ export function toE164(said: string, country = 'US'): Parsed<string> {
   if (!digits.replace('+', '')) return problem('No digits heard. Ask for the number again.')
   const found = phoneFromDigits(digits, country)
   if (found.ok) return ok(found.e164)
-  if (found.problem === 'too_short') return problem(`Only ${found.digits} digits heard. Ask for the full number with the area code.`)
+  if (found.problem === 'too_short')
+    return problem(`Only ${found.digits} digits heard. Ask for the full number with the area code.`)
   if (found.problem === 'too_long') return problem('Too many digits heard. Ask for the number again, area code first.')
-  return problem(`That is not a valid number in ${phoneCountryName(country)}. Ask again; a number from another country needs its country code.`)
+  return problem(
+    `That is not a valid number in ${phoneCountryName(country)}. Ask again; a number from another country needs its country code.`,
+  )
 }
 
 /** Whether what was said or typed is a whole phone number (see toE164). */
@@ -119,7 +133,9 @@ export function phoneCollector(what = 'callback number', country = 'US'): Collec
   return {
     kind: 'phone_number',
     label: what,
-    parameters: z.object({ phone_number: z.string().describe('The number as the caller said or typed it, digits or words.') }),
+    parameters: z.object({
+      phone_number: z.string().describe('The number as the caller said or typed it, digits or words.'),
+    }),
     parse: ({ phone_number }) => toE164(phone_number, country),
     display: e164 => e164,
     readBack: e164 => digitsInWords(readBackPhone(e164, country)),
@@ -148,7 +164,10 @@ const sameLetters = (a: string, b: string) => {
   return letters(a) !== '' && letters(a) === letters(b)
 }
 
-export const nameCollector: Collector<{ first_name: string; last_name: string; last_name_spelled?: string | null }, FullName> = {
+export const nameCollector: Collector<
+  { first_name: string; last_name: string; last_name_spelled?: string | null },
+  FullName
+> = {
   kind: 'name',
   label: 'name',
   parameters: z.object({
@@ -157,7 +176,9 @@ export const nameCollector: Collector<{ first_name: string; last_name: string; l
     last_name_spelled: z
       .string()
       .nullish()
-      .describe('The last name exactly as the caller spelled it, letter by letter or with words like "R as in Romeo"; omit until they spelled it.'),
+      .describe(
+        'The last name exactly as the caller spelled it, letter by letter or with words like "R as in Romeo"; omit until they spelled it.',
+      ),
   }),
   parse(args) {
     const first = clean(args.first_name)
@@ -165,8 +186,12 @@ export const nameCollector: Collector<{ first_name: string; last_name: string; l
     const spelled = args.last_name_spelled ? spokenLetters(args.last_name_spelled) : null
     if (!first) return problem('The first name is missing. Ask for it.')
     if (!said && !spelled) return problem('The last name is missing. Ask for it.')
-    if (!hasLetters(first) || (!spelled && !hasLetters(said))) return problem('That does not sound like a name. Ask again.')
-    if (!spelled) return problem(`Got "${capitalizeName(first)} ${capitalizeName(said)}". Now ask the caller to spell the last name, letter by letter.`)
+    if (!hasLetters(first) || (!spelled && !hasLetters(said)))
+      return problem('That does not sound like a name. Ask again.')
+    if (!spelled)
+      return problem(
+        `Got "${capitalizeName(first)} ${capitalizeName(said)}". Now ask the caller to spell the last name, letter by letter.`,
+      )
     const name = { first: capitalizeName(first), last: capitalizeName(spelled) }
     return ok(sameLetters(said, spelled) ? name : { ...name, checkSpelling: true })
   },
@@ -196,12 +221,16 @@ const FAMILY_NAME_FIRST = new Set(['ja', 'zh', 'ko'])
 /** Japanese: the name is taken in katakana, so a wrong kanji (佐藤 heard as 砂糖) is never read back or saved. */
 const IN_KATAKANA = new Set(['ja'])
 
-export function unspelledNameCollector(language: string): Collector<{ first_name: string; last_name: string }, FullName> {
+export function unspelledNameCollector(
+  language: string,
+): Collector<{ first_name: string; last_name: string }, FullName> {
   const familyFirst = FAMILY_NAME_FIRST.has(language)
   const full = (n: FullName) => (familyFirst ? `${n.last} ${n.first}` : `${n.first} ${n.last}`)
   const katakana = IN_KATAKANA.has(language)
   const written = katakana ? ', written in katakana (never guess the kanji)' : ''
-  const inRecord = katakana ? ' In the record tool write it in katakana, never guessing the kanji; the caller just says their name, so never ask them for katakana.' : ''
+  const inRecord = katakana
+    ? ' In the record tool write it in katakana, never guessing the kanji; the caller just says their name, so never ask them for katakana.'
+    : ''
   return {
     kind: 'name',
     label: 'name',
@@ -226,7 +255,10 @@ export function unspelledNameCollector(language: string): Collector<{ first_name
 
 /** The name step for the language spoken: spelled (nameCollector), or as heard where names are not spelled. */
 export const nameCollectorFor = (language: string | null | undefined): Collector<Record<string, unknown>, FullName> =>
-  (language && NAME_NOT_SPELLED.has(language) ? unspelledNameCollector(language) : nameCollector) as Collector<Record<string, unknown>, FullName>
+  (language && NAME_NOT_SPELLED.has(language) ? unspelledNameCollector(language) : nameCollector) as Collector<
+    Record<string, unknown>,
+    FullName
+  >
 
 // ---------- email ----------
 
@@ -235,10 +267,15 @@ const EMAIL = /^[a-z0-9][a-z0-9._%+-]*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-
 export const emailCollector: Collector<{ email: string }, string> = {
   kind: 'email',
   label: 'email address',
-  parameters: z.object({ email: z.string().describe('The email address as the caller said or spelled it ("dana dot ruiz at gmail dot com" is fine).') }),
+  parameters: z.object({
+    email: z
+      .string()
+      .describe('The email address as the caller said or spelled it ("dana dot ruiz at gmail dot com" is fine).'),
+  }),
   parse({ email }) {
     const address = spokenEmail(email)
-    if (!address.includes('@')) return problem(`Heard "${address}" but no "at" and domain. Ask for the part after the at sign.`)
+    if (!address.includes('@'))
+      return problem(`Heard "${address}" but no "at" and domain. Ask for the part after the at sign.`)
     if (!EMAIL.test(address)) return problem(`"${address}" is not a valid email address. Ask the caller to spell it.`)
     return ok(address)
   },
@@ -257,13 +294,57 @@ export const emailCollector: Collector<{ email: string }, string> = {
 export type UsAddress = { street: string; unit: string; city: string; state: string; zip: string }
 
 const STATES: Record<string, string> = {
-  alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA', colorado: 'CO', connecticut: 'CT', delaware: 'DE',
-  'district of columbia': 'DC', florida: 'FL', georgia: 'GA', hawaii: 'HI', idaho: 'ID', illinois: 'IL', indiana: 'IN', iowa: 'IA',
-  kansas: 'KS', kentucky: 'KY', louisiana: 'LA', maine: 'ME', maryland: 'MD', massachusetts: 'MA', michigan: 'MI', minnesota: 'MN',
-  mississippi: 'MS', missouri: 'MO', montana: 'MT', nebraska: 'NE', nevada: 'NV', 'new hampshire': 'NH', 'new jersey': 'NJ',
-  'new mexico': 'NM', 'new york': 'NY', 'north carolina': 'NC', 'north dakota': 'ND', ohio: 'OH', oklahoma: 'OK', oregon: 'OR',
-  pennsylvania: 'PA', 'rhode island': 'RI', 'south carolina': 'SC', 'south dakota': 'SD', tennessee: 'TN', texas: 'TX', utah: 'UT',
-  vermont: 'VT', virginia: 'VA', washington: 'WA', 'west virginia': 'WV', wisconsin: 'WI', wyoming: 'WY',
+  alabama: 'AL',
+  alaska: 'AK',
+  arizona: 'AZ',
+  arkansas: 'AR',
+  california: 'CA',
+  colorado: 'CO',
+  connecticut: 'CT',
+  delaware: 'DE',
+  'district of columbia': 'DC',
+  florida: 'FL',
+  georgia: 'GA',
+  hawaii: 'HI',
+  idaho: 'ID',
+  illinois: 'IL',
+  indiana: 'IN',
+  iowa: 'IA',
+  kansas: 'KS',
+  kentucky: 'KY',
+  louisiana: 'LA',
+  maine: 'ME',
+  maryland: 'MD',
+  massachusetts: 'MA',
+  michigan: 'MI',
+  minnesota: 'MN',
+  mississippi: 'MS',
+  missouri: 'MO',
+  montana: 'MT',
+  nebraska: 'NE',
+  nevada: 'NV',
+  'new hampshire': 'NH',
+  'new jersey': 'NJ',
+  'new mexico': 'NM',
+  'new york': 'NY',
+  'north carolina': 'NC',
+  'north dakota': 'ND',
+  ohio: 'OH',
+  oklahoma: 'OK',
+  oregon: 'OR',
+  pennsylvania: 'PA',
+  'rhode island': 'RI',
+  'south carolina': 'SC',
+  'south dakota': 'SD',
+  tennessee: 'TN',
+  texas: 'TX',
+  utah: 'UT',
+  vermont: 'VT',
+  virginia: 'VA',
+  washington: 'WA',
+  'west virginia': 'WV',
+  wisconsin: 'WI',
+  wyoming: 'WY',
 }
 const STATE_CODES = new Set(Object.values(STATES))
 const STATE_NAMES = Object.fromEntries(Object.entries(STATES).map(([name, code]) => [code, capitalizeName(name)]))
@@ -291,13 +372,15 @@ export const addressCollector: Collector<
   }),
   parse(args) {
     const street = args.street.trim().replace(/\s+/g, ' ')
-    if (!/^\d+[a-z]?\s+\S/i.test(street)) return problem('The street needs a house number and a street name. Ask for it.')
+    if (!/^\d+[a-z]?\s+\S/i.test(street))
+      return problem('The street needs a house number and a street name. Ask for it.')
     const city = capitalizeName(args.city.trim())
     if (!hasLetters(city)) return problem('The city is missing. Ask for it.')
     const state = stateCode(args.state)
     if (!state) return problem(`"${args.state}" is not a US state. Ask which state.`)
     const zip = args.zip ? spokenDigits(args.zip).replace('+', '') : ''
-    if (zip && !/^\d{5}(\d{4})?$/.test(zip)) return problem(`The ZIP code "${zip}" should have 5 digits. Ask for it again.`)
+    if (zip && !/^\d{5}(\d{4})?$/.test(zip))
+      return problem(`The ZIP code "${zip}" should have 5 digits. Ask for it again.`)
     return ok({ street, unit: args.unit?.trim() ?? '', city, state, zip: zip.slice(0, 5) })
   },
   display: a => `${a.street}${a.unit ? `, ${a.unit}` : ''}, ${a.city}, ${a.state}${a.zip ? ` ${a.zip}` : ''}`,
@@ -310,7 +393,20 @@ export const addressCollector: Collector<
 
 // ---------- date ----------
 
-const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+const MONTHS = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+]
 
 /** "2026-11-14", "11/14/2026", "November 14th 2026", "Nov 14" (year from today) → "2026-11-14"; null when not a real date. */
 export function parseDate(said: string, today: string): string | null {
@@ -321,7 +417,9 @@ export function parseDate(said: string, today: string): string | null {
   let d: number | undefined
   const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)
   const us = s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/)
-  const words = s.match(/^(?:the\s+)?(?:([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?|(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]+))(?:\s+(\d{2,4}))?$/)
+  const words = s.match(
+    /^(?:the\s+)?(?:([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?|(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]+))(?:\s+(\d{2,4}))?$/,
+  )
   if (iso) [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])]
   else if (us) [m, d, y] = [Number(us[1]), Number(us[2]), us[3] ? Number(us[3]) : thisYear]
   else if (words) {

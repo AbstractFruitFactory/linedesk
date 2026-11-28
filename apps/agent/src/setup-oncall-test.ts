@@ -41,7 +41,9 @@ async function main() {
       `${number} is on ${INBOUND_TRUNK_NAME}: run setup-sip without it first, a number belongs to one trunk`,
     )
 
-  const trunkId = await ensureInboundTrunk(sip, [number], allowlist.addresses, ONCALL_TEST_NAME, { encryption: srtpPolicyFromEnv() })
+  const trunkId = await ensureInboundTrunk(sip, [number], allowlist.addresses, ONCALL_TEST_NAME, {
+    encryption: srtpPolicyFromEnv(),
+  })
   for (const rule of await sip.listSipDispatchRule())
     if (rule.name === ONCALL_TEST_NAME) await sip.deleteSipDispatchRule(rule.sipDispatchRuleId)
   const metadata: OnCallResponderMetadata = { source: ONCALL_RESPONDER_SOURCE, answer }

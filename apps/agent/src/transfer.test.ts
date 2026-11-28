@@ -475,9 +475,15 @@ test('a test call from the web app asks for a simulated transfer; only `true` co
 
 test('the caller hears that the assistant is trying to reach the contact, in the language spoken now', () => {
   expect(connectingLine(spokenLines('en'), 'Mike', null)).toBe("I'm trying to reach Mike now. Please stay on the line.")
-  expect(connectingLine(spokenLines('en'), 'Sarah', 'Mike')).toBe("Mike can't take the call right now. Let me try Sarah. Please stay on the line.")
-  expect(connectingLine(spokenLines('de'), 'Mike', null)).toBe('Ich versuche jetzt, Mike zu erreichen. Bitte bleiben Sie dran.')
-  expect(connectingLine(spokenLines('de'), 'Sarah', 'Mike')).toBe('Mike kann den Anruf gerade nicht annehmen. Ich versuche es bei Sarah. Bitte bleiben Sie dran.')
+  expect(connectingLine(spokenLines('en'), 'Sarah', 'Mike')).toBe(
+    "Mike can't take the call right now. Let me try Sarah. Please stay on the line.",
+  )
+  expect(connectingLine(spokenLines('de'), 'Mike', null)).toBe(
+    'Ich versuche jetzt, Mike zu erreichen. Bitte bleiben Sie dran.',
+  )
+  expect(connectingLine(spokenLines('de'), 'Sarah', 'Mike')).toBe(
+    'Mike kann den Anruf gerade nicht annehmen. Ich versuche es bei Sarah. Bitte bleiben Sie dran.',
+  )
   expect(transferToolDescription([contact()])).toContain('It tells the caller itself that you are trying to reach them')
 })
 

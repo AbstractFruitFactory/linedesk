@@ -6,37 +6,168 @@
 export { spokenDigits } from './spoken-digits.ts'
 
 const DIGIT_WORDS: Record<string, string> = {
-  zero: '0', oh: '0', o: '0', nought: '0', one: '1', two: '2', three: '3', four: '4', five: '5',
-  six: '6', seven: '7', eight: '8', nine: '9',
+  zero: '0',
+  oh: '0',
+  o: '0',
+  nought: '0',
+  one: '1',
+  two: '2',
+  three: '3',
+  four: '4',
+  five: '5',
+  six: '6',
+  seven: '7',
+  eight: '8',
+  nine: '9',
   // Digits in email addresses, also in Spanish, French, Italian, Portuguese (not "um", an English filler; nor French
   // "un", an article) and German. Phone numbers and other digits: spokenDigits (spoken-digits.ts), every language.
-  cero: '0', uno: '1', dos: '2', tres: '3', cuatro: '4', cinco: '5', seis: '6', siete: '7', ocho: '8', nueve: '9',
-  zéro: '0', deux: '2', trois: '3', quatre: '4', cinq: '5', sept: '7', huit: '8', neuf: '9',
-  due: '2', tre: '3', quattro: '4', cinque: '5', sei: '6', sette: '7', otto: '8', nove: '9',
-  dois: '2', duas: '2', três: '3', quatro: '4', sete: '7', oito: '8',
-  null: '0', eins: '1', zwei: '2', zwo: '2', drei: '3', vier: '4', fünf: '5', fuenf: '5', sechs: '6', sieben: '7',
-  acht: '8', neun: '9',
+  cero: '0',
+  uno: '1',
+  dos: '2',
+  tres: '3',
+  cuatro: '4',
+  cinco: '5',
+  seis: '6',
+  siete: '7',
+  ocho: '8',
+  nueve: '9',
+  zéro: '0',
+  deux: '2',
+  trois: '3',
+  quatre: '4',
+  cinq: '5',
+  sept: '7',
+  huit: '8',
+  neuf: '9',
+  due: '2',
+  tre: '3',
+  quattro: '4',
+  cinque: '5',
+  sei: '6',
+  sette: '7',
+  otto: '8',
+  nove: '9',
+  dois: '2',
+  duas: '2',
+  três: '3',
+  quatro: '4',
+  sete: '7',
+  oito: '8',
+  null: '0',
+  eins: '1',
+  zwei: '2',
+  zwo: '2',
+  drei: '3',
+  vier: '4',
+  fünf: '5',
+  fuenf: '5',
+  sechs: '6',
+  sieben: '7',
+  acht: '8',
+  neun: '9',
 }
 const REPEAT_WORDS: Record<string, number> = { double: 2, triple: 3 }
 
 /** The NATO alphabet and the usual alternatives callers use. */
 const PHONETIC: Record<string, string> = {
-  alpha: 'a', alfa: 'a', bravo: 'b', charlie: 'c', delta: 'd', echo: 'e', foxtrot: 'f', fox: 'f', golf: 'g',
-  hotel: 'h', india: 'i', juliet: 'j', juliett: 'j', kilo: 'k', lima: 'l', mike: 'm', november: 'n',
-  oscar: 'o', papa: 'p', quebec: 'q', romeo: 'r', sierra: 's', tango: 't', uniform: 'u', victor: 'v',
-  whiskey: 'w', whisky: 'w', xray: 'x', 'x-ray': 'x', yankee: 'y', zulu: 'z',
+  alpha: 'a',
+  alfa: 'a',
+  bravo: 'b',
+  charlie: 'c',
+  delta: 'd',
+  echo: 'e',
+  foxtrot: 'f',
+  fox: 'f',
+  golf: 'g',
+  hotel: 'h',
+  india: 'i',
+  juliet: 'j',
+  juliett: 'j',
+  kilo: 'k',
+  lima: 'l',
+  mike: 'm',
+  november: 'n',
+  oscar: 'o',
+  papa: 'p',
+  quebec: 'q',
+  romeo: 'r',
+  sierra: 's',
+  tango: 't',
+  uniform: 'u',
+  victor: 'v',
+  whiskey: 'w',
+  whisky: 'w',
+  xray: 'x',
+  'x-ray': 'x',
+  yankee: 'y',
+  zulu: 'z',
 }
 /** How letters sound when spoken alone ("bee", "see", "double-u"). */
 const LETTER_NAMES: Record<string, string> = {
-  ay: 'a', bee: 'b', be: 'b', see: 'c', cee: 'c', dee: 'd', ee: 'e', ef: 'f', eff: 'f', gee: 'g', aitch: 'h',
-  jay: 'j', kay: 'k', el: 'l', ell: 'l', em: 'm', en: 'n', pee: 'p', cue: 'q', queue: 'q', ar: 'r', are: 'r',
-  es: 's', ess: 's', tee: 't', you: 'u', vee: 'v', 'double-u': 'w', doubleu: 'w', ex: 'x', why: 'y', zee: 'z', zed: 'z',
+  ay: 'a',
+  bee: 'b',
+  be: 'b',
+  see: 'c',
+  cee: 'c',
+  dee: 'd',
+  ee: 'e',
+  ef: 'f',
+  eff: 'f',
+  gee: 'g',
+  aitch: 'h',
+  jay: 'j',
+  kay: 'k',
+  el: 'l',
+  ell: 'l',
+  em: 'm',
+  en: 'n',
+  pee: 'p',
+  cue: 'q',
+  queue: 'q',
+  ar: 'r',
+  are: 'r',
+  es: 's',
+  ess: 's',
+  tee: 't',
+  you: 'u',
+  vee: 'v',
+  'double-u': 'w',
+  doubleu: 'w',
+  ex: 'x',
+  why: 'y',
+  zee: 'z',
+  zed: 'z',
 }
 const SYMBOL_WORDS: Record<string, string> = {
-  dash: '-', hyphen: '-', apostrophe: "'", period: '.', dot: '.', underscore: '_', plus: '+',
+  dash: '-',
+  hyphen: '-',
+  apostrophe: "'",
+  period: '.',
+  dot: '.',
+  underscore: '_',
+  plus: '+',
 }
 /** Words that carry no digit or letter: "area code five oh three", "um", "it's". */
-const FILLER = new Set(['um', 'uh', 'er', 'erm', 'and', 'then', 'area', 'code', 'its', "it's", 'is', 'my', 'number', 'the', 'like', 'so', 'okay', 'ok'])
+const FILLER = new Set([
+  'um',
+  'uh',
+  'er',
+  'erm',
+  'and',
+  'then',
+  'area',
+  'code',
+  'its',
+  "it's",
+  'is',
+  'my',
+  'number',
+  'the',
+  'like',
+  'so',
+  'okay',
+  'ok',
+])
 
 const words = (text: string) =>
   text
@@ -55,7 +186,11 @@ const letterOf = (word: string): string | null => {
 
 /** How many tokens "as in Bravo" / "for Bravo" after a letter take; 0 when there is none. */
 const exampleWordsAfter = (tokens: string[], i: number) =>
-  tokens[i + 1] === 'as' && tokens[i + 2] === 'in' && tokens[i + 3] ? 3 : tokens[i + 1] === 'for' && tokens[i + 2] ? 2 : 0
+  tokens[i + 1] === 'as' && tokens[i + 2] === 'in' && tokens[i + 3]
+    ? 3
+    : tokens[i + 1] === 'for' && tokens[i + 2]
+      ? 2
+      : 0
 
 /**
  * The letters a caller spelled: single letters, NATO words ("Romeo Uniform India Zulu"), "B as in
@@ -144,10 +279,15 @@ export function readDigits(digits: string, groups: number[] = []): string {
   return parts.map(p => p.split('').join(' ')).join(', ')
 }
 
-const SYMBOL_NAMES: Record<string, string> = { '-': 'dash', "'": 'apostrophe', '.': 'dot', _: 'underscore', '+': 'plus', '@': 'at' }
+const SYMBOL_NAMES: Record<string, string> = {
+  '-': 'dash',
+  "'": 'apostrophe',
+  '.': 'dot',
+  _: 'underscore',
+  '+': 'plus',
+  '@': 'at',
+}
 
 /** Letters read back one by one: "R, U, I, Z". */
 export const readLetters = (word: string) =>
-  [...word.replace(/\s+/g, '')]
-    .map(ch => SYMBOL_NAMES[ch] ?? ch.toUpperCase())
-    .join(', ')
+  [...word.replace(/\s+/g, '')].map(ch => SYMBOL_NAMES[ch] ?? ch.toUpperCase()).join(', ')

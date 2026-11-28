@@ -64,10 +64,11 @@ async function main() {
   if (args.includes('--realtime-model') && !isRealtimeModelId(realtimeModel))
     throw new Error('--realtime-model takes an OpenAI realtime model id, e.g. gpt-realtime or gpt-realtime-mini')
   const realtimeUnreachable = args.includes('--realtime-unreachable')
-  if (realtimeUnreachable && mode === 'phone')
-    throw new Error('--realtime-unreachable works without a phone only')
+  if (realtimeUnreachable && mode === 'phone') throw new Error('--realtime-unreachable works without a phone only')
   if (realtimeModel && mode === 'phone')
-    throw new Error('--realtime-model works without a phone only; over the phone the install\'s model applies (Server admin › Providers)')
+    throw new Error(
+      "--realtime-model works without a phone only; over the phone the install's model applies (Server admin › Providers)",
+    )
   if (pipeline && mode === 'phone')
     throw new Error(
       '--pipeline works without a phone only; over the phone the assistant\'s own setting applies (Settings › Assistant, "Answered by")',
@@ -82,7 +83,9 @@ async function main() {
         : `${name} runs without a phone only (a simulated on-call person answers); --phone is refused (live transfer test: set CALL_TEST_ONCALL, see docs/architecture.md)`,
     )
   if (mode === 'room' && roomRefused(scenarios[name]))
-    throw new Error(`${name} is a long call: run it with --phone (a test call in a room ends after a few minutes), with the assistant's call length set to cover it`)
+    throw new Error(
+      `${name} is a long call: run it with --phone (a test call in a room ends after a few minutes), with the assistant's call length set to cover it`,
+    )
   const maxCallSeconds = callTestCapSeconds(scenarios[name])
   const { CALL_TEST_TO: to } = requireEnv(['CALL_TEST_TO'])
   const from = mode === 'phone' ? requireEnv(['CALL_TEST_FROM']).CALL_TEST_FROM : undefined
@@ -101,7 +104,9 @@ async function main() {
 
   const keepHistory = args.includes('--keep-history')
   if (keepHistory && (mode !== 'phone' || external))
-    throw new Error('--keep-history works with --phone on this install only (a test call in a room has no caller history)')
+    throw new Error(
+      '--keep-history works with --phone on this install only (a test call in a room has no caller history)',
+    )
   if (from && !external && !keepHistory) {
     await run.api.run(callNewCallerForTest, { to, from })
     console.log('The business answers this call as one from a new caller (no history; --keep-history keeps it).')
@@ -110,9 +115,10 @@ async function main() {
     console.log(`Calling ${to} from ${from} (scenario ${name}, room ${run.room})…`)
     await startByPhone(run, from, maxCallSeconds)
     console.log('Answered.')
-  }
-  else await startInRoom(run)
-  console.log(`The conversation runs for up to ${Math.round(maxCallSeconds / 60)} minutes; waiting for the call to finish…`)
+  } else await startInRoom(run)
+  console.log(
+    `The conversation runs for up to ${Math.round(maxCallSeconds / 60)} minutes; waiting for the call to finish…`,
+  )
 
   const latency = latencyReader(run.room)
   // A number of another install (--external, phone only): this install has no record of the call, so there is nothing to

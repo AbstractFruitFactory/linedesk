@@ -11,7 +11,9 @@ export const RECORDING_GRACE_MS = 30_000
 
 /** Polls until the call is completed (and, if expected, has its recording) or the deadline passes. */
 export async function waitForFinishedCall(
-  find: () => Promise<CallTestFinding>, deadline: number, poll: () => Promise<void>,
+  find: () => Promise<CallTestFinding>,
+  deadline: number,
+  poll: () => Promise<void>,
   { expectRecording = false, graceMs = RECORDING_GRACE_MS, now = Date.now, wait = sleep } = {},
 ): Promise<CallTestFinding> {
   let finding = await find()

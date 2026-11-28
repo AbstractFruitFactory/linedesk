@@ -1,6 +1,13 @@
 import { expect, test } from 'vitest'
 import { llm } from '@livekit/agents'
-import { compactedHistory, HISTORY_INTRO, HISTORY_ITEM_PREFIX, HISTORY_LINE_MAX, HISTORY_MAX_CHARS, realtimeHistoryCompactor } from './realtime-history.ts'
+import {
+  compactedHistory,
+  HISTORY_INTRO,
+  HISTORY_ITEM_PREFIX,
+  HISTORY_LINE_MAX,
+  HISTORY_MAX_CHARS,
+  realtimeHistoryCompactor,
+} from './realtime-history.ts'
 
 const msg = (id: string, role: 'user' | 'assistant' | 'system', text: string) =>
   llm.ChatMessage.create({ id, role, content: text })
@@ -57,7 +64,9 @@ test('a 25-minute call: the text item stays within the cap, keeps the newest lin
       items.push(msg(`t${n}`, n % 2 ? 'assistant' : 'user', text))
     }
     if (minute % 3 === 0) {
-      const before = items.filter(i => i.type === 'message' && !i.id.startsWith(HISTORY_ITEM_PREFIX) && i.id !== 'sys').length
+      const before = items.filter(
+        i => i.type === 'message' && !i.id.startsWith(HISTORY_ITEM_PREFIX) && i.id !== 'sys',
+      ).length
       const next = compactedHistory(items, { id: `${HISTORY_ITEM_PREFIX}${minute}` })!
       const text = (next.find(i => i.id.startsWith(HISTORY_ITEM_PREFIX)) as llm.ChatMessage).textContent!
       const lines = text.split('\n').slice(1)

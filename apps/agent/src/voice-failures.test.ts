@@ -121,7 +121,11 @@ test('two replies at once on a realtime call is counted, not reported as the pro
   const cause = Object.assign(new Error('Conversation already has an active response in progress: resp_1.'), {
     body: { type: 'invalid_request_error', code: 'conversation_already_has_active_response' },
   })
-  session.emit(E.Error, { error: { type: 'realtime_model_error', label: 'x', error: cause, recoverable: true, timestamp: 0 } })
+  session.emit(E.Error, {
+    error: { type: 'realtime_model_error', label: 'x', error: cause, recoverable: true, timestamp: 0 },
+  })
   expect(report).not.toHaveBeenCalled()
-  expect(onCallError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ stage: 'realtime', provider: 'openai_realtime' }))
+  expect(onCallError).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ stage: 'realtime', provider: 'openai_realtime' }),
+  )
 })

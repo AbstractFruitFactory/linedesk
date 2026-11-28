@@ -41,11 +41,17 @@ export async function runOnCallResponder(ctx: JobContext, { answer }: OnCallResp
   ctx.addShutdownCallback(async () => clearTimeout(limit))
   const lines = await onCallLines(transferSpeechOf(config, null).onCallVoice, answer)
   const phone = await waitForCounterpart(ctx)
-  console.log(`on-call responder (${answer}): answered a call from ${maskedNumber(phone.attributes['sip.phoneNumber'])}`)
+  console.log(
+    `on-call responder (${answer}): answered a call from ${maskedNumber(phone.attributes['sip.phoneNumber'])}`,
+  )
   // The transfer side hung up (declined, no decision, or the bridge ended): end the room with it.
   ctx.room.on(RoomEvent.ParticipantDisconnected, (participant: RemoteParticipant) => {
     if (participant.identity === phone.identity) void hangUp()
   })
   const source = await publishVoice(ctx.room, lines)
-  await actOnCall(ctx.room, source, answer, lines, { hangUp, pressOne: true, log: message => console.log(`on-call responder (${answer}): ${message}`) })
+  await actOnCall(ctx.room, source, answer, lines, {
+    hangUp,
+    pressOne: true,
+    log: message => console.log(`on-call responder (${answer}): ${message}`),
+  })
 }

@@ -710,7 +710,9 @@ test('the prompt says only what the assistant cannot do on this call, never what
 
 test('cancel or move: the privacy core stays in the prompt, the rest is with the tools', () => {
   expect(CHANGE_BOOKING_INSTRUCTIONS).toContain('never say whether they have any')
-  expect(CHANGE_BOOKING_INSTRUCTIONS).toContain('ask which day it is on, then call get_name: it asks the caller for their full name, so never ask for it yourself.')
+  expect(CHANGE_BOOKING_INSTRUCTIONS).toContain(
+    'ask which day it is on, then call get_name: it asks the caller for their full name, so never ask for it yourself.',
+  )
   // What the tools already say: they refuse without a confirmed name, and their errors say not to guess.
   expect(CHANGE_BOOKING_INSTRUCTIONS).not.toMatch(/do not guess|the tools use the name/)
 })

@@ -9,9 +9,7 @@ vi.mock('./team-text.ts', () => ({
 }))
 
 const { CallLog, finishCall } = await import('./call-log.ts')
-const { hangupResult, mergeToolResults, summarizeCall, voiceFailedResult } = await import(
-  './summary.ts'
-)
+const { hangupResult, mergeToolResults, summarizeCall, voiceFailedResult } = await import('./summary.ts')
 const { missedResult } = await import('./not-ready.ts')
 type CallSession = import('./call-session.ts').CallSession
 

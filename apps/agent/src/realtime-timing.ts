@@ -10,10 +10,17 @@ const BYTES_PER_MS = 48
 type Event = { type?: string; audio?: string; audio_end_ms?: number }
 
 /** Bytes of base64 text, without decoding it. */
-const base64Bytes = (text: string) => Math.floor((text.length * 3) / 4) - (text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0)
+const base64Bytes = (text: string) =>
+  Math.floor((text.length * 3) / 4) - (text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0)
 
 /** One realtime reply: the parts of ReplyTimes, with OpenAI's model time split into starting the reply and its first audio. */
-export type RealtimeReply = ReplyTimes & { modelMs: number; serverMs: number; startMs: number; firstAudioMs: number; lagMs: number }
+export type RealtimeReply = ReplyTimes & {
+  modelMs: number
+  serverMs: number
+  startMs: number
+  firstAudioMs: number
+  lagMs: number
+}
 
 /** The log line for one realtime reply. */
 export const describeRealtimeReply = (r: RealtimeReply) =>
@@ -27,7 +34,10 @@ const SENT_KEPT = 3000
  * the agent starts playing a reply; each reply after the caller spoke goes to `onReply`. `silenceMs`: the silence OpenAI's
  * server VAD waits for, which its `audio_end_ms` includes (0 for semantic VAD).
  */
-export function realtimeTurnTimer(onReply: (reply: RealtimeReply) => void, { now = Date.now, silenceMs = 0 }: { now?: () => number; silenceMs?: number } = {}) {
+export function realtimeTurnTimer(
+  onReply: (reply: RealtimeReply) => void,
+  { now = Date.now, silenceMs = 0 }: { now?: () => number; silenceMs?: number } = {},
+) {
   let firstSentAt: number | null = null
   let sentMs = 0
   /** Each sent chunk: the input audio position it ends at and when it left. Audio does not come evenly (gaps, bursts). */
@@ -35,7 +45,8 @@ export function realtimeTurnTimer(onReply: (reply: RealtimeReply) => void, { now
   /** Where the chunks no longer kept end: positions up to here cannot be mapped. */
   let droppedUntil = 0
   /** When the audio at `position` left the agent: the chunk that holds it; null when it is no longer kept. */
-  const sentAt = (position: number) => (position <= droppedUntil ? null : (sent.find(chunk => chunk.endMs >= position)?.at ?? null))
+  const sentAt = (position: number) =>
+    position <= droppedUntil ? null : (sent.find(chunk => chunk.endMs >= position)?.at ?? null)
   let turn: { speechEnd: number; stopped: number; lag: number; created?: number; firstAudio?: number } | null = null
   return {
     sent(event: Event) {
@@ -48,14 +59,22 @@ export function realtimeTurnTimer(onReply: (reply: RealtimeReply) => void, { now
     },
     received(event: Event) {
       const at = now()
-      if (event.type === 'input_audio_buffer.speech_stopped' && firstSentAt !== null && typeof event.audio_end_ms === 'number') {
+      if (
+        event.type === 'input_audio_buffer.speech_stopped' &&
+        firstSentAt !== null &&
+        typeof event.audio_end_ms === 'number'
+      ) {
         // The caller's last word: where the speech ended in the input audio, less the silence the VAD waited for.
         const speechEnd = sentAt(Math.max(0, event.audio_end_ms - silenceMs))
         // `lag`: how far sending runs behind real time (more audio time passed than was sent); it should stay near 0.
         if (speechEnd !== null) turn = { speechEnd, stopped: at, lag: at - firstSentAt - sentMs }
       } else if (event.type === 'response.created' && turn && turn.created === undefined) {
         turn.created = at
-      } else if ((event.type === 'response.output_audio.delta' || event.type === 'response.audio.delta') && turn?.created !== undefined && turn.firstAudio === undefined) {
+      } else if (
+        (event.type === 'response.output_audio.delta' || event.type === 'response.audio.delta') &&
+        turn?.created !== undefined &&
+        turn.firstAudio === undefined
+      ) {
         turn.firstAudio = at
       }
     },

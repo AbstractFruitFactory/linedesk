@@ -74,11 +74,15 @@ export function createLatencyLog(startedAt: number | null) {
 
 /** LiveKit SIP's status of a dialled participant, which joins the room while the call still rings. */
 const SIP_CALL_STATUS = 'sip.callStatus'
-export const isRinging = (attributes: Record<string, string>) => Boolean(attributes[SIP_CALL_STATUS]) && attributes[SIP_CALL_STATUS] !== 'active'
+export const isRinging = (attributes: Record<string, string>) =>
+  Boolean(attributes[SIP_CALL_STATUS]) && attributes[SIP_CALL_STATUS] !== 'active'
 
 /** Calls `pickedUp` when the business answers the dialled call. */
 function onPickup(ctx: JobContext, counterpart: RemoteParticipant, pickedUp: (atMs: number) => void) {
-  const onChange = (_changed: Record<string, string>, participant: { identity: string; attributes: Record<string, string> }) => {
+  const onChange = (
+    _changed: Record<string, string>,
+    participant: { identity: string; attributes: Record<string, string> },
+  ) => {
     if (participant.identity !== counterpart.identity || participant.attributes[SIP_CALL_STATUS] !== 'active') return
     ctx.room.off(RoomEvent.ParticipantAttributesChanged, onChange)
     pickedUp(Date.now())
@@ -92,7 +96,8 @@ export function measureLatency(ctx: JobContext, counterpart: RemoteParticipant, 
   const ringing = isRinging(counterpart.attributes)
   const log = createLatencyLog(ringing ? null : Date.now())
   if (ringing) onPickup(ctx, counterpart, log.pickedUp)
-  const publish = () => void ctx.room.localParticipant?.setAttributes({ [LATENCY_ATTRIBUTE]: JSON.stringify(log.sample) }).catch(() => {})
+  const publish = () =>
+    void ctx.room.localParticipant?.setAttributes({ [LATENCY_ATTRIBUTE]: JSON.stringify(log.sample) }).catch(() => {})
   session?.on(voice.AgentSessionEventTypes.AgentStateChanged, ({ oldState }) => {
     if (oldState === 'speaking') log.callerStopped(Date.now())
   })
@@ -108,10 +113,12 @@ export function measureLatency(ctx: JobContext, counterpart: RemoteParticipant, 
   }
   const attach = () => {
     for (const publication of counterpart.trackPublications.values()) {
-      if (publication.track?.kind === TrackKind.KIND_AUDIO) return void listen(new AudioStream(publication.track, 16000, 1) as unknown as AsyncIterable<AudioFrame>)
+      if (publication.track?.kind === TrackKind.KIND_AUDIO)
+        return void listen(new AudioStream(publication.track, 16000, 1) as unknown as AsyncIterable<AudioFrame>)
     }
     ctx.room.once(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
-      if (participant.identity === counterpart.identity && track.kind === TrackKind.KIND_AUDIO) void listen(new AudioStream(track, 16000, 1) as unknown as AsyncIterable<AudioFrame>)
+      if (participant.identity === counterpart.identity && track.kind === TrackKind.KIND_AUDIO)
+        void listen(new AudioStream(track, 16000, 1) as unknown as AsyncIterable<AudioFrame>)
       else attach()
     })
   }
