@@ -3,7 +3,7 @@
 
 import { createHmac, randomUUID } from 'node:crypto'
 import { CALL_GUIDE_TOPIC, callGuideSigned } from '@linedesk/actions'
-import { calls, transcript_segments } from '@linedesk/db'
+import { calls, transcript_segments, workspace_settings } from '@linedesk/db'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { db } from '../src/db.ts'
@@ -37,7 +37,16 @@ beforeAll(async () => {
     return realFetch(url, init)
   })
   ws = await createWorkspace('Brightwater Plumbing & Heating')
+  // Outbound calls are off until a server admin turns them on (workspace.setOutboundCalls).
+  await db
+    .update(workspace_settings)
+    .set({ outbound_calls_enabled: true })
+    .where(eq(workspace_settings.workspace_id, ws.id))
   other = await createWorkspace('Other Business')
+  await db
+    .update(workspace_settings)
+    .set({ outbound_calls_enabled: true })
+    .where(eq(workspace_settings.workspace_id, other.id))
   member = await addMember(ws.id, 'member')
   admin = await addMember(ws.id, 'admin')
   room = `outbound-${randomUUID()}`

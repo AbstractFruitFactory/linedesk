@@ -138,6 +138,8 @@
   "api.confirmEmailForTransfer": "Confirm your email first: this version puts calls through to a number",
   "api.dial.invalidNumber": "Enter the number to call in E.164, with its country code, like +4930123456.",
   "api.dial.noNumber": "The workspace has no phone number to call from yet: connect one first.",
+  "api.dial.notDomestic": "Calls can only go to numbers in the same country as the number they come from.",
+  "api.dial.notEnabled": "Outbound calls are not turned on for this workspace yet. Ask the Linedesk team.",
   "api.dial.ownNumber": "The assistant cannot call its own number.",
   "api.dial.roomUsed": "This outbound call was registered already.",
   "api.dial.tooMany": "Too many outbound calls at once: try again in a minute.",

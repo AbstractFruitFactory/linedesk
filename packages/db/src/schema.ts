@@ -443,6 +443,11 @@ export const workspace_settings = pgTable(
      * `activate`: a self-serve sign-up's last step before its trial starts.
      * `hours`, `calendar` and `test_call` are steps of the earlier flow, still read (resumeStep maps them).
      */
+    /**
+     * Outbound AI calls (call.dial, call.guide, the Outbound calls page; LIN-873): off until a server admin turns them
+     * on for the workspace (workspace.setOutboundCalls). Self-serve sign-ups never get them by default.
+     */
+    outbound_calls_enabled: boolean('outbound_calls_enabled').notNull().default(false),
     onboarding_step: text('onboarding_step', {
       enum: [
         'business',

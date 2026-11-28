@@ -311,6 +311,16 @@ export type CallGuidePacket = { instruction: string; at: string; by: string | nu
 export const callGuideSigned = (room: string, packet: Omit<CallGuidePacket, 'sig'>) =>
   JSON.stringify([room, packet.at, packet.by, packet.instruction])
 
+/** Outbound AI calls for one workspace on or off (LIN-873): only server admins; off for every new workspace. */
+export const workspaceSetOutboundCalls = defineAction({
+  name: 'workspace.setOutboundCalls',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    'Turn outbound AI calls (call.dial, call.guide, the Outbound calls page) on or off for a workspace. Server admins only; every workspace starts with them off.',
+  input: z.object({ workspaceId: z.string().min(1), enabled: z.boolean() }),
+  permission: 'instance:admin',
+})
+
 /** What the voice agent reads from the job metadata of a room `call.dial` started (apps/api/src/outbound-call.ts). */
 export type OutboundDialMetadata = {
   source: 'outbound'

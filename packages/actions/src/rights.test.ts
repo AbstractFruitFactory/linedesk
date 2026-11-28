@@ -238,6 +238,8 @@ const expectedRights: Record<Right, readonly string[]> = {
     'shopify.changeOrder',
   ],
   'server-admin': [
+    // Outbound AI calls per workspace (LIN-873).
+    'workspace.setOutboundCalls',
     'voiceCloning.get',
     'voiceCloning.set',
     // German numbers held in the install's name (number-buy.ts).
@@ -458,7 +460,9 @@ describe('workspace rights', () => {
   it('members change no workspace setting: settings, team, keys and webhooks are for admins', () => {
     for (const name of expectedRights.member) {
       const def = actions.get(name)!
-      expect(['settings:write', 'team:write', 'workspace:own', 'call:export', 'call:dial'], name).not.toContain(def.permission)
+      expect(['settings:write', 'team:write', 'workspace:own', 'call:export', 'call:dial'], name).not.toContain(
+        def.permission,
+      )
     }
   })
 

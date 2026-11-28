@@ -11,6 +11,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import type { Actor } from './context.ts'
 import { db } from './db.ts'
 import { type Handler, NotFound, type Preparer, Reject } from './handler-context.ts'
+import { outboundCallsEnabled } from './outbound-call.ts'
 import { livekitToken } from './livekit-status.ts'
 
 type Env = Record<string, string | undefined>
@@ -63,6 +64,7 @@ export function callGuidePreparers(deps: () => Deps = () => ({})): Record<string
       const { env = process.env, send = livekitGuideSender(env) } = deps()
       const workspaceId = actor.workspaceId
       if (!workspaceId) throw new Reject('no workspace (send x-workspace-id)')
+      if (!(await outboundCallsEnabled(db, workspaceId))) throw Reject.t('server.api.dial.notEnabled')
       const [call] = await db
         .select({ id: calls.id, source: calls.source, ended_at: calls.ended_at, room: calls.room })
         .from(calls)

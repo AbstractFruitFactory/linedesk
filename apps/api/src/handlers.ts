@@ -1,5 +1,12 @@
 // Server side of the registry. Patch actions run generically; the rest have a handler here.
-import { DIALS_PER_DAY, DIALS_PER_MINUTE, outboundCallHandlers, outboundCallPreparers } from './outbound-call.ts'
+import {
+  DIALS_PER_DAY,
+  DIALS_PER_MINUTE,
+  domesticRefusal,
+  outboundCallHandlers,
+  outboundCallPreparers,
+  outboundCallsEnabled,
+} from './outbound-call.ts'
 import { callGuideHandlers, callGuidePreparers } from './call-guide.ts'
 import {
   type CallQuality,
@@ -1543,7 +1550,10 @@ const handlers: Record<string, Handler> = {
       .limit(1)
     const business = (own ?? number).e164
     // Checked again here, where the call is filed: the API decides at dial time, as for transfers.
+    if (!(await outboundCallsEnabled(tx, actor.workspaceId))) throw Reject.t('server.api.dial.notEnabled')
     if (!isE164(input.to)) throw Reject.t('server.api.dial.invalidNumber')
+    const foreign = domesticRefusal(business, input.to)
+    if (foreign) throw foreign
     const route = await numberRoute(tx, actor.workspaceId, business)
     const refusal = await outboundRefusal(tx, actor.workspaceId, input.to, 'call', { strict: true, route })
     if (refusal) throw new Reject(refusal)

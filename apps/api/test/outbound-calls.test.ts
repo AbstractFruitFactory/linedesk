@@ -1,6 +1,6 @@
 // Outbound AI calls (call.dial, LIN-873): an owner's or admin's key asks the assistant to phone someone; the API starts
 // the agent through a LiveKit dispatch, and the agent registers the call as outbound (call.startOutbound).
-import { calls } from '@linedesk/db'
+import { calls, workspace_settings } from '@linedesk/db'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { db } from '../src/db.ts'
@@ -28,6 +28,11 @@ beforeAll(async () => {
     return realFetch(url, init)
   })
   ws = await createWorkspace('Brightwater Plumbing & Heating')
+  // Outbound calls are off until a server admin turns them on (workspace.setOutboundCalls).
+  await db
+    .update(workspace_settings)
+    .set({ outbound_calls_enabled: true })
+    .where(eq(workspace_settings.workspace_id, ws.id))
   member = await addMember(ws.id, 'member')
 })
 afterAll(() => {
@@ -81,4 +86,14 @@ test('the agent registers the dialled call once, as outbound from the business n
   expect(call).toMatchObject({ direction: 'out', from_number: ws.number, to_number: to, room, workspace_id: ws.id })
   const again = await act(agent(ws.id), 'call.startOutbound', { room, assistantId: ws.assistant.id, to })
   expect(again.status).toBe(409)
+})
+
+test('outbound calls stay off until a server admin turns them on, and stay in the country of the number', async () => {
+  const off = await createWorkspace('Not turned on')
+  const refused = await act(off.owner, 'call.dial', { to: randomNumber(), goal, first_sentence: firstSentence })
+  expect(refused.status).toBe(409)
+  expect(refused.body.error).toMatch(/not turned on/)
+  // The workspace's number is a +1 number: a German number is abroad.
+  const abroad = await act(ws.owner, 'call.dial', { to: '+4915112345678', goal, first_sentence: firstSentence })
+  expect(abroad.status).toBe(409)
 })
