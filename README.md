@@ -87,6 +87,7 @@ Linedesk does two things, and tries to do them very well:
 
 - **API:** every change in the app is an action you can also call over HTTP, described in OpenAPI.
 - **MCP server**, so AI tools such as Claude or ChatGPT can work with your calls and bookings, and an AI agent can set up a whole install.
+- **Outbound calls:** an AI agent or the API has the assistant phone someone with a goal (`call_dial`); it calls from your Linedesk number, ends the call when the goal is reached, and files it with transcript and summary like any other call. A running call can be followed and steered (`calls_get` with `since_ms`, `call_guide`).
 - **Signed webhooks** for finished calls, new bookings and taken messages, plus a during-call lookup so the assistant can ask your own system.
 
 ## Bring your own providers
@@ -110,7 +111,8 @@ Linedesk is not tied to one vendor. You use your own accounts and pay their list
 ## Connect your AI tool (MCP)
 
 Linedesk has a remote MCP server, so Claude, ChatGPT, Cursor and other MCP clients can work with your workspace: read
-calls and their summaries, find contacts, see and change bookings, and change your assistant's settings.
+calls and their summaries, find contacts, see and change bookings, change your assistant's settings, and have the assistant
+make outbound calls towards a goal and steer them while they run (owners and admins).
 
 - **Address:** `https://app.linedesk.ai/mcp` (Streamable HTTP). On your own install: `https://<your-address>/mcp`.
 - **Sign-in:** OAuth 2.1. Add the address as a custom connector in your AI tool, sign in with your Linedesk account
