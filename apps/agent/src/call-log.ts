@@ -1,18 +1,19 @@
 // What happened in one call, and how it ends: every call that was started gets finished.
 import type { VoiceStage } from '@linedesk/actions'
 import type { CallResult, CallSession, CallTimings, Speaker } from './call-session.ts'
-import type { ReplyTimes } from './turn-metrics.ts'
-import { withRetry, type RetryOptions } from './retry.ts'
 import { callerIdOf, hasCallbackNumber } from './callback-number.ts'
+import { type RetryOptions, withRetry } from './retry.ts'
 import {
   type CollectedDetail,
+  type CompleteJson,
   mergeToolResults,
   summarizeCall,
+  type TranscriptLine,
   unsummarizedResult,
   voiceFailedResult,
-  type CompleteJson,
-  type TranscriptLine,
 } from './summary.ts'
+import { teamWords } from './team-text.ts'
+import type { ReplyTimes } from './turn-metrics.ts'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -71,6 +72,11 @@ export class CallLog {
 
   constructor(call: CallSession) {
     this.call = call
+  }
+
+  /** The team's language (callLanguageOf), which the lines on the transcript are written in, like the summary. */
+  get words() {
+    return teamWords(this.call.teamLanguage)
   }
 
   record(speaker: Speaker, text: string, tool?: string) {

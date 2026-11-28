@@ -199,7 +199,7 @@ async function saveNotConnectedMessage(api: ApiClient, call: CallSession, log: C
   try {
     await api.run(callTakeMessage, { callId: call.callId, message }, call)
     log.messages.push(message)
-    log.record('system', 'Took a message', callTakeMessage.name)
+    log.record('system', log.words.t('call.event.messageTaken'), callTakeMessage.name)
   } catch (e) {
     console.error(`could not save the message for call ${call.callId}: ${e instanceof Error ? e.message : String(e)}`)
   }
@@ -296,7 +296,7 @@ export function transferTool({
         if (!dialer) {
           // No way to dial it on this call (no outbound trunk, a test call): like no answer, the plan decides what is next.
           console.warn(`transfer of call ${call.callId}: transfer contact ${contact.id} cannot be dialled on this call`)
-          log.record('system', transferLabel('failed', contact.number, contact.name), callTransfer.name)
+          log.record('system', transferLabel('failed', contact.number, contact.name, log.words), callTransfer.name)
           // Awaited: it is recorded before the next contact is dialled, never after (the API ignores a late one).
           await report(api, call, target, 'failed').catch(() => {})
           previous = contact
@@ -305,7 +305,7 @@ export function transferTool({
         const started = await startTransfer(api, call, target)
         if (started.refused !== null) {
           console.warn(`transfer of call ${call.callId} not started: ${started.refused}`)
-          log.record('system', transferLabel('failed', contact.number, contact.name), callTransfer.name)
+          log.record('system', transferLabel('failed', contact.number, contact.name, log.words), callTransfer.name)
           await report(api, call, target, 'failed').catch(() => {})
           if (started.destination) {
             // A country the workspace may not call (any more): like no answer, the plan decides what is next.
@@ -342,7 +342,7 @@ export function transferTool({
             onConnecting: stopRecording,
           },
         )
-        log.record('system', transferLabel(result, contact.number, contact.name), callTransfer.name)
+        log.record('system', transferLabel(result, contact.number, contact.name, log.words), callTransfer.name)
         await report(api, call, target, result).catch(e =>
           console.error(
             `could not record the transfer of call ${call.callId}: ${e instanceof Error ? e.message : String(e)}`,
@@ -363,7 +363,7 @@ export function transferTool({
           api,
           call,
           log,
-          notConnectedMessage({ callerName, nameConfirmed, about, tried: triedNames }),
+          notConnectedMessage({ callerName, nameConfirmed, about, tried: triedNames }, log.words),
         )
       session.input.setAudioEnabled(true)
       log.onHold = false

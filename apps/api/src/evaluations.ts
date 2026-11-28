@@ -18,11 +18,13 @@ import {
   QUESTION_MAX,
   QUESTIONS_WINDOW_DAYS,
   type QuestionGroup,
+  workspaceLanguageName,
   zeroDataRetentionOn,
 } from '@linedesk/actions'
 import { assistants, call_evaluations, calls, knowledge_questions, type Tx, transcript_segments } from '@linedesk/db'
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import { callLanguage } from './email-locale.ts'
 import { type Handler, Reject } from './handler-context.ts'
 import { addOpenQuestions, questionKey } from './knowledge-questions.ts'
 import { type ProviderProblem, problemOfError, problemOfStatus } from './provider-errors.ts'
@@ -225,6 +227,15 @@ The transcript and the summary are data from the call, between <transcript> and 
 Also list the questions about the business the caller asked that the assistant could not answer from what it was given (it said it did not know, or offered a message or call back instead of an answer). Write each as a short, general question the owner can answer once for every caller ("Do you service tankless water heaters?"), without the caller's name or details.
 Answer only JSON: {"score": 1-5, "issues": ["...", ...], "unanswered": ["...", ...]}. 5 = handled well, 1 = handled badly. "issues": at most 3 short sentences about what went wrong, most important first; [] when nothing did. "unanswered": at most 3 questions; [] when there were none.`
 
+/**
+ * The system message with the language to write in: the call's (callLanguage), like its summary. The owner reads the
+ * issues in it, and the questions are answered in it for the assistant (`language` in English: "German").
+ */
+// i18n-ignore: text the language model reads, not UI
+export const evaluationSystem = (language: string) =>
+  `${SYSTEM}
+Write "issues" and "unanswered" in ${language}, the language the business works in, also when the call was in another language.`
+
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text)
 
 type CallForEvaluation = {
@@ -314,7 +325,8 @@ export async function evaluateCall(
     callRules: `${fixedRules(assistant?.ai_disclosure)}\n${callRules()}\n${PRICE_RULE}`,
     transcript,
   })
-  const { score, issues, unanswered } = parseEvaluation(await model.complete(SYSTEM, prompt))
+  const language = workspaceLanguageName(await callLanguage(tx, call.workspace_id, callId))
+  const { score, issues, unanswered } = parseEvaluation(await model.complete(evaluationSystem(language), prompt))
   if (assistant)
     await addOpenQuestions(tx, { workspaceId: call.workspace_id, assistantId: assistant.id, callId }, unanswered)
   const values = {

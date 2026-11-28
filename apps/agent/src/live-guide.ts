@@ -5,7 +5,14 @@
 // LIVE_GUIDE_MAX), written into the transcript as a system line, and acted on at once when nobody is speaking.
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { CALL_GUIDE_MAX, CALL_GUIDE_TOPIC, type CallGuidePacket, callGuideSigned } from '@linedesk/actions'
+import {
+  CALL_GUIDE_MAX,
+  CALL_GUIDE_TOPIC,
+  type CallGuidePacket,
+  callGuideSigned,
+  english,
+  type Words,
+} from '@linedesk/actions'
 import { type DataPacketKind, type RemoteParticipant, type Room, RoomEvent } from '@livekit/rtc-node'
 import { quotedData } from './prompt.ts'
 
@@ -62,8 +69,13 @@ export function liveGuide() {
 }
 
 /** The transcript's system line for an instruction, e.g. `Instruction from Mike Brennan: "Offer Thursday."`. */
-export const guideLogLine = (instruction: string, by: string | null) =>
-  `Instruction from ${by ? quotedData(by, 80).slice(1, -1) : 'the business'}: ${quotedData(instruction, CALL_GUIDE_MAX)}`
+export const guideLogLine = (instruction: string, by: string | null, words: Pick<Words, 't'> = english) =>
+  by
+    ? words.t('call.event.guide', {
+        by: quotedData(by, 80).slice(1, -1),
+        instruction: quotedData(instruction, CALL_GUIDE_MAX),
+      })
+    : words.t('call.event.guideByBusiness', { instruction: quotedData(instruction, CALL_GUIDE_MAX) })
 
 /** Calls `onGuide` for each instruction the server sends to `room`; returns how to stop listening. */
 export function watchLiveGuide(

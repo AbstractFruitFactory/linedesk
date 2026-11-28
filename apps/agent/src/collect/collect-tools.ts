@@ -4,7 +4,7 @@ import { llm } from '@livekit/agents'
 import { z } from 'zod'
 import type { CallLog } from '../call-log.ts'
 import { CollectTask, type CollectTaskOptions } from './collect-task.ts'
-import { describeOutcome, noCallerIdRule, outcomeEvent } from './collection.ts'
+import { describeOutcome, noCallerIdRule, outcomeEvent, teamStepLabel } from './collection.ts'
 import {
   addressCollector,
   emailCollector,
@@ -88,7 +88,8 @@ async function runStep(ctx: CollectContext, { ctx: run }: llm.ToolOptions, colle
       ...(ctx.facts ? { facts: ctx.facts() } : {}),
     })
     // While a step runs: if the call ends now, the call log still files a call back (mergeToolResults).
-    ctx.log.collecting = collector.label
+    const teamLabel = teamStepLabel(collector, ctx.log.words)
+    ctx.log.collecting = teamLabel
     ctx.step = task
     const outcome = await task.run().finally(() => {
       ctx.log.collecting = null
@@ -97,7 +98,7 @@ async function runStep(ctx: CollectContext, { ctx: run }: llm.ToolOptions, colle
       // caller who stopped talking while the step had the call.
       syncCallerSilence(run.session as unknown as ResumedSession)
     })
-    ctx.log.record('system', outcomeEvent(outcome))
+    ctx.log.record('system', outcomeEvent(outcome, ctx.log.words, teamLabel))
     if (collector.kind === 'name' && outcome.status === 'confirmed') ctx.log.confirmedName = outcome.value
     if (collector.kind === 'address' && outcome.status === 'confirmed') ctx.log.confirmedAddress = outcome.value
     if (collector.kind === 'phone_number' && outcome.status === 'confirmed')

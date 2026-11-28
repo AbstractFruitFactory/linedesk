@@ -5,7 +5,7 @@
 // microphone publishing (their token cannot publish) and say so (HAND_OFF_ATTRIBUTE), and the browser turns
 // the microphone on. A member who cannot take over is told and removed from the room. The call ends when the
 // member or the caller hangs up.
-import { HAND_OFF_ATTRIBUTE, type HandOff, TAKE_OVER_ATTRIBUTE } from '@linedesk/actions'
+import { HAND_OFF_ATTRIBUTE, type HandOff, TAKE_OVER_ATTRIBUTE, TAKE_OVER_EVENT } from '@linedesk/actions'
 import type { voice } from '@livekit/agents'
 import { DisconnectReason, type RemoteParticipant, type Room, RoomEvent } from '@livekit/rtc-node'
 import { RoomServiceClient, TrackSource } from 'livekit-server-sdk'
@@ -130,7 +130,8 @@ export function watchTakeOver({
     session.output.setAudioEnabled(false)
     // Like a connected transfer: neither silence nor the assistant's time limit ends the call now.
     log.transferred = true
-    log.record('system', `${name} took the call over`)
+    // Tagged so the web app finds it in any language (LiveCard: TAKE_OVER_EVENT).
+    log.record('system', log.words.t('call.event.tookOver', { name }), TAKE_OVER_EVENT)
     member = participant.identity
     // Without the microphone the member cannot speak: end the call rather than leave the caller in silence.
     await admit(participant).catch(e => {

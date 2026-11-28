@@ -35,6 +35,7 @@ import type { CallSession } from '../call-session.ts'
 import type { CollectContext } from '../collect/collect-tools.ts'
 import { describeOutcome, type CollectOutcome } from '../collect/collection.ts'
 import { callerIdOf } from '../callback-number.ts'
+import { teamWords } from '../team-text.ts'
 import type { Setup } from './setups.ts'
 
 /** A tool as the chat completions API takes it. */
@@ -311,6 +312,8 @@ export type FakeLog = {
   lines: { speaker: string; text: string }[]
   storeOrder: boolean
   record: () => void
+  /** The words the tools write their transcript lines with (CallLog.words). */
+  words: ReturnType<typeof teamWords>
 }
 
 /** A tool's options as LiveKit passes them, with nothing behind them: the tools only pause interruptions and nudge. */
@@ -338,6 +341,7 @@ export function buildTools(setup: Setup, sim: SimOptions = {}): SimTools {
     lines: [],
     storeOrder: false,
     record() {},
+    words: teamWords('en'),
   }
   const urgent = { flagged: false }
   const call = {

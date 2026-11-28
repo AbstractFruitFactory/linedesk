@@ -180,7 +180,7 @@ export function shopifyTools(api: ApiClient, call: CallSession, log: CallLog): T
         })
         log.record(
           'system',
-          data?.orders.length ? 'Looked up orders in Shopify' : 'Found no order in Shopify',
+          log.words.t(data?.orders.length ? 'call.event.shopify.orders' : 'call.event.shopify.noOrder'),
           shopifyFindOrders.name,
         )
         nudgeIfQuiet(opts.ctx.session)
@@ -237,11 +237,11 @@ export function shopifyTools(api: ApiClient, call: CallSession, log: CallLog): T
         if (data?.status === 'done')
           log.record(
             'system',
-            {
-              return: 'Started a return in Shopify',
-              address: 'Changed the shipping address in Shopify',
-              cancel: 'Cancelled the order in Shopify',
-            }[kind],
+            kind === 'return'
+              ? log.words.t('call.event.shopify.return')
+              : kind === 'address'
+                ? log.words.t('call.event.shopify.address')
+                : log.words.t('call.event.shopify.cancel'),
             shopifyChangeOrder.name,
           )
         nudgeIfQuiet(opts.ctx.session)

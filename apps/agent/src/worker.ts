@@ -177,7 +177,7 @@ function callFlagger(api: ApiClient, call: CallSession, log: CallLog) {
   return urgentFlagger(async () => {
     await api.run(callFlagUrgent, { callId: call.callId }, call)
     log.urgent = true
-    log.record('system', 'Flagged as urgent', callFlagUrgent.name)
+    log.record('system', log.words.t('call.event.flaggedUrgent'), callFlagUrgent.name)
   })
 }
 
@@ -282,10 +282,11 @@ async function greet(
  * its transcript), and the agent says it on itself (VOICE_FAILURE_ATTRIBUTE), where a test call's browser shows it at once.
  */
 function reportVoiceFailure(room: Room, call: CallSession, log: CallLog, failure: VoiceFailure) {
-  const stage = voiceStageName(failure.stage)
   log.voiceFailed ??= failure.stage
   // No reason on the transcript: the first one may still be refined (below); the call's failure keeps the cause.
-  log.record('system', `${stage[0]!.toUpperCase()}${stage.slice(1)} failed: ${voiceProviderLabel(failure.provider)}`)
+  const stage = voiceStageName(failure.stage, log.words)
+  const stageName = `${stage[0]!.toLocaleUpperCase()}${stage.slice(1)}`
+  log.record('system', log.words.t('call.event.voiceFailed', { stage: stageName, provider: voiceProviderLabel(failure.provider) }))
   const show = (shown: VoiceFailure) =>
     void room.localParticipant?.setAttributes({ [VOICE_FAILURE_ATTRIBUTE]: JSON.stringify(shown) }).catch(() => {})
   show(failure)
@@ -664,7 +665,7 @@ async function converse(
       void speak(line)
     },
     close: () => {
-      log.record('system', 'Hung up after silence on the line')
+      log.record('system', log.words.t('call.event.hungUpSilence'))
       // An outbound call: nobody to ask to call back; it ends after the reminder with a goodbye, never in silence.
       if (call.outbound) {
         lastLine(lines().outboundGoodbye ?? lines().goodbye)
@@ -701,7 +702,7 @@ async function converse(
   const cancelLimit = hangUpAtCallLimit(limit.ms, {
     transferred,
     goodbye: () => {
-      log.record('system', `Call ended after ${limit.ms / 60_000} minutes`)
+      log.record('system', log.words.t('call.event.endedAfterLimit', { minutes: limit.ms / 60_000 }))
       lastLine(limit.line)
     },
   })
@@ -856,7 +857,7 @@ async function converse(
     // Taken over or put through: the assistant is out of the conversation.
     if (log.transferred) return
     guide.add(instruction)
-    log.record('system', guideLogLine(instruction, by), 'call.guide')
+    log.record('system', guideLogLine(instruction, by, log.words), 'call.guide')
     void agent
       .updateInstructions(instructionsNow())
       .then(() => {
@@ -1172,7 +1173,7 @@ async function entry(ctx: JobContext) {
   ctx.addShutdownCallback(finishOnce)
   // Nobody answered the outbound call (no answer, busy, refused): it is filed with the reason, and the room closes.
   answered?.catch(async e => {
-    log.record('system', `Outbound call not answered: ${e instanceof Error ? e.message : String(e)}`)
+    log.record('system', log.words.t('call.event.outboundNotAnswered', { reason: e instanceof Error ? e.message : String(e) }))
     await finishOnce()
     await ctx.deleteRoom()
     ctx.shutdown('outbound call not answered')

@@ -8,6 +8,7 @@ import {
   fenceData,
   INSTRUCTIONS_MAX,
   type KnowledgeImportData,
+  languageNames,
   USE_CASE_MAX,
   USE_CASES_MAX,
 } from '@linedesk/actions'
@@ -266,6 +267,15 @@ Answer with one JSON object and nothing else:
   "use_cases": short lines, each "When a caller …, …", for the calls this business gets most, matching the owner's goals (at most ${USE_CASES_MAX}, each one sentence)
 }
 Never invent or estimate a price: a service without a stated price gets none.`
+
+/**
+ * The system prompt with the language to write in: the assistant's main language (callLanguageOf), the one it speaks
+ * with callers, also when the owner's text or the pages are in another one.
+ */
+// i18n-ignore: text the language model reads, not UI
+export const importSystem = (language: string) =>
+  `${IMPORT_SYSTEM}
+Write "about" and "use_cases" in ${languageNames([language])}, the language the assistant speaks with callers, also when the owner's text or the pages are in another language. Keep the names of the business, its products and places as they are.`
 
 /** Text the pages cannot use to close our tags. */
 const asData = (text: string) => fenceData(text, ['page', 'owner'])

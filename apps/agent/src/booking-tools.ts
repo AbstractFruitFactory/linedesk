@@ -176,7 +176,7 @@ export function bookingTools(api: ApiClient, call: CallSession, log: CallLog) {
       const offered = spreadSlots((data as FindSlotsData).slots)
       log.record(
         'system',
-        `Checked availability · ${typeName(args.appointment_type_id)} · ${offered.length} slot${offered.length === 1 ? '' : 's'}`,
+        log.words.t('call.event.availability', { type: typeName(args.appointment_type_id), count: offered.length }),
         calendarFindSlots.name,
       )
       if (!offered.length) {
@@ -190,7 +190,7 @@ export function bookingTools(api: ApiClient, call: CallSession, log: CallLog) {
       })
       return `Free times (say only two or three of them; book with the key in brackets):\n${listed.join('\n')}\n${SLOT_RULES}\n${zoneRule((data as FindSlotsData).timeZone ?? call.booking?.timeZone ?? 'local')}`
     } catch (e) {
-      log.record('system', 'Could not check availability', calendarFindSlots.name)
+      log.record('system', log.words.t('call.event.availabilityFailed'), calendarFindSlots.name)
       return `Checking the calendar failed (${failure(e)}). Apologize and take a message with the times the caller prefers.`
     }
   }
@@ -228,10 +228,14 @@ export function bookingTools(api: ApiClient, call: CallSession, log: CallLog) {
       const what = `${typeName(args.appointment_type_id)}, ${booked.label}`
       bookedHere.set(start, what)
       log.bookings.push(what)
-      log.record('system', `Booked · ${what} · ${booked.calendarName}`, appointmentBook.name)
+      log.record(
+        'system',
+        log.words.t('call.event.booked', { what, calendar: booked.calendarName }),
+        appointmentBook.name,
+      )
       return `Booked: ${what}. Confirm the day and time to the caller exactly as written here: ${booked.label}.`
     } catch (e) {
-      log.record('system', 'Booking failed', appointmentBook.name)
+      log.record('system', log.words.t('call.event.bookingFailed'), appointmentBook.name)
       return `The booking did not go through (${failure(e)}). Do not say it is booked. Offer to look for another time, or take a message.`
     }
   }
@@ -277,14 +281,14 @@ export function bookingTools(api: ApiClient, call: CallSession, log: CallLog) {
       const { data } = await api.run(appointmentCancel, { ...described(which), readsRefusals: true }, call)
       const no = declined(data)
       if (no) {
-        log.record('system', 'Could not cancel an appointment', appointmentCancel.name)
+        log.record('system', log.words.t('call.event.cancelFailed'), appointmentCancel.name)
         return no
       }
-      log.record('system', 'Cancelled an appointment', appointmentCancel.name)
+      log.record('system', log.words.t('call.event.cancelled'), appointmentCancel.name)
       const label = (data as { label?: string } | undefined)?.label
       return `Cancelled${label ? ` the appointment on ${label}` : ''}. Tell the caller it is cancelled.`
     } catch (e) {
-      log.record('system', 'Could not cancel an appointment', appointmentCancel.name)
+      log.record('system', log.words.t('call.event.cancelFailed'), appointmentCancel.name)
       return refused(e, 'Cancelling')
     }
   }
@@ -315,15 +319,19 @@ export function bookingTools(api: ApiClient, call: CallSession, log: CallLog) {
       )
       const no = declined(data)
       if (no) {
-        log.record('system', 'Could not move an appointment', appointmentReschedule.name)
+        log.record('system', log.words.t('call.event.rescheduleFailed'), appointmentReschedule.name)
         return no
       }
       const moved = data as BookData
       log.bookings.push(`moved to ${moved.label}`)
-      log.record('system', `Rescheduled · ${moved.label} · ${moved.calendarName}`, appointmentReschedule.name)
+      log.record(
+        'system',
+        log.words.t('call.event.rescheduled', { when: moved.label, calendar: moved.calendarName }),
+        appointmentReschedule.name,
+      )
       return `Moved to ${moved.label}. Confirm the new day and time to the caller.`
     } catch (e) {
-      log.record('system', 'Could not move an appointment', appointmentReschedule.name)
+      log.record('system', log.words.t('call.event.rescheduleFailed'), appointmentReschedule.name)
       return refused(e, 'Moving it')
     }
   }

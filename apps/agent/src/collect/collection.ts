@@ -1,6 +1,7 @@
 // One collection step's state, without LiveKit: what was heard, whether it was read back and
 // confirmed, how many tries are left. The task (collect-task.ts) drives it from tool calls; the
 // tests drive it from simulated transcripts.
+import { english, type Words } from '@linedesk/actions'
 import type { Collector } from './collectors.ts'
 
 /** Tries (a value that does not check out, or one the caller says is wrong) before the step gives up. */
@@ -208,10 +209,19 @@ export function describeOutcome(
 }
 
 /** One line for the call's transcript (the team sees how the value was taken). */
-export function outcomeEvent(outcome: CollectOutcome): string {
-  const what = outcome.label.charAt(0).toUpperCase() + outcome.label.slice(1)
-  if (outcome.status === 'confirmed') return `${what} confirmed`
-  if (outcome.status === 'declined') return `${what} not given`
-  if (outcome.status === 'question') return `${what} paused for the caller's question`
-  return `${what} not confirmed`
+export function outcomeEvent(outcome: CollectOutcome, words: Pick<Words, 't'> = english, label = outcome.label): string {
+  const what = label.charAt(0).toLocaleUpperCase() + label.slice(1)
+  if (outcome.status === 'confirmed') return words.t('call.event.step.confirmed', { what })
+  if (outcome.status === 'declined') return words.t('call.event.step.declined', { what })
+  if (outcome.status === 'question') return words.t('call.event.step.question', { what })
+  return words.t('call.event.step.incomplete', { what })
+}
+
+/** What a step gets, in the team's language (the step's own label is the model's, in English). */
+export function teamStepLabel(collector: { kind: string; label: string }, words: Pick<Words, 't'> = english): string {
+  if (collector.kind === 'name') return words.t('call.step.name')
+  if (collector.kind === 'email') return words.t('call.step.email')
+  if (collector.kind === 'address') return words.t('call.step.address')
+  if (collector.kind === 'phone_number') return words.t('call.step.phoneNumber')
+  return collector.label
 }
