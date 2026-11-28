@@ -149,7 +149,12 @@ const methods: Record<string, MessageKey> = {
   app: msg('admin.audit.method.app'),
 }
 /** Brand names stay as they are. */
-const brandMethods: Record<string, string> = { google: 'Google', microsoft: 'Microsoft', github: 'GitHub' }
+const brandMethods: Record<string, string> = {
+  google: 'Google',
+  apple: 'Apple',
+  microsoft: 'Microsoft',
+  github: 'GitHub',
+}
 const method = (m: string | null) => {
   if (!m) return ''
   const key = methods[m]

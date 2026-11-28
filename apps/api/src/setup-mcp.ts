@@ -941,6 +941,7 @@ function redirectUris(provider: ProviderName): string[] {
     ]
   if (provider === 'google_mail') return [`${app}/v1/mail/callback/google`]
   if (provider === 'github') return [`${app}/api/auth/callback/github`]
+  if (provider === 'apple') return [`${app}/api/auth/callback/apple`]
   if (provider === 'oidc') return [`${app}/api/auth/oauth2/callback/oidc`]
   if (provider === 'calendly' || provider === 'calcom') return [`${app}/v1/calendar/callback/${provider}`]
   if (

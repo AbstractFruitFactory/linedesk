@@ -362,7 +362,12 @@ export async function startSso(
   return { error: null }
 }
 
-const providerNames: Record<string, string> = { google: 'Google', microsoft: 'Microsoft', github: 'GitHub' }
+const providerNames: Record<string, string> = {
+  google: 'Google',
+  apple: 'Apple',
+  microsoft: 'Microsoft',
+  github: 'GitHub',
+}
 
 /** The provider didn't prove the address, so it signs nobody in (the API's account-linking rule). */
 const unprovenEmail = (provider: string | null) => {

@@ -252,6 +252,7 @@
   "api.providerTest.apns.bundle": "Apple refused the bundle ID: it must be an app of this team with Push Notifications on.",
   "api.providerTest.apns.key": "Apple refused the key: check the .p8 key, the key ID and the team ID (the key needs Apple Push Notifications service).",
   "api.providerTest.apns.unreachable": "Apple's push service could not be reached.",
+  "api.providerTest.apple.keyNotP8": "The private key is not a Sign in with Apple key: paste the whole content of the .p8 file Apple gave.",
   "api.providerTest.cartesia.noVoice": "The voice {voice} is not available to this Cartesia key. Pick another or clear the field.",
   "api.providerTest.cloudflareSaas.zoneId": "The zone ID is 32 hex digits. Copy it from the zone's Overview page in Cloudflare.",
   "api.providerTest.connected": "Connected",

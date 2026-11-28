@@ -23,6 +23,7 @@ import { createEmailSender, type EmailSender, emailSender, emailSettingsOf, send
 import { emailSafeName, passkeyEnrolmentIssuedEmail, welcomeEmail } from './emails/templates.ts'
 import { db } from './db.ts'
 import { and, eq, ne, or, sql } from 'drizzle-orm'
+import { toPem } from './apple-sign-in.ts'
 import { Forbidden, type Handler, type HandlerCtx, Reject, wordsOf } from './handler-context.ts'
 import { SOURCE } from '@linedesk/i18n'
 import { alertInstanceAdmins } from './admin-alerts.ts'
@@ -358,6 +359,14 @@ export const adminHandlers: Record<string, Handler> = {
     }
     // Billing keys: only an admin as themselves with the passkey, never while billing is on, never a live key where
     // the server does not allow one (billing-settings.ts).
+    // A Sign in with Apple key that does not sign is never stored (apple-sign-in.ts; security review of #1988, M1).
+    if (input.provider === 'apple' && input.values.private_key) {
+      try {
+        toPem(input.values.private_key)
+      } catch {
+        throw Reject.t('server.api.providerTest.apple.keyNotP8')
+      }
+    }
     if (moneyCategories.includes(providerSpec(input.provider).category)) refuseMoneyKeysChange(actor)
     if (input.provider === 'stripe') {
       await refuseStripeKeysWhileOn(tx, input.values, actor, now)

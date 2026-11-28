@@ -4,6 +4,8 @@
 // - Microsoft logo: Microsoft identity platform sign-in branding guidelines
 //   (learn.microsoft.com/entra/identity-platform/howto-add-branding-in-apps), four squares.
 // - GitHub mark: GitHub logos (github.com/logos), the Octicons `mark-github` path; drawn in the text colour.
+// - Apple logo: Sign in with Apple guidelines (developer.apple.com/design/human-interface-guidelines/sign-in-with-apple),
+//   the Simple Icons path in admin/logos.ts, drawn in the text colour like the black and white buttons.
 // - Cal.com, Calendly, iCloud (calendar accounts): the Simple Icons paths in admin/logos.ts, in each brand's colour
 //   (Simple Icons' hex; Cal.com's is near-black, so it is drawn in the text colour). A CalDAV server that is not
 //   iCloud gets a neutral calendar.
@@ -94,7 +96,7 @@ const PasswordMark = () =>
     </g>,
   )
 
-const simpleMark = (brand: 'caldotcom' | 'calendly' | 'icloud', fill: string) => () =>
+const simpleMark = (brand: 'apple' | 'caldotcom' | 'calendly' | 'icloud', fill: string) => () =>
   svg(brandViewBox(brand), <path fill={fill} d={brandMarks[brand]} />)
 
 const CalendarMark = () => <Icon name="calendar" size={18} className="auth-logo" />
@@ -103,6 +105,7 @@ const marks: Record<string, () => ReactNode> = {
   google: GoogleMark,
   microsoft: MicrosoftMark,
   github: GitHubMark,
+  apple: simpleMark('apple', 'currentColor'),
   calcom: simpleMark('caldotcom', 'currentColor'),
   calendly: simpleMark('calendly', '#006BFF'),
   icloud: simpleMark('icloud', '#3693F3'),

@@ -400,6 +400,16 @@ const guides = {
     ],
     costKey: msg('admin.provider.guide.fcm.cost'),
   },
+  apple: {
+    url: 'https://developer.apple.com/account/resources/identifiers/list/serviceId',
+    stepKeys: [
+      msg('admin.provider.guide.apple.step1'),
+      msg('admin.provider.guide.apple.step2'),
+      msg('admin.provider.guide.apple.step3'),
+      msg('admin.provider.guide.apple.step4'),
+    ],
+    costKey: msg('admin.provider.guide.apple.cost'),
+  },
   github: {
     url: 'https://github.com/settings/developers',
     steps: [
@@ -991,6 +1001,24 @@ export const providers = {
       tenant_id: { label: 'Tenant', env: 'MICROSOFT_TENANT_ID', secret: false, optional: true, hint: 'common' },
     },
     help: 'In Microsoft Entra, register an app (Web) with the redirect URIs below and the delegated permissions Calendars.ReadWrite, Mail.Read (support mailboxes), offline_access and User.Read. Work accounts sign in only with the optional ID-token claims xms_edov and email (Token configuration). Tenant: an ID limits sign-in to one organization.',
+  },
+  apple: {
+    label: 'Apple',
+    category: 'sign_in',
+    guide: guides.apple,
+    fields: {
+      client_id: { labelKey: msg('admin.provider.field.servicesId'), env: 'APPLE_CLIENT_ID', secret: false },
+      team_id: { labelKey: msg('admin.provider.field.teamId'), env: 'APPLE_TEAM_ID', secret: false },
+      key_id: { labelKey: msg('admin.provider.field.keyId'), env: 'APPLE_KEY_ID', secret: false },
+      private_key: { labelKey: msg('admin.provider.field.privateKeyP8'), env: 'APPLE_PRIVATE_KEY', secret: true },
+      app_bundle_id: {
+        labelKey: msg('admin.provider.field.iosBundleId'),
+        env: 'APPLE_APP_BUNDLE_ID',
+        secret: false,
+        optional: true,
+      },
+    },
+    helpKey: msg('admin.provider.help.apple'),
   },
   // Calendar apps of scheduling tools: a business connects by consent page. Without one, it pastes a key.
   calendly: {

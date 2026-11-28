@@ -4,6 +4,7 @@ import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { emailOTP, genericOAuth, organization } from 'better-auth/plugins'
 import { appSignIn } from './app-sign-in.ts'
+import { appleProvider } from './apple-sign-in.ts'
 import { authConfig, emailCodesOn } from './auth-methods.ts'
 import { accountLinkingHooks, mapGoogleProfile, mapMicrosoftProfile, mapOidcProfile } from './account-linking.ts'
 import { auditHooks, recordAuthEndpoint } from './audit.ts'
@@ -51,7 +52,7 @@ import { clearProfileChangeAfterOwnUpdate } from './user-avatar.ts'
 import { releaseWorkspaceClones } from './voices.ts'
 import { localeForEmail } from './email-locale.ts'
 
-const { google, microsoft, github, oidc, trustedProviders, methods } = authConfig
+const { google, apple, microsoft, github, oidc, trustedProviders, methods } = authConfig
 
 /** Where the web app is served from; the only origin browser requests are accepted from. */
 export const WEB_ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:5173'
@@ -311,6 +312,8 @@ export const auth = betterAuth({
   socialProviders: {
     // A sign-in whose email the provider does not prove has no email and signs nobody in (account-linking.ts).
     ...(google && { google: { ...google, mapProfileToUser: mapGoogleProfile } }),
+    // Like Google, Apple says whether it verified the address (`email_verified`, also for its private relay addresses).
+    ...(apple && { apple: appleProvider(apple, mapGoogleProfile) }),
     ...(microsoft && { microsoft: { ...microsoft, mapProfileToUser: mapMicrosoftProfile } }),
     ...(github && { github: githubProvider(github) }),
   },

@@ -24,6 +24,7 @@ import { LIVE_KEYS_REFUSED, liveKeysAllowed, loadBillingProvider, stripeKeyMode 
 import { JOBBER_API, JOBBER_CLIENT_REFUSED, ZOHO_CLIENT_REFUSED, ZOHO_DATA_CENTERS } from '@linedesk/connectors'
 import { msg } from '@linedesk/i18n'
 import { probeApns, probeFcm, readApnsConfig, readFcmConfig } from './native-push.ts'
+import { toPem } from './apple-sign-in.ts'
 import { smtpCheck } from './email.ts'
 import { ResendError, resendKeyCheck } from './email-resend.ts'
 import { isMailService, type MailService, mailConnectionOf } from './email-services.ts'
@@ -585,6 +586,18 @@ const fcm: Check = async values => {
   }
 }
 
+// Apple answers a made-up code, refresh token or revoke the same for a right and a wrong client secret (tried
+// 2026-11-28: invalid_grant, or 200 for revoke), so nothing can test the keys from here. What can be checked here is
+// that the key is a .p8 key that signs the client secret (apple-sign-in.ts); the rest at the first sign-in.
+const apple: Check = async values => {
+  try {
+    toPem(values.private_key ?? '')
+  } catch {
+    return error('config', said('server.api.providerTest.apple.keyNotP8'))
+  }
+  return ok(said('server.api.providerTest.oauth.checkedAtSignIn', { provider: providerSpec('apple').label }))
+}
+
 // Shopify's token endpoint lives on each shop's own domain, so without a shop nothing can test the client secret: only
 // the client ID's form is checked here, the keys themselves when the first business connects.
 const shopify: Check = async values => {
@@ -616,6 +629,7 @@ const checks: Record<HttpProvider, Check> = {
   jobber,
   shopify,
   zoho,
+  apple,
   turnstile,
   cloudflare_saas: cloudflareSaas,
   apns,

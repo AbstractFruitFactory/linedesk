@@ -59,6 +59,7 @@ import { mcpCors, registerOAuthRoutes } from './oauth.ts'
 import { registerAppLinkRoutes } from './app-links.ts'
 import { setsUpByHand } from './install-setup.ts'
 import { authMethods, currentAuthMethods } from './auth-methods.ts'
+import { APPLE_CALLBACK_MAX_BYTES, appleCallbackRedirect } from './apple-sign-in.ts'
 import { browserErrorReporting, errorReportingEnabled, type ReportedUser, reportError } from './error-reporting.ts'
 import { billingRules } from './billing-rules.ts'
 import { accountTrialUsed } from './billing-checkout.ts'
@@ -213,6 +214,12 @@ app.get('/v1/health/host', c => {
   if (!probed) return c.json({ ok: false, error: 'not found' }, 404)
   return c.json({ ok: true, domainId: probed.domainId, proof: probed.proof })
 })
+// Apple comes back with a cross-site form POST: answered as the GET every other provider sends (apple-sign-in.ts).
+app.post(
+  '/api/auth/callback/apple',
+  bodyLimit({ maxSize: APPLE_CALLBACK_MAX_BYTES, onError: c => c.body(null, 413) }),
+  async c => c.redirect(appleCallbackRedirect(await c.req.parseBody()), 303),
+)
 app.on(['GET', 'POST'], '/api/auth/*', c => {
   const request = withClientIp(c)
   // Better Auth reads the trusted origins from this Request (auth.ts): the host the middleware resolved for it.
