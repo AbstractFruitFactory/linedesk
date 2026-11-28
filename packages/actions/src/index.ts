@@ -164,6 +164,8 @@ const all = [
   calls.callTakeMessage,
   calls.callFlagUrgent,
   calls.callStartTest,
+  calls.callDial,
+  calls.callStartOutbound,
   calls.callFindForTest,
   calls.callListNumbers,
   calls.callNewCallerForTest,

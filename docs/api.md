@@ -34,6 +34,15 @@ To publish another action, add `public: true` to its `defineAction` and make sur
   - Not destructive: `call_markDone` (the call stays, under done, and `call_markNotDone` brings it back; it is the main thing an assistant does with the inbox) and `contact_update` (clearing a field with null is no worse than overwriting it with other text, which is the tool's purpose; flagging it would leave member keys no way to keep contacts up to date). A run over many calls is bounded by one message per request and the key's rate limit.
 - **Clients:** both the current protocol (2026-07-28) and 2025-era clients, which are served statelessly.
 
+## Outbound calls (call.dial)
+
+An AI agent with a workspace key (owner or admin role) or a personal key asks the assistant to phone someone: `call.dial` (`call_dial` over MCP, `POST /v1/actions/call.dial`), public, `settings:write` (`packages/actions/src/calls.ts`, `apps/api/src/outbound-call.ts`, `apps/agent/src/outbound-dial.ts`).
+
+- **Input:** `to` (E.164, a country the workspace may call: the countries of its numbers plus the install's `OUTBOUND_COUNTRIES` or Server admin's list, as for transfers; no emergency, premium or service numbers), `goal` (10 to 4000 characters: what to find out, pass on or arrange), `first_sentence` (what the assistant says when the person picks up), optional `language` (a language code; missing: the assistant's main language) and `assistantId` (missing: the one answering the workspace's first number). Answers `data: { room, to, from, assistantId }`.
+- **How it runs:** the API starts the voice agent in a new room (`outbound-<uuid>`) through LiveKit's `AgentDispatchService/CreateDispatch`, with whom to call and why in the dispatch metadata (set with the install's LiveKit key, so no client can write it). The agent registers the call (`call.startOutbound`, agent only: direction `out`, `from_number` the business number, `to_number` the person), then dials through the same trunk a warm transfer from that number uses and shows the business number. Only after the pickup does the assistant speak: the first sentence, then the conversation with the goal added to its instructions for this call (`outboundInstructions`). Nobody answering, busy or refused: the call is filed with a system line and the room closes.
+- **Limits:** 5 a minute and 200 a day per workspace (`DIALS_PER_MINUTE`, `DIALS_PER_DAY`), besides the workspace's spending cap, billing and live-call limit, which apply as for any phone call.
+- **After the call:** like every call: `calls_list` and `calls_get` (transcript, summary), the call-end webhook (`direction: "out"`), the inbox.
+
 ## Feedback to the Linedesk team
 
 `feedback.send` (`packages/actions/src/feedback.ts`, `apps/api/src/feedback.ts`) sends a bug report, a feature request or setup feedback to the people who make Linedesk: from Help in the app, an MCP client (`feedback_send`), a workspace or personal key over `POST /v1/actions/feedback.send`, or the CLI. Every member, key and MCP client may send it (`call:read`, `public`).

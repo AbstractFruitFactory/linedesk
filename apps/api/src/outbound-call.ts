@@ -1,0 +1,114 @@
+// Outbound AI calls (call.dial, LIN-873): an agent connected over MCP or the API asks the assistant to phone someone.
+// The API checks the request and starts the voice agent in a new room through a LiveKit agent dispatch whose
+// metadata says whom to call and why. The metadata is set here with the install's LiveKit key, so nobody else can
+// write it. The agent registers the call (call.startOutbound) and dials out through the same trunk as warm transfers
+// (apps/agent/src/outbound-dial.ts); from there on it is an ordinary call: transcript, summary, call-end webhook.
+import { type OutboundDialMetadata, isE164 } from '@linedesk/actions'
+import { assistants, phone_numbers } from '@linedesk/db'
+import { and, asc, eq } from 'drizzle-orm'
+import { randomUUID } from 'node:crypto'
+import { assistantForNumber } from './assistants.ts'
+import { db } from './db.ts'
+import { type Handler, type Preparer, Reject } from './handler-context.ts'
+import { livekitToken } from './livekit-status.ts'
+import { numberRoute, outboundRefusal } from './outbound-policy.ts'
+import { createRateLimiter } from './rate-limit.ts'
+
+type Env = Record<string, string | undefined>
+
+/** The voice agent's name (apps/agent/src/env.ts); it only joins rooms it is dispatched to by name. */
+const AGENT_NAME = 'linedesk'
+/** Outbound calls one workspace may start: a few a minute, more over the day (each costs money and reaches a person). */
+export const DIALS_PER_MINUTE = 5
+export const DIALS_PER_DAY = 200
+const perMinute = createRateLimiter({ max: DIALS_PER_MINUTE, windowMs: 60_000 })
+const perDay = createRateLimiter({ max: DIALS_PER_DAY, windowMs: 24 * 3600_000 })
+
+export type DialResult = { room: string; to: string; from: string; assistantId: string }
+
+/** Starts the agent in `room` with `metadata` (LiveKit AgentDispatchService, which creates the room). */
+export type Dispatcher = (room: string, metadata: OutboundDialMetadata) => Promise<void>
+
+export function livekitDispatcher(env: Env = process.env, doFetch: typeof fetch = fetch): Dispatcher | null {
+  const { LIVEKIT_URL: url, LIVEKIT_API_KEY: key, LIVEKIT_API_SECRET: secret } = env
+  if (!url || !key || !secret) return null
+  const base = `${url.replace(/^ws/, 'http').replace(/\/$/, '')}/twirp`
+  return async (room, metadata) => {
+    const token = livekitToken(key, secret, { video: { roomAdmin: true, roomCreate: true, room } })
+    const res = await doFetch(`${base}/livekit.AgentDispatchService/CreateDispatch`, {
+      method: 'POST',
+      body: JSON.stringify({ room, agent_name: AGENT_NAME, metadata: JSON.stringify(metadata) }),
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      signal: AbortSignal.timeout(10_000),
+    })
+    // i18n-ignore: a log and command-log line for the operator, never shown in the app
+    if (!res.ok) throw new Error(`LiveKit CreateDispatch answered HTTP ${res.status}`)
+  }
+}
+
+/** The assistant that calls and the number it calls from: its own number, else the workspace's first one. */
+async function caller(workspaceId: string, assistantId: string | undefined) {
+  const numbers = await db
+    .select({ e164: phone_numbers.e164, assistant_id: phone_numbers.assistant_id })
+    .from(phone_numbers)
+    .where(eq(phone_numbers.workspace_id, workspaceId))
+    .orderBy(asc(phone_numbers.created_at))
+  if (assistantId) {
+    const [own] = await db
+      .select({ id: assistants.id })
+      .from(assistants)
+      .where(and(eq(assistants.id, assistantId), eq(assistants.workspace_id, workspaceId)))
+    if (!own) throw Reject.t('server.api.assistantNotFound')
+    const number = numbers.find(n => n.assistant_id === assistantId) ?? numbers[0]
+    return number ? { assistantId, from: number.e164 } : null
+  }
+  const number = numbers[0]
+  if (!number) return null
+  const assistant = await assistantForNumber(db, workspaceId, number.assistant_id)
+  return assistant ? { assistantId: assistant.id, from: number.e164 } : null
+}
+
+type Deps = { env?: Env; dispatch?: Dispatcher | null; now?: () => number }
+
+export function outboundCallPreparers(deps: () => Deps = () => ({})): Record<string, Preparer> {
+  return {
+    'call.dial': async ({ actor }, input): Promise<DialResult> => {
+      const { env = process.env, dispatch = livekitDispatcher(env), now = Date.now } = deps()
+      const workspaceId = actor.workspaceId
+      if (!workspaceId) throw new Reject('no workspace (send x-workspace-id)')
+      if (!dispatch) throw Reject.t('server.api.dial.unavailable')
+      const to = input.to.replace(/[\s().-]/g, '')
+      if (!isE164(to)) throw Reject.t('server.api.dial.invalidNumber')
+      const from = await caller(workspaceId, input.assistantId)
+      if (!from) throw Reject.t('server.api.dial.noNumber')
+      if (to === from.from) throw Reject.t('server.api.dial.ownNumber')
+      const refusal = await outboundRefusal(db, workspaceId, to, 'call', {
+        strict: true,
+        env,
+        route: await numberRoute(db, workspaceId, from.from),
+      })
+      if (refusal) throw new Reject(refusal)
+      const at = now()
+      if (perMinute.full(workspaceId, at) || perDay.full(workspaceId, at)) throw Reject.t('server.api.dial.tooMany')
+      perMinute(workspaceId, at)
+      perDay(workspaceId, at)
+      const room = `outbound-${randomUUID()}`
+      await dispatch(room, {
+        source: 'outbound',
+        workspaceId,
+        assistantId: from.assistantId,
+        to,
+        from: from.from,
+        goal: input.goal,
+        firstSentence: input.first_sentence,
+        ...(input.language ? { language: input.language } : {}),
+      })
+      return { room, to, from: from.from, assistantId: from.assistantId }
+    },
+  }
+}
+
+export const outboundCallHandlers: Record<string, Handler> = {
+  // Everything happened in the preparer (the dispatch is a network call, kept out of the transaction).
+  'call.dial': async ({ prepared }) => ({ rows: {}, data: prepared as DialResult }),
+}

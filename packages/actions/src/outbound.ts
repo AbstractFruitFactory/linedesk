@@ -40,7 +40,7 @@ export type OutboundReason =
 export type OutboundProblem = { reason: OutboundReason; message: string; country: string | null }
 
 /** What the call is for, which the messages name: a transfer, or the forwarding check calling the business number. */
-export type OutboundUse = 'transfer' | 'check'
+export type OutboundUse = 'transfer' | 'check' | 'call'
 
 /**
  * libphonenumber's number types Linedesk calls. VoIP too: many business lines are VoIP-typed numbers in their country

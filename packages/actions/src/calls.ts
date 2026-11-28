@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { defineAction, type PatchSpec } from './define.ts'
 import { behaviourOn } from './assistant-prompt.ts'
 import type { Call } from '@linedesk/db/types'
+import { type Language, languageCodes } from './languages.ts'
 
 const callId = z.object({ callId: z.string().min(1) })
 type CallId = z.infer<typeof callId>
@@ -246,6 +247,60 @@ export const callStartTest = defineAction({
   input: z.object({ room: z.string().min(1).max(128), assistantId: z.string().min(1).optional() }),
   permission: 'agent',
   secretResult: ['callToken'],
+})
+/** Most a `call.dial` goal may hold: the assistant reads it with its instructions for that one call. */
+export const DIAL_GOAL_MAX = 4000
+/** Most the first sentence of a dialled call may hold. */
+export const DIAL_FIRST_SENTENCE_MAX = 500
+
+/**
+ * An outbound AI call: the assistant phones `to` from its own Linedesk number and works towards `goal`. The call is
+ * filed like any other (direction out). Owners and admins only: it costs money and reaches people outside the business.
+ */
+export const callDial = defineAction({
+  name: 'call.dial',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    "Have the assistant phone someone now: it calls `to` (E.164, in a country the workspace may call, see outbound.countries) from its own Linedesk number and works towards `goal` (what to find out, pass on or arrange, and when to end the call; in full sentences). `first_sentence`: the first thing it says when the person picks up, in the call's language (e.g. \"Hello, this is Maya from Brightwater Plumbing, I'm calling about your appointment tomorrow.\"). `language`: the language it speaks on this call (a language code, e.g. de or en; missing: the assistant's main language). `assistantId`: which assistant calls (missing: the one answering the workspace's first number). The answer has the call's `room`; the call shows up in calls_list (direction out) once it rings, with its transcript and summary after it ends, and the call-end webhook is sent like for every call.",
+  input: z.object({
+    to: z.string().trim().min(3).max(20),
+    goal: z.string().trim().min(10).max(DIAL_GOAL_MAX),
+    first_sentence: z.string().trim().min(1).max(DIAL_FIRST_SENTENCE_MAX),
+    language: z.enum(languageCodes as [Language, ...Language[]]).optional(),
+    assistantId: z.string().min(1).optional(),
+  }),
+  permission: 'settings:write',
+  public: true,
+  // It reaches a person outside the business: MCP clients ask first, and only admin keys get it.
+  destructive: true,
+  logged: 'ids',
+})
+
+/** What the voice agent reads from the job metadata of a room `call.dial` started (apps/api/src/outbound-call.ts). */
+export type OutboundDialMetadata = {
+  source: 'outbound'
+  workspaceId: string
+  assistantId: string
+  to: string
+  from: string
+  goal: string
+  firstSentence: string
+  language?: Language
+}
+
+export const callStartOutbound = defineAction({
+  name: 'call.startOutbound',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    "Register an outbound call that call.dial started, before the agent dials. The workspace is the agent's x-workspace-id, the assistant and the numbers come from the dispatch the API signed; a room is one call.",
+  input: z.object({
+    room: z.string().min(1).max(128),
+    assistantId: z.string().min(1),
+    to: z.string().min(3),
+  }),
+  permission: 'agent',
+  secretResult: ['callToken'],
+  logged: 'ids',
 })
 /** For the phone-to-phone call test: the newest call from `from` to `to` since a moment, and how far it got. */
 export const callFindForTest = defineAction({

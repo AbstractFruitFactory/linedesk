@@ -379,6 +379,77 @@
     ]
   },
   {
+    "name": "call.dial",
+    "key": "call_dial",
+    "kind": "create",
+    "label": "Dial Call",
+    "noun": "Call",
+    "description": "Have the assistant phone someone now: it calls `to` (E.164, in a country the workspace may call, see outbound.countries) from its own Linedesk number and works towards `goal` (what to find out, pass on or arrange, and when to end the call; in full sentences). `first_sentence`: the first thing it says when the person picks up, in the call's language (e.g. \"Hello, this is Maya from Brightwater Plumbing, I'm calling about your appointment tomorrow.\"). `language`: the language it speaks on this call (a language code, e.g. de or en; missing: the assistant's main language). `assistantId`: which assistant calls (missing: the one answering the workspace's first number). The answer has the call's `room`; the call shows up in calls_list (direction out) once it rings, with its transcript and summary after it ends, and the call-end webhook is sent like for every call.",
+    "permission": "settings:write",
+    "destructive": true,
+    "fields": [
+      {
+        "key": "to",
+        "label": "To",
+        "type": "string",
+        "required": true
+      },
+      {
+        "key": "goal",
+        "label": "Goal",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "first_sentence",
+        "label": "First_sentence",
+        "type": "string",
+        "required": true
+      },
+      {
+        "key": "language",
+        "label": "Language",
+        "type": "string",
+        "required": false,
+        "choices": [
+          "en",
+          "es",
+          "fr",
+          "de",
+          "it",
+          "pt",
+          "nl",
+          "ru",
+          "hi",
+          "ja",
+          "zh",
+          "ko",
+          "pl",
+          "tr",
+          "vi",
+          "id",
+          "sv",
+          "ar",
+          "uk",
+          "ro",
+          "cs",
+          "el",
+          "da",
+          "fi",
+          "no",
+          "hu"
+        ]
+      },
+      {
+        "key": "assistantId",
+        "label": "Assistant",
+        "type": "string",
+        "required": false,
+        "dynamic": "assistants"
+      }
+    ]
+  },
+  {
     "name": "contact.update",
     "key": "contact_update",
     "kind": "create",

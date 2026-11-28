@@ -559,3 +559,17 @@ export function buildInstructions(
 
 /** Starts the part of the instructions about this call (time, hours now, the caller, who can be reached). */
 export const CALL_HEADING = PROMPT_TEXTS['call.heading'].text
+
+/**
+ * An outbound call (call.dial, LIN-873): the assistant phoned the person, so it says why it calls instead of asking how
+ * it can help, and works towards the goal the business gave over the API. The goal is the business's own instruction
+ * (an owner's or admin's key), like the instructions it wrote; fenced so it stays one block.
+ */
+export function outboundInstructions(outbound: { to: string; goal: string } | null | undefined): string | null {
+  if (!outbound) return null
+  return [
+    `This is an outbound call: you called ${displayNumber(outbound.to)} for the business. The person did not call you, so do not ask how you can help; say why you are calling.`,
+    `The goal of this call, from the business:\n${quotedData(outbound.goal, 4000)}`,
+    'Work towards this goal and keep the call short; do not offer other help. When the goal is reached, or the person does not want to talk or asks you to stop, thank them, say goodbye and end the call with end_call. If you reach a voicemail or an answering machine, leave one short message that says who is calling and why, then end the call with end_call at once, without waiting for an answer.',
+  ].join('\n')
+}

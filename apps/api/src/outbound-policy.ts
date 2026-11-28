@@ -169,7 +169,23 @@ export async function transferMinutesUsed(
         gte(calls.transfer_at, since),
       ),
     )
-  return (row?.seconds ?? 0) / 60
+  // Outbound AI calls (call.dial) go out through the same carrier accounts and count the same way, from their start.
+  const outInstall = sql`not exists (select 1 from ${phone_numbers} where ${phone_numbers.e164} = ${calls.from_number} and ${phone_numbers.workspace_id} = ${calls.workspace_id} and ${phone_numbers.carrier_account} <> 'install')`
+  const [out] = await tx
+    .select({
+      seconds: sql<number>`coalesce(sum(greatest(0, extract(epoch from (coalesce(${calls.ended_at}, ${now}::timestamptz) - ${calls.started_at})))), 0)::float`,
+    })
+    .from(calls)
+    .where(
+      and(
+        workspaceId ? eq(calls.workspace_id, workspaceId) : undefined,
+        route === 'install' ? outInstall : undefined,
+        eq(calls.source, 'phone'),
+        eq(calls.direction, 'out'),
+        gte(calls.started_at, since),
+      ),
+    )
+  return ((row?.seconds ?? 0) + (out?.seconds ?? 0)) / 60
 }
 
 /**

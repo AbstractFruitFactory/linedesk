@@ -17,6 +17,8 @@ import {
   type ReportVoiceFailureData,
   callStart,
   callStartTest,
+  callStartOutbound,
+  type OutboundDialMetadata,
   ASSISTANT_CALL_DEFAULT_MINUTES,
   type PromptOverrides,
   type KeySource,
@@ -136,6 +138,10 @@ export interface CallSession {
    * limit line, and its opening says it is a demo (demoLines, in the call's main language). Missing on every other call.
    */
   demo?: boolean
+  /** An outbound call call.dial started: whom the assistant phoned and why (outboundInstructions). Missing otherwise. */
+  outbound?: { to: string; goal: string }
+  /** An outbound call: the longest it may last, the outbound minutes the API left it (call.startOutbound). */
+  outboundMaxMinutes?: number
   /**
    * The workspace's country (ISO 3166-1 alpha-2): the region phone numbers the caller says are read in ("0151…" in
    * Germany). Missing: 'US'.
@@ -171,6 +177,8 @@ export type CallTimings = Omit<z.input<typeof callRecordTimings.input>, 'callId'
 
 type StartData = Pick<CallSession, 'callId' | 'workspaceId' | 'assistant' | 'contact'> & {
   callToken?: string
+  /** call.startOutbound: the outbound minutes this call may use. */
+  outboundMaxMinutes?: number
   /** `partner`: the call runs on the partner's own provider keys (S7); missing or null: the install's. */
   keys?: 'partner' | null
   blocked?: boolean
@@ -308,6 +316,7 @@ export type CallOrigin =
       spamLikely?: boolean
     }
   | ({ kind: 'test'; room: string } & TestMetadata)
+  | ({ kind: 'outbound'; room: string } & OutboundDialMetadata)
 
 /**
  * The call test's simulated on-call person and the number it stands in for (transfer is on for the test).
@@ -417,11 +426,17 @@ export async function startCall(api: ApiClient, origin: CallOrigin): Promise<Cal
           ...(origin.attestation ? { attestation: origin.attestation } : {}),
           ...(origin.spamLikely ? { spamLikely: true } : {}),
         })
-      : await api.run(
-          callStartTest,
-          { room: origin.room, ...(origin.assistantId ? { assistantId: origin.assistantId } : {}) },
-          { workspaceId: origin.workspaceId },
-        )
+      : origin.kind === 'outbound'
+        ? await api.run(
+            callStartOutbound,
+            { room: origin.room, assistantId: origin.assistantId, to: origin.to },
+            { workspaceId: origin.workspaceId },
+          )
+        : await api.run(
+            callStartTest,
+            { room: origin.room, ...(origin.assistantId ? { assistantId: origin.assistantId } : {}) },
+            { workspaceId: origin.workspaceId },
+          )
   const started = data as StartData
   const {
     callId,
@@ -475,7 +490,24 @@ export async function startCall(api: ApiClient, origin: CallOrigin): Promise<Cal
   // The recording notice is part of the greeting text (LIN-819): the agent adds nothing.
   // A public demo call says that it is one right after the greeting.
   const demo = origin.kind === 'test' && origin.demo === true
-  const greeted = forHours(inMainLanguage(configured), businessHours)
+  // An outbound call says the first sentence call.dial gave, in its language if it gave one, at any hour.
+  const dialled =
+    origin.kind === 'outbound' && configured
+      ? {
+          ...configured,
+          greeting: origin.firstSentence,
+          greeting_outside: null,
+          ...(origin.language
+            ? {
+                languages: {
+                  ...(configured.languages ?? { mode: 'english' as const, allowed: [] }),
+                  main: origin.language,
+                },
+              }
+            : {}),
+        }
+      : configured
+  const greeted = forHours(inMainLanguage(dialled), businessHours)
   const assistant = demo ? withDemoOpening(greeted) : greeted
   // A test room (the web app's test call, a call test): there is no caller ID, and the prompt says so (B4).
   const played = origin.kind === 'test' ? origin.caller : undefined
@@ -507,7 +539,13 @@ export async function startCall(api: ApiClient, origin: CallOrigin): Promise<Cal
     country: started.workspaceCountry ?? 'US',
     teamLanguage: callLanguageOf(assistant, started.workspaceLanguage),
     promptOverrides: started.promptOverrides ?? {},
-    businessNumber: origin.kind === 'phone' ? origin.to : null,
+    businessNumber: origin.kind === 'phone' ? origin.to : origin.kind === 'outbound' ? origin.from : null,
+    ...(origin.kind === 'outbound'
+      ? {
+          outbound: { to: origin.to, goal: origin.goal },
+          ...(started.outboundMaxMinutes ? { outboundMaxMinutes: started.outboundMaxMinutes } : {}),
+        }
+      : {}),
     ...(origin.kind === 'test' && origin.realtimeModel && !billed ? { realtimeModel: origin.realtimeModel } : {}),
     // Changes no price: the call keeps its level, only the model's connection never opens.
     ...(origin.kind === 'test' && origin.realtimeUnreachable ? { realtimeUnreachable: true } : {}),
@@ -579,6 +617,32 @@ export function callOrigin(jobMetadata: string, attributes: Record<string, strin
     room,
     ...(attestation ? { attestation } : {}),
     ...(spamLikely(attributes) ? { spamLikely: true } : {}),
+  }
+}
+
+/** Whom to phone and why, from the dispatch call.dial signed (apps/api/src/outbound-call.ts); null for any other room. */
+export function parseOutboundMetadata(metadata: string): OutboundDialMetadata | null {
+  if (!metadata) return null
+  try {
+    const m = JSON.parse(metadata) as Partial<OutboundDialMetadata>
+    if (m.source !== 'outbound') return null
+    const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0
+    if (!text(m.workspaceId) || !text(m.assistantId) || !text(m.to) || !text(m.from) || !text(m.goal)) return null
+    if (!text(m.firstSentence)) return null
+    return {
+      source: 'outbound',
+      workspaceId: m.workspaceId,
+      assistantId: m.assistantId,
+      to: m.to,
+      from: m.from,
+      goal: m.goal,
+      firstSentence: m.firstSentence,
+      ...(typeof m.language === 'string' && (languageCodes as string[]).includes(m.language)
+        ? { language: m.language }
+        : {}),
+    }
+  } catch {
+    return null
   }
 }
 

@@ -46,7 +46,15 @@ import {
 import { onceEachStage, watchVoicePipeline } from './voice-failures.ts'
 import { retryEmptyReplies } from './empty-reply.ts'
 import { GREETING_WAIT_MS, lookUpCaller, PERSONAL_GREETING_WAIT_MS, within } from './caller-lookup.ts'
-import { callLimitOf, callOrigin, parseTestMetadata, startCall, type CallSession } from './call-session.ts'
+import {
+  callLimitOf,
+  callOrigin,
+  parseOutboundMetadata,
+  parseTestMetadata,
+  startCall,
+  type CallSession,
+} from './call-session.ts'
+import { dialOutbound } from './outbound-dial.ts'
 import { earlyOrigin, livekitParticipants } from './early-origin.ts'
 import {
   type AgentConfig,
@@ -129,7 +137,7 @@ import {
 import { lineAudio, playLine, unansweredLine } from './busy-line.ts'
 import { realtimeLineSpeaker, type SayFixedLine } from './realtime-lines.ts'
 import { promisesUrgent, urgentFlagger } from './urgent-promise.ts'
-import { buildInstructions, collectLanguageRule, spokenLanguageRule } from './prompt.ts'
+import { buildInstructions, collectLanguageRule, outboundInstructions, spokenLanguageRule } from './prompt.ts'
 import { shopifyContext, shopifyInstructions } from './shopify-tools.ts'
 import {
   describeRecording,
@@ -251,6 +259,8 @@ async function greet(
     return `cached${without}`
   }
   session.say(text)
+  // An outbound call's first sentence is written per call: said live, never stored as the assistant's greeting.
+  if (call.outbound) return `live${without}`
   const voiceOfGreeting = createTts(
     config.tts,
     call.assistant?.voice,
@@ -703,6 +713,7 @@ async function converse(
       ),
       spokenLanguageRule(callAssistant, spokenNow()),
       shopifyInstructions(call.shopify ?? null, store.context),
+      outboundInstructions(call.outbound),
       notes?.current(),
     ]
       .filter(Boolean)
@@ -951,9 +962,12 @@ async function entry(ctx: JobContext) {
     return runAsOnCallResponder(ctx, responder)
   }
   const api = apiClientFromEnv()
+  // An outbound call call.dial started (LIN-873): registered first, then the person is dialled; it goes on like any
+  // call once they answer. Nobody answering ends it (filed with what happened).
+  const outbound = parseOutboundMetadata(ctx.job.metadata)
   // The call is registered while the agent joins the room when its origin is known already;
   // a failure there is not final: it is registered again the normal way after joining.
-  const early = registerEarly(ctx, api)
+  const early = outbound ? Promise.resolve(null) : registerEarly(ctx, api)
   await ctx.connect()
   setup.mark('connected')
   // When the agent's audio goes out and is subscribed: on a phone call that is when LiveKit SIP answers (setup-timing.ts).
@@ -964,7 +978,34 @@ async function entry(ctx: JobContext) {
   // A test call's caller may be our own test-caller agent (no-phone call test), which LiveKit's own wait skips.
   // Nothing below waits for the caller, unless the call could not be registered without them.
   const isTest = parseTestMetadata(ctx.job.metadata) !== null
-  const callerJoined = (isTest ? waitForCounterpart(ctx) : ctx.waitForParticipant()).then(caller => {
+  const dialled = outbound ? await startCall(api, { kind: 'outbound', room: ctx.room.name ?? '', ...outbound }) : null
+  if (dialled?.blocked) {
+    // Not dialled: the API filed it (over the spending cap, every line busy, refused by billing).
+    await ctx.deleteRoom()
+    return ctx.shutdown('outbound call refused by the API')
+  }
+  const dialCancel = new AbortController()
+  ctx.addShutdownCallback(async () => dialCancel.abort())
+  const answered = dialled
+    ? dialOutbound(
+        api,
+        dialled,
+        ctx.room.name ?? '',
+        Math.min(
+          callLimitOf(dialled, { callLimit: '', testCallLimit: '' }).ms / 1000,
+          (dialled.outboundMaxMinutes ?? Number.POSITIVE_INFINITY) * 60,
+        ),
+        dialCancel.signal,
+      )
+    : null
+  // The person is in the call only once they picked up: the greeting must not play into the ringing.
+  const callerJoined = (
+    isTest
+      ? waitForCounterpart(ctx)
+      : answered
+        ? answered.then(() => ctx.waitForParticipant())
+        : ctx.waitForParticipant()
+  ).then(caller => {
     setup.mark('caller')
     return caller
   })
@@ -972,6 +1013,7 @@ async function entry(ctx: JobContext) {
   const lineOpen = phoneLineOpen(ctx.room, callerJoined).then(() => setup.mark('line open'))
   callerJoined.catch(() => {}) // a caller who never comes: the session closes with the room; awaited below where needed
   const registered =
+    dialled ??
     (await early) ??
     (await startCall(api, callOrigin(ctx.job.metadata, (await callerJoined).attributes, ctx.room.name ?? '')))
   setup.mark('registered')
@@ -1074,7 +1116,23 @@ async function entry(ctx: JobContext) {
   }
   const finishOnce = once(finish, `could not finish call ${call.callId}`)
   ctx.addShutdownCallback(finishOnce)
+  // Nobody answered the outbound call (no answer, busy, refused): it is filed with the reason, and the room closes.
+  answered?.catch(async e => {
+    log.record('system', `Outbound call not answered: ${e instanceof Error ? e.message : String(e)}`)
+    await finishOnce()
+    await ctx.deleteRoom()
+    ctx.shutdown('outbound call not answered')
+  })
   try {
+    // An outbound call talks only once the person picked up; nobody answering is handled above.
+    if (
+      answered &&
+      !(await answered.then(
+        () => true,
+        () => false,
+      ))
+    )
+      return
     await converse(
       ctx,
       callerJoined,

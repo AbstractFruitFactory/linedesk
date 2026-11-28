@@ -1,4 +1,5 @@
 // Server side of the registry. Patch actions run generically; the rest have a handler here.
+import { DIALS_PER_DAY, DIALS_PER_MINUTE, outboundCallHandlers, outboundCallPreparers } from './outbound-call.ts'
 import {
   type CallQuality,
   raisesLevel,
@@ -141,7 +142,13 @@ import {
   tryLockWorkspaceCarrier,
 } from './workspace-carrier.ts'
 import { refreshTransferTrunk, transferTrunkHandlers } from './transfer-trunk.ts'
-import { outboundHandlers, outboundRefusal, syncInstallDestinations } from './outbound-policy.ts'
+import {
+  numberRoute,
+  outboundHandlers,
+  outboundRefusal,
+  syncInstallDestinations,
+  transferMinutesAllowed,
+} from './outbound-policy.ts'
 import { switchOffLoopingTransfers } from './transfer-loops.ts'
 import { impersonationHandlers } from './impersonation.ts'
 import type { Actor } from './context.ts'
@@ -476,6 +483,8 @@ type OpenCall = {
   spamLikely?: boolean
   /** The call test's new caller (call.newCallerForTest): answered as if the number were new. */
   newCaller?: boolean
+  /** `out`: the assistant phoned `from` (call.dial); stored as from the business number to them. */
+  direction?: 'in' | 'out'
 }
 
 /**
@@ -502,7 +511,18 @@ function withCallToken<R extends { data: { callId: string; workspaceId: string }
 async function openCall(
   { tx, now }: Pick<HandlerCtx, 'tx' | 'now'>,
   workspace_id: string,
-  { from, to, room, source = 'phone', label, assistant, attestation, spamLikely, newCaller = false }: OpenCall,
+  {
+    from,
+    to,
+    room,
+    source = 'phone',
+    label,
+    assistant,
+    attestation,
+    spamLikely,
+    newCaller = false,
+    direction = 'in',
+  }: OpenCall,
 ) {
   const [workspace] = await tx
     .select({ disabledAt: organization.disabledAt })
@@ -565,8 +585,10 @@ async function openCall(
           id,
           workspace_id,
           contact_id: contact?.row.id ?? null,
-          from_number: from,
-          to_number: to,
+          // `from` is always the other party here (their contact): an outbound call is stored the other way round.
+          from_number: direction === 'out' ? to : from,
+          to_number: direction === 'out' ? from : to,
+          direction,
           source,
           started_at: now,
           room: room ?? id,
@@ -1067,6 +1089,7 @@ function usageLevelChange(stored: LevelFields, after: LevelFields): UsageLevelCh
 
 /** Actions with work before their transaction (handler-context.ts, Preparer). */
 export const preparers: Record<string, Preparer> = {
+  ...outboundCallPreparers(),
   ...voicePreparers,
   ...authenticatorPreparers,
   ...stripeEventPreparers,
@@ -1362,6 +1385,7 @@ const handlers: Record<string, Handler> = {
   ...forwardingCheckHandlers(queueForwardingCheck),
   ...transferTrunkHandlers(),
   ...outboundHandlers(),
+  ...outboundCallHandlers,
   ...liveCallHandlers(),
   ...apiKeyHandlers,
   ...personalKeyHandlers,
@@ -1494,6 +1518,70 @@ const handlers: Record<string, Handler> = {
         assistant,
       }),
     )
+  },
+
+  // An outbound call call.dial started: the workspace is the agent's x-workspace-id from the dispatch the API signed,
+  // and the number it calls from must still be one of that workspace's. A room is one call.
+  'call.startOutbound': async ({ tx, actor, now }, input) => {
+    if (!actor.workspaceId) throw new Reject('no workspace (send x-workspace-id)')
+    const assistant = await assistantIn(tx, actor.workspaceId, input.assistantId)
+    const [number] = await tx
+      .select({ e164: phone_numbers.e164 })
+      .from(phone_numbers)
+      .where(eq(phone_numbers.workspace_id, actor.workspaceId))
+      .orderBy(asc(phone_numbers.created_at))
+    if (!number) throw Reject.t('server.api.dial.noNumber')
+    const [own] = await tx
+      .select({ e164: phone_numbers.e164 })
+      .from(phone_numbers)
+      .where(and(eq(phone_numbers.workspace_id, actor.workspaceId), eq(phone_numbers.assistant_id, input.assistantId)))
+      .orderBy(asc(phone_numbers.created_at))
+      .limit(1)
+    const business = (own ?? number).e164
+    // Checked again here, where the call is filed: the API decides at dial time, as for transfers.
+    if (!isE164(input.to)) throw Reject.t('server.api.dial.invalidNumber')
+    const route = await numberRoute(tx, actor.workspaceId, business)
+    const refusal = await outboundRefusal(tx, actor.workspaceId, input.to, 'call', { strict: true, route })
+    if (refusal) throw new Reject(refusal)
+    // One outbound call of the workspace at a time reads its counts and minutes (the transfers' lock and order).
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`transfer:${actor.workspaceId}`}))`)
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`outbound-room:${input.room}`}))`)
+    const [used] = await tx
+      .select({ id: calls.id })
+      .from(calls)
+      .where(and(eq(calls.workspace_id, actor.workspaceId), eq(calls.room, input.room)))
+      .limit(1)
+    if (used) throw Reject.t('server.api.dial.roomUsed')
+    // The lasting limits (the API's in-memory ones only filter early): calls started in the last minute and day.
+    const startedSince = async (ms: number) =>
+      (
+        await tx
+          .select({ n: sql<number>`count(*)::int` })
+          .from(calls)
+          .where(
+            and(
+              eq(calls.workspace_id, actor.workspaceId!),
+              eq(calls.direction, 'out'),
+              eq(calls.source, 'phone'),
+              gte(calls.started_at, new Date(Date.parse(now) - ms).toISOString()),
+            ),
+          )
+      )[0]?.n ?? 0
+    if ((await startedSince(60_000)) >= DIALS_PER_MINUTE || (await startedSince(24 * 3600_000)) >= DIALS_PER_DAY)
+      throw Reject.t('server.api.dial.tooMany')
+    // The outbound minutes left (workspace and, on the install's route, the install): transfers and these calls together.
+    const outboundMaxMinutes = await transferMinutesAllowed(tx, actor.workspaceId, now, route)
+    const opened = withCallToken(
+      await openCall({ tx, now }, actor.workspaceId, {
+        from: input.to,
+        to: business,
+        room: input.room,
+        label: input.to,
+        assistant,
+        direction: 'out',
+      }),
+    )
+    return { ...opened, data: { ...opened.data, outboundMaxMinutes } }
   },
 
   'call.findForTest': async ({ tx, now, calendars }, input) => {
