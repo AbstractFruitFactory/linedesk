@@ -3,6 +3,7 @@
 // monthly price; a number already in the carrier account behind a quiet link), then whether the current number forwards
 // to it. Connecting runs phoneNumber.setup through the outbox; the new row arrives by sync. Where a number can be bought
 // comes from the install's buy offers (the phone setup status), the same list as onboarding's.
+import { useDialogPlace } from '../shell/dialogAddress.ts'
 import type { Assistant, PhoneNumber } from '@linedesk/db/types'
 import { useT } from '@linedesk/i18n/react'
 import { type ReactNode, useEffect, useState } from 'react'
@@ -119,8 +120,11 @@ export function PhoneNumbers({ canEdit, status: serverStatus, isInstanceAdmin, e
   const assistants = useAssistants()
   const presence = usePresence()
   const answering = presence.kind === 'answering'
-  const [adding, setAdding] = useState(false)
   const canAdd = canEdit && !!status?.available
+  // Add a number has its own address (`#workspace/phone/add`): a link opens it, Back closes it. While the server's
+  // status loads the address waits; without the right (or a server that can't add numbers) the page shows without it.
+  const [adding, showAdding, hideAdding] = useDialogPlace('workspace/phone/add', canAdd || (canEdit && !status))
+  const setAdding = (on: boolean) => (on ? showAdding() : hideAdding())
   return (
     <>
       {/* Why calls are not answered: above the cards, not a box inside one (settings audit, 2026-11-26). */}
@@ -154,7 +158,7 @@ export function PhoneNumbers({ canEdit, status: serverStatus, isInstanceAdmin, e
           </Card>
         }
       />
-      {adding && (
+      {adding && canAdd && (
         <AddNumberDialog status={status} extraNumberCents={extraNumberCents} onClose={() => setAdding(false)} />
       )}
       {/* Where numbers come from: the carrier and the own phone system, as setting rows in their own quiet card. */}

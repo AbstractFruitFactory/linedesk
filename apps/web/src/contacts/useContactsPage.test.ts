@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { type Place, placeFromHash } from './useContactsPage.ts'
 
-const left: Place = { query: 'mi', searching: true, cursorId: 'a', openId: null, creating: true }
+const left: Place = { query: 'mi', searching: true, cursorId: 'a', openId: null }
 
 describe('a link to one contact (C9)', () => {
   it('opens that contact and puts the cursor on it', () => {
@@ -9,11 +9,13 @@ describe('a link to one contact (C9)', () => {
       ...left,
       cursorId: 'ct_9',
       openId: 'ct_9',
-      creating: false,
     })
   })
   it('keeps the place the page was left in for any other address', () => {
     expect(placeFromHash(left, '#contacts')).toBe(left)
     expect(placeFromHash(left, '#call/c1')).toBe(left)
+    // The page's dialogs are not contacts (shell/dialogAddress.ts).
+    expect(placeFromHash(left, '#contacts/new')).toBe(left)
+    expect(placeFromHash(left, '#contacts/import')).toBe(left)
   })
 })

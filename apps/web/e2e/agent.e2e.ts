@@ -93,6 +93,75 @@ test('Insights: the period and the chart are in the address', async ({ page }) =
   await expect(page.getByRole('tab', { selected: true })).toContainText(/missed/i)
 })
 
+test('dialogs that start something have an address; Back closes them and stays on the page', async ({ page }) => {
+  // By name: the inbox can show a card of its own (Add a passkey) that is a dialog too.
+  const dialog = (name: string) => page.getByRole('dialog', { name })
+  await openInbox(page)
+  // New contact: the button adds a history entry, Back closes the form and stays on Contacts.
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: /^Contacts/ })
+    .click()
+  await page.getByRole('button', { name: /^New contact/ }).click()
+  await expect(page).toHaveURL(/#contacts\/new$/)
+  await expect(page.getByRole('button', { name: /^Add contact/ })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/#contacts$/)
+  await expect(page.getByRole('button', { name: /^Add contact/ })).toHaveCount(0)
+  // Esc is the same step back: the next Back leaves Contacts, it does not open the form again.
+  await page.getByRole('button', { name: /^New contact/ }).click()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/#contacts$/)
+  await page.goBack()
+  await expect(page).toHaveURL(/#calls$/)
+
+  // A link opens the page with the dialog; closing it leaves the page's own address.
+  await page.goto('/#contacts/import')
+  await expect(dialog('Import contacts')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog('Import contacts')).toHaveCount(0)
+  await expect(page).toHaveURL(/#contacts$/)
+  await page.goto('/#workspace/phone/add')
+  await expect(dialog('Add a number')).toBeVisible()
+  await page.reload()
+  await expect(dialog('Add a number')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/#workspace\/phone$/)
+
+  // The keyboard shortcuts: a flag on the page they open on; the page's own view stays in the address.
+  await page.goto('/#calls/done')
+  await expect(page.getByRole('navigation').getByRole('link', { name: /^Done/ })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await page.keyboard.press('?')
+  await expect(page).toHaveURL(/#calls\/done\?help$/)
+  await expect(dialog('Keyboard shortcuts')).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/#calls\/done$/)
+  await expect(dialog('Keyboard shortcuts')).toHaveCount(0)
+  await page.goto('/#insights?period=7d&help')
+  await expect(dialog('Keyboard shortcuts')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/#insights\?period=7d$/)
+  await expect(page.getByRole('button', { name: /Last 7 days/ })).toBeVisible()
+})
+
+test('a saved dialog leaves the address of what it made; Back does not open the form again', async ({ page }) => {
+  await page.goto('/#contacts/new')
+  const phone = `503555${String(Date.now()).slice(-4)}`
+  await page.getByRole('textbox', { name: 'Name' }).fill('Agent Test')
+  await page.getByRole('textbox', { name: /^Phone/ }).fill(phone)
+  await page.getByRole('button', { name: /^Add contact/ }).click()
+  await expect(page).toHaveURL(/#contacts\/(?!new$)[\w-]+$/, { timeout: 15_000 })
+  await expect(page.getByRole('button', { name: /^Add contact/ })).toHaveCount(0)
+  // Put the list back as it was: delete the contact (its own key on the page).
+  await page.keyboard.press('Escape')
+  await page.locator('[data-contact-id]').filter({ hasText: 'Agent Test' }).first().hover()
+  await page.keyboard.press('#')
+  await expect(page.locator('[data-contact-id]').filter({ hasText: 'Agent Test' })).toHaveCount(0)
+})
+
 test('every page of the navigation is a link; a contact opens through its link', async ({ page }) => {
   await openInbox(page)
   const nav = page.getByRole('navigation')

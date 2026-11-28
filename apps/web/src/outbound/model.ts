@@ -1,6 +1,7 @@
 // Outbound calls (LIN-873): the assistant phones someone towards a goal (call.dial) and takes instructions while the
 // call runs (call.guide). Who sees the page, the list of outbound calls, the New call form's input and the log of
 // the instructions sent to a call.
+import { dialogOf } from '../shell/dialogAddress.ts'
 import {
   DIAL_FIRST_SENTENCE_MAX,
   DIAL_GOAL_MAX,
@@ -18,7 +19,8 @@ export const outboundHash = (callId?: string | null) => (callId ? `#outbound/${c
 export function outboundCallIdOf(hash: string): string | null {
   const [path = ''] = hash.replace(/^#/, '').split('?')
   const [page, id, ...rest] = path.split('/')
-  return page === OUTBOUND_ROUTE && id && rest.length === 0 ? id : null
+  // `#outbound/new` is the New call dialog (shell/dialogAddress.ts), not a call.
+  return page === OUTBOUND_ROUTE && id && rest.length === 0 && !dialogOf(hash) ? id : null
 }
 
 /**

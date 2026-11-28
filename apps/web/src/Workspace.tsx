@@ -1,7 +1,7 @@
 // The signed-in app: composes the inbox, the pages, the navigation, overlays and toasts.
 import { offersTour } from '@linedesk/actions'
 import type { Call } from '@linedesk/db/types'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useReviewCount } from './review/reviewData.ts'
 import { AdminMode } from './admin/AdminMode.tsx'
 import { PasskeyStepUpHost } from './admin/PasskeyStepUp.tsx'
@@ -66,6 +66,7 @@ import { SyncBar } from './shell/SyncBar.tsx'
 import { pages, type Page, type PageRoute } from './shell/pages.tsx'
 import { ResultLog, Toast } from './shell/Toast.tsx'
 import { useKeyboard } from './shell/useKeyboard.ts'
+import { HELP_FLAG, useDialogFlag } from './shell/dialogAddress.ts'
 import { callHash, useRoute } from './shell/useRoute.ts'
 import { useSignOut } from './shell/useSignOut.ts'
 import { useCallNotifications } from './shell/useCallNotifications.ts'
@@ -184,7 +185,19 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
   const showGoLive = useShowGoLive(canEditSettings, me.workspace!.id)
   // The checklist's first step is connecting the number: while it is on screen, the banner saying so stays away.
   const goLiveVisible = useGoLiveVisible()
-  const [overlay, setOverlay] = useState<Overlay>(null)
+  // The keyboard shortcuts have an address (`?help` on the page they open on, shell/dialogAddress.ts): a link opens
+  // them, Back closes them. The other overlays (⌘K, the pickers) belong to a moment, not to an address.
+  const [helpOpen, showHelp, hideHelp] = useDialogFlag(HELP_FLAG)
+  const [otherOverlay, setOtherOverlay] = useState<Overlay>(null)
+  const overlay: Overlay = helpOpen ? 'help' : otherOverlay
+  const setOverlay = useCallback(
+    (next: Overlay) => {
+      if (next === 'help') return showHelp()
+      hideHelp()
+      setOtherOverlay(next)
+    },
+    [showHelp, hideHelp],
+  )
   /** Delete… (owners and admins): the calls it deletes, while its dialog asks whether permanently now. */
   const [deleteFor, setDeleteFor] = useState<{ calls: Call[]; bulk: boolean } | null>(null)
   const [navOpen, setNavOpen] = useState(false)

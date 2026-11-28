@@ -1,6 +1,7 @@
 // Insights: how the assistant did over a period (insights.get, counted on the server). One sentence,
 // four numbers that switch the chart below them, how calls ended, when people call, and an export of
 // the period (every call through call.export for owners and admins, totals per day for everyone).
+import { HELP_FLAG, hasFlag, withFlag } from '../shell/dialogAddress.ts'
 import type { CallExportData, InsightPeriod, InsightsData, JobValueCurrency } from '@linedesk/actions'
 import { insightPeriods } from '@linedesk/actions'
 import { useEffect, useRef, useState } from 'react'
@@ -71,9 +72,15 @@ export function Insights({ canEdit, toast }: Props) {
   const setRange = (range: Range | null) => setPlace(p => ({ ...p, range }))
   const setMetric = (metric: ChartMetric) => setPlace(p => ({ ...p, metric }))
   useEffect(() => {
+    // The keyboard shortcuts' flag (`?help`, shell/dialogAddress.ts) is not this page's: it stays as it is.
+    const now = window.location.hash
     const hash = hashForPlace(place)
-    if (window.location.hash.startsWith('#insights') && window.location.hash !== hash)
-      window.history.replaceState(null, '', hash)
+    if (now.startsWith('#insights') && withFlag(now, HELP_FLAG, false) !== hash)
+      window.history.replaceState(
+        null,
+        '',
+        hasFlag(now, HELP_FLAG) ? `${hash}${hash.includes('?') ? '&' : '?'}${HELP_FLAG}` : hash,
+      )
   }, [place])
   // An address typed or opened while the page is on screen (another period's link) shows that view.
   useEffect(() => {

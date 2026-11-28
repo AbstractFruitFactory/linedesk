@@ -5,7 +5,8 @@
 // (`#call/<id>?ws=<workspace id>`); the app switches to it before the page opens (linkWorkspaceTarget).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { InboxTab } from '../inbox-model.ts'
-import { hasSections, isPageRoute, type Route } from './pages.tsx'
+import { DIALOG_PLACES, dialogOf } from './dialogAddress.ts'
+import { hasSections, isPageRoute, type PageRoute, type Route } from './pages.tsx'
 import { i18n } from '../i18n/index.tsx'
 
 /** `member`: whose calls the `member` view lists (null in every other view). */
@@ -26,7 +27,8 @@ export const contactHash = (id: string) => `#contacts/${encodeURIComponent(id)}`
 export function contactIdOf(hash: string): string | null {
   const [path = ''] = hash.replace(/^#/, '').split('?')
   const [page, id, ...rest] = path.split('/')
-  return page === 'contacts' && id && rest.length === 0 ? decode(id) : null
+  // `#contacts/new` and `#contacts/import` are dialogs of the page (dialogAddress.ts), not contacts.
+  return page === 'contacts' && id && rest.length === 0 && !dialogOf(hash) ? decode(id) : null
 }
 export function listHash({ tab, search, member }: InboxPlace): string {
   const view =
@@ -65,6 +67,9 @@ export function parseHash(hash: string, last: InboxPlace = HOME): Location {
   )
     return { ...last, route: page, callId: null, known: true }
   if (contactIdOf(path)) return { ...last, route: 'contacts', callId: null, known: true }
+  // A dialog with its own address lies on its page (dialogAddress.ts).
+  const dialog = dialogOf(path)
+  if (dialog) return { ...last, route: DIALOG_PLACES[dialog].split('/')[0] as PageRoute, callId: null, known: true }
   // Admin mode has sections of its own (`#admin/users/<id>`); admin/route.ts reads them.
   if (path.startsWith('admin/')) return { ...last, route: 'admin', callId: null, known: true }
   const params = query?.split('&') ?? []

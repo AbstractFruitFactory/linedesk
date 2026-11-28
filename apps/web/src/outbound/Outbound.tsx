@@ -2,6 +2,7 @@
 // list (on a phone: the list, then the call full screen with Back). A running call shows its transcript as it grows
 // (calls and transcript_segments are live tables) and takes instructions (call.guide); an ended call shows its
 // summary. New call (N) dials (call.dial). Owners and admins only, once a server admin turned outbound calls on.
+import { useDialogPlace } from '../shell/dialogAddress.ts'
 import type { Call } from '@linedesk/db/types'
 import { useT } from '@linedesk/i18n/react'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
@@ -70,7 +71,9 @@ export function Outbound({ menu, toast, workspaceName }: Props) {
   const segments = useSegmentsByCall()
   const openId = useOpenCallId()
   const opened = openId ? calls.find(c => c.id === openId) : undefined
-  const [dialing, setDialing] = useState(false)
+  // New call has its own address (`#outbound/new`): a link opens it, Back closes it.
+  const [dialing, showDialing, hideDialing] = useDialogPlace('outbound/new')
+  const setDialing = (on: boolean) => (on ? showDialing() : hideDialing())
   const answered = (call: Call) => (segments.get(call.id) ?? []).some(s => s.speaker === 'caller')
 
   // A call just dialled shows up once the agent registers it (a second or two): it opens then.

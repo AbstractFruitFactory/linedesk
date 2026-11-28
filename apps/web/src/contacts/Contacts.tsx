@@ -1,4 +1,5 @@
 // Contacts: everyone who has called, newest call first. Same list model as the inbox; the record opens beside it.
+import { useDialogPlace } from '../shell/dialogAddress.ts'
 import type { Call } from '@linedesk/db/types'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Step } from '../inbox/changes.ts'
@@ -108,7 +109,9 @@ export function Contacts({ menu, toast, openCall, runUndoable }: Props) {
   const withCompany = useMemo(() => page.all.some(r => r.contact.company?.trim()), [page.all])
   const { rows, cursor, opened, query } = page
   const empty = !waiting && rows.length === 0
-  const [importing, setImporting] = useState(false)
+  // Import has its own address (`#contacts/import`): a link opens it, Back closes it.
+  const [importing, showImporting, hideImporting] = useDialogPlace('contacts/import')
+  const setImporting = (on: boolean) => (on ? showImporting() : hideImporting())
   const [merging, setMerging] = useState<{ first: ContactRow; second: ContactRow | null } | null>(null)
   const duplicates = useMemo(() => {
     const byId = new Map(page.all.map(r => [r.contact.id, r]))
