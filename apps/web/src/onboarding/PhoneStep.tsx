@@ -6,6 +6,7 @@ import type { PhoneNumber } from '@linedesk/db/types'
 import { T, useT } from '@linedesk/i18n/react'
 import { useEffect, useState } from 'react'
 import type { PhoneSetupStatus } from '../auth.ts'
+import { isNativeApp } from '../native/platform.ts'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
 import { AreaCodeInput } from '../settings/AreaCodeInput.tsx'
 import { CarrierNumberInput } from '../settings/CarrierNumberInput.tsx'
@@ -26,6 +27,7 @@ import {
   areaCodeOf,
   beingSetUpText,
   billedNumberNote,
+  billedNumberPrice,
   buyingCountry,
   buyOffersOf,
   buyUnavailableText,
@@ -158,7 +160,12 @@ function Choose({
   // The country the owner was shown (picked, the listing's, the workspace's, else its hint) when it has a buy offer.
   const country = buyingCountry(useWorkspaceCountry(), offers)
   const offer = buyOfferIn(offers, country)
-  const buyable = offersBuying(country, offers)
+  const boughtNumbers = useRows('phone_numbers').filter(n => n.purchased && n.carrier_account === 'install').length
+  // The iOS and Android app buys nothing (LIN-874): a number the plan does not include (paid from the balance) is not
+  // offered there; the plan's own first number still is.
+  const paidInApp =
+    isNativeApp() && !partnerManaged && billedNumberPrice(extraNumberCents, status.provider, boughtNumbers) !== null
+  const buyable = offersBuying(country, offers) && !paidInApp
   const settingUp = numbersBeingSetUp(country, offers)
   const noAreaCode = !offerHasAreaCode(offer)
   const [chosen, setOption] = useState<PhoneOption>(phoneOptions[0]!)
@@ -182,7 +189,6 @@ function Choose({
   const forwarding = pickupNumberMode(pickup)
   const buying = option !== 'existing'
   const dev = status.provider === 'dev'
-  const boughtNumbers = useRows('phone_numbers').filter(n => n.purchased && n.carrier_account === 'install').length
 
   // A rejection ends the wait; success shows up as the new phone_numbers row (this screen then unmounts).
   useEffect(() => {
@@ -229,7 +235,11 @@ function Choose({
           // Nothing this member can connect here: only why (numbers are being set up, or where they can be bought)
           // and "Connect later"; no carrier name, no button that cannot do anything.
           <p className="help" role="status">
-            {settingUp ? beingSetUpText() : buyUnavailableText(carrier, canAttach, offers)}
+            {paidInApp
+              ? t('common.plan.managedOnWeb')
+              : settingUp
+                ? beingSetUpText()
+                : buyUnavailableText(carrier, canAttach, offers)}
           </p>
         ) : option === 'existing' ? (
           <div className="ob-existing">
@@ -237,9 +247,11 @@ function Choose({
             <span className="help">
               {buyable
                 ? existing.description
-                : settingUp
-                  ? beingSetUpText()
-                  : buyUnavailableText(carrier, canAttach, offers)}
+                : paidInApp
+                  ? t('common.plan.managedOnWeb')
+                  : settingUp
+                    ? beingSetUpText()
+                    : buyUnavailableText(carrier, canAttach, offers)}
             </span>
           </div>
         ) : (

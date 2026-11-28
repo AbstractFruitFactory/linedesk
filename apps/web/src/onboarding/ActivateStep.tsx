@@ -9,6 +9,7 @@ import { useFormat, useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import type { Activation, Me } from '../auth.ts'
 import { goToCheckout } from '../checkout.ts'
+import { isNativeApp } from '../native/platform.ts'
 import { askTermsAgain } from '../shell/TermsUpdate.tsx'
 import { useAssistantName } from '../store.tsx'
 import { IntervalSwitch } from '../ui/IntervalSwitch.tsx'
@@ -23,9 +24,10 @@ import { useSetupKeys } from './setup-keys.ts'
 
 type Props = { me: Me; onBack: () => void; onTermsChanged: () => void }
 
-export function ActivateStep({ me, onBack, onTermsChanged }: Props) {
+export function ActivateStep({ me, onBack, onTermsChanged, onReload }: Props & { onReload?: () => void }) {
   const t = useT()
   const activation = me.workspace?.activation
+  if (isNativeApp()) return <PlanOnWeb onBack={onBack} onReload={onReload} />
   if (activation) return <Activate me={me} activation={activation} onBack={onBack} onTermsChanged={onTermsChanged} />
   return (
     <StepLoading title={t('onboarding.activate.title')} what={t('onboarding.activate.loading')} foot={{ onBack }} />
@@ -59,6 +61,42 @@ function Activate({ me, activation: a, onBack, onTermsChanged }: Props & { activ
         busy={trial.busy}
         label={trial.label}
         hint={t('onboarding.activate.cardHint')}
+      />
+    </>
+  )
+}
+
+/**
+ * The step in the iOS and Android app (LIN-874): nothing is bought there (App Store 3.1.3(b), Google Play payments
+ * policy), so no plan, price or button that starts one, and no link to where it is started: one neutral line. The
+ * server opens nothing else before the plan runs (apps/api/src/onboarding.ts), so the step stays; Back goes through
+ * the free steps, and "Check again" reads the workspace again (once the plan runs, the onboarding goes on with the
+ * phone number).
+ */
+function PlanOnWeb({ onBack, onReload }: { onBack: () => void; onReload?: () => void }) {
+  const t = useT()
+  const [checking, setChecking] = useState(false)
+  const check = onReload
+    ? () => {
+        setChecking(true)
+        onReload()
+        // The flow starts again once the plan runs (Onboarding is keyed on the billing state); else it stays here.
+        window.setTimeout(() => setChecking(false), 1500)
+      }
+    : undefined
+  useSetupKeys({ onEnter: () => check?.(), onEscape: onBack })
+  return (
+    <>
+      <div className="ob-body">
+        <StepHead title={t('onboarding.activate.app.title')} lede={t('onboarding.activate.app.text')} />
+      </div>
+      <Foot
+        onBack={onBack}
+        onContinue={check}
+        canContinue={Boolean(check)}
+        busy={checking}
+        label={t('onboarding.activate.app.check')}
+        variant="secondary"
       />
     </>
   )

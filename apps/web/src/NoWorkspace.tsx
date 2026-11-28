@@ -17,6 +17,7 @@ import { AdminMode } from './admin/AdminMode.tsx'
 import { SecondFactorPrompt } from './admin/SecondFactorPrompt.tsx'
 import { auth, isInstanceAdmin, type Me } from './auth.ts'
 import { i18n } from './i18n/index.tsx'
+import { isNativeApp } from './native/platform.ts'
 import { signOutAndForget } from './localData.ts'
 import { AdminStart } from './onboarding/AdminStart.tsx'
 import { AgentSetup, choseManualSetup, isAgentSetupHash, rememberManual } from './onboarding/AgentSetup.tsx'
@@ -73,7 +74,8 @@ export const mayCreateWorkspace = (me: Me | null) => !!me && isInstanceAdmin(me)
  * Cloud customer's own sign-up without the email step (`signup`, a new bill of its own, the trial once per account),
  * or the sign-up still waiting for Checkout (`finish`: one at a time); null: not offered (also
  * on a partner team, in a partner's client workspace or while signed in as someone else). The server decides who is a
- * Cloud customer (`me.newWorkspace`) and checks it all again.
+ * Cloud customer (`me.newWorkspace`) and checks it all again. In the iOS and Android app no sign-up (a new bill):
+ * nothing is bought there (LIN-874).
  */
 export type NewWorkspaceChoice =
   | { kind: 'admin' }
@@ -86,6 +88,7 @@ export function newWorkspaceChoice(me: Me | null): NewWorkspaceChoice | null {
   const offer = me.newWorkspace
   if (!offer || me.impersonation || me.workspace?.partnerManaged || me.partners?.length) return null
   if (offer.waiting) return offer.waiting.id === me.workspace?.id ? null : { kind: 'finish', workspace: offer.waiting }
+  if (isNativeApp()) return null
   return { kind: 'signup', interval: offer.interval, trial: offer.trial }
 }
 

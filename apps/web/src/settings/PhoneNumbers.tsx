@@ -48,6 +48,7 @@ import {
   offerHasAreaCode,
   phoneFromValue,
 } from '@linedesk/actions'
+import { isNativeApp } from '../native/platform.ts'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
 import { providerAudience } from '../providerAudience.ts'
 import { notAnsweringWhy } from '../inbox/goLive.ts'
@@ -725,7 +726,17 @@ export function ConnectNumber({
   // The country the owner was shown (picked, the listing's, the workspace's, else its hint) when it has a buy offer.
   const country = buyingCountry(useWorkspaceCountry(), offers)
   const offer = buyOfferIn(offers, country)
-  const buyable = offersBuying(country, offers)
+  // The business's number forwards as chosen for pick-up (Settings › Hours); until loaded, the calls it misses.
+  const settings = useWorkspaceSettings().data ?? null
+  const forwarding = pickupNumberMode(firstPickup(settings))
+  const partnerManaged = settings?.partnerManaged === true
+  const bought = numbers.filter(n => n.purchased && n.carrier_account === 'install').length
+  // A white-label client's people see no prices (docs/white-label.md): its partner pays for the number.
+  const monthly = partnerManaged ? null : billedNumberPrice(extraNumberCents, status?.provider ?? null, bought)
+  // The iOS and Android app buys nothing (LIN-874): a number the plan does not include (`monthly`, paid from the
+  // balance) is not offered there; the plan's own first number still is.
+  const paidInApp = isNativeApp() && monthly !== null
+  const buyable = offersBuying(country, offers) && !paidInApp
   const settingUp = numbersBeingSetUp(country, offers)
   const noAreaCode = !offerHasAreaCode(offer)
   const [chosen, setStep] = useState<ConnectStep>('buy')
@@ -750,15 +761,8 @@ export function ConnectNumber({
   const carrier = carrierName(status?.provider ?? null)
   // A refusal while this waits is shown here, not also as a toast.
   const { rejection, clearRejection } = useClaimedRejection('phoneNumber.setup', sentAt !== null)
-  // The business's number forwards as chosen for pick-up (Settings › Hours); until loaded, the calls it misses.
-  const settings = useWorkspaceSettings().data ?? null
-  const forwarding = pickupNumberMode(firstPickup(settings))
-  const partnerManaged = settings?.partnerManaged === true
   const buying = step === 'buy'
   const dev = status?.provider === 'dev'
-  const bought = numbers.filter(n => n.purchased && n.carrier_account === 'install').length
-  // A white-label client's people see no prices (docs/white-label.md): its partner pays for the number.
-  const monthly = partnerManaged ? null : billedNumberPrice(extraNumberCents, status?.provider ?? null, bought)
   const price = partnerManaged
     ? undefined
     : (billedNumberNote(extraNumberCents, status?.provider ?? null, bought) ??
@@ -835,7 +839,11 @@ export function ConnectNumber({
       {nothingToConnect ? (
         // Nothing this member can connect here: only why, and Cancel; no carrier name, no button that does nothing.
         <p className="help" role="status">
-          {settingUp ? beingSetUpText() : buyUnavailableText(carrier, canAttach, offers)}
+          {paidInApp
+            ? t('common.plan.managedOnWeb')
+            : settingUp
+              ? beingSetUpText()
+              : buyUnavailableText(carrier, canAttach, offers)}
         </p>
       ) : buying ? (
         <div className="st-pn-t">
@@ -848,9 +856,11 @@ export function ConnectNumber({
           <span className="help">
             {buyable
               ? existing.description
-              : settingUp
-                ? beingSetUpText()
-                : buyUnavailableText(carrier, canAttach, offers)}
+              : paidInApp
+                ? t('common.plan.managedOnWeb')
+                : settingUp
+                  ? beingSetUpText()
+                  : buyUnavailableText(carrier, canAttach, offers)}
           </span>
         </div>
       )}

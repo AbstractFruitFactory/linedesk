@@ -1,6 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
+import { AppSignInPage } from './native/AppSignInPage.tsx'
+import { readAppSignInPage } from './native/appSignIn.ts'
+import { nativeAppReady, startNativeApp } from './native/init.ts'
 // Fonts ship with the app: no request to a font CDN when a self-hosted install opens.
 import '@fontsource/geist/400.css'
 import '@fontsource/geist/500.css'
@@ -21,6 +24,8 @@ import { registerServiceWorker } from './serviceWorker.ts'
 import { watchUnauthorized } from './signedOutWatch.ts'
 import { installTooltips } from './ui/tooltips.ts'
 
+// Inside the iOS or Android app: status bar, back button, links (native/init.ts). Nothing in a browser.
+startNativeApp()
 // Signed out on any screen: the app goes to the sign-in page (signedOutWatch.ts, App.tsx).
 watchUnauthorized()
 // The last errors on the page, for Help › Report a bug (feedback/errorLog.ts).
@@ -37,6 +42,9 @@ registerServiceWorker()
 const openRouterBack = captureOpenRouterReturn(window.location.search)
 if (openRouterBack) window.history.replaceState(null, '', `${window.location.pathname}${openRouterBack}`)
 
+// The Linedesk app's provider sign-in, in the system browser (native/appSignIn.ts): only its own page, not the app.
+const appSignIn = readAppSignInPage()
+
 // The language's messages load before the first render (the static boot line shows meanwhile), so no English flashes.
 // A language that fails to load leaves English.
 void activate(initialLocale(), { remember: !languageFromAddress() })
@@ -45,9 +53,16 @@ void activate(initialLocale(), { remember: !languageFromAddress() })
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
         <LocaleRoot>
-          <App />
-          <NewVersionBar />
+          {appSignIn ? (
+            <AppSignInPage page={appSignIn} />
+          ) : (
+            <>
+              <App />
+              <NewVersionBar />
+            </>
+          )}
         </LocaleRoot>
       </StrictMode>,
     ),
   )
+  .then(() => requestAnimationFrame(nativeAppReady))

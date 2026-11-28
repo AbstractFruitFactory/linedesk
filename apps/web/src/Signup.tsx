@@ -14,6 +14,7 @@ import { ProviderButton } from './ui/brand-logos.tsx'
 import { CardFooter, CodeWait, HaveAccount, useAuthMethods } from './Login.tsx'
 import { browserPlace } from './countryHint.ts'
 import { signOutAndForget } from './localData.ts'
+import { isNativeApp } from './native/platform.ts'
 import {
   CODE_LENGTH,
   codeErrorMessage,
@@ -347,7 +348,8 @@ export function EmailStep({
         <h1>
           {partner
             ? t('auth.signup.partnerTitle')
-            : config.trial
+            : // The iOS and Android app names no trial or plan (LIN-874): nothing is bought there.
+              config.trial && !isNativeApp()
               ? t('auth.signup.title')
               : t('auth.signup.titleNoTrial')}
         </h1>
@@ -612,9 +614,10 @@ export function DetailsStep({
           </label>
         )}
         {error && <AuthError message={error} />}
-        {partner && <p className="auth-plan-now">{t('auth.signup.partnerPayLater')}</p>}
+        {/* Not in the iOS and Android app (LIN-874): no word of paying there. */}
+        {partner && !isNativeApp() && <p className="auth-plan-now">{t('auth.signup.partnerPayLater')}</p>}
         {/* Nothing is charged at sign-up: the plan and its price come at the setup's last step (Activate). */}
-        {noTrial && <p className="auth-plan-now">{t('auth.signup.payLater')}</p>}
+        {noTrial && !isNativeApp() && <p className="auth-plan-now">{t('auth.signup.payLater')}</p>}
         <p className="auth-terms">
           <T
             k={

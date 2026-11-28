@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Linedesk</string>
+    <string name="title_activity_main">Linedesk</string>
+    <string name="package_name">ai.linedesk.app</string>
+    <string name="custom_url_scheme">ai.linedesk.app</string>
+</resources>

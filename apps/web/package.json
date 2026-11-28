@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.19",
+    "@capacitor/core": "8.6.2",
     "@floating-ui/react-dom": "^2.1.9",
     "@fontsource/geist": "5.3.0",
     "@fontsource/geist-mono": "5.3.0",

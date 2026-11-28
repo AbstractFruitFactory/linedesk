@@ -149,9 +149,10 @@
 		respond 404
 	}
 
-	# /oauth/* and the /.well-known OAuth documents: MCP clients sign in with OAuth (apps/api/src/oauth.ts). /shopify/app:
+	# /oauth/* and the /.well-known OAuth documents: MCP clients sign in with OAuth (apps/api/src/oauth.ts); the mobile
+	# app's link files (apps/api/src/app-links.ts). /shopify/app:
 	# the Shopify app's embedded page, served by the API.
-	@api path /api/* /v1/* /shopify/app /mcp /mcp/setup /mcp/setup/* /mcp/.well-known/* /oauth/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/* /.well-known/oauth-authorization-server /.well-known/oauth-authorization-server/* /.well-known/openid-configuration /.well-known/openid-configuration/* /.well-known/openai-apps-challenge
+	@api path /api/* /v1/* /shopify/app /mcp /mcp/setup /mcp/setup/* /mcp/.well-known/* /oauth/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/* /.well-known/oauth-authorization-server /.well-known/oauth-authorization-server/* /.well-known/openid-configuration /.well-known/openid-configuration/* /.well-known/openai-apps-challenge /.well-known/apple-app-site-association /.well-known/assetlinks.json
 	handle @api {
 		import api public
 	}

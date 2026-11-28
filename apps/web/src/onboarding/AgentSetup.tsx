@@ -45,6 +45,7 @@ import { brandName, installBrandName, useBrand } from '../brand.ts'
 import { useQuery } from '../cachedQuery.ts'
 import { microphoneAllowed } from '../call/microphone.ts'
 import { i18n } from '../i18n/index.tsx'
+import { isNativeApp } from '../native/platform.ts'
 import { SETUP_LINK_KEY, signInAgain as signOutAndSignIn } from '../localData.ts'
 import { NewClientDialog } from '../partner/PartnerArea.tsx'
 import { loadPartner, PARTNER_QUERY } from '../partner/partner-api.ts'
@@ -861,16 +862,18 @@ function Progress({
                     ) : null}
                   </span>
                   <span className="as-item-label">
-                    {step.id === 'activate' && trial
-                      ? t(
-                          trial.me.workspace?.activation?.trialDays === null
-                            ? 'onboarding.steps.activatePlan'
-                            : 'onboarding.steps.activate',
-                        )
-                      : step.label}
-                    {step.hint && <span className="as-hint"> · {step.hint}</span>}
+                    {planRowInApp(step)
+                      ? t('onboarding.steps.activateApp')
+                      : step.id === 'activate' && trial
+                        ? t(
+                            trial.me.workspace?.activation?.trialDays === null
+                              ? 'onboarding.steps.activatePlan'
+                              : 'onboarding.steps.activate',
+                          )
+                        : step.label}
+                    {step.hint && !priceHintInApp(step) && <span className="as-hint"> · {step.hint}</span>}
                     {/* The trial row before the free steps are done: no button yet, so it says when it opens. */}
-                    {step.id === 'activate' && step.state === 'todo' && (
+                    {step.id === 'activate' && step.state === 'todo' && !isNativeApp() && (
                       <span className="as-hint"> · {t('onboarding.agentSetup.step.trialWaits')}</span>
                     )}
                     {draftsOnly && step.id === 'clients' && (
@@ -1013,6 +1016,17 @@ export function partnerOrder<S extends { id: string; group?: string; state: stri
   if (plan?.state !== 'admin_only') return [...steps]
   return [...steps.filter(s => s !== plan && !(s.id === 'team' && s.group === 'partner')), plan]
 }
+
+/**
+ * The row that starts a plan (a sign-up's trial, `activate`; White-label Cloud's, the partner's `plan`) inside the iOS
+ * and Android app, where nothing is bought (LIN-874): a neutral name and line instead of its button.
+ */
+export const planRowInApp = (step: { id: string; group?: string }) =>
+  isNativeApp() && (step.id === 'activate' || (step.id === 'plan' && step.group === 'partner'))
+
+/** In the app, the rows whose server hint is a price (the plan's; the partner's client workspaces, a seat each). */
+const priceHintInApp = (step: { id: string; group?: string }) =>
+  planRowInApp(step) || (isNativeApp() && step.id === 'clients' && step.group === 'partner')
 
 /** The steps by group, in the order they come; Activate (last, see partnerOrder) as a group of its own at the end. */
 function groupsInOrder<S extends { id: string; group: SetupStepGroup; state: string }>(steps: readonly S[]) {
@@ -1279,6 +1293,11 @@ export function StepAction({
   activatePartnerId?: string | null
 }) {
   const t = useT()
+  // The iOS and Android app starts no plan (LIN-874): the row says it is managed on the web, without a button or link.
+  if (planRowInApp(step)) {
+    if (step.state !== 'admin_only') return null
+    return <span className="as-small">{t('common.plan.managedOnWeb')}</span>
+  }
   if (step.id === 'plan' && activatePartnerId) {
     if (step.state !== 'admin_only') return null
     return (

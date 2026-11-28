@@ -164,7 +164,7 @@ function OnboardingFlow({ me, state, onDone, onRenamed, onReload, onAgentSetup }
         )}
         {step === 'activate' &&
           (activating ? (
-            <ActivateStep me={me} onBack={back} onTermsChanged={() => onReload?.()} />
+            <ActivateStep me={me} onBack={back} onTermsChanged={() => onReload?.()} onReload={onReload} />
           ) : (
             <ActivatedStep trial={!!me.workspace?.trialEndsAt} onBack={back} onNext={forward} />
           ))}

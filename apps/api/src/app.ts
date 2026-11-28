@@ -56,6 +56,7 @@ import { partnersOf, previewPartnerInvitation } from './partners.ts'
 import { MCP_MAX_BODY_BYTES, serveMcp } from './mcp.ts'
 import { serveSetupMcp } from './setup-mcp.ts'
 import { mcpCors, registerOAuthRoutes } from './oauth.ts'
+import { registerAppLinkRoutes } from './app-links.ts'
 import { setsUpByHand } from './install-setup.ts'
 import { authMethods, currentAuthMethods } from './auth-methods.ts'
 import { browserErrorReporting, errorReportingEnabled, type ReportedUser, reportError } from './error-reporting.ts'
@@ -643,6 +644,8 @@ app.use(
 )
 app.use('/oauth/token', bodyLimit({ maxSize: 16 * 1024, onError: c => c.json({ error: 'invalid_request' }, 413) }))
 registerOAuthRoutes(app)
+// Public: the iOS and Android app's link files (app-links.ts), 404 on an install without an app.
+registerAppLinkRoutes(app)
 
 // MCP for a workspace's own AI tools: API keys only, its own gate (mcp.ts). Any origin may call it (CORS without
 // cookies: the key is the only way in), so browser-based clients work.

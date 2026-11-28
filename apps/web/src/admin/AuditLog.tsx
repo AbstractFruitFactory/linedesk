@@ -146,6 +146,7 @@ const methods: Record<string, MessageKey> = {
   passkey: msg('admin.audit.method.passkey'),
   oidc: msg('admin.audit.method.oidc'),
   email_link: msg('admin.audit.method.emailLink'),
+  app: msg('admin.audit.method.app'),
 }
 /** Brand names stay as they are. */
 const brandMethods: Record<string, string> = { google: 'Google', microsoft: 'Microsoft', github: 'GitHub' }

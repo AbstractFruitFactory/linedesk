@@ -7,6 +7,7 @@ import { AdminMode } from './admin/AdminMode.tsx'
 import { PasskeyStepUpHost } from './admin/PasskeyStepUp.tsx'
 import { SecondFactorPrompt } from './admin/SecondFactorPrompt.tsx'
 import { isInstanceAdmin, type Me, passkeySupported } from './auth.ts'
+import { isNativeApp } from './native/platform.ts'
 import { workspaceBillingView } from './settings/billingModel.ts'
 import { PasskeyCard } from './AddPasskey.tsx'
 import { passkeyAsk, pausedAt } from './passkey-ask.ts'
@@ -274,7 +275,8 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
   // On a bill (Linedesk Cloud) and allowed to manage it: Workspace settings › Billing and the billing line above pages.
   // billing:manage is the owner's and the admins'; the server answers only who manages the
   // bill (its owner, or an owner or admin of the only workspace it pays for), anyone else gets the usage view.
-  const billingOwner = !!me.workspace?.billingState && me.permissions.includes('billing:manage')
+  // Never in the iOS and Android app: its lines buy minutes and calls, or send to the billing page (LIN-874).
+  const billingOwner = !!me.workspace?.billingState && me.permissions.includes('billing:manage') && !isNativeApp()
   const billingView = workspaceBillingView(me)
   const [newWorkspace, setNewWorkspace] = useState(false)
   // Members without a passkey: a quiet card asks for one (passkey-ask.ts), not at the same time as the star prompt.
@@ -721,24 +723,26 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
                 </div>
               }
             >
-              {nav.route !== 'outbound' || outbound === 'on' ? page.render({
-                toast: toaster.show,
-                canEditSettings,
-                canManageKeys,
-                agentChange: mayChangeWithAgent(me) && !hadRealCall,
-                isInstanceAdmin: instanceAdmin,
-                billing: billingView,
-                viaPartner: !!me.workspace?.viaPartner,
-                extraNumberCents: me.workspace?.extraNumberCents ?? null,
-                userId: me.actorId,
-                menu,
-                openCall: open,
-                phoneSetup: me.phoneSetup,
-                workspaceName: me.workspace!.name,
-                onRenamed,
-                runUndoable: actions.runUndoable,
-                undoable: actions.undoable,
-              }) : null}
+              {nav.route !== 'outbound' || outbound === 'on'
+                ? page.render({
+                    toast: toaster.show,
+                    canEditSettings,
+                    canManageKeys,
+                    agentChange: mayChangeWithAgent(me) && !hadRealCall,
+                    isInstanceAdmin: instanceAdmin,
+                    billing: billingView,
+                    viaPartner: !!me.workspace?.viaPartner,
+                    extraNumberCents: me.workspace?.extraNumberCents ?? null,
+                    userId: me.actorId,
+                    menu,
+                    openCall: open,
+                    phoneSetup: me.phoneSetup,
+                    workspaceName: me.workspace!.name,
+                    onRenamed,
+                    runUndoable: actions.runUndoable,
+                    undoable: actions.undoable,
+                  })
+                : null}
             </ErrorBoundary>
           </>
         ) : openCall ? (

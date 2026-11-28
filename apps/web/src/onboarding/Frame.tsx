@@ -4,6 +4,7 @@
 import { useT } from '@linedesk/i18n/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { brandName, installBrandName } from '../brand.ts'
+import { isNativeApp } from '../native/platform.ts'
 import { Button } from '../ui/kit.tsx'
 import { Loading, SkeletonFields } from '../ui/LoadStates.tsx'
 import { useClientWord } from './clientWords.tsx'
@@ -111,7 +112,13 @@ export function Frame({
   const word = useClientWord()
   const index = steps.indexOf(step)
   const install = brand === 'install'
-  const name = step === 'activate' && planOnly ? t('onboarding.steps.activatePlan') : t(word(stepLabelKeys[step]))
+  // In the iOS and Android app the step only says the plan is managed on the web (ActivateStep.tsx): a neutral name.
+  const name =
+    step === 'activate' && isNativeApp()
+      ? t('onboarding.steps.activateApp')
+      : step === 'activate' && planOnly
+        ? t('onboarding.steps.activatePlan')
+        : t(word(stepLabelKeys[step]))
   return (
     <StepModeContext.Provider value={{ edit, last: index === steps.length - 1, closes }}>
       <SetupPage

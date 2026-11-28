@@ -13,6 +13,7 @@ import { readLastUsedMethod } from './sign-in-methods.ts'
 import { announceSwitch } from './tabWorkspace.ts'
 import { brandName } from './brand.ts'
 import { i18n } from './i18n/index.tsx'
+import { isNativeApp } from './native/platform.ts'
 
 export type { AuthMethods, LegalLinks, SsoMethod }
 
@@ -339,9 +340,26 @@ export function signInWithPasskey() {
   return auth.signIn.passkey()
 }
 
-/** Leaves the page for the provider; the session exists when the browser comes back. */
-export function startSso(method: SsoMethod) {
-  return auth.signIn.social({ provider: method.id, ...back() })
+/**
+ * Leaves the page for the provider; the session exists when the browser comes back. In the Linedesk app the provider
+ * page opens in the system's sign-in browser instead and the session comes back by a one-use code (native/appSignIn.ts):
+ * Google refuses sign-ins inside an app's web view. `cancelled`: the person closed that browser, nothing to say.
+ */
+export async function startSso(
+  method: SsoMethod,
+): Promise<{ error: { code?: string; message?: string } | null; cancelled?: true }> {
+  if (!isNativeApp()) {
+    const res = await auth.signIn.social({ provider: method.id, ...back() })
+    return { error: res.error }
+  }
+  const { nativeProviderSignIn } = await import('./native/appSignIn.ts')
+  const { error } = await nativeProviderSignIn(method.id)
+  if (error === 'cancelled' || error === 'user_cancelled_authorize' || error === 'access_denied')
+    return { error: null, cancelled: true }
+  if (error) return { error: { code: error, message: redirectErrorMessage(error, method.id) } }
+  // Signed in: the app starts again on the session (like a provider's redirect back on the web).
+  window.location.reload()
+  return { error: null }
 }
 
 const providerNames: Record<string, string> = { google: 'Google', microsoft: 'Microsoft', github: 'GitHub' }
@@ -361,6 +379,8 @@ const redirectErrors: Record<string, (provider: string | null) => string> = {
   account_not_linked: unprovenEmail,
   email_not_found: unprovenEmail,
   SIGNUP_CLOSED: noAccountText,
+  // The app's hand-back code was used, too old, or the app that redeemed it did not start the sign-in.
+  APP_SIGN_IN_REFUSED: () => i18n().t('auth.redirect.appSignInRefused'),
 }
 
 /** The words for a `?error=` code a provider sign-in came back with; unknown codes never show as such. */

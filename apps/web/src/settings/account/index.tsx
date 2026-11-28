@@ -2,7 +2,7 @@
 // (#account/<section>). Profile, sign-in and sessions are Better Auth's own data (see account-api.ts), so they do
 // not go through the outbox; notifications are per workspace (settings/Notifications.tsx).
 import type { MessageKey } from '@linedesk/i18n'
-import { useT } from '@linedesk/i18n/react'
+import { T, useT } from '@linedesk/i18n/react'
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { auth, fetchMe, passkeySupported } from '../../auth.ts'
 import { removeAuthenticator } from '../../authenticator-api.ts'
@@ -16,6 +16,7 @@ import { useImpersonating } from '../../supportAccess.ts'
 import { refreshTeam } from '../../team/team-api.ts'
 import { changedByLabel } from '../../team/team-model.ts'
 import { dateTimeLabel } from '../../time.ts'
+import { appLink } from '../../ui/AppLink.tsx'
 import { DangerConfirmDialog } from '../../ui/DangerConfirmDialog.tsx'
 import { Input, onSaveKey, SaveBar, FormField } from '../../ui/form.tsx'
 import { Avatar, Badge, Button, Note } from '../../ui/kit.tsx'
@@ -249,7 +250,41 @@ function ProfilePage({ account, reload, hasWorkspace }: SectionProps & { hasWork
         hasWorkspace={hasWorkspace}
         languageOpen={part === 'language'}
       />
+      {hasWorkspace && <DeleteAccount />}
     </div>
+  )
+}
+
+/** Workspace settings › Danger zone, where leaving the last workspace or deleting an owned one deletes the account. */
+export const DANGER_ZONE_HASH = '#workspace/danger'
+
+/**
+ * Delete account, findable from Account (App Store 5.1.1(v), LIN-874; the same on the web): what happens, and the way
+ * to the flow that does it. An account goes with its last workspace (team.leave with deleteAccount, or the owner's
+ * workspace.deleteOwn), both in Workspace settings › Danger zone, which knows the role, the other workspaces and the
+ * sign-in it needs; so this row only opens it. Without a workspace there is no such flow: not shown.
+ */
+export function DeleteAccount() {
+  const t = useT()
+  return (
+    <Section id="ac-delete" title={t('settings.workspace.nav.danger.label')}>
+      <SettingRow
+        title={t('account.delete.title')}
+        description={<T k="account.delete.text" values={{ link: appLink(DANGER_ZONE_HASH) }} />}
+        control={
+          <Button
+            size="sm"
+            variant="danger-outline"
+            title={t('account.delete.buttonTitle')}
+            onClick={() => {
+              window.location.hash = DANGER_ZONE_HASH
+            }}
+          >
+            {t('account.delete.button')}
+          </Button>
+        }
+      />
+    </Section>
   )
 }
 

@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react'
 import { ColorField, nameProblem, parsedColor } from '../admin/Branding.tsx'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
 import { goToCheckout } from '../checkout.ts'
+import { isNativeApp } from '../native/platform.ts'
 
 import { rememberDraftOpenedFrom } from '../onboarding/flow.ts'
 import { SetupFoot } from '../onboarding/SetupFoot.tsx'
@@ -56,9 +57,12 @@ import { useSetupKeys } from '../onboarding/setup-keys.ts'
 
 export type PartnerSetupStep = 'agency' | 'clients' | 'activate'
 
-/** The steps this partner goes through: Activate only while White-label Cloud waits for its owner's Checkout. */
+/**
+ * The steps this partner goes through: Activate only while White-label Cloud waits for its owner's Checkout, and never
+ * in the iOS and Android app, where nothing is bought (LIN-874): there the clients step ends the setup.
+ */
 export function partnerSetupSteps(data: Pick<PartnerData, 'bill'>): PartnerSetupStep[] {
-  return data.bill?.status === 'pending_payment' && data.bill.mine
+  return data.bill?.status === 'pending_payment' && data.bill.mine && !isNativeApp()
     ? ['agency', 'clients', 'activate']
     : ['agency', 'clients']
 }
@@ -171,7 +175,11 @@ export function PartnerSetup({
     return () => window.removeEventListener('hashchange', follow)
   }, [])
   const data = query.data
-  const steps = data ? partnerSetupSteps(data) : (['agency', 'clients', 'activate'] as const)
+  const steps: readonly PartnerSetupStep[] = data
+    ? partnerSetupSteps(data)
+    : isNativeApp()
+      ? ['agency', 'clients']
+      : ['agency', 'clients', 'activate']
   const step = data && brand.data ? partnerSetupStart(hash, steps, { brand: !!brand.data.brand }) : 'agency'
   const index = steps.indexOf(step)
 

@@ -76,6 +76,8 @@ export function signInMethod(ctx: HookCtx): string | null {
   if (path.startsWith('/callback/') || path.startsWith('/oauth2/callback/'))
     return ctx?.params?.id ?? ctx?.params?.providerId ?? 'provider'
   if (path === '/verify-email') return 'email_link'
+  // The app's hand-back of a provider sign-in made in the system browser (app-sign-in.ts; that one is its own entry).
+  if (path === '/app-sign-in/redeem') return 'app'
   return null
 }
 

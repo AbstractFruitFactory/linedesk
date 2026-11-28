@@ -266,6 +266,7 @@
   "audit.memberNotificationsChanged": "{known, select, yes {Changed the notifications of {who} ({fields})} other {Changed the notifications of a member ({fields})}}",
   "audit.memberRemoved": "{known, select, yes {Removed {who} from the workspace} other {Removed a member from the workspace}}",
   "audit.membershipAdded": "{known, select, yes {{role, select, owner {Added {who} as owner} admin {Added {who} as an admin} other {Added {who} as a member}}} other {{role, select, owner {Added a member as owner} admin {Added a member as an admin} other {Added a member as a member}}}}",
+  "audit.method.app": "the Linedesk app (after a sign-in in the phone's browser)",
   "audit.method.emailCode": "email code",
   "audit.method.emailLink": "email link",
   "audit.method.oidc": "single sign-on",

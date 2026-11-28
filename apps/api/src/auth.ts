@@ -3,6 +3,7 @@ import { betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { emailOTP, genericOAuth, organization } from 'better-auth/plugins'
+import { appSignIn } from './app-sign-in.ts'
 import { authConfig, emailCodesOn } from './auth-methods.ts'
 import { accountLinkingHooks, mapGoogleProfile, mapMicrosoftProfile, mapOidcProfile } from './account-linking.ts'
 import { auditHooks, recordAuthEndpoint } from './audit.ts'
@@ -397,6 +398,8 @@ export const auth = betterAuth({
       rateLimit: { window: 60, max: 3 },
       changeEmail: { enabled: true },
     }),
+    // The app's provider sign-ins run in the system browser and come back with a one-use code (app-sign-in.ts).
+    appSignIn(),
     // Passkeys sign in existing accounts only; they are added in Account settings (passkeys.ts).
     ...(methods.passkey ? [passkeyPlugin(process.env)] : []),
     // Like Google: no email unless the provider says it is verified (`email_verified`) or the address is on a domain listed in OIDC_TRUST_EMAIL_DOMAINS, so an unproven address creates nobody.

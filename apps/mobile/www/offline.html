@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Linedesk</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+        padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
+        background: #fafaf8; color: #1c1917; text-align: center;
+        font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) { body { background: #1c1917; color: #fafaf8; } button { background: #fafaf8; color: #1c1917; } }
+      h1 { font-size: 20px; margin: 0; }
+      p { margin: 0; max-width: 320px; opacity: 0.7; }
+      button { border: 0; border-radius: 10px; padding: 12px 20px; font: inherit; font-weight: 600; background: #1c1917; color: #fafaf8; }
+    </style>
+  </head>
+  <body>
+    <!-- Before the web app (and its translations) loads, so the text is chosen here by the phone's language. -->
+    <h1 id="title">No connection</h1>
+    <p id="text">Linedesk needs the internet. Check your connection and try again.</p>
+    <button id="retry" type="button">Try again</button>
+    <script>
+      const words = {
+        de: ['Keine Verbindung', 'Linedesk braucht Internet. Prüfe deine Verbindung und versuche es noch einmal.', 'Noch einmal'],
+        es: ['Sin conexión', 'Linedesk necesita internet. Revisa tu conexión y vuelve a intentarlo.', 'Reintentar'],
+        fr: ['Pas de connexion', 'Linedesk a besoin d’internet. Vérifiez votre connexion et réessayez.', 'Réessayer'],
+        pt: ['Sem conexão', 'O Linedesk precisa de internet. Verifique sua conexão e tente de novo.', 'Tentar de novo'],
+        ja: ['接続がありません', 'Linedesk にはインターネット接続が必要です。接続を確認して、もう一度お試しください。', '再試行'],
+      }
+      const w = words[(navigator.language || 'en').slice(0, 2)]
+      if (w) {
+        document.documentElement.lang = navigator.language.slice(0, 2)
+        document.getElementById('title').textContent = w[0]
+        document.getElementById('text').textContent = w[1]
+        document.getElementById('retry').textContent = w[2]
+      }
+      document.getElementById('retry').onclick = () => { location.href = window.Capacitor?.getServerUrl?.() || '/' }
+    </script>
+  </body>
+</html>

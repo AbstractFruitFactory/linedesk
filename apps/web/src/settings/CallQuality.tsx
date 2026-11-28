@@ -22,7 +22,7 @@ import { Badge } from '../ui/kit.tsx'
 import { SettingRow } from '../ui/SettingRow.tsx'
 import type { Draft } from './assistantDraft.ts'
 import { Section } from './fields.tsx'
-import { DEFAULT_CHOICE, levelName, levelPrice, pricePerMinute } from './levelModel.ts'
+import { DEFAULT_CHOICE, levelName, levelPrice, pricePerMinute, shownCentsPerMinute } from './levelModel.ts'
 import { useVoiceOptions } from './VoiceSettings.tsx'
 import { FoldOut } from '../ui/FoldOut.tsx'
 
@@ -69,7 +69,7 @@ export function levelSavedNote(
 ): string | null {
   if (level === savedLevel) return null
   const t = i18n().t
-  const cents = options?.levels.find(l => l.level === level)?.centsPerMinute
+  const cents = shownCentsPerMinute(options?.levels.find(l => l.level === level)?.centsPerMinute)
   return cents == null
     ? t('settings.voice.quality.savedLevel', { name, level: levelName(level) })
     : t('settings.voice.quality.savedPrice', { name, price: pricePerMinute(cents) })
@@ -110,7 +110,8 @@ export function CallQualitySettings({ picks, onChange, name, savedLevel }: Props
   // Raising above the saved level is for a workspace owner or admin; going back down is for anyone who edits.
   const locked = (l: CallQuality) => !options.mayRaise && raisesLevel(savedLevel, l)
   const anyLocked = options.levels.some(l => locked(l.level))
-  const price = current?.centsPerMinute == null ? null : pricePerMinute(current.centsPerMinute)
+  const cents = shownCentsPerMinute(current?.centsPerMinute)
+  const price = cents == null ? null : pricePerMinute(cents)
   const voiceChoices = current?.voiceModels[picks.voice.provider] ?? []
   const ownPicks = !!(picks.llm_model || picks.voice.model || picks.realtime_model)
   return (
