@@ -74,3 +74,21 @@ test("outbound instructions follow the assistant's AI disclosure: no AI in role 
   expect(open).not.toContain('say truthfully')
   expect(open).toContain('never claim to be human')
 })
+
+test('outbound closing: the assistant\'s own "anything else?" counts, so the next end_call hangs up (no silent turn)', async () => {
+  const { closingFlow, asksAnythingElse } = await import('./hang-up.ts')
+  const { spokenLines, languageCodes } = await import('@linedesk/actions')
+  // Production call_5d5865d25bd84158aa1f: the model asked it in its own words, then called end_call without words.
+  const flow = closingFlow()
+  flow.assistantSaid('a1', 'Für zwei Personen. Geht das?')
+  flow.assistantSaid('a2', 'Super, vielen Dank, dann bis 20 Uhr! Haben Sie sonst noch etwas?')
+  expect(flow.step(new Set(['a3']))).toBe('hang_up')
+  // Not asked yet: end_call asks first.
+  const early = closingFlow()
+  early.assistantSaid('a1', 'Ich rufe an, um einen Tisch zu reservieren. Ist das möglich?')
+  expect(early.step()).toBe('ask')
+  for (const code of languageCodes) {
+    const line = spokenLines(code).outboundAnythingElse
+    if (line) expect(asksAnythingElse(line), code).toBe(true)
+  }
+})
