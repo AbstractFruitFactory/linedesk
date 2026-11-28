@@ -20,7 +20,7 @@ import { transferTool } from './transfer-tool.ts'
  */
 /** end_call on an outbound call (LIN-873): it hangs up at once, the assistant has said goodbye in its own words. */
 export const OUTBOUND_END_CALL =
-  'End the call. Say a short goodbye first in the same response; it hangs up right away. Never in the same response as another tool.'
+  'End the call. The first call does not hang up: before it, say that everything is done on your side, thank the person and ask whether they have anything else. After they said they have nothing, say goodbye and call it again; then it hangs up. Never in the same response as another tool.'
 
 export function saving(opts: llm.ToolOptions): void {
   opts.ctx.disallowInterruptions()
@@ -128,7 +128,7 @@ export function assistantTools(
   api: ApiClient,
   call: CallSession,
   log: CallLog,
-  endCall: (toolReply: Reply) => string,
+  endCall: (toolReply: Reply, voicemail?: boolean) => string,
   flagUrgent: () => Promise<void>,
   transfer: Transfer,
   collect: CollectContext,
@@ -137,7 +137,18 @@ export function assistantTools(
   // An outbound call (LIN-873) asks only for what its goal needs: no messages, names, numbers, bookings or transfers.
   if (call.outbound)
     return {
-      end_call: llm.tool({ description: OUTBOUND_END_CALL, execute: async (_, { ctx }) => endCall(ctx.speechHandle) }),
+      end_call: llm.tool({
+        description: OUTBOUND_END_CALL,
+        parameters: z.object({
+          voicemail: z
+            .boolean()
+            .optional()
+            .describe(
+              'true when you reached a voicemail or answering machine and left your message: it hangs up at once.',
+            ),
+        }),
+        execute: async ({ voicemail }, { ctx }) => endCall(ctx.speechHandle, voicemail === true),
+      }),
     }
   return {
     // A slow tool gets a filler when the assistant said nothing before it (tool-filler.ts).

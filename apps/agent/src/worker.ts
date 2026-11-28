@@ -119,6 +119,7 @@ import {
   asksCaller,
   closingFlow,
   END_CALL_ASKED,
+  OUTBOUND_END_CALL_ASKED,
   END_CALL_ENDS,
   endRoom,
   ROOM_DELETE_TIMEOUT_MS,
@@ -606,7 +607,9 @@ async function converse(
       toolReply,
       said,
       // An outbound call: the assistant said goodbye in its own words (buildOutboundInstructions); no inbound "thanks for calling".
-      sayGoodbye: () => (call.outbound ? Promise.resolve() : sayLine(goodbyeLine())),
+      // Always a goodbye before the hang-up, unless the last words said one already (hangUpWithGoodbye); on an
+      // outbound call without "thanks for calling".
+      sayGoodbye: () => sayLine(call.outbound ? (lines().outboundGoodbye ?? lines().goodbye) : goodbyeLine()),
       stopListening: () => session.input.setAudioEnabled(false),
       callerSpeaking: () => session.userState === 'speaking',
       callerLastWords: () => callerSince,
@@ -622,10 +625,16 @@ async function converse(
       session.input.setAudioEnabled(true)
     })
   }
-  const endCall = (toolReply: Reply): string => {
+  let outboundClosingAsked = false
+  const endCall = (toolReply: Reply, voicemail = false): string => {
     if (ending || asking) return END_CALL_ASKED
-    // An outbound call ends when the goal is done: no "anything else?" (the person did not call with a request).
+    // An outbound call (LIN-873): the first end_call does not hang up; the assistant says everything is done on its side,
+    // thanks the person and asks whether they have anything else. The next one, after their answer, says goodbye and ends.
     if (call.outbound) {
+      if (!outboundClosingAsked && !voicemail) {
+        outboundClosingAsked = true
+        return OUTBOUND_END_CALL_ASKED
+      }
       hangUp(toolReply)
       return END_CALL_ENDS
     }
@@ -639,8 +648,10 @@ async function converse(
   // The assistant said it hangs up now (or wrote end_call) without the tool: the same flow.
   keepHangUpPromises(session, log, (id, said) => {
     if (ending || asking) return
-    if (call.outbound) hangUp(null, said)
-    else if (closing.step(new Set([id])) === 'ask') void askAnythingElse(null)
+    if (call.outbound) {
+      // Words that say it hangs up, before the person was asked whether they have anything else: the call goes on.
+      if (outboundClosingAsked) hangUp(null, said)
+    } else if (closing.step(new Set([id])) === 'ask') void askAnythingElse(null)
     else hangUp(null, said)
   })
   // After a warm transfer or a take-over the caller talks with a person and the assistant is out of it: neither silence on its
@@ -662,10 +673,9 @@ async function converse(
     },
     close: () => {
       log.record('system', 'Hung up after silence on the line')
-      // An outbound call: nobody to ask to call back; it ends after the reminder without the inbound closing line.
+      // An outbound call: nobody to ask to call back; it ends after the reminder with a goodbye, never in silence.
       if (call.outbound) {
-        session.input.setAudioEnabled(false)
-        deleteRoom()
+        lastLine(lines().outboundGoodbye ?? lines().goodbye)
         return
       }
       // The default closing line in the language spoken now (the reminder before it is too), not only in the main language.
