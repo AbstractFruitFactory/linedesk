@@ -72,6 +72,7 @@ describe('subscriptions', () => {
       publicKey: 'test-vapid-public-key',
       devices: [await pushDeviceId(endpoint)],
       summary: false,
+      native: { ios: false, android: false },
     })
     expect(JSON.stringify(push)).not.toContain('fcm.googleapis.com')
 

@@ -52,6 +52,7 @@ const expectedRights: Record<Right, readonly string[]> = {
     'notifications.get',
     'notifications.update',
     'push.subscribe',
+    'push.registerDevice',
     'push.unsubscribe',
     'starPrompt.answer',
     // Feedback to the Linedesk team (LIN-639): everyone in the workspace, and every key and MCP client.

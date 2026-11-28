@@ -979,6 +979,8 @@ function optionalSteps(groups: GroupStatus[]) {
     business: guideLines(recommendedProviders.business),
     // White-label partners' own addresses (Partner › Domain): off until this provider is set up.
     domains: [english.t('server.setupAgent.optional.domains'), ...guideLines(recommendedProviders.domains)],
+    // Push for the install's own iOS and Android app (LIN-874): Apple's key and Google's, each with its guide.
+    mobile: [...guideLines('apns'), ...guideLines('fcm')],
     apps: [
       ...guideLines(recommendedProviders.apps),
       'The OAuth app needs the redirect URI that providers_list gives (redirect_uris).',

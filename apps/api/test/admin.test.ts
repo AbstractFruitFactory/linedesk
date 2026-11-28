@@ -535,6 +535,7 @@ describe('provider keys', () => {
       apps: { provider: null, chosen: false },
       bot_check: { provider: null, chosen: false },
       domains: { provider: null, chosen: false },
+      mobile: { provider: null, chosen: false },
     })
 
     // Only OpenRouter is set up: it is used although OpenAI, the default, comes first in the registry.
@@ -845,10 +846,13 @@ describe('provider keys', () => {
       'gmail',
       'google',
       'microsoft',
+      'apple',
       'calendly',
       'calcom',
       'github',
       'oidc',
+      'apns',
+      'fcm',
       'google_places',
       'stripe',
       'hubspot',
