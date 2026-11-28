@@ -13,6 +13,7 @@ import {
   withCallLanguages,
   chatJson,
   createPipeline,
+  OUTBOUND_MIN_INTERRUPTION_WORDS,
   deepgramChoice,
   NOVA_MULTI_ENDPOINTING_MS,
   createRealtimePipeline,
@@ -687,4 +688,17 @@ test("AssemblyAI with Deepgram set up: a call in a language AssemblyAI can't und
   expect(
     callLanguagesOf({ main: 'en', mode: 'allowed', allowed: ['ko', 'pl'] }, elevenlabs, withDeepgram).others,
   ).toEqual(['ko', 'pl'])
+})
+
+test("on an outbound call one word does not interrupt the assistant; inbound keeps LiveKit's default (LIN-873)", async () => {
+  const stages = await configFromEnv({
+    DEEPGRAM_API_KEY: 'dg',
+    LLM_PROVIDER: 'openrouter',
+    OPENROUTER_API_KEY: 'or',
+    ELEVENLABS_API_KEY: 'el',
+  })
+  expect(OUTBOUND_MIN_INTERRUPTION_WORDS).toBe(2)
+  const outbound = createPipeline(stages, null, undefined, undefined, undefined, true)
+  expect(outbound.turnHandling?.interruption).toEqual({ minWords: OUTBOUND_MIN_INTERRUPTION_WORDS })
+  expect(createPipeline(stages).turnHandling?.interruption).toBeUndefined()
 })

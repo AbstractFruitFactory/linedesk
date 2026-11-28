@@ -51,10 +51,53 @@ test('outbound instructions: the goal, no inbound receptionist parts (messages, 
 
 test('the summary of an outbound call is told the goal and what the outcomes mean there', async () => {
   const { summarySystem } = await import('./summary.ts')
-  expect(summarySystem('en', 'Confirm the appointment.')).toMatch(
-    /^This was an outbound call: .*"Confirm the appointment\."/,
-  )
+  const system = summarySystem('en', 'Confirm the appointment.')
+  expect(system).toMatch(/^You summarize an outbound phone call.*"Confirm the appointment\."/)
+  expect(system).toContain('"outcome": one of answered, callback, hangup')
   expect(summarySystem('en')).toMatch(/^You summarize a phone call/)
+})
+
+test('the summary of an outbound call never calls the person phoned "the caller" (LIN-873)', async () => {
+  const { summarizeCall, summarySystem } = await import('./summary.ts')
+  // The assistant placed the call: the inbound text's "caller" would name the person phoned (production, 2026-11-28).
+  expect(summarySystem('de', 'Reserviere einen Tisch.')).not.toMatch(/caller(?!_name)/i)
+  expect(summarySystem('de', 'Reserviere einen Tisch.')).toContain('write "the person called"')
+  let request = ''
+  await summarizeCall(
+    [
+      { speaker: 'caller', text: 'Restaurant Kant, guten Tag.' },
+      { speaker: 'agent', text: 'Servus, ich würde gern einen Tisch reservieren.' },
+    ],
+    async (_system, user) => {
+      request = user
+      return JSON.stringify({ title: 't', summary: 's', outcome: 'answered', urgency: 'low' })
+    },
+    [],
+    'de',
+    { outboundGoal: 'Reserviere einen Tisch.' },
+  )
+  expect(request).toBe(
+    'Transcript:\nperson called: Restaurant Kant, guten Tag.\nassistant: Servus, ich würde gern einen Tisch reservieren.',
+  )
+})
+
+test('an outbound call that never connected says why it was not reached (LIN-873)', async () => {
+  const { notReachedReason, notReachedResult } = await import('./summary.ts')
+  expect(notReachedReason('SIP call failed: 486 Busy Here (unavailable)')).toBe('busy')
+  expect(notReachedReason('SIP call failed: 600 Busy Everywhere')).toBe('busy')
+  expect(notReachedReason('SIP call failed: 603 Decline')).toBe('declined')
+  expect(notReachedReason('SIP call failed: 480 Temporarily Unavailable')).toBe('noAnswer')
+  expect(notReachedReason('SIP call failed: 487 Request Terminated')).toBe('noAnswer')
+  expect(notReachedReason('twirp error deadline_exceeded')).toBe('noAnswer')
+  expect(notReachedReason('SIP call failed: 404 Not Found')).toBe('failed')
+  expect(notReachedReason('no outbound trunk: run setup-sip --outbound')).toBe('failed')
+  expect(notReachedResult('busy')).toEqual({
+    outcome: 'hangup',
+    urgency: 'low',
+    title: 'Not reached',
+    summary: 'Not reached: the line was busy.',
+  })
+  expect(notReachedResult('noAnswer').summary).toBe('Not reached: nobody answered.')
 })
 
 test("outbound instructions follow the assistant's AI disclosure: no AI in role or call for Don't mention", () => {

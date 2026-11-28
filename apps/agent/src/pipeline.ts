@@ -532,12 +532,21 @@ export const TTS_TEXT_TRANSFORMS: NonNullable<voice.AgentSessionOptions['ttsText
   spellCodesTransform,
 ]
 
+/**
+ * On an outbound call (LIN-873), a word or two the person says while the assistant speaks ("ja", "danke", "genau") is
+ * a sign of listening, not a turn: it takes this many words to interrupt the assistant. A shorter turn is not lost: it
+ * stays in the transcript and goes to the assistant with the person's next words. LiveKit counts the words of the
+ * turn so far (minWords); its false-interruption resume (on by default) only covers sound without words.
+ */
+export const OUTBOUND_MIN_INTERRUPTION_WORDS = 2
+
 export function createPipeline(
   config: AgentConfig,
   assistantVoice?: AssistantVoice | null,
   silenceFirstGapS = SILENCE_FIRST_GAP_DEFAULT_S,
   languages: CallLanguages = ENGLISH_CALL,
   speedPct = TALKING_SPEED_PCT_DEFAULT,
+  outbound = false,
 ): voice.AgentSessionOptions & { tts: CallVoice } {
   const sttTurns = sttDetectsTurns(config.stt, languages)
   return {
@@ -549,6 +558,7 @@ export function createPipeline(
       turnDetection: sttTurns ? 'stt' : undefined,
       endpointing: ENDPOINTING,
       preemptiveGeneration: { enabled: true },
+      ...(outbound ? { interruption: { minWords: OUTBOUND_MIN_INTERRUPTION_WORDS } } : {}),
     },
     // The caller counts as away after this much silence on both sides; the worker then asks whether they are still
     // there, and in the end says goodbye and hangs up (remindOnSilence in hang-up.ts).

@@ -7,6 +7,8 @@ import {
   type CollectedDetail,
   type CompleteJson,
   mergeToolResults,
+  type NotReachedReason,
+  notReachedResult,
   summarizeCall,
   type TranscriptLine,
   unsummarizedResult,
@@ -66,6 +68,8 @@ export class CallLog {
   timing: Omit<CallTimings, 'replies'> | null = null
   /** The first stage of the voice pipeline that failed on this call ("tts"); null while it works. */
   voiceFailed: VoiceStage | null = null
+  /** An outbound call that never connected (busy, not answered): why; null when the person picked up or on any other call. */
+  notReached: NotReachedReason | null = null
   private pending: Promise<unknown>[] = []
 
   private call: CallSession
@@ -125,12 +129,14 @@ export async function finishCall(
     country: call.country,
   })
   const summary =
-    silent && log.voiceFailed
-      ? voiceFailedResult(log.voiceFailed, call.teamLanguage)
-      : await summarizeWithRetry(call, log.lines, log, complete, callbackKnown, retry).catch(e => {
-          console.error(`could not summarize call ${call.callId}, finishing it without a summary: ${message(e)}`)
-          return unsummarizedResult(log.lines, log.messages, call.teamLanguage, log.details)
-        })
+    silent && log.notReached
+      ? notReachedResult(log.notReached, call.teamLanguage)
+      : silent && log.voiceFailed
+        ? voiceFailedResult(log.voiceFailed, call.teamLanguage)
+        : await summarizeWithRetry(call, log.lines, log, complete, callbackKnown, retry).catch(e => {
+            console.error(`could not summarize call ${call.callId}, finishing it without a summary: ${message(e)}`)
+            return unsummarizedResult(log.lines, log.messages, call.teamLanguage, log.details)
+          })
   const result = mergeToolResults(summary, log, callbackKnown, call.teamLanguage)
   // A silent call has no caller line to correct.
   const done = await withRetry(

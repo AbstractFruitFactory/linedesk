@@ -55,6 +55,8 @@ import {
   type CallSession,
 } from './call-session.ts'
 import { dialOutbound } from './outbound-dial.ts'
+import { type OpeningGate, openingGate } from './outbound-opening.ts'
+import { notReachedReason } from './summary.ts'
 import { ensurePaces, PACE_WAIT_MS } from './voice-pace.ts'
 import { earlyOrigin, livekitParticipants } from './early-origin.ts'
 import {
@@ -289,7 +291,10 @@ function reportVoiceFailure(room: Room, call: CallSession, log: CallLog, failure
   // No reason on the transcript: the first one may still be refined (below); the call's failure keeps the cause.
   const stage = voiceStageName(failure.stage, log.words)
   const stageName = `${stage[0]!.toLocaleUpperCase()}${stage.slice(1)}`
-  log.record('system', log.words.t('call.event.voiceFailed', { stage: stageName, provider: voiceProviderLabel(failure.provider) }))
+  log.record(
+    'system',
+    log.words.t('call.event.voiceFailed', { stage: stageName, provider: voiceProviderLabel(failure.provider) }),
+  )
   const show = (shown: VoiceFailure) =>
     void room.localParticipant?.setAttributes({ [VOICE_FAILURE_ATTRIBUTE]: JSON.stringify(shown) }).catch(() => {})
   show(failure)
@@ -426,7 +431,11 @@ async function converse(
     stages?.stt,
   )
   const speed = talkingSpeedOf(call.assistant)
-  const pipeline = stages && createPipeline(stages, call.assistant?.voice, silence.firstGapS, languages, speed)
+  const pipeline =
+    stages && createPipeline(stages, call.assistant?.voice, silence.firstGapS, languages, speed, !!call.outbound)
+  // An outbound call's first sentence waits for the end of the person's greeting (outbound-opening.ts); it starts
+  // counting at the pickup, which came before this. A realtime model answers their greeting itself.
+  const opening: OpeningGate | null = stages && call.outbound ? openingGate() : null
   // The realtime session (again after a reconnect), and the caller's finished turns in it, for the fixed lines.
   let realtimeSession: RealtimeEvents | null = null
   let callerTurns = 0
@@ -540,6 +549,13 @@ async function converse(
   }
   session.on(voice.AgentSessionEventTypes.AgentStateChanged, onSpeaking)
   recordConversation(session, log)
+  if (opening) {
+    session.on(voice.AgentSessionEventTypes.UserStateChanged, ({ newState }) =>
+      opening.speaking(newState === 'speaking'),
+    )
+    session.on(voice.AgentSessionEventTypes.UserInputTranscribed, () => opening.heard())
+    session.on(voice.AgentSessionEventTypes.Close, () => opening.close())
+  }
   const flagUrgent = callFlagger(api, call, log)
   keepUrgentPromises(session, flagUrgent, call.callId)
   logTurnMetrics(session, call.callId)
@@ -776,9 +792,10 @@ async function converse(
       }),
   }
   const filler = toolFiller(session, line => speak(line), { stillLine: () => lines().stillChecking })
+  // The person's greeting on an outbound call gets no reply of its own: the first sentence answers it (openingGate).
   const agent = new CallAgent(
     { instructions, tools: assistantTools(api, call, log, endCall, flagUrgent, transfer, collect, filler) },
-    filler.busy,
+    () => filler.busy() || opening?.takeTurn() === true,
   )
   switched.to = () => {
     const failed = (e: unknown) =>
@@ -923,7 +940,12 @@ async function converse(
       key,
       personalGreeting ? callerDetails : null,
       () => setup.mark('greeting queued'),
-      heard,
+      opening
+        ? async () => {
+            const [, reason] = await Promise.all([heard(), opening.ready])
+            setup.mark(`first sentence after ${reason}`)
+          }
+        : heard,
     ),
   )
 }
@@ -1187,7 +1209,9 @@ async function entry(ctx: JobContext) {
   ctx.addShutdownCallback(finishOnce)
   // Nobody answered the outbound call (no answer, busy, refused): it is filed with the reason, and the room closes.
   answered?.catch(async e => {
-    log.record('system', log.words.t('call.event.outboundNotAnswered', { reason: e instanceof Error ? e.message : String(e) }))
+    const reason = e instanceof Error ? e.message : String(e)
+    log.notReached = notReachedReason(reason)
+    log.record('system', log.words.t('call.event.outboundNotAnswered', { reason }))
     await finishOnce()
     await ctx.deleteRoom()
     ctx.shutdown('outbound call not answered')
