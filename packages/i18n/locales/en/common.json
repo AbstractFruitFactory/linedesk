@@ -133,7 +133,7 @@
   "plan.interval.month": "Monthly",
   "plan.interval.save": "Save {percent}%",
   "plan.interval.year": "Yearly",
-  "plan.managedOnWeb": "Your plan is managed on the web.",
+  "plan.managedOnWeb": "Not available in the app.",
   "plan.minutes": "{minutes} call minutes each month, then {perMinute} a minute",
   "plan.numbers": "{count, plural, one {A phone number} other {# phone numbers}}",
   "plan.perWorkspace": "per workspace",

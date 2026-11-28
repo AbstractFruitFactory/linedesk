@@ -1293,7 +1293,7 @@ export function StepAction({
   activatePartnerId?: string | null
 }) {
   const t = useT()
-  // The iOS and Android app starts no plan (LIN-874): the row says it is managed on the web, without a button or link.
+  // The iOS and Android app starts no plan (LIN-874): the row only says it is not available in the app, with no button, link or word about where.
   if (planRowInApp(step)) {
     if (step.state !== 'admin_only') return null
     return <span className="as-small">{t('common.plan.managedOnWeb')}</span>

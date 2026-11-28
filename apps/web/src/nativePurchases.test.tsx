@@ -91,9 +91,10 @@ describe('in the iOS and Android app', () => {
     const { web, app } = both(render)
     expect(web).toContain('Start your free trial')
     expect(web).toContain('$11')
-    expect(app).toContain('Your plan is managed on the web.')
+    expect(app).toContain('This workspace is not active yet.')
     expect(app).toContain('Check again')
-    for (const word of ['trial', 'Trial', '$', 'Checkout', 'card', 'http']) expect(app).not.toContain(word)
+    for (const word of ['trial', 'Trial', '$', 'Checkout', 'card', 'http', 'web', 'plan'])
+      expect(app).not.toContain(word)
   })
 })
 
