@@ -315,6 +315,7 @@
   "tabNotice.switchTo": "Switch to {workspace}",
   "tabNotice.switched.text": "Another account signed in on this browser in another tab. Changes made here were not sent as them.",
   "tabNotice.switched.title": "Someone else signed in",
+  "tabbar.label": "Main sections",
   "termsUpdate.accept": "Accept",
   "termsUpdate.changed": "The terms changed again while this was open. Read them again, then accept.",
   "termsUpdate.later": "Later",

@@ -270,7 +270,13 @@ export function InboxHead({
           onSwitch={assigneeTabs.includes(p.tab) ? p.onAssigneeViews : undefined}
         />
       ) : (
-        <Tabs tab={p.tab} setTab={p.setTab} counts={p.counts} />
+        <>
+          {/* Phones: the large title above the views, as in iPhone apps (mobile.css); the page's h1 is for screen readers. */}
+          <div className="ib-big" aria-hidden="true">
+            {t('shell.nav.inbox')}
+          </div>
+          <Tabs tab={p.tab} setTab={p.setTab} counts={p.counts} />
+        </>
       )}
       {p.search === null && p.trialEndsAt && <TrialStatus endsAt={p.trialEndsAt} />}
       {p.search === null && (

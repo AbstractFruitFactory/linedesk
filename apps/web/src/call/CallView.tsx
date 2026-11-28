@@ -77,10 +77,16 @@ function Bar({ call, index, count, menu, ...on }: BarProps) {
   return (
     <div className="cv-bar" role="toolbar" aria-label={t('call.bar.label')}>
       {menu}
+      {/* Phones: the call is a page pushed over the inbox, so the way back is "‹ Inbox" at the top left (mobile.css). */}
+      <button type="button" className="cv-back-phone" aria-label={t('call.bar.back')} onClick={on.onBack}>
+        <Icon name="left" size={22} />
+        <span>{t('shell.nav.inbox')}</span>
+      </button>
       <Button
         size="sm"
         variant="ghost"
         icon="left"
+        className="cv-back"
         title={t('common.withKey', { label: t('call.bar.back'), key: 'esc' })}
         aria-label={t('call.bar.back')}
         onClick={on.onBack}
@@ -89,6 +95,7 @@ function Bar({ call, index, count, menu, ...on }: BarProps) {
         size="sm"
         variant="ghost"
         icon="up"
+        className="cv-step"
         title={t('common.withKey', { label: t('call.bar.previous'), key: 'K' })}
         aria-label={t('call.bar.previous')}
         disabled={index <= 0}
@@ -98,6 +105,7 @@ function Bar({ call, index, count, menu, ...on }: BarProps) {
         size="sm"
         variant="ghost"
         icon="down"
+        className="cv-step"
         title={t('common.withKey', { label: t('call.bar.next'), key: 'J' })}
         aria-label={t('call.bar.next')}
         disabled={index >= count - 1}

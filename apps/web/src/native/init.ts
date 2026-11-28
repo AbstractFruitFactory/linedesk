@@ -23,7 +23,7 @@ const pageToOpen = (url: string) => {
  * Escape), then goes back in the app's history, and at the start puts the app in the background like other apps.
  */
 function onBack(canGoBack: boolean) {
-  const open = document.querySelector('[role="dialog"], [role="menu"], [role="listbox"], .nav-drawer.is-open')
+  const open = document.querySelector('[role="dialog"], [role="menu"], [role="listbox"], .app.nav-open')
   if (open) {
     document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     return

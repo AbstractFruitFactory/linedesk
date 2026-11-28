@@ -19,6 +19,7 @@ import { preloadLiveKit } from './call/livekit.ts'
 import { togglePlayback } from './call/playback.ts'
 import { assignGroups, assigneeViewGroups } from './inbox/assign.ts'
 import { Inbox } from './inbox/Inbox.tsx'
+import { TabBar } from './shell/TabBar.tsx'
 import type { ReminderOption } from './inbox/remind.ts'
 import { useSelection } from './inbox/selection.ts'
 import { useCallActions } from './inbox/useCallActions.ts'
@@ -30,6 +31,7 @@ import {
   callTitle,
   dial,
   type InboxTab,
+  splits,
   tabOf,
   visibleSplits,
 } from './inbox-model.ts'
@@ -667,6 +669,7 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
         'app',
         navDocked ? 'nav-docked' : navOpen && 'nav-open',
         navDocked && navCollapsed && 'nav-collapsed',
+        !openCall && 'has-tabbar',
       )}
     >
       <Nav
@@ -856,6 +859,18 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
           </div>
         )}
         <SyncBar />
+        {!openCall && (
+          <TabBar
+            route={nav.route}
+            onInbox={nav.route === 'calls' && (splits as readonly InboxTab[]).includes(tab)}
+            unreadCount={view.unreadNeedsYou}
+            onInboxTab={() => {
+              if (nav.route === 'calls' && tab === 'you')
+                document.querySelector('.ib-list')?.scrollTo({ top: 0, behavior: 'smooth' })
+              else view.setTab('you')
+            }}
+          />
+        )}
         {asksNameIn(me) && <AskName impersonating={!!me.impersonation} />}
       </main>
       <Overlays

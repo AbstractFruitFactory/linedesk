@@ -16,6 +16,7 @@ import { callHash } from '../shell/useRoute.ts'
 import { useT } from '@linedesk/i18n/react'
 import { i18n } from '../i18n/index.tsx'
 import { MissingInfoFlags, missingInfoOf, missingInfoText } from '../call/MissingInfo.tsx'
+import { useSwipe } from './useSwipe.ts'
 
 /** The inbox passes them all; a call list elsewhere (a contact's calls) only those it offers. */
 export type RowHandlers = {
@@ -286,6 +287,12 @@ export const Row = memo(function Row({
   const live = call.status === 'live'
   const done = call.inbox_state === 'done'
   const reminded = tabOf(call) === 'reminders'
+  const swipe = useSwipe(!!on.onToggleDone && !live)
+  const swiped = (run: () => void) => (e: MouseEvent) => {
+    e.stopPropagation()
+    swipe.close()
+    run()
+  }
   return (
     <div
       ref={measure}
@@ -305,8 +312,13 @@ export const Row = memo(function Row({
         selected && 'is-selected',
         (unread || live) && 'unread',
         done && search !== null && 'is-done',
+        swipe.className,
       )}
-      onClick={() => on.onOpen?.(call)}
+      style={swipe.style}
+      {...swipe.handlers}
+      onClick={() => {
+        if (!swipe.takeClick()) on.onOpen?.(call)
+      }}
       onMouseMove={() => {
         if (!isCursor) on.onHover?.(call)
       }}
@@ -423,6 +435,27 @@ export const Row = memo(function Row({
           />
         )}
       </span>
+      {swipe.shown && (
+        <span className="r-swipe">
+          {reminded
+            ? on.onClearReminder && (
+                <button type="button" className="r-swipe-remind" onClick={swiped(() => on.onClearReminder!(call))}>
+                  <Icon name="restart" size={20} />
+                  {t('inbox.goLive.clearReminder')}
+                </button>
+              )
+            : on.onRemind && (
+                <button type="button" className="r-swipe-remind" onClick={swiped(() => on.onRemind!(call))}>
+                  <Icon name="clock" size={20} />
+                  {t('inbox.action.remind')}
+                </button>
+              )}
+          <button type="button" className="r-swipe-done" onClick={swiped(() => on.onToggleDone!(call))}>
+            <Icon name={done ? 'restart' : 'check'} size={20} />
+            {done ? t('inbox.action.notDone') : t('inbox.action.done')}
+          </button>
+        </span>
+      )}
     </div>
   )
 })
