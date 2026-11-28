@@ -55,6 +55,7 @@ import {
   type CallSession,
 } from './call-session.ts'
 import { dialOutbound } from './outbound-dial.ts'
+import { ensurePaces, PACE_WAIT_MS } from './voice-pace.ts'
 import { earlyOrigin, livekitParticipants } from './early-origin.ts'
 import {
   type AgentConfig,
@@ -92,6 +93,7 @@ import {
   realtimeLine,
   spokeWithBackup,
   ttsFor,
+  ttsModelOf,
   realtimeRepliesEvent,
   type RealtimeEvents,
   summaryLlm,
@@ -1083,6 +1085,18 @@ async function entry(ctx: JobContext) {
   )
   if (isRealtime(config))
     console.log(`call ${registered.callId}: realtime model ${config.realtime.model}, voice ${config.realtime.voice}`)
+  // The voice's pace, measured once (voice-pace.ts): a voice not measured yet waits a moment, then speaks as before.
+  const stagesOfCall = isRealtime(config) ? config.stages : config
+  if (stagesOfCall?.tts.provider === 'elevenlabs') {
+    const language = mainLanguageOf(registered.assistant?.languages)
+    const voiceTts = ttsFor(stagesOfCall.tts, registered.assistant?.voice, language)
+    if (voiceTts.provider === 'elevenlabs')
+      await within(
+        ensurePaces({ apiKey: voiceTts.apiKey, voiceId: voiceTts.voiceId, model: ttsModelOf(voiceTts), language }),
+        PACE_WAIT_MS,
+        null,
+      )
+  }
   const recorder = livekitRecorder(
     config.recording,
     process.env,

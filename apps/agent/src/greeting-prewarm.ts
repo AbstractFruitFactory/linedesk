@@ -10,7 +10,8 @@ import type { ApiClient } from './api-client.ts'
 import { type BusinessHours, inMainLanguage, withWorkspaceLanguage } from './call-session.ts'
 import { type CallConfig, configForAssistant, isRealtime, pipelineOfAssistant } from './config.ts'
 import { createGreetingCache, greetingKey, synthesize } from './greeting-cache.ts'
-import { createTts, greetingVoice, spokeWithBackup, talkingSpeedOf } from './pipeline.ts'
+import { createTts, greetingVoice, spokeWithBackup, talkingSpeedOf, ttsFor, ttsModelOf } from './pipeline.ts'
+import { ensurePaces } from './voice-pace.ts'
 import { forHours } from './prompt.ts'
 
 /**
@@ -83,6 +84,16 @@ export async function prewarmGreetings(
     const body = (await api.greetings()) as { greetings?: GreetingEntry[] } | null
     const entries = body?.greetings ?? []
     if (!entries.length) return
+    // Every assistant's voice pace (voice-pace.ts), so its calls and greetings speak at the uniform pace at once.
+    const paceConfig = await loadConfig()
+    for (const entry of entries) {
+      const config = paceConfig
+      if (isRealtime(config) || config.tts.provider !== 'elevenlabs') continue
+      const language = mainLanguageOf(entry.assistant.languages)
+      const tts = ttsFor(config.tts, entry.assistant.voice, language)
+      if (tts.provider === 'elevenlabs')
+        await ensurePaces({ apiKey: tts.apiKey, voiceId: tts.voiceId, model: ttsModelOf(tts), language })
+    }
     const missing = []
     for (const greeting of greetingsToMake(entries, await loadConfig()))
       if (!cache.has(greeting.key)) missing.push(greeting)
