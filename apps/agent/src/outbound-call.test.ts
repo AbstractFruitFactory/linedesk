@@ -56,3 +56,21 @@ test('the summary of an outbound call is told the goal and what the outcomes mea
   )
   expect(summarySystem('en')).toMatch(/^You summarize a phone call/)
 })
+
+test("outbound instructions follow the assistant's AI disclosure: no AI in role or call for Don't mention", () => {
+  const goal = { to: '+15035550123', goal: 'Book a table for two at eight.' }
+  const asAi = buildOutboundInstructions({ name: 'Maya', ai_disclosure: 'at_start' } as never, goal)
+  expect(asAi).toContain('You are Maya, an AI assistant, on a phone call')
+  expect(asAi).toContain('say it in your next reply')
+  for (const mode of ['never', 'when_asked'] as const) {
+    const text = buildOutboundInstructions({ name: 'Maya', ai_disclosure: mode } as never, goal)
+    expect(text).toContain('You are Maya on a phone call')
+    expect(text).toContain('Do not bring up on your own that you are an AI.')
+    expect(text).not.toContain('say it in your next reply')
+    expect(text).toContain('When asked, say truthfully that you are an AI assistant; never claim to be human.')
+  }
+  const open = buildOutboundInstructions({ name: 'Maya', ai_disclosure: 'never_confirm' } as never, goal)
+  expect(open).toContain("don't confirm or deny it")
+  expect(open).not.toContain('say truthfully')
+  expect(open).toContain('never claim to be human')
+})
