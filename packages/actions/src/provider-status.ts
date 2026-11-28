@@ -26,6 +26,7 @@ export const providerGroupIds = [
   'recording',
   'business',
   'domains',
+  'mobile',
   'billing',
 ] as const
 export type ProviderGroupId = (typeof providerGroupIds)[number]
@@ -123,6 +124,13 @@ export const providerGroups: readonly ProviderGroupSpec[] = [
     needed: false,
     categories: ['domains'],
     whyKey: msg('admin.provider.group.domains.why'),
+  },
+  {
+    id: 'mobile',
+    labelKey: msg('admin.provider.group.mobile.label'),
+    needed: false,
+    categories: ['mobile'],
+    whyKey: msg('admin.provider.group.mobile.why'),
   },
   {
     id: 'billing',
@@ -535,6 +543,8 @@ export function statusGroups(input: StatusInput, words: Words = english): Status
         const used = inUse('domains')
         return used ? fromLine(used) : empty('off')
       }
+      case 'mobile':
+        return several(configured(providersIn('mobile')))
       case 'billing': {
         const used = inUse('billing')
         return used ? fromLine(used) : empty('off')

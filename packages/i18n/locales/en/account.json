@@ -140,6 +140,7 @@
   "nav.security.description": "Sign-in methods, passkeys, password and sessions",
   "nav.security.label": "Sign-in & security",
   "notify.blocked": "Blocked by the browser. Allow notifications for this site, then try again.",
+  "notify.callsChannel": "Calls",
   "notify.card.assigned": "an email when a call is assigned to you",
   "notify.card.deviceOpen": "notifications on this device while {brand} is open",
   "notify.card.devicePush": "push notifications on this device",

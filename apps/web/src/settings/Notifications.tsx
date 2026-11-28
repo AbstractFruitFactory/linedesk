@@ -7,7 +7,9 @@ import { T, useT } from '@linedesk/i18n/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { brandName } from '../brand.ts'
 import { i18n } from '../i18n/index.tsx'
-import { currentSubscription, pushSupport, subscribeThisBrowser, thisDeviceId } from '../push.ts'
+import { nativePlatform } from '../native/platform.ts'
+import { registerNativePush } from '../native/push.ts'
+import { currentEndpoint, pushSupport, subscribeThisBrowser, thisDeviceId } from '../push.ts'
 import {
   browserNotificationsSupported,
   setNotificationSettings,
@@ -30,12 +32,18 @@ export const WhoHearsLine = () => <T k="account.notify.oneplace" values={{ link:
 
 const blockedText = () => i18n().t('account.notify.blocked')
 
+/** Whether this server can push here: to this browser (Web Push key), or in the app to this kind of phone. */
+const serverPushes = (push: Pick<NotificationSettingsData['push'], 'publicKey' | 'native'>) => {
+  const platform = nativePlatform()
+  return platform ? push.native?.[platform] === true : !!push.publicKey
+}
+
 /** Why push cannot be turned on here, or null when it can. */
-export function pushBlocker(publicKey: string | null): string | null {
+export function pushBlocker(push: Pick<NotificationSettingsData['push'], 'publicKey' | 'native'>): string | null {
   const support = pushSupport()
   if (support === 'ios-needs-install') return i18n().t('account.notify.iosInstall', { brand: brandName() })
   if (support === 'unsupported') return i18n().t('account.notify.pushUnsupported')
-  if (!publicKey) return i18n().t('account.notify.pushNotSetUp')
+  if (!serverPushes(push)) return i18n().t('account.notify.pushNotSetUp')
   return null
 }
 
@@ -63,9 +71,23 @@ export async function turnOnPush(
   settings: NotificationSettingsData,
   run: (name: string, input: object) => unknown,
 ): Promise<{ id: string | null; note: string | null }> {
-  if (!settings.push.publicKey) return { id: null, note: pushBlocker(null) }
+  const blocked = pushBlocker(settings.push)
+  if (blocked) return { id: null, note: blocked }
   try {
-    const subscription = await subscribeThisBrowser(settings.push.publicKey)
+    if (nativePlatform()) {
+      // The app: Apple's or Google's device token (native/push.ts), registered like a browser's subscription.
+      const device = await registerNativePush(i18n().t('account.notify.callsChannel'))
+      if (device === 'denied') return { id: null, note: blockedText() }
+      const id = await thisDeviceId()
+      if (id)
+        setNotificationSettings({
+          ...settings,
+          push: { ...settings.push, devices: [...settings.push.devices.filter(d => d !== id), id] },
+        })
+      void run('push.registerDevice', device)
+      return { id, note: null }
+    }
+    const subscription = await subscribeThisBrowser(settings.push.publicKey!)
     if (subscription === 'denied') return { id: null, note: blockedText() }
     const id = await thisDeviceId()
     if (id)
@@ -89,12 +111,12 @@ export async function turnOffPush(
   deviceId: string | null,
   run: (name: string, input: object) => unknown,
 ) {
-  const subscription = await currentSubscription()
+  const endpoint = await currentEndpoint()
   setNotificationSettings({
     ...settings,
     push: { ...settings.push, devices: settings.push.devices.filter(d => d !== deviceId) },
   })
-  if (subscription) void run('push.unsubscribe', { endpoint: subscription.endpoint })
+  if (endpoint) void run('push.unsubscribe', { endpoint })
 }
 
 /** Sets the member's own in-tab setting (the fallback where push cannot work); applies at once, saved through the outbox. */
@@ -119,7 +141,7 @@ export function useDeviceNotifications(settings: NotificationSettingsData) {
   const device = useThisDevice(settings.push.devices)
   const [permission, askPermission] = useNotificationPermission()
   const [busyNote, setBusyNote] = useState<string | null>(null)
-  const viaPush = pushBlocker(settings.push.publicKey) === null
+  const viaPush = pushBlocker(settings.push) === null
   const granted = permission === 'granted'
   const on = granted && (viaPush ? device.on : settings.effective.browser)
   const unavailable = permission === 'denied' || permission === 'unsupported' || permission === 'ios-needs-install'
@@ -132,7 +154,8 @@ export function useDeviceNotifications(settings: NotificationSettingsData) {
       return
     }
     await askPermission()
-    if (!browserNotificationsSupported() || Notification.permission !== 'granted') return
+    // The app asks the phone itself when it registers (turnOnPush); a browser has answered by now.
+    if (!nativePlatform() && (!browserNotificationsSupported() || Notification.permission !== 'granted')) return
     if (!viaPush) return setOwnBrowser(settings, true, run)
     // Registering with the browser's push service can take a while the first time.
     setBusyNote(t('account.notify.turningOn'))

@@ -255,6 +255,7 @@ const all = [
   notifications.notificationsUpdate,
   notifications.notificationsSetDefaults,
   notifications.pushSubscribe,
+  notifications.pushRegisterDevice,
   notifications.pushUnsubscribe,
   star.starPromptAnswer,
   feedback.feedbackSend,

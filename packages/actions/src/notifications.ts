@@ -14,7 +14,16 @@ export type ChangedBy = { name: string; at: string }
  * install), `devices` the ids (pushDeviceId) of the browsers that get pushes in this workspace,
  * `summary` whether a push says what the call was about.
  */
-export type PushSettings = { publicKey: string | null; devices: string[]; summary: boolean }
+/**
+ * `publicKey`: Web Push's key (null: no push for browsers). `native`: whether the Linedesk app can get pushes on iOS
+ * (APNs) and Android (FCM) on this server (absent from an older server).
+ */
+export type PushSettings = {
+  publicKey: string | null
+  native?: { ios: boolean; android: boolean }
+  devices: string[]
+  summary: boolean
+}
 
 /** `data` of `notifications.get`: what applies to the caller, their own choices (null: the default), and the defaults. */
 export type NotificationSettingsData = {
@@ -115,11 +124,42 @@ export const pushSubscribe = defineAction({
   sensitive: ['endpoint', 'keys'],
 })
 
+// The Linedesk app (iOS, Android: apps/mobile) gets its pushes from Apple (APNs) and Google (FCM) instead: a device
+// token per app install, stored like a browser's endpoint as `apns:<token>` or `fcm:<token>` (no keys). Whoever has a
+// token can have pushes sent to that phone, so it is just as sensitive.
+/** An APNs device token (hex), or an FCM registration token. */
+const APNS_TOKEN = /^[0-9a-f]{64,200}$/i
+const FCM_TOKEN = /^[A-Za-z0-9_:-]{20,4096}$/
+
+/** The endpoint a native device is stored under: `apns:<token>` (iOS) or `fcm:<token>` (Android). */
+export const nativePushEndpoint = (platform: 'ios' | 'android', token: string) =>
+  platform === 'ios' ? `apns:${token.toLowerCase()}` : `fcm:${token}`
+
+/** Whether an endpoint is a native app's device (not a browser's push service). */
+export const isNativePushEndpoint = (endpoint: string) =>
+  (endpoint.startsWith('apns:') && APNS_TOKEN.test(endpoint.slice(5))) ||
+  (endpoint.startsWith('fcm:') && FCM_TOKEN.test(endpoint.slice(4)))
+
+export const pushRegisterDevice = defineAction({
+  name: 'push.registerDevice',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description: 'Get push notifications for new calls in this workspace in the Linedesk app on this phone.',
+  input: z
+    .object({ platform: z.enum(['ios', 'android']), token: z.string().max(4096) })
+    .refine(i => (i.platform === 'ios' ? APNS_TOKEN : FCM_TOKEN).test(i.token)),
+  permission: 'call:read',
+  sensitive: ['token'],
+})
+
 export const pushUnsubscribe = defineAction({
   name: 'push.unsubscribe',
   description:
     'Stop push notifications on this browser: in this workspace, or with `everywhere` in all of yours (sign-out).',
-  input: z.object({ endpoint: pushEndpoint, everywhere: z.boolean().optional() }),
+  input: z.object({
+    // i18n-ignore: an input check for the app's own request, never shown to a person
+    endpoint: z.union([pushEndpoint, z.string().max(4096).refine(isNativePushEndpoint, 'not a device')]),
+    everywhere: z.boolean().optional(),
+  }),
   permission: 'call:read',
   sensitive: ['endpoint'],
 })

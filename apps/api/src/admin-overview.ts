@@ -72,6 +72,8 @@ export const pricePerMinute: Record<ProviderName, number> = {
   turnstile: 0,
   // Partner addresses cost per custom hostname a month, not per call minute.
   cloudflare_saas: 0,
+  apns: 0,
+  fcm: 0,
 }
 
 /** After-call transcription, per minute of the recording (only the picked service runs). */
@@ -160,6 +162,7 @@ async function activeRates(tx: Tx): Promise<ActiveRate[]> {
     'apps',
     'bot_check',
     'domains',
+    'mobile',
     ...((await realtimeInUse(tx)) ? ['stt', 'llm', 'tts'] : ['realtime']),
   ]
   for (const category of categoryNames.filter(c => !skipped.includes(c))) {

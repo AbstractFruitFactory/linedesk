@@ -195,6 +195,16 @@ export const providerMeta: Record<ProviderName, Meta> = {
     keysUrl: 'https://github.com/settings/developers',
   },
   oidc: { mark: { icon: 'shield' }, blurb: msg('admin.provider.blurb.oidc') },
+  apns: {
+    mark: { icon: 'bell' },
+    blurb: msg('admin.provider.blurb.apns'),
+    keysUrl: 'https://developer.apple.com/account/resources/authkeys/list',
+  },
+  fcm: {
+    mark: { icon: 'bell' },
+    blurb: msg('admin.provider.blurb.fcm'),
+    keysUrl: 'https://console.firebase.google.com/',
+  },
 }
 
 /**

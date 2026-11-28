@@ -23,6 +23,7 @@ import {
 import { LIVE_KEYS_REFUSED, liveKeysAllowed, loadBillingProvider, stripeKeyMode } from '@linedesk/billing'
 import { JOBBER_API, JOBBER_CLIENT_REFUSED, ZOHO_CLIENT_REFUSED, ZOHO_DATA_CENTERS } from '@linedesk/connectors'
 import { msg } from '@linedesk/i18n'
+import { probeApns, probeFcm, readApnsConfig, readFcmConfig } from './native-push.ts'
 import { smtpCheck } from './email.ts'
 import { ResendError, resendKeyCheck } from './email-resend.ts'
 import { isMailService, type MailService, mailConnectionOf } from './email-services.ts'
@@ -544,6 +545,46 @@ const zoho: Check = async (values, http) => {
   return warning('unknown', said('server.api.providerTest.answered', { provider: label, status: res.status }))
 }
 
+// The app's push keys (native-push.ts): a push to a made-up device, which Apple and Google refuse only after the keys.
+const apns: Check = async values => {
+  const config = (() => {
+    try {
+      return readApnsConfig({
+        APNS_KEY_P8: values.key,
+        APNS_KEY_ID: values.key_id,
+        APNS_TEAM_ID: values.team_id,
+        APNS_BUNDLE_ID: values.bundle_id,
+      })
+    } catch {
+      return null
+    }
+  })()
+  if (!config) return error('config', said('server.api.providerTest.apns.key'))
+  try {
+    const answer = await probeApns(config, TIMEOUT_MS)
+    if (answer === 'ok') return ok()
+    if (answer === 'auth') return error('auth', said('server.api.providerTest.apns.key'))
+    if (answer === 'topic') return error('config', said('server.api.providerTest.apns.bundle'))
+    return error('unknown', said('server.api.providerTest.apns.answered', { reason: answer }))
+  } catch {
+    return error('network', said('server.api.providerTest.apns.unreachable'))
+  }
+}
+
+const fcm: Check = async values => {
+  const config = readFcmConfig({ FCM_SERVICE_ACCOUNT_JSON: values.service_account })
+  if (!config) return error('config', said('server.api.providerTest.fcm.file'))
+  try {
+    const answer = await probeFcm(config, TIMEOUT_MS)
+    if (answer === 'ok') return ok()
+    if (answer === 'auth') return error('auth', said('server.api.providerTest.fcm.file'))
+    if (answer === 'project') return error('config', said('server.api.providerTest.fcm.project'))
+    return error('unknown', said('server.api.providerTest.fcm.answered', { status: answer }))
+  } catch {
+    return error('network', said('server.api.providerTest.fcm.unreachable'))
+  }
+}
+
 // Shopify's token endpoint lives on each shop's own domain, so without a shop nothing can test the client secret: only
 // the client ID's form is checked here, the keys themselves when the first business connects.
 const shopify: Check = async values => {
@@ -577,6 +618,8 @@ const checks: Record<HttpProvider, Check> = {
   zoho,
   turnstile,
   cloudflare_saas: cloudflareSaas,
+  apns,
+  fcm,
 }
 
 // --- Billing ------------------------------------------------------------------------------------

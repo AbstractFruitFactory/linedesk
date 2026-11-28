@@ -24,6 +24,7 @@ export type ProviderCategory =
   | 'apps'
   | 'bot_check'
   | 'domains'
+  | 'mobile'
 export const providerCategoryKeys: Record<ProviderCategory, MessageKey> = {
   telephony: msg('admin.provider.category.telephony'),
   stt: msg('admin.provider.category.stt'),
@@ -38,6 +39,7 @@ export const providerCategoryKeys: Record<ProviderCategory, MessageKey> = {
   apps: msg('admin.provider.category.apps'),
   bot_check: msg('admin.provider.category.botCheck'),
   domains: msg('admin.provider.category.domains'),
+  mobile: msg('admin.provider.category.mobile'),
 }
 /** A category's name ("Speech to text") in the reader's words; English for the setup MCP and the CLI. */
 export const providerCategoryLabel = (category: ProviderCategory, words: Words = english) =>
@@ -380,6 +382,24 @@ const guides = {
     ],
     cost: 'Free. Cal.com cloud only (cal.com), not a self-hosted Cal.com.',
   },
+  apns: {
+    url: 'https://developer.apple.com/account/resources/authkeys/list',
+    stepKeys: [
+      msg('admin.provider.guide.apns.step1'),
+      msg('admin.provider.guide.apns.step2'),
+      msg('admin.provider.guide.apns.step3'),
+    ],
+    costKey: msg('admin.provider.guide.apns.cost'),
+  },
+  fcm: {
+    url: 'https://console.firebase.google.com/',
+    stepKeys: [
+      msg('admin.provider.guide.fcm.step1'),
+      msg('admin.provider.guide.fcm.step2'),
+      msg('admin.provider.guide.fcm.step3'),
+    ],
+    costKey: msg('admin.provider.guide.fcm.cost'),
+  },
   github: {
     url: 'https://github.com/settings/developers',
     steps: [
@@ -501,6 +521,7 @@ export const recommendedProviders: Record<ProviderCategory, ProviderName> = {
   apps: 'hubspot',
   bot_check: 'turnstile',
   domains: 'cloudflare_saas',
+  mobile: 'apns',
 }
 
 /**
@@ -1031,6 +1052,34 @@ export const providers = {
       },
     },
     help: 'Okta, Microsoft Entra, Keycloak, Authentik or any OpenID Connect provider. It must send email_verified only for verified addresses; for one that sends none, list the email domains it owns.',
+  },
+  // Push to the install's own iOS and Android app (apps/mobile; apps/api/src/native-push.ts). Browsers need none.
+  apns: {
+    // i18n-ignore: a product name in the English-only provider registry, like every other provider label here
+    label: 'Apple Push Notifications',
+    category: 'mobile',
+    guide: guides.apns,
+    fields: {
+      key: { labelKey: msg('admin.provider.field.apnsKey'), env: 'APNS_KEY_P8', secret: true },
+      key_id: { labelKey: msg('admin.provider.field.keyId'), env: 'APNS_KEY_ID', secret: false },
+      team_id: { labelKey: msg('admin.provider.field.teamId'), env: 'APNS_TEAM_ID', secret: false },
+      bundle_id: { labelKey: msg('admin.provider.field.iosBundleIdApp'), env: 'APNS_BUNDLE_ID', secret: false },
+    },
+    helpKey: msg('admin.provider.help.apns'),
+  },
+  fcm: {
+    // i18n-ignore: a product name in the English-only provider registry, like every other provider label here
+    label: 'Firebase Cloud Messaging',
+    category: 'mobile',
+    guide: guides.fcm,
+    fields: {
+      service_account: {
+        labelKey: msg('admin.provider.field.fcmServiceAccount'),
+        env: 'FCM_SERVICE_ACCOUNT_JSON',
+        secret: true,
+      },
+    },
+    helpKey: msg('admin.provider.help.fcm'),
   },
   // Business lookup: onboarding finds the business's listing (address, phone, hours, website, category) by name and
   // city. Optional: without it the owner types the name and website. Called only from the API (business.search).

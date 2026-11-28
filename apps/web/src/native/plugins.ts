@@ -63,3 +63,20 @@ export interface KeyboardPlugin {
   ): Promise<Listener>
 }
 export const Keyboard = registerPlugin<KeyboardPlugin>('Keyboard')
+
+/** @capacitor/push-notifications */
+export interface PushNotificationsPlugin {
+  checkPermissions(): Promise<{ receive: string }>
+  requestPermissions(): Promise<{ receive: string }>
+  register(): Promise<void>
+  unregister(): Promise<void>
+  createChannel(channel: { id: string; name: string; importance?: number; visibility?: number }): Promise<void>
+  addListener(event: 'registration', fn: (token: { value: string }) => void): Promise<Listener>
+  addListener(event: 'registrationError', fn: (e: { error: string }) => void): Promise<Listener>
+  addListener(
+    event: 'pushNotificationActionPerformed',
+    fn: (action: { notification: { data?: unknown } }) => void,
+  ): Promise<Listener>
+  removeAllListeners(): Promise<void>
+}
+export const PushNotifications = registerPlugin<PushNotificationsPlugin>('PushNotifications')

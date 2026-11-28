@@ -5,7 +5,13 @@
 // The payload is minimal: who called, and only for members who opted in, one line on what about.
 // Never a transcript. VAPID keys are made and stored on the first start (instance-env.ts); VAPID_* on the server win.
 import { Agent } from 'node:https'
-import { isPushServiceUrl, type PushSettings, pushDeviceId } from '@linedesk/actions'
+import {
+  isNativePushEndpoint,
+  isPushServiceUrl,
+  nativePushEndpoint,
+  type PushSettings,
+  pushDeviceId,
+} from '@linedesk/actions'
 import { calls, contacts, member, member_notification_settings, push_subscriptions, type Tx, user } from '@linedesk/db'
 import type { Call } from '@linedesk/db/types'
 import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm'
@@ -17,6 +23,7 @@ import { assignedPushText, callPushTitle } from './emails/push-text.ts'
 import type { EmailLocale } from './emails/templates.ts'
 import { type Handler, Forbidden, Reject } from './handler-context.ts'
 import { createRateLimiter } from './rate-limit.ts'
+import { type NativePushConfigs, type NativeSender, nativePushConfigs, sendNative } from './native-push.ts'
 import { publicLookup } from './webhooks.ts'
 
 type Env = Record<string, string | undefined>
@@ -87,6 +94,12 @@ export function pushSenderFromEnv(env: Env = process.env): PushSender {
       }
     },
   }
+}
+
+let nativeSender: NativeSender = sendNative
+/** For tests: another sender for the app's devices (null: the real one). */
+export const setNativeSender = (sender: NativeSender | null) => {
+  nativeSender = sender ?? sendNative
 }
 
 let defaultSender: PushSender | null = null
@@ -184,6 +197,7 @@ type Recipient = Awaited<ReturnType<typeof pushRecipients>>[number]
 async function deliver(
   tx: Tx,
   sender: PushSender,
+  native: NativePushConfigs,
   call: Call,
   recipients: Recipient[],
   payloadFor: (r: Recipient) => PushPayload,
@@ -193,8 +207,12 @@ async function deliver(
   const gone: string[] = []
   await inParallel(recipients, concurrency, async r => {
     const target = { endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }
+    // The app's phones (APNs, FCM: native-push.ts) by their endpoint; browsers through Web Push.
+    const send = isNativePushEndpoint(r.endpoint)
+      ? nativeSender(native, r.endpoint, payloadFor(r))
+      : sender.send(target, payloadFor(r))
     try {
-      if ((await withTimeout(sender.send(target, payloadFor(r)), timeoutMs)) === 'sent') result.sent++
+      if ((await withTimeout(send, timeoutMs)) === 'sent') result.sent++
       else gone.push(r.endpoint)
     } catch (e) {
       result.failed++
@@ -206,10 +224,15 @@ async function deliver(
   return result
 }
 
-/** The call a push is about, or why none goes out. */
-async function pushableCall(tx: Tx, sender: PushSender, callId: string): Promise<Call | PushResult> {
+/** The call a push is about, or why none goes out (no way to push at all: no Web Push and no app keys). */
+async function pushableCall(
+  tx: Tx,
+  sender: PushSender,
+  native: NativePushConfigs,
+  callId: string,
+): Promise<Call | PushResult> {
   const none: PushResult = { sent: 0, gone: 0, failed: 0 }
-  if (!sender.publicKey) return { ...none, skipped: 'off' }
+  if (!sender.publicKey && !native.apns && !native.fcm) return { ...none, skipped: 'off' }
   const [call] = await tx.select().from(calls).where(eq(calls.id, callId))
   if (!call || call.deleted_at) return { ...none, skipped: 'missing' }
   if (call.source === 'test') return { ...none, skipped: 'test' }
@@ -228,13 +251,15 @@ export async function notifyCallPush(
   kind: PushKind,
   options: SendOptions = {},
 ): Promise<PushResult> {
-  const call = await pushableCall(tx, sender, callId)
+  const native = await nativePushConfigs(tx)
+  const call = await pushableCall(tx, sender, native, callId)
   if (!('id' in call)) return call
   const callerName = await callerNameOf(tx, call)
   const recipients = await pushRecipients(tx, call.workspace_id)
   return deliver(
     tx,
     sender,
+    native,
     call,
     recipients,
     r => pushPayload(call, kind, callerName, r.summary === true, localeForUser(r)),
@@ -251,13 +276,15 @@ export async function notifyAssignedPush(
   byName: string,
   options: SendOptions = {},
 ): Promise<PushResult> {
-  const call = await pushableCall(tx, sender, callId)
+  const native = await nativePushConfigs(tx)
+  const call = await pushableCall(tx, sender, native, callId)
   if (!('id' in call)) return call
   const callerName = await callerNameOf(tx, call)
   const recipients = await pushRecipients(tx, call.workspace_id, userId)
   return deliver(
     tx,
     sender,
+    native,
     call,
     recipients,
     r => assignedPushPayload(call, callerName, byName, r.summary === true, localeForUser(r)),
@@ -289,8 +316,10 @@ export async function pushSettings(
     .select({ endpoint: push_subscriptions.endpoint })
     .from(push_subscriptions)
     .where(and(eq(push_subscriptions.workspace_id, workspaceId), eq(push_subscriptions.user_id, userId)))
+  const native = await nativePushConfigs(tx)
   return {
     publicKey: pushSender().publicKey,
+    native: { ios: native.apns !== null, android: native.fcm !== null },
     devices: await Promise.all(rows.map(r => pushDeviceId(r.endpoint))),
     summary: summary === true,
   }
@@ -372,6 +401,31 @@ export const pushHandlers: Record<string, Handler> = {
       .onConflictDoUpdate({
         target: [push_subscriptions.workspace_id, push_subscriptions.endpoint],
         set: { ...values, created_at: now },
+        setWhere: eq(push_subscriptions.user_id, userId),
+      })
+    await keepNewestDevices(tx, workspaceId, userId)
+    return { rows: {} }
+  },
+
+  // The Linedesk app on a phone (iOS: APNs, Android: FCM; native-push.ts). A token is one install of the app on one
+  // phone: a row of someone else with it means the phone changed hands without signing out, so theirs goes.
+  'push.registerDevice': async ({ tx, actor, now }, input: { platform: 'ios' | 'android'; token: string }) => {
+    const { workspaceId, userId } = pushMember(actor)
+    const native = await nativePushConfigs(tx)
+    if (!(input.platform === 'ios' ? native.apns : native.fcm))
+      throw Reject.t('server.api.push.appNotSetUp')
+    if (!allowSubscribe(userId)) throw new Reject('too many push subscriptions in the last hour; try again later')
+    const endpoint = nativePushEndpoint(input.platform, input.token)
+    await tx
+      .delete(push_subscriptions)
+      .where(and(eq(push_subscriptions.endpoint, endpoint), ne(push_subscriptions.user_id, userId)))
+    const values = { endpoint, p256dh: '', auth: '' }
+    await tx
+      .insert(push_subscriptions)
+      .values({ workspace_id: workspaceId, user_id: userId, ...values, created_at: now })
+      .onConflictDoUpdate({
+        target: [push_subscriptions.workspace_id, push_subscriptions.endpoint],
+        set: { created_at: now },
         setWhere: eq(push_subscriptions.user_id, userId),
       })
     await keepNewestDevices(tx, workspaceId, userId)
