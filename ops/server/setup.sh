@@ -14,6 +14,7 @@
 #            --capacity-push <user@host>   send the capacity samples (linedesk-capacity) there over SSH every 5 minutes
 #            --reboot-window <HH:MM-HH:MM|off>   when a reboot after updates may happen (default 03:30-05:00), off: never
 #            --reboot-tz <Area/City>   the window's time zone (default: the server's own, usually UTC)
+#            --no-calls          a server without calls (the intranet, a monitor): reboots for updates do not wait for calls
 # A server with a voice link (the app server with docker-compose.voice-link.yml, voice server 1 with
 # docker-compose.voice-media.yml) also gets the voice-link firewall (only the addresses in /etc/linedesk/voice-nodes.txt);
 # a voice server (an agent and no API) the agent check.
@@ -21,7 +22,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 app_dir=${LINEDESK_APP_DIR:-$(cd "$here/../.." && pwd)}
 dry=0 cloudflare=0 harden_ssh=0 ufw=0 alert_to='' label='' monitor='' monitor_sip='' push_url='' capacity_push=''
-reboot_window='' reboot_tz=''
+reboot_window='' reboot_tz='' no_calls=''
 while [ $# -gt 0 ]; do
   case $1 in
     --dry-run) dry=1 ;;
@@ -36,6 +37,7 @@ while [ $# -gt 0 ]; do
     --capacity-push) capacity_push=${2:?--capacity-push needs user@host}; shift ;;
     --reboot-window) reboot_window=${2:?--reboot-window needs HH:MM-HH:MM or off}; shift ;;
     --reboot-tz) reboot_tz=${2:?--reboot-tz needs a time zone, e.g. America/New_York}; shift ;;
+    --no-calls) no_calls=1 ;;
     *) sed -n '2,19p' "$0" >&2; exit 2 ;;
   esac
   shift
@@ -76,6 +78,7 @@ capacity_push=${capacity_push:-$(current LINEDESK_CAPACITY_PUSH)}
 reboot_window=${reboot_window:-$(current LINEDESK_REBOOT_WINDOW)}
 reboot_window=${reboot_window:-03:30-05:00}
 reboot_tz=${reboot_tz:-$(current LINEDESK_REBOOT_TZ)}
+no_calls=${no_calls:-$(current LINEDESK_NO_CALLS)}
 label=${label:-$(hostname)}
 # ops.env is sourced by scripts that run as root: only plain values go in.
 valid() { printf '%s\n' "$2" | grep -Eq "$3" || { echo "not a valid $1: $2" >&2; exit 1; }; }
@@ -101,6 +104,7 @@ valid "reboot window (HH:MM-HH:MM or off)" "$reboot_window" '^(off|([01][0-9]|2[
   [ -z "$capacity_push" ] || echo "LINEDESK_CAPACITY_PUSH=$capacity_push"
   echo "LINEDESK_REBOOT_WINDOW=$reboot_window"
   [ -z "$reboot_tz" ] || echo "LINEDESK_REBOOT_TZ=$reboot_tz"
+  [ "$no_calls" != 1 ] || echo "LINEDESK_NO_CALLS=1"
 } > "$tmp/ops.env"
 put "$tmp/ops.env" "$ops_env" 644
 

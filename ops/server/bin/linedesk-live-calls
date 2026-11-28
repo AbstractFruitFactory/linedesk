@@ -12,6 +12,8 @@
 #   hours and rooms made before the running LiveKit started are leftovers (deploy.sh, LIN-413) and do not count.
 set -u
 [ -r /etc/linedesk/ops.env ] && . /etc/linedesk/ops.env
+# A server without calls (setup.sh --no-calls: the intranet, a monitor): none can be live, whatever Docker runs there.
+[ "${LINEDESK_NO_CALLS:-}" != 1 ] || { echo 0; exit 0; }
 app=${LINEDESK_APP_DIR:?set LINEDESK_APP_DIR in /etc/linedesk/ops.env}
 cd "$app" || exit 1
 

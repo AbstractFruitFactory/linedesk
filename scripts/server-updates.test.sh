@@ -102,6 +102,12 @@ rm -f "$flag"
 check "rebooted: done" none "2026-11-28 13:00"
 [ ! -e "$tmp/state/alerted" ] && pass "the alert state is reset" || fail "the alert state is reset"
 
+echo "linedesk-live-calls"
+out=$(env -i PATH="$PATH" LINEDESK_NO_CALLS=1 LINEDESK_APP_DIR="$tmp/none" bash "$bin/linedesk-live-calls"); status=$?
+[ "$status" = 0 ] && [ "$out" = 0 ] && pass "no calls on this server: 0" || fail "no calls on this server: exit $status, '$out'"
+env -i PATH="$PATH" LINEDESK_APP_DIR="$tmp/none" bash "$bin/linedesk-live-calls" >/dev/null 2>&1
+[ "$?" = 1 ] && pass "a stack it cannot ask: cannot tell" || fail "a stack it cannot ask: cannot tell"
+
 echo "linedesk-updates"
 mkdir -p "$tmp/boot"
 touch "$tmp/boot/vmlinuz-6.8.0-99-generic" "$tmp/boot/vmlinuz-6.8.0-151-generic" "$tmp/boot/vmlinuz-6.8.0-149-generic"
