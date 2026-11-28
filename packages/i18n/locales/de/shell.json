@@ -248,6 +248,7 @@
   "page.workspace": "Workspace-Einstellungen",
   "pageFailed.text": "Lade die App neu oder geh mit {keys} zurück zum Posteingang.",
   "pageFailed.title": "Diese Seite konnte nicht angezeigt werden",
+  "resultLog.label": "Letzte Ergebnisse",
   "setupBanner.askAdmin": "Ein Inhaber oder Admin muss eine verbinden",
   "setupBanner.connect": "Nummer verbinden",
   "setupBanner.connectTip": "Workspace-Einstellungen › Telefonnummern",
