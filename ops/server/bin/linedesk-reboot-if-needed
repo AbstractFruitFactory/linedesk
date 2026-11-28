@@ -1,0 +1,132 @@
+#!/bin/bash
+# Reboots the server after an update that needs it (a new kernel or libc: /var/run/reboot-required), at a quiet moment:
+# only inside the nightly window and only when no call is live (linedesk-live-calls) and no deploy or apt run is going on.
+# Runs every 10 minutes (linedesk-reboot-if-needed.timer), so inside the window it tries again every 10 minutes. Every
+# decision goes to the journal (journalctl -u linedesk-reboot-if-needed). When a reboot has waited 7 days, one alert a
+# day until it happened (calls every night, or a "live" call that never ended: check the calls table).
+# Settings in /etc/linedesk/ops.env (setup.sh --reboot-window, --reboot-tz):
+#   LINEDESK_REBOOT_WINDOW  HH:MM-HH:MM (default 03:30-05:00; may cross midnight, 23:30-01:00), or off: never reboot
+#   LINEDESK_REBOOT_TZ      the window's time zone (e.g. America/New_York); empty: the server's own (usually UTC)
+set -u
+# Stand-ins for the tests (scripts/server-updates.test.sh, never as root): the commands it calls, the files and the
+# clock. As root (the timer) they are ignored, so nothing in the environment chooses what root runs.
+if [ "$(id -u)" = 0 ]; then
+  unset LINEDESK_LIVE_CALLS_CMD LINEDESK_ALERT_CMD LINEDESK_REBOOT_CMD LINEDESK_APT_BUSY_CMD LINEDESK_NOW \
+    LINEDESK_REBOOT_FLAG LINEDESK_REBOOT_HOLD
+fi
+[ -r /etc/linedesk/ops.env ] && . /etc/linedesk/ops.env
+app=${LINEDESK_APP_DIR:?set LINEDESK_APP_DIR in /etc/linedesk/ops.env}
+window=${LINEDESK_REBOOT_WINDOW:-03:30-05:00}
+tz=${LINEDESK_REBOOT_TZ:-}
+dir=${STATE_DIRECTORY:-/var/lib/linedesk-reboot}
+flag=${LINEDESK_REBOOT_FLAG:-/var/run/reboot-required}
+alert_after=604800 # 7 days
+live_calls=${LINEDESK_LIVE_CALLS_CMD:-/usr/local/sbin/linedesk-live-calls}
+alert=${LINEDESK_ALERT_CMD:-/usr/local/sbin/linedesk-alert-text}
+reboot_cmd=${LINEDESK_REBOOT_CMD:-systemctl reboot}
+apt_busy_cmd=${LINEDESK_APT_BUSY_CMD:-apt_busy}
+hold=${LINEDESK_REBOOT_HOLD:-840} # seconds the deploy lock stays held after asking for the reboot
+now=${LINEDESK_NOW:-$(date +%s)}
+mkdir -p "$dir"
+
+say() { echo "$*"; }
+
+# Minutes since midnight of "HH:MM" (00:00 to 23:59), or nothing.
+minutes() { [[ $1 =~ ^([01][0-9]|2[0-3]):([0-5][0-9])$ ]] && echo $((10#${BASH_REMATCH[1]} * 60 + 10#${BASH_REMATCH[2]})); }
+
+# Whether the clock (in the window's time zone) is inside the window; exits 2 on a broken setting.
+in_window() {
+  local start end cur
+  start=$(minutes "${window%-*}") end=$(minutes "${window#*-}")
+  [ -n "$start" ] && [ -n "$end" ] && [ "$start" != "$end" ] ||
+    { say "LINEDESK_REBOOT_WINDOW is '$window', not HH:MM-HH:MM or off: no reboot"; exit 2; }
+  if [ -n "$tz" ] && [ ! -f "/usr/share/zoneinfo/$tz" ]; then
+    say "LINEDESK_REBOOT_TZ is '$tz', not a time zone of this server: no reboot"
+    exit 2
+  fi
+  if [ -n "$tz" ]; then
+    cur=$(minutes "$(TZ=$tz date -d "@$now" +%H:%M)")
+  else
+    cur=$(minutes "$(date -d "@$now" +%H:%M)")
+  fi
+  if [ "$start" -lt "$end" ]; then
+    [ "$cur" -ge "$start" ] && [ "$cur" -lt "$end" ]
+  else # across midnight
+    [ "$cur" -ge "$start" ] || [ "$cur" -lt "$end" ]
+  fi
+}
+
+# apt or dpkg is running (apt's daily jobs, unattended-upgrades, a run by hand): never reboot in the middle of an
+# upgrade. dpkg's locks are fcntl locks, which flock cannot see: fuser shows who holds them.
+apt_busy() {
+  local unit state
+  fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock >/dev/null 2>&1 && return 0
+  for unit in apt-daily.service apt-daily-upgrade.service; do
+    state=$(systemctl show -p ActiveState --value "$unit" 2>/dev/null)
+    case $state in active | activating | deactivating | reloading) return 0 ;; esac
+  done
+  return 1
+}
+
+if [ ! -e "$flag" ]; then
+  rm -f "$dir/alerted"
+  say "no reboot needed"
+  exit 0
+fi
+since=$(stat -c %Y "$flag")
+pkgs=$(tr '\n' ' ' <"$flag.pkgs" 2>/dev/null | head -c 300)
+waiting="reboot needed since $(date -u -d "@$since" '+%Y-%m-%d %H:%M UTC') (for: ${pkgs:-?})"
+
+# Waited too long: one alert a day.
+if [ $((now - since)) -ge "$alert_after" ]; then
+  last=$(cat "$dir/alerted" 2>/dev/null || echo 0)
+  [[ $last =~ ^[0-9]+$ ]] || last=0
+  if [ $((now - last)) -ge 86400 ]; then
+    days=$(((now - since) / 86400))
+    if $alert "Reboot for updates waiting for $days days" "$(hostname) needs a reboot for security updates and found no quiet moment in its window ($window${tz:+ $tz}) for $days days: $waiting. Check the calls (a call that stays live blocks it) and journalctl -u linedesk-reboot-if-needed, or reboot it by hand at a moment without calls."; then
+      echo "$now" >"$dir/alerted"
+      say "$waiting; waited $days days: alert sent"
+    else
+      say "$waiting; waited $days days: the alert could not be sent"
+    fi
+  fi
+fi
+
+if [ "$window" = off ]; then
+  say "$waiting; automatic reboots are off (LINEDESK_REBOOT_WINDOW=off)"
+  exit 0
+fi
+if ! in_window; then
+  say "$waiting; outside the window $window${tz:+ $tz}"
+  exit 0
+fi
+if $apt_busy_cmd; then
+  say "$waiting; apt is running: not now"
+  exit 0
+fi
+# A deploy holds the receiver's lock (deploy.lock next to app/) while it runs; this holds it until the reboot, so no
+# deploy starts in between. Only an existing plain file: root never creates it (the receiver's user could then not
+# open it) and never opens a link or a FIFO the receiver's user put there.
+lock=$(dirname "$app")/deploy.lock
+if [ -L "$lock" ] || { [ -e "$lock" ] && [ ! -f "$lock" ]; }; then
+  say "$waiting; $lock is not a plain file: not rebooting (check it)"
+  exit 1
+fi
+if [ -f "$lock" ]; then
+  exec 9<"$lock"
+  flock -n 9 || { say "$waiting; a deploy is running: not now"; exit 0; }
+fi
+calls=$($live_calls 2>/dev/null)
+if ! [[ $calls =~ ^[0-9]+$ ]]; then
+  say "$waiting; cannot tell whether calls are live: not now"
+  exit 0
+fi
+if [ "$calls" -gt 0 ]; then
+  say "$waiting; $calls live calls: not now"
+  exit 0
+fi
+say "$waiting; no live calls, inside the window $window${tz:+ $tz}: rebooting now"
+$reboot_cmd || { say "the reboot command failed"; exit 1; }
+# systemctl reboot returns once the reboot is queued: keep the deploy lock until shutdown ends this script, so no
+# waiting deploy starts while Docker is being stopped.
+sleep "$hold"

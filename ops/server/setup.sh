@@ -1,7 +1,7 @@
 #!/bin/sh
 # Sets up the server around a Linedesk install (as root, from the checkout in /opt/linedesk/app): email alerts, disk and
-# memory checks, the nightly backup with its freshness check and weekly restore test, SIP only from carriers, and on
-# request the web ports only from Cloudflare, SSH hardening, ufw and uptime checks of another install. Everything it
+# memory checks, the nightly backup with its freshness check and weekly restore test, SIP only from carriers, security
+# updates by themselves with a reboot at a quiet moment in the night when one is needed, and on request the web ports only from Cloudflare, SSH hardening, ufw and uptime checks of another install. Everything it
 # installs is in ops/server/ (README there). Run it again after an update: it is idempotent and keeps /etc/linedesk/ops.env.
 #
 #   sudo ops/server/setup.sh --alert-to ops@example.com --label prod   # several: --alert-to a@example.com,b@example.com
@@ -12,6 +12,8 @@
 #            --monitor <host> [--monitor-sip <host>]   check another install every 2 minutes from this server
 #            --push-url <https URL>   with --monitor (or on a voice server): also a phone push (ntfy topic URL) when a check goes down or up
 #            --capacity-push <user@host>   send the capacity samples (linedesk-capacity) there over SSH every 5 minutes
+#            --reboot-window <HH:MM-HH:MM|off>   when a reboot after updates may happen (default 03:30-05:00), off: never
+#            --reboot-tz <Area/City>   the window's time zone (default: the server's own, usually UTC)
 # A server with a voice link (the app server with docker-compose.voice-link.yml, voice server 1 with
 # docker-compose.voice-media.yml) also gets the voice-link firewall (only the addresses in /etc/linedesk/voice-nodes.txt);
 # a voice server (an agent and no API) the agent check.
@@ -19,6 +21,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 app_dir=${LINEDESK_APP_DIR:-$(cd "$here/../.." && pwd)}
 dry=0 cloudflare=0 harden_ssh=0 ufw=0 alert_to='' label='' monitor='' monitor_sip='' push_url='' capacity_push=''
+reboot_window='' reboot_tz=''
 while [ $# -gt 0 ]; do
   case $1 in
     --dry-run) dry=1 ;;
@@ -31,7 +34,9 @@ while [ $# -gt 0 ]; do
     --monitor-sip) monitor_sip=${2:?--monitor-sip needs a host}; shift ;;
     --push-url) push_url=${2:?--push-url needs a URL}; shift ;;
     --capacity-push) capacity_push=${2:?--capacity-push needs user@host}; shift ;;
-    *) sed -n '2,16p' "$0" >&2; exit 2 ;;
+    --reboot-window) reboot_window=${2:?--reboot-window needs HH:MM-HH:MM or off}; shift ;;
+    --reboot-tz) reboot_tz=${2:?--reboot-tz needs a time zone, e.g. America/New_York}; shift ;;
+    *) sed -n '2,19p' "$0" >&2; exit 2 ;;
   esac
   shift
 done
@@ -68,6 +73,9 @@ monitor=${monitor:-$(current LINEDESK_MONITOR_HOST)}
 monitor_sip=${monitor_sip:-$(current LINEDESK_MONITOR_SIP_HOST)}
 push_url=${push_url:-$(current LINEDESK_PUSH_URL)}
 capacity_push=${capacity_push:-$(current LINEDESK_CAPACITY_PUSH)}
+reboot_window=${reboot_window:-$(current LINEDESK_REBOOT_WINDOW)}
+reboot_window=${reboot_window:-03:30-05:00}
+reboot_tz=${reboot_tz:-$(current LINEDESK_REBOOT_TZ)}
 label=${label:-$(hostname)}
 # ops.env is sourced by scripts that run as root: only plain values go in.
 valid() { printf '%s\n' "$2" | grep -Eq "$3" || { echo "not a valid $1: $2" >&2; exit 1; }; }
@@ -78,6 +86,10 @@ valid "app folder" "$app_dir" '^/[A-Za-z0-9._/-]+$'
 [ -z "$monitor_sip" ] || valid "host name" "$monitor_sip" '^[A-Za-z0-9.-]+$'
 [ -z "$push_url" ] || valid "push URL" "$push_url" '^https://[A-Za-z0-9.-]+(:[0-9]+)?/[A-Za-z0-9._/-]+$'
 [ -z "$capacity_push" ] || valid "user@host" "$capacity_push" '^[a-z_][a-z0-9_-]*@[A-Za-z0-9.-]+$'
+valid "reboot window (HH:MM-HH:MM or off)" "$reboot_window" '^(off|([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9])$'
+[ "$reboot_window" = off ] || [ "${reboot_window%-*}" != "${reboot_window#*-}" ] || { echo "the reboot window starts and ends at the same time: $reboot_window" >&2; exit 1; }
+[ -z "$reboot_tz" ] || { valid "time zone" "$reboot_tz" '^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$' && [ -f "/usr/share/zoneinfo/$reboot_tz" ]; } ||
+  { echo "not a time zone of this server: $reboot_tz (e.g. America/New_York, Europe/Berlin)" >&2; exit 1; }
 {
   echo "# Settings for the scripts from ops/server (setup.sh writes this file; edit it and run setup.sh again)."
   echo "LINEDESK_APP_DIR=$app_dir"
@@ -87,6 +99,8 @@ valid "app folder" "$app_dir" '^/[A-Za-z0-9._/-]+$'
   [ -z "$monitor_sip" ] || echo "LINEDESK_MONITOR_SIP_HOST=$monitor_sip"
   [ -z "$push_url" ] || echo "LINEDESK_PUSH_URL=$push_url"
   [ -z "$capacity_push" ] || echo "LINEDESK_CAPACITY_PUSH=$capacity_push"
+  echo "LINEDESK_REBOOT_WINDOW=$reboot_window"
+  [ -z "$reboot_tz" ] || echo "LINEDESK_REBOOT_TZ=$reboot_tz"
 } > "$tmp/ops.env"
 put "$tmp/ops.env" "$ops_env" 644
 
@@ -119,8 +133,20 @@ if [ -e /etc/systemd/system/linedesk-backup.service.d/alert.conf ]; then
   run rmdir --ignore-fail-on-non-empty /etc/systemd/system/linedesk-backup.service.d
 fi
 
-# What runs: always the alerts, disk and memory and the SIP firewall; the backups once backup.env is set up.
+# Security updates (Ubuntu's security pockets only) by unattended-upgrades every day; needrestart restarts the services
+# that use an old library (never Docker, containerd or WireGuard); apt never reboots: linedesk-reboot-if-needed does,
+# in the night window and only without live calls.
+for pkg in unattended-upgrades needrestart; do
+  dpkg-query -W -f '${Status}' "$pkg" 2>/dev/null | grep -q 'install ok installed' ||
+    { changed=1; say "$pkg: installing"; run env DEBIAN_FRONTEND=noninteractive apt-get install -y -q "$pkg"; }
+done
+put "$here/etc/unattended-upgrades.conf" /etc/apt/apt.conf.d/52linedesk-unattended-upgrades 644
+put "$here/etc/needrestart.conf" /etc/needrestart/conf.d/linedesk.conf 644
+
+# What runs: always the alerts, disk and memory, the SIP firewall, apt's daily jobs and the reboot after updates; the
+# backups once backup.env is set up.
 units='linedesk-resources.timer linedesk-capacity.timer linedesk-sip-firewall.service'
+units="$units apt-daily.timer apt-daily-upgrade.timer linedesk-reboot-if-needed.timer"
 if [ -f "$app_dir/backup.env" ]; then
   units="$units linedesk-backup.timer linedesk-backup-check.timer linedesk-restore-test.timer"
 else
@@ -269,5 +295,6 @@ if [ -n "$voice_link_unit" ]; then
   fi
 fi
 say "on: $units"
+say "security updates: daily; a reboot they need happens in $reboot_window${reboot_tz:+ ($reboot_tz)} without live calls (journalctl -u linedesk-reboot-if-needed; state: linedesk-updates)"
 [ -z "$capacity_push" ] || say "capacity samples go to $capacity_push with this key (its line there: restrict,from=\"<this server's address>\",command=\"<receiver> <name>\"): $(cat "$capacity_key.pub")"
 say "test the alert email: /usr/local/sbin/linedesk-alert-text 'Test' 'Alerts from $(hostname) work.'"

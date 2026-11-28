@@ -1,0 +1,40 @@
+#!/bin/bash
+# The update state of this server as one JSON line (the production guard's read command `updates` runs this; on a
+# server without the guard: sudo linedesk-updates):
+#   {"host":"…","security_upgradable":N,"upgradable":N,"reboot_required":bool,"reboot_required_since":<unix>|null,
+#    "unattended_last_run":<unix>|null,"kernel_running":"…","kernel_newest_installed":"…","uptime_s":N}
+# Read-only: the package counts come from apt's cache as the last `apt update` (the daily apt timer) left it; nothing
+# is fetched or changed. security_upgradable counts packages a security pocket (Ubuntu's -security, ESM) offers, which
+# unattended-upgrades installs by itself, except the ones it is told to leave (Docker's own packages: by hand).
+set -u
+export LC_ALL=C
+# The paths can be changed for the tests (scripts/server-updates.test.sh), never as root.
+[ "$(id -u)" != 0 ] || unset LINEDESK_REBOOT_FLAG LINEDESK_UNATTENDED_STAMP LINEDESK_UNATTENDED_LOG LINEDESK_BOOT_DIR
+flag=${LINEDESK_REBOOT_FLAG:-/var/run/reboot-required}
+stamp=${LINEDESK_UNATTENDED_STAMP:-/var/lib/apt/periodic/unattended-upgrades-stamp}
+uu_log=${LINEDESK_UNATTENDED_LOG:-/var/log/unattended-upgrades/unattended-upgrades.log}
+boot=${LINEDESK_BOOT_DIR:-/boot}
+
+# A string for JSON: only characters that need no escaping, else "?".
+str() { if [[ $1 =~ ^[A-Za-z0-9._+~:-]{1,100}$ ]]; then printf '"%s"' "$1"; else printf '"?"'; fi; }
+mtime_or_null() { [ -e "$1" ] && stat -c %Y "$1" 2>/dev/null || echo null; }
+
+# `apt list --upgradable` lines look like "name/noble-updates,noble-security 1.2 amd64 [upgradable from: 1.1]".
+list=$(apt list --upgradable 2>/dev/null | grep '/' || true)
+upgradable=$(grep -c . <<<"$list" || true)
+security=$(awk '{ split($1, a, "/"); if (a[2] ~ /(^|,)[^,]*-security(,|$)/) n++ } END { print n + 0 }' <<<"$list")
+
+reboot=false since=null
+if [ -e "$flag" ]; then reboot=true since=$(mtime_or_null "$flag"); fi
+
+# The last run of unattended-upgrades: apt's daily job stamps it; before the first stamp, its log.
+last=$(mtime_or_null "$stamp")
+[ "$last" != null ] || last=$(mtime_or_null "$uu_log")
+
+running=$(uname -r)
+newest=$(find "$boot" -maxdepth 1 -name 'vmlinuz-*' -printf '%f\n' 2>/dev/null | sed 's/^vmlinuz-//' | sort -V | tail -1)
+uptime_s=$(cut -d. -f1 /proc/uptime)
+
+printf '{"host":%s,"security_upgradable":%d,"upgradable":%d,"reboot_required":%s,"reboot_required_since":%s,"unattended_last_run":%s,"kernel_running":%s,"kernel_newest_installed":%s,"uptime_s":%d}\n' \
+  "$(str "$(hostname)")" "$security" "$upgradable" "$reboot" "$since" "$last" "$(str "$running")" \
+  "$(str "${newest:-?}")" "$uptime_s"

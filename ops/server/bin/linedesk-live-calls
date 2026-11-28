@@ -1,0 +1,58 @@
+#!/bin/bash
+# Prints the number of calls in progress on this server's stack and exits 0; prints nothing and exits 1 when it cannot
+# tell (the stack is down, the database or LiveKit does not answer). Callers treat "cannot tell" as busy.
+# The same signal scripts/deploy.sh (live_calls) waits on before it recreates the call services; change both together:
+# - where postgres runs (a single server, the app server with separate voice servers): live calls in the database, the
+#   query linedesk-capacity also uses;
+# - on a voice server (no postgres): LiveKit's rooms with a caller in them (a phone leg or a browser; not the agent or
+#   egress), asked with the agent's LiveKit settings: in the running agent, or, on a media server without an agent
+#   (docker-compose.no-agent.yml), in a one-off container of the agent's image (never pulled here). On voice server 1
+#   that is its own LiveKit; on a further voice server (only an agent) it is voice server 1's LiveKit, so every call of the voice
+#   servers counts, not only this server's: a reboot there waits until no call runs anywhere. Rooms older than 3
+#   hours and rooms made before the running LiveKit started are leftovers (deploy.sh, LIN-413) and do not count.
+set -u
+[ -r /etc/linedesk/ops.env ] && . /etc/linedesk/ops.env
+app=${LINEDESK_APP_DIR:?set LINEDESK_APP_DIR in /etc/linedesk/ops.env}
+cd "$app" || exit 1
+
+services=$(timeout 30 docker compose ps --status running --format '{{.Service}}' 2>/dev/null) || exit 1
+has() { grep -qx "$1" <<<"$services"; }
+
+if has postgres; then
+  # shellcheck disable=SC2016 # the variables are the postgres container's own
+  n=$(echo "select count(*) from calls where status = 'live'" |
+    timeout 30 docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA' 2>/dev/null |
+    tr -d '[:space:]')
+elif has agent || has livekit; then
+  started=0
+  livekit=$(timeout 30 docker compose ps -q livekit 2>/dev/null | head -1)
+  # Only with a container: `date -d ""` would give today's midnight and drop every call that started before it.
+  [ -z "$livekit" ] ||
+    started=$(date -d "$(timeout 30 docker inspect -f '{{.State.StartedAt}}' "$livekit" 2>/dev/null)" +%s 2>/dev/null) || started=0
+  agent=$(timeout 30 docker compose ps -q agent 2>/dev/null | head -1)
+  node() {
+    if [ -n "$agent" ]; then
+      timeout 30 docker exec -i "$agent" node - 2>/dev/null
+    else
+      timeout 60 docker compose run --rm --no-deps --pull never -T --entrypoint node agent - 2>/dev/null
+    fi
+  }
+  n=$({ echo "const LIVEKIT_STARTED = ${started:-0}"; cat <<'JS'; } | node | tr -d '[:space:]'
+setTimeout(() => process.exit(0), 20000).unref()
+const { RoomServiceClient } = require("livekit-server-sdk")
+const rooms = new RoomServiceClient(process.env.LIVEKIT_URL.replace(/^ws/, "http"), process.env.LIVEKIT_API_KEY, process.env.LIVEKIT_API_SECRET)
+const CALLER_KINDS = new Set([0, 3]) // ParticipantInfo_Kind STANDARD (browser), SIP (phone)
+const now = Date.now() / 1000
+// Any error rejects the whole count, so nothing is printed: never a 0 by mistake.
+rooms.listRooms()
+  .then((all) => all.filter((r) => r.numParticipants > 0 && now - Number(r.creationTime) < 3 * 3600 &&
+    Number(r.creationTime) >= LIVEKIT_STARTED))
+  .then((open) => Promise.all(open.map((r) => rooms.listParticipants(r.name).then((ps) => ps.some((p) => CALLER_KINDS.has(p.kind))))))
+  .then((live) => console.log(live.filter(Boolean).length), () => {})
+JS
+)
+else
+  exit 1
+fi
+[[ ${n:-} =~ ^[0-9]+$ ]] || exit 1
+echo "$n"
