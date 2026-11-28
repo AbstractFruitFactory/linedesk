@@ -1,4 +1,4 @@
-import { avatarUrlOf } from '@linedesk/actions'
+import { actions, avatarUrlOf } from '@linedesk/actions'
 import type { Call, WorkspaceMember } from '@linedesk/db/types'
 import { describe, expect, it, vi } from 'vitest'
 import { type CommandContext, commandGroups } from './commands.ts'
@@ -161,5 +161,58 @@ describe('Delete… (A7: delete permanently now)', () => {
     const c = { ...context(), target }
     expect(labels(c)).toContain('Delete call')
     expect(labels(c)).not.toContain('Delete…')
+  })
+})
+
+describe('⌘K and the action registry (LIN-878)', () => {
+  /** Public actions on a call that ⌘K does not offer, each with where the app offers it instead. */
+  const NOT_A_COMMAND: Record<string, string> = {
+    'call.restore': 'Undo (Z) after Delete',
+    'call.setActionItems': 'edited in the call view, next to the summary',
+    'call.dial': 'the Outbound calls page',
+    'call.guide': 'the live call on the Outbound calls page',
+  }
+  const call = (over: Partial<Call>) =>
+    ({ id: 'c1', unread: false, inbox_state: 'open', outcome: 'answered', urgency: 'normal', ...over }) as Call
+  /** The commands of a call in every state that changes which ones are offered. */
+  function offered(): string[] {
+    const states: Partial<Call>[] = [
+      {},
+      { unread: true },
+      { inbox_state: 'done' },
+      { outcome: 'spam' },
+      { urgency: 'urgent' },
+      { reminder_at: '2999-01-01 09:00:00+00', assignee_id: 'u_2' },
+    ]
+    const found = new Set<string>()
+    for (const blocked of [false, true])
+      for (const state of states) {
+        const c: CommandContext = {
+          ...context(),
+          target: call(state),
+          isBlocked: () => blocked,
+          setUrgent: () => {},
+          assign: { members: [], open: () => {}, to: () => {}, showMember: () => {} },
+        }
+        for (const item of commandGroups(c).flatMap(g => g.items)) if (item.action) found.add(item.action)
+      }
+    return [...found]
+  }
+
+  it('every command that names an action names one of the registry', () => {
+    for (const name of offered()) expect(actions.has(name), name).toBe(true)
+  })
+
+  it('every public action on a call is a command, or is listed with the place that offers it', () => {
+    const named = new Set(offered())
+    for (const def of actions.values()) {
+      if (!def.public || def.readOnly || !def.name.startsWith('call.')) continue
+      if (def.name in NOT_A_COMMAND)
+        expect(named.has(def.name), `${def.name} is a command now: take it off the list`).toBe(false)
+      else expect(named.has(def.name), `${def.name}: no ⌘K command; add one or list it with its place`).toBe(true)
+    }
+    for (const name of Object.keys(NOT_A_COMMAND)) expect(actions.has(name), name).toBe(true)
+    // Blocking belongs to the contact, and ⌘K offers it on the call.
+    expect(named.has('contact.block') && named.has('contact.unblock')).toBe(true)
   })
 })

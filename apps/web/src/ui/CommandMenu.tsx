@@ -16,6 +16,8 @@ export type CommandItem = {
   hint?: string
   keywords?: string
   searchOnly?: boolean
+  /** The registry action the command runs (`call.markDone`), when it is one: the option carries it as `data-action`. */
+  action?: string
 }
 export type CommandGroup<T extends CommandItem = CommandItem> = { label: string | null; items: T[] }
 export type SelectVia = 'key' | 'mouse'
@@ -113,7 +115,14 @@ export function CommandMenu<T extends CommandItem>({
 
   let n = -1
   return (
-    <div className="k-cmd" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label ?? t('common.commandMenu.label')}>
+    <div
+      className="k-cmd"
+      ref={panel}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label={label ?? t('common.commandMenu.label')}
+    >
       <div className="k-cmd-search">
         <Icon name="search" />
         <input
@@ -147,11 +156,16 @@ export function CommandMenu<T extends CommandItem>({
                   id={optionId(me)}
                   className="k-cmd-item"
                   role="option"
+                  data-action={it.action}
                   aria-selected={me === index}
                   onMouseEnter={() => setActive(me)}
                   onClick={() => onSelect(it, 'mouse')}
                 >
-                  {it.avatar !== undefined ? <Avatar name={it.avatar} size={20} src={it.avatarSrc} /> : it.icon && <Icon name={it.icon} />}
+                  {it.avatar !== undefined ? (
+                    <Avatar name={it.avatar} size={20} src={it.avatarSrc} />
+                  ) : (
+                    it.icon && <Icon name={it.icon} />
+                  )}
                   <span>
                     {it.label}
                     {it.hint && <small className="k-cmd-hint">{it.hint}</small>}

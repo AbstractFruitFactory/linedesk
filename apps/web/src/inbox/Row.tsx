@@ -311,17 +311,28 @@ export const Row = memo(function Row({
         if (!isCursor) on.onHover?.(call)
       }}
     >
-      <span
-        className={cx('r-dot', unread && 'is-unread')}
-        role="button"
-        tabIndex={-1}
-        title={t('common.withKey', { label: unread ? t('inbox.row.markRead') : t('inbox.row.markUnread'), key: 'U' })}
-        aria-label={unread ? t('inbox.row.unreadMarkRead') : t('inbox.row.readMarkUnread')}
-        onClick={stop(() => on.onToggleUnread?.(call))}
-      >
-        <i />
-        {on.onSelect && <SelectBox call={call} selected={selected} onSelect={on.onSelect} />}
-      </span>
+      {on.onSelect ? (
+        // Where calls can be ticked, the box lies over the dot and takes every click: the dot only shows the state
+        // (the row's name says "unread"), and marking read or unread is a row action of its own below.
+        <span className={cx('r-dot', unread && 'is-unread')}>
+          <i />
+          <SelectBox call={call} selected={selected} onSelect={on.onSelect} />
+        </span>
+      ) : (
+        <span
+          className={cx('r-dot', unread && 'is-unread')}
+          role="button"
+          tabIndex={-1}
+          title={t('common.withKey', {
+            label: unread ? t('inbox.row.markRead') : t('inbox.row.markUnread'),
+            key: 'U',
+          })}
+          aria-label={unread ? t('inbox.row.unreadMarkRead') : t('inbox.row.readMarkUnread')}
+          onClick={stop(() => on.onToggleUnread?.(call))}
+        >
+          <i />
+        </span>
+      )}
       <span className="r-time" title={fullTime(parseTs(call.started_at))}>
         {listTime(parseTs(call.started_at))}
       </span>
@@ -372,6 +383,17 @@ export const Row = memo(function Row({
             icon={done ? 'restart' : 'check'}
             tabbable={isCursor}
             onClick={() => on.onToggleDone!(call)}
+          />
+        )}
+        {on.onSelect && on.onToggleUnread && (
+          <RowAction
+            title={t('common.withKey', {
+              label: unread ? t('inbox.row.markRead') : t('inbox.row.markUnread'),
+              key: 'U',
+            })}
+            icon="checks"
+            tabbable={isCursor}
+            onClick={() => on.onToggleUnread!(call)}
           />
         )}
         {on.onAssign && <AssignAction call={call} onAssign={on.onAssign} tabbable={isCursor} />}

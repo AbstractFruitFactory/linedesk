@@ -173,6 +173,11 @@ function useStableHandlers(handlers: RowHandlers): RowHandlers {
  * keeping more of them costs little.
  */
 const OVERSCAN = 60
+/**
+ * Up to this many calls the whole list is in the page, not only the rows near the window: a screen reader, the
+ * browser's own search and a browser agent then find every call without scrolling. Longer lists keep the window.
+ */
+export const WHOLE_LIST_MAX = 150
 /** A row's height before it is measured: one line on wide windows, stacked lines on phones (app.css). */
 const estimateRowHeight = () => (window.matchMedia('(max-width: 719px)').matches ? 72 : 36)
 
@@ -244,7 +249,7 @@ export function Inbox({
     getScrollElement: () => listRef.current,
     estimateSize: estimateRowHeight,
     getItemKey: i => list[i]!.id,
-    overscan: OVERSCAN,
+    overscan: list.length <= WHOLE_LIST_MAX ? list.length : OVERSCAN,
     scrollMargin: rowsTop,
     scrollPaddingStart: rowsTop,
   })

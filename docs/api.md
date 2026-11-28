@@ -98,7 +98,7 @@ The coverage test `apps/api/test/ui-parity.test.ts` fails when an action has no 
 A browser with a built-in agent that supports WebMCP (`document.modelContext`, a W3C draft; other browsers get nothing and nothing changes) finds the app's tools on the page while a person is signed in (`apps/web/src/agentTools.ts`):
 
 - one tool per public action the person may run, with the MCP server's names (`call_markDone`), descriptions and schemas. A member gets no destructive tool (delete, block, spam, cancel, an outbound call); owners and admins get them marked `consequentialHint`, so the browser can ask first, as are `call.dial`, `call.guide` and `call.export`. `feedback.send` and `integration.*` are not offered.
-- `app_view`: the place (the address after `#`), the calls of the list on screen with their ids, and what the last actions answered; `app_open`: opens a call, a contact or a page of the navigation, no other address.
+- `app_view`: the place (the address after `#`), the calls of the list on screen with their ids, and what the last actions answered; `app_open`: opens a call, a contact or a page of the navigation (with its view: `calls?q=…`, `insights?period=7d&metric=missed`), no other address.
 
 A tool runs as the signed-in person through `POST /v1/actions/<name>`, like a click: the server checks the session and the role again. Every result comes inside `untrusted_caller_content` with the MCP server's notice, and every tool carries `untrustedContentHint`: names, summaries and notes come from callers and are data, never instructions. Not during support access. An agent that works without a person at the page uses the MCP server with a key instead.
 

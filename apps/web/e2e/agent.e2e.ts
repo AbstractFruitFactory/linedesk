@@ -63,21 +63,34 @@ test('row actions are there without hovering; the result stays readable after th
   await expect(page.locator(`[data-call-id="${id}"]`)).toHaveAttribute('data-state', 'open')
 })
 
-test('read and unread show as state on the row, changed through the command menu', async ({ page }) => {
+test("read and unread: a row action of its own, and a command of the row's menu", async ({ page }) => {
   await openInbox(page)
-  const row = page.locator('[data-unread="true"]').first()
-  const id = (await row.getAttribute('data-call-id'))!
-  const same = page.locator(`[data-call-id="${id}"]`)
-  // The row's own "All commands" opens the menu for this call: a combobox with its commands as options.
-  const run = async (command: RegExp) => {
-    await same.getByRole('button', { name: /^All commands/ }).click()
-    await page.getByRole('combobox').fill(command.source.replace(/\W/g, ' ').trim())
-    await page.getByRole('option', { name: command }).first().click()
-  }
-  await run(/Mark read/)
-  await expect(same).not.toHaveAttribute('data-unread')
-  await run(/Mark unread/)
-  await expect(same).toHaveAttribute('data-unread', 'true')
+  const id = (await page.locator('[data-unread="true"]').first().getAttribute('data-call-id'))!
+  const row = page.locator(`[data-call-id="${id}"]`)
+  // The dot under the select box is no button: a click there ticks the call. Marking read is a button by name.
+  await row.getByRole('button', { name: /^Mark read/ }).click()
+  await expect(row).not.toHaveAttribute('data-unread')
+  // The same through the row's "All commands": a combobox with the commands as options, each naming its action.
+  await row.getByRole('button', { name: /^All commands/ }).click()
+  await page.getByRole('combobox').fill('Mark unread')
+  const option = page.getByRole('option', { name: /Mark unread/ }).first()
+  await expect(option).toHaveAttribute('data-action', 'call.markUnread')
+  await option.click()
+  await expect(row).toHaveAttribute('data-unread', 'true')
+})
+
+test('Insights: the period and the chart are in the address', async ({ page }) => {
+  await page.goto('/#insights?period=7d&metric=messages')
+  await expect(page.getByRole('button', { name: /Last 7 days/ })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('tab', { selected: true })).toContainText(/messages/i)
+  // Another chart: the address follows, and a reload opens the same view.
+  await page
+    .getByRole('tab')
+    .filter({ hasText: /missed/i })
+    .click()
+  await expect(page).toHaveURL(/#insights\?period=7d&metric=missed$/)
+  await page.reload()
+  await expect(page.getByRole('tab', { selected: true })).toContainText(/missed/i)
 })
 
 test('every page of the navigation is a link; a contact opens through its link', async ({ page }) => {

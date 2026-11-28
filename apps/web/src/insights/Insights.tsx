@@ -4,6 +4,7 @@
 import type { CallExportData, InsightPeriod, InsightsData, JobValueCurrency } from '@linedesk/actions'
 import { insightPeriods } from '@linedesk/actions'
 import { useEffect, useRef, useState } from 'react'
+import { hashForPlace, placeFromHash } from './place.ts'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
 import { callAction, readAction } from '../settings/settings-api.ts'
 import { useAssistantNameOrNull } from '../store.tsx'
@@ -63,9 +64,25 @@ type Props = { canEdit: boolean; toast: (text: string) => void }
 
 export function Insights({ canEdit, toast }: Props) {
   const t = useT()
-  const [period, setPeriod] = useState<Choice>('30d')
-  const [range, setRange] = useState<Range | null>(null)
-  const [metric, setMetric] = useState<ChartMetric>('answered')
+  // The view lives in the address (place.ts): a link or a reload opens the same period, range and chart.
+  const [place, setPlace] = useState(() => placeFromHash(window.location.hash))
+  const { period, range, metric } = place
+  const setPeriod = (period: Choice) => setPlace(p => ({ ...p, period }))
+  const setRange = (range: Range | null) => setPlace(p => ({ ...p, range }))
+  const setMetric = (metric: ChartMetric) => setPlace(p => ({ ...p, metric }))
+  useEffect(() => {
+    const hash = hashForPlace(place)
+    if (window.location.hash.startsWith('#insights') && window.location.hash !== hash)
+      window.history.replaceState(null, '', hash)
+  }, [place])
+  // An address typed or opened while the page is on screen (another period's link) shows that view.
+  useEffect(() => {
+    const onHash = () => {
+      if (window.location.hash.startsWith('#insights')) setPlace(placeFromHash(window.location.hash))
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   const shownRange = range ?? { from: '', to: '' }
   const query = useQuery(queryKey(period, shownRange), load(period, shownRange), { persist: true })
   // Null until the assistants arrive: the lede and the summary wait for the name instead of saying "Assistant" first.
