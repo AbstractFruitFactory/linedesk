@@ -16,6 +16,7 @@ import { db } from './db.ts'
 import { noteProviderFailure, noteProviderOk } from './provider-failures.ts'
 import { s3Problem } from './provider-test.ts'
 import { RecordingConfigError, recordingStoreNamed, S3RequestError } from './recording-store.ts'
+import { s3Fetch } from './s3-endpoint.ts'
 import { SecretsKeyError, signWithSecretsKey } from './secrets.ts'
 
 const SIGNED_URL_TTL_SEC = 300
@@ -76,20 +77,45 @@ export async function serveRecording(
   return serveCallRecording(and(eq(calls.id, callId), eq(calls.workspace_id, actor.workspaceId)), rangeHeader, through)
 }
 
-/** The bucket's answer for a signed link, passed on as the API's own (status, body and the headers a player needs). */
+/** How long the bucket may take to answer a pass-through before the API gives up (the body then streams freely). */
+const PASS_THROUGH_TIMEOUT_MS = 15_000
+
+/**
+ * The bucket's answer for a signed link, passed on as the API's own: its status, body and the headers a player needs.
+ * Sent with the S3 store's fetch (never to a link-local or metadata address, also after a DNS change), no redirects;
+ * only audio is served as such, with `nosniff`, so an object in the bucket never renders as a page of the app.
+ */
 export async function passThrough(
   url: string,
   rangeHeader: string | undefined,
-  doFetch: typeof fetch = fetch,
+  doFetch: typeof fetch = s3Fetch(),
 ): Promise<Response> {
-  const answer = await doFetch(url, { headers: rangeHeader ? { range: rangeHeader } : {}, redirect: 'error' })
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), PASS_THROUGH_TIMEOUT_MS)
+  let answer: Response
+  try {
+    answer = await doFetch(url, {
+      headers: rangeHeader ? { range: rangeHeader } : {},
+      redirect: 'error',
+      signal: abort.signal,
+    })
+  } catch {
+    return new Response(null, { status: 502 })
+  } finally {
+    clearTimeout(timer)
+  }
   if (!answer.ok) {
     void answer.body?.cancel()
     // Only the status: the page draws no waveform then, and the bucket's words stay out of it.
     return new Response(null, { status: answer.status === 416 ? 416 : 502 })
   }
-  const headers = new Headers({ 'cache-control': 'private, no-store' })
-  for (const name of ['content-type', 'content-length', 'content-range', 'accept-ranges']) {
+  const type = answer.headers.get('content-type') ?? ''
+  const headers = new Headers({
+    'cache-control': 'private, no-store',
+    'x-content-type-options': 'nosniff',
+    'content-type': /^audio\/[\w.+-]+$/i.test(type.split(';')[0]?.trim() ?? '') ? type : 'application/octet-stream',
+  })
+  for (const name of ['content-length', 'content-range', 'accept-ranges']) {
     const value = answer.headers.get(name)
     if (value) headers.set(name, value)
   }
