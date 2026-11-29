@@ -2,7 +2,8 @@
 // keys), or for anyone with a signed link (recordingLink: the after-call webhook's, valid RECORDING_LINK_HOURS,
 // bound to the call's workspace and refused while that workspace is disabled).
 // A file store is streamed from here, with Range support so players can seek; an S3 store gets
-// a redirect to a short-lived signed link. The store is the one the call's recording went to
+// a redirect to a short-lived signed link, or with `?through=1` the bytes through the API (same origin: the call
+// page reads them to draw the waveform, and a bucket does not allow that page to read its answers). The store is the one the call's recording went to
 // (calls.recording_store), resolved on each request: settings changed in the admin area apply at once.
 import { timingSafeEqual } from 'node:crypto'
 import { createReadStream } from 'node:fs'
@@ -52,7 +53,11 @@ function fileResponse(path: string, size: number, type: string, rangeHeader: str
 }
 
 /** The stored key, if it is the one this call can have. Anything else in the column is not served. */
-export function ownRecordingKey(call: { id: string; workspace_id: string; recording_key: string | null }): string | null {
+export function ownRecordingKey(call: {
+  id: string
+  workspace_id: string
+  recording_key: string | null
+}): string | null {
   const key = call.recording_key
   const own =
     key &&
@@ -61,19 +66,50 @@ export function ownRecordingKey(call: { id: string; workspace_id: string; record
   return own ? key : null
 }
 
-export async function serveRecording(actor: Actor, callId: string, rangeHeader: string | undefined): Promise<Response> {
+export async function serveRecording(
+  actor: Actor,
+  callId: string,
+  rangeHeader: string | undefined,
+  through = false,
+): Promise<Response> {
   if (!actor.workspaceId || !actor.permissions.includes('call:read')) return error(403, 'missing permission call:read')
-  return serveCallRecording(and(eq(calls.id, callId), eq(calls.workspace_id, actor.workspaceId)), rangeHeader)
+  return serveCallRecording(and(eq(calls.id, callId), eq(calls.workspace_id, actor.workspaceId)), rangeHeader, through)
+}
+
+/** The bucket's answer for a signed link, passed on as the API's own (status, body and the headers a player needs). */
+export async function passThrough(
+  url: string,
+  rangeHeader: string | undefined,
+  doFetch: typeof fetch = fetch,
+): Promise<Response> {
+  const answer = await doFetch(url, { headers: rangeHeader ? { range: rangeHeader } : {}, redirect: 'error' })
+  if (!answer.ok) {
+    void answer.body?.cancel()
+    // Only the status: the page draws no waveform then, and the bucket's words stay out of it.
+    return new Response(null, { status: answer.status === 416 ? 416 : 502 })
+  }
+  const headers = new Headers({ 'cache-control': 'private, no-store' })
+  for (const name of ['content-type', 'content-length', 'content-range', 'accept-ranges']) {
+    const value = answer.headers.get(name)
+    if (value) headers.set(name, value)
+  }
+  return new Response(answer.body, { status: answer.status, headers })
 }
 
 // --- Signed links ------------------------------------------------------------------------------
 
 const LINK_PURPOSE = 'recording-link'
 // The workspace is in the signed text: a link only opens a call of the workspace it was made for.
-const linkText = (workspaceId: string, callId: string, expires: number) => JSON.stringify([workspaceId, callId, expires])
+const linkText = (workspaceId: string, callId: string, expires: number) =>
+  JSON.stringify([workspaceId, callId, expires])
 
 /** A link that opens the call's audio without signing in until `expires_at`; `base` is where the API is reached. */
-export function recordingLink(callId: string, workspaceId: string, base: string, now = new Date()): { url: string; expires_at: string } {
+export function recordingLink(
+  callId: string,
+  workspaceId: string,
+  base: string,
+  now = new Date(),
+): { url: string; expires_at: string } {
   const expires = Math.floor(now.getTime() / 1000) + RECORDING_LINK_HOURS * 3_600
   const url = new URL(`/v1/calls/${encodeURIComponent(callId)}/recording`, base)
   url.searchParams.set('expires', String(expires))
@@ -92,7 +128,13 @@ export const isSignedRecordingRequest = (path: string, query: { signature?: stri
  * for this call and its workspace, or when that workspace is disabled. An unknown call is refused like a bad
  * signature; a deleted call answers "no recording" only after the signature checked out.
  */
-export async function serveSignedRecording(callId: string, expires: string | undefined, signature: string | undefined, rangeHeader: string | undefined, now = Date.now()) {
+export async function serveSignedRecording(
+  callId: string,
+  expires: string | undefined,
+  signature: string | undefined,
+  rangeHeader: string | undefined,
+  now = Date.now(),
+) {
   const until = Number(expires)
   if (!Number.isInteger(until) || !signature || !/^[0-9a-f]{64}$/.test(signature)) return notValid()
   if (until * 1000 < now) return error(403, 'this recording link has expired; fetch the recording with an API key')
@@ -114,7 +156,11 @@ export async function serveSignedRecording(callId: string, expires: string | und
   return serveCallRecording(and(eq(calls.id, callId), eq(calls.workspace_id, call.workspace_id)), rangeHeader)
 }
 
-async function serveCallRecording(which: SQL | undefined, rangeHeader: string | undefined): Promise<Response> {
+async function serveCallRecording(
+  which: SQL | undefined,
+  rangeHeader: string | undefined,
+  through = false,
+): Promise<Response> {
   const [call] = await db
     .select({
       id: calls.id,
@@ -131,6 +177,7 @@ async function serveCallRecording(which: SQL | undefined, rangeHeader: string | 
     const location = await store.locate(key, SIGNED_URL_TTL_SEC)
     if (!location) return error(404, 'no recording for this call')
     if (call.recording_store === 's3') void noteProviderOk('s3')
+    if ('url' in location && through) return await passThrough(location.url, rangeHeader)
     if ('url' in location)
       return new Response(null, {
         status: 302,

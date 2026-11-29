@@ -1170,7 +1170,7 @@ app.get('/v1/voices/preview/:voiceId', c => {
 app.get('/v1/calls/:id/recording', c => {
   const signature = c.req.query('signature')
   return signature === undefined
-    ? serveRecording(c.get('actor'), c.req.param('id'), c.req.header('range'))
+    ? serveRecording(c.get('actor'), c.req.param('id'), c.req.header('range'), c.req.query('through') === '1')
     : serveSignedRecording(c.req.param('id'), c.req.query('expires'), signature, c.req.header('range'))
 })
 

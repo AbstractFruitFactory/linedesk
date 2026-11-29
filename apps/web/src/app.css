@@ -465,6 +465,27 @@ a.auth-switch {
   height: 100%;
   background: var(--ink);
 }
+/* The waveform (reference UI: thin, tight bars), in place of the line once the recording's levels are in. */
+.vn-bars {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1px;
+}
+.vn-bars i {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 3px;
+  border-radius: 1.5px;
+  background: var(--ink-muted);
+  opacity: 0.38;
+}
+.vn-bars i.p {
+  background: var(--ink);
+  opacity: 0.9;
+}
 .vn-track:hover .vn-knob {
   transform: scale(1.35);
 }

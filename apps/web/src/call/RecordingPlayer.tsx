@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type SyntheticEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type SyntheticEvent,
+} from 'react'
 import { clock } from '../time.ts'
 import { RECORDINGS_NOT_KEPT } from '@linedesk/actions'
 import { useWorkspaceSettings } from '../settings/settings-api.ts'
@@ -13,6 +21,7 @@ import {
   seekSeconds,
 } from './playback.ts'
 import { useT } from '@linedesk/i18n/react'
+import { fitLevels, recordingLevels } from './waveform.ts'
 
 type Props = { callId: string; callDurationSec: number | null }
 
@@ -51,6 +60,7 @@ export function RecordingPlayer({ callId, callDurationSec }: Props) {
   // No file: Space keeps its normal meaning, as on a call without a player.
   const missing = failedAs === 'missing'
   useEffect(() => (missing ? undefined : registerPlayer(() => toggleRef.current())), [missing])
+  const waveform = useWaveform(src, missing || failed)
 
   const clamp = (seconds: number) => Math.max(0, Math.min(length, seconds))
   function seek(seconds: number) {
@@ -162,6 +172,7 @@ export function RecordingPlayer({ callId, callDurationSec }: Props) {
         ) : (
           <div
             className="vn-track"
+            ref={waveform.measure}
             role="slider"
             tabIndex={0}
             aria-label={t('call.recording.position')}
@@ -178,9 +189,22 @@ export function RecordingPlayer({ callId, callDurationSec }: Props) {
             onLostPointerCapture={() => setDragging(false)}
             onKeyDown={onTrackKey}
           >
-            <span className="vn-line">
-              <span className="vn-played" style={{ width: `${played * 100}%` }} />
-            </span>
+            {waveform.bars.length ? (
+              <span className="vn-bars" aria-hidden="true">
+                {waveform.bars.map((level, i) => (
+                  <i
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a bar is its place in the track
+                    key={i}
+                    className={(i + 0.5) / waveform.bars.length <= played ? 'p' : undefined}
+                    style={{ height: `${Math.max(8, Math.round(level * 100))}%` }}
+                  />
+                ))}
+              </span>
+            ) : (
+              <span className="vn-line">
+                <span className="vn-played" style={{ width: `${played * 100}%` }} />
+              </span>
+            )}
             <span className="vn-knob" style={{ left: `${played * 100}%` }} />
           </div>
         )}
@@ -210,4 +234,38 @@ export function RecordingNotKept() {
       {t('call.recording.notKept')}
     </p>
   )
+}
+
+/** One bar and its gap, in pixels: thin bars, as in the reference UI. */
+const BAR_PITCH = 4
+
+/**
+ * The waveform's bars for the track: the recording's levels (decoded once per call) fitted to the track's width,
+ * none until they are in or when the recording has none to show (then the plain line stays).
+ */
+function useWaveform(src: string, off: boolean) {
+  const [levels, setLevels] = useState<number[] | null>(null)
+  const [width, setWidth] = useState(0)
+  const observer = useRef<ResizeObserver | null>(null)
+  useEffect(() => {
+    if (off) return
+    let current = true
+    void recordingLevels(src).then(result => {
+      if (current) setLevels(result)
+    })
+    return () => {
+      current = false
+    }
+  }, [src, off])
+  // The track's width decides how many bars fit.
+  const measure = useCallback((el: HTMLElement | null) => {
+    observer.current?.disconnect()
+    observer.current = null
+    if (!el) return
+    setWidth(el.getBoundingClientRect().width)
+    observer.current = new ResizeObserver(([entry]) => entry && setWidth(entry.contentRect.width))
+    observer.current.observe(el)
+  }, [])
+  const bars = levels && width > 0 ? fitLevels(levels, Math.floor(width / BAR_PITCH)) : []
+  return { bars, measure }
 }
