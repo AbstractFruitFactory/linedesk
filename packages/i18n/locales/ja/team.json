@@ -88,6 +88,8 @@
   "partner.bill.breakdownNone": "White-label Cloud {plan} + クライアントのワークスペースごとに月額{seat}。",
   "partner.bill.breakdownOne": "White-label Cloud {plan} + {name}分の{seat}。",
   "partner.bill.inactive": "パートナープランは有効になっていません。未払いの請求書を支払うか、「請求」でプランを再開してください。",
+  "partner.bill.inactiveApp": "パートナープランは稼働していません。",
+  "partner.bill.notActiveApp": "White-label Cloudはまだ有効ではありません。有効になると、番号、通話、クライアントの招待を利用できるようになります。",
   "partner.bill.startsOnActivate": "番号、通話、クライアントへの招待は、有効にすると始まります。",
   "partner.bill.waitsForOwner": "まずパートナーのオーナーがカードを追加します。その後、クライアントのワークスペースを作成できます。",
   "partner.billing.title": "請求",

@@ -315,6 +315,7 @@
   "tabNotice.switchTo": "{workspace}に切り替える",
   "tabNotice.switched.text": "このブラウザの別のタブで別のアカウントがサインインしました。ここでの変更はそのアカウントとして送信されていません。",
   "tabNotice.switched.title": "別のユーザーがサインインしました",
+  "tabbar.label": "メインセクション",
   "termsUpdate.accept": "同意する",
   "termsUpdate.changed": "この画面を開いている間に規約が再び変更されました。もう一度お読みのうえ、同意してください。",
   "termsUpdate.later": "後で",

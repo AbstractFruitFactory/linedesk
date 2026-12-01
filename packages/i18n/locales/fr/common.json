@@ -133,6 +133,7 @@
   "plan.interval.month": "Mensuel",
   "plan.interval.save": "Économisez {percent} %",
   "plan.interval.year": "Annuel",
+  "plan.managedOnWeb": "Non disponible dans l'application.",
   "plan.minutes": "{minutes} minutes d'appel par mois, puis {perMinute} la minute",
   "plan.numbers": "{count, plural, one {Un numéro de téléphone} many {# numéros de téléphone} other {# numéros de téléphone}}",
   "plan.perWorkspace": "par espace de travail",

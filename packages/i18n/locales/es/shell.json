@@ -315,6 +315,7 @@
   "tabNotice.switchTo": "Cambiar a {workspace}",
   "tabNotice.switched.text": "Otra cuenta inició sesión en este navegador en otra pestaña. Los cambios hechos aquí no se enviaron con esa cuenta.",
   "tabNotice.switched.title": "Otra persona inició sesión",
+  "tabbar.label": "Secciones principales",
   "termsUpdate.accept": "Aceptar",
   "termsUpdate.changed": "Los términos cambiaron otra vez mientras esto estaba abierto. Vuelve a leerlos y luego acéptalos.",
   "termsUpdate.later": "Más tarde",

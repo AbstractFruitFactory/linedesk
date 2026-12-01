@@ -133,6 +133,7 @@
   "plan.interval.month": "月払い",
   "plan.interval.save": "{percent}%お得",
   "plan.interval.year": "年払い",
+  "plan.managedOnWeb": "アプリでは利用できません。",
   "plan.minutes": "毎月{minutes}分の通話時間、超過分は1分あたり{perMinute}",
   "plan.numbers": "{count, plural, other {電話番号#件}}",
   "plan.perWorkspace": "ワークスペースごと",

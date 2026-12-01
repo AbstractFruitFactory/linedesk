@@ -315,6 +315,7 @@
   "tabNotice.switchTo": "Zu {workspace} wechseln",
   "tabNotice.switched.text": "In einem anderen Tab hat sich in diesem Browser ein anderes Konto angemeldet. Änderungen hier wurden nicht in dessen Namen gesendet.",
   "tabNotice.switched.title": "Jemand anderes hat sich angemeldet",
+  "tabbar.label": "Hauptbereiche",
   "termsUpdate.accept": "Akzeptieren",
   "termsUpdate.changed": "Die Bedingungen haben sich geändert, während das hier offen war. Lies sie noch einmal und akzeptiere dann.",
   "termsUpdate.later": "Später",

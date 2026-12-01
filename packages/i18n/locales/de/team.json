@@ -88,6 +88,8 @@
   "partner.bill.breakdownNone": "{plan} White-label Cloud + {seat} pro Monat je Kunden-Workspace.",
   "partner.bill.breakdownOne": "{plan} White-label Cloud + {seat} für {name}.",
   "partner.bill.inactive": "Der Partner-Tarif läuft nicht. Bezahle die offene Rechnung oder starte den Tarif unter Abrechnung neu.",
+  "partner.bill.inactiveApp": "Der Partner-Tarif läuft nicht.",
+  "partner.bill.notActiveApp": "White-label Cloud ist noch nicht aktiv. Nummern, Anrufe und Kundeneinladungen starten, sobald es läuft.",
   "partner.bill.startsOnActivate": "Nummern, Anrufe und Kundeneinladungen starten, sobald du aktivierst.",
   "partner.bill.waitsForOwner": "Der Inhaber deines Partnerkontos fügt zuerst eine Karte hinzu. Danach folgen Kunden-Workspaces.",
   "partner.billing.title": "Abrechnung",

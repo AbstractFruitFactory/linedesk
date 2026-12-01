@@ -315,6 +315,7 @@
   "tabNotice.switchTo": "Passer à {workspace}",
   "tabNotice.switched.text": "Un autre compte s'est connecté dans ce navigateur, dans un autre onglet. Les modifications faites ici n'ont pas été envoyées en son nom.",
   "tabNotice.switched.title": "Quelqu'un d'autre s'est connecté",
+  "tabbar.label": "Sections principales",
   "termsUpdate.accept": "Accepter",
   "termsUpdate.changed": "Les conditions ont de nouveau changé pendant que cette fenêtre était ouverte. Relisez-les, puis acceptez.",
   "termsUpdate.later": "Plus tard",

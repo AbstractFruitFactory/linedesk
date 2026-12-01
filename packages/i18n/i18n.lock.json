@@ -455,6 +455,26 @@
       "out": "095949e2b6f6db2e829684f6655a26f7068e66648057915040e7ce2b111663bb",
       "src": "16f064ef147d6b88c55f16d368f1d3ea7cbf63aa06f12bf303f611d713f15160"
     },
+    "account.delete.button": {
+      "by": "ai",
+      "out": "fae9639db57370ea156bbbc846fe0b9a57f8fbc3e1a5aca6508dc59044f225ab",
+      "src": "619e3be216f367adf3a4514e7c14db9bad5f28e32e8cd85374e1f373b1d67bde"
+    },
+    "account.delete.buttonTitle": {
+      "by": "ai",
+      "out": "7dea9873869684898b958fffc2dd9bbd93346e462b8a89e542b1c237ee502af9",
+      "src": "912d3bd4184aad0701d3d4a9831f3eae7ef6b08b6d946637fe14e1fd31c8ea7a"
+    },
+    "account.delete.text": {
+      "by": "ai",
+      "out": "d1d1668aa1b756020ae6269aad240f2a11e64158fcfa8da598997699341cdc25",
+      "src": "7f17b00ae606b55b8b859e1e1cb2edbdc0865c7595a4ef79f80ce4d6152f88c8"
+    },
+    "account.delete.title": {
+      "by": "ai",
+      "out": "205096fdbbc32155c640a5a5b0dfa6955f3f6b9a537f806d2988ed46455f4104",
+      "src": "a2e20a33570001ae083b4667b54c433a7246897eba226b258a680cf46089c0b0"
+    },
     "account.device.apiClient": {
       "by": "ai",
       "out": "676685cc18bbd531c2338da94624f0da67814e8cdcdffd22a7185d73235bb495",
@@ -684,6 +704,11 @@
       "by": "ai",
       "out": "4b516ca868671d5505e28dee088ce13f7b79c30921a3b217db12458f91c9fa49",
       "src": "92a3bf892c27295c09772683fffe4aeaf36a877e5077395af071e482452db311"
+    },
+    "account.notify.callsChannel": {
+      "by": "ai",
+      "out": "eeef04136cf67dc8d5205c1eaa7e436c04892e296a326436bb3b1d422e43e7ff",
+      "src": "b73a5e2ca64586655532d524ad200a518150a1d9553cfc4f57fc8a5a863faf43"
     },
     "account.notify.card.assigned": {
       "by": "ai",
@@ -2654,6 +2679,11 @@
       "by": "ai",
       "out": "170fdedcac5419c1c826dd21f7394e079a45b1e1a91bd6543f1a17e9546f7636",
       "src": "2df3ef314032d4a457c4fa71a166551ab35de33cb8c0c71611f9093fef2e7770"
+    },
+    "admin.audit.method.app": {
+      "by": "ai",
+      "out": "9beae824bd7a358d2be8744f10a157365309357bff4ccc5f59eb42ed4749212c",
+      "src": "3cc0f65e29cebdf9e2e27b45310cc57901b2ef7337a21b600c2a271637513447"
     },
     "admin.audit.method.emailCode": {
       "by": "ai",
@@ -7690,6 +7720,16 @@
       "out": "5d132da7bfd6ae88b0c2aae5743f80d30bb4d6f40b886c7771780faad34e192f",
       "src": "bf368052407b0fb818ce4f696989d02362ba00e12e6234e1bf6f0704905ec394"
     },
+    "admin.provider.blurb.apns": {
+      "by": "ai",
+      "out": "42927daeb02fcaa950de92c5962aee43a02444367dabd8b79fdac258ee12c9e9",
+      "src": "8f4101c76ba5414be3d1f5afaa7670a1ea8f4589165f16f563cb1344e3451a14"
+    },
+    "admin.provider.blurb.apple": {
+      "by": "ai",
+      "out": "cde5b6448c5c9a51f5b3abab5eaedc8997678f66f74f706479aaa9ab29d11719",
+      "src": "cde5b6448c5c9a51f5b3abab5eaedc8997678f66f74f706479aaa9ab29d11719"
+    },
     "admin.provider.blurb.assemblyai_stt": {
       "by": "ai",
       "out": "4611a3777cf55fb75d1ee1cbc2806fc9e6d5c489383de207492c4b6df081aa42",
@@ -7734,6 +7774,11 @@
       "by": "ai",
       "out": "97a6f2c8c6ffe90de7e3b7f1a9cbc6ecfef280a75c24ff1cc565571cb67c2bd7",
       "src": "3d68ef33c42bfcd2100745052007f73798a7dee36cdff37736bb16d6eb606eb3"
+    },
+    "admin.provider.blurb.fcm": {
+      "by": "ai",
+      "out": "b566d9947809fb0895ee959dc93f5c82c1f602f58cb13d342bf26edc479547f4",
+      "src": "3cea94a63a2c6f5b13160006d52ae813d5f0bb59991dbbb36f2948f99116bf5e"
     },
     "admin.provider.blurb.file": {
       "by": "ai",
@@ -7950,6 +7995,11 @@
       "out": "7625ae9cd8c2645149cb2016e7ed931638d49fd51f96b1aef9db7add759c1dd5",
       "src": "fd1c91bdd07c6d2696c7337fb6432344092611c994795308b0eeda41f77b33ca"
     },
+    "admin.provider.category.mobile": {
+      "by": "ai",
+      "out": "f63eb8338741cc51725b1c4106be2606119f3b7ce4aade765af2e851b6d292ca",
+      "src": "429bbfa117e2f108f3dca17fbcfc3bf8856eef750812bbd1e2fb7743cc9e0c96"
+    },
     "admin.provider.category.realtime": {
       "by": "ai",
       "out": "036cda5728dfd4b75ba5dba72e6107864ff15cbb96d53e7e4259151200ce9ea2",
@@ -8010,6 +8060,11 @@
       "out": "5efaaeeee66eff5f15f61e0a53341c86d83a8e1b2afd501d5a28d911b073ffa0",
       "src": "63a6d0f6114496787a137d3180339f73ec3493fa4292130199cdf8011a3cf164"
     },
+    "admin.provider.field.apnsKey": {
+      "by": "ai",
+      "out": "e2d2daa0bb0e2a3f8374adecce3391d0a1441e48cd8b67c03a37f00523d89049",
+      "src": "7763af8f35d6b9f95bcb53490a1e4474100a594fa448defe08494ebd2f0879b2"
+    },
     "admin.provider.field.appStoreUrl": {
       "by": "ai",
       "out": "3aefd219f3d1bd13f56d90a8b80bda4720900e445d6a2f5bb06670c70e781806",
@@ -8035,15 +8090,50 @@
       "out": "0325158e7fe52a56c8ad8ba1f0e8ac9fc9fba9ced5d37c12ee301e8afd2fc6dc",
       "src": "d8d623f91a618e9ec83788098988c77e2f5eeebcf510d88bf09232ae51870360"
     },
+    "admin.provider.field.fcmServiceAccount": {
+      "by": "ai",
+      "out": "bf9fff2d354e4352da73d69bfc96aaa19613b6f6e1e432b1eb397d019bc8d165",
+      "src": "c498aa856289a2b6d6f0fa622a70d619510782d6c6f236da7712e9223eae92fe"
+    },
+    "admin.provider.field.iosBundleId": {
+      "by": "ai",
+      "out": "211714088d887b34dafe4b0e9f793dc32431c9cbe4304ecb5b963113013d50e0",
+      "src": "dffdbf7ba88b5ba0f1fec7e4fe270c89625d3e645b045f88c480642a3e9b38f8"
+    },
+    "admin.provider.field.iosBundleIdApp": {
+      "by": "ai",
+      "out": "cd07e339343f2e50651daeb6cd2405e4b50c51ffd57d102023c1664b60197e65",
+      "src": "443dbf8c78057c2ff886bcce6d73fa9da713566b22fbff360855d9812c310f1d"
+    },
+    "admin.provider.field.keyId": {
+      "by": "ai",
+      "out": "58cba67d0982796445e87eef2c8737f0064f579188411c6b64469ecd63ab1d4c",
+      "src": "d54d56ee0a428823cc6cd8331da4f50745598b4c5662ba0e5877af73cd9aa9ff"
+    },
+    "admin.provider.field.privateKeyP8": {
+      "by": "ai",
+      "out": "e2d2daa0bb0e2a3f8374adecce3391d0a1441e48cd8b67c03a37f00523d89049",
+      "src": "7763af8f35d6b9f95bcb53490a1e4474100a594fa448defe08494ebd2f0879b2"
+    },
     "admin.provider.field.publicAppApproved": {
       "by": "ai",
       "out": "4d4836a969064400e815be0245e72ad6f67196fbb8e88eda0b365a9901807726",
       "src": "a56c5e4987fb5a6cd615e4d0d0f158ad77689193f66d49c327f014bd18eb2cca"
     },
+    "admin.provider.field.servicesId": {
+      "by": "ai",
+      "out": "36b78ed46f6f93583a9a90cbee01a1a71b648889e1813f7bf8b678401b6da6cb",
+      "src": "f7ca55a9bb491d3eeec5e7bc1fe71e9c14e28f5c326edd1b96bd6e69cefdbec4"
+    },
     "admin.provider.field.signingSecret": {
       "by": "ai",
       "out": "f5e81453d0e9a2522d5b520d719a20627c50ce8e401ba168ccc53166b9795ea8",
       "src": "e7ee22e117a12ad81b796bf298061d9bd0b37a06983101cf01a1ed49e85f1ee0"
+    },
+    "admin.provider.field.teamId": {
+      "by": "ai",
+      "out": "b96308b30e6e2dc6f1e4d4c489e94924319edcbb5367ae5714709758d40ad4c3",
+      "src": "fa2758a6173a4fc8cd911f96af2ac68c7016fe7ef8cde3d2fb294422afc36c0e"
     },
     "admin.provider.field.waitForCaller": {
       "by": "ai",
@@ -8140,6 +8230,16 @@
       "out": "6e9c445274b3ad8d6da35b168524b01b8b2e1b98990d6150f0d43c323dba0ec2",
       "src": "b0c36e4b45d2d2d568082597380837002fedbc70b5100df065f626e8cbb985fe"
     },
+    "admin.provider.group.mobile.label": {
+      "by": "ai",
+      "out": "31a5eebceb7d40d89de3600df8d3b148c51322a3213c87686f3428364a12620f",
+      "src": "527e6452a23a9bd1a4970eede1bd6368975737fbe84ebe5fb7f87b930c4e28c2"
+    },
+    "admin.provider.group.mobile.why": {
+      "by": "ai",
+      "out": "2617952ddf594b5d4019ec272af68d7e54167ce83120c1b9604225bc16588f9e",
+      "src": "488bc9e5701d1c8310bbf107d177ca82d79bf84aed54ac8e09afe31b5ff669f5"
+    },
     "admin.provider.group.recording.label": {
       "by": "ai",
       "out": "a53bd55ad9db1eb6e6885d317ce14bf8368ed86e0c69147a923bd134d33457bc",
@@ -8169,6 +8269,51 @@
       "by": "ai",
       "out": "c0640b8c070274011d710369dd7dcf411a2aee2540a802c3088c6cfc2a09e83a",
       "src": "980b3ddab3aad3c05f806bafecf2c1ff1154039a828b8412b3ffd73b7a5bae44"
+    },
+    "admin.provider.guide.apns.cost": {
+      "by": "ai",
+      "out": "16e71adb0b1b66e6964be81644b27a65a19b4f00e677ab109a5605914f5bccf2",
+      "src": "93e875b3f8b9ebdfbccaafcc75e5f1e90a8b8b3d112d18bd53fadc5404be7bcf"
+    },
+    "admin.provider.guide.apns.step1": {
+      "by": "ai",
+      "out": "5f43fca1699fc44174487de934c164109c744c8de48ff13b2abded0dc859c3e4",
+      "src": "9e7a49ed812a2a6ce32b45c7938c76c810fbb630a554d67b3f7b95553f9e264c"
+    },
+    "admin.provider.guide.apns.step2": {
+      "by": "ai",
+      "out": "a0bc24098ed3a66ee6659f941a91caac73f48b06f81723fbfe1986e6d5505b4e",
+      "src": "f1d4f756a9542cf30ab1c8e4c49ae2deb1c519dda111c6d6d262e68146a5d851"
+    },
+    "admin.provider.guide.apns.step3": {
+      "by": "ai",
+      "out": "76cbc3e20fd3b8d8de7c2b7019529148d18ff9a8d8d770502a1186bcda647dda",
+      "src": "e47396bfafa68dff2bbe3bc4da4dd7f6eb59c99c9449454da1af1430002e48e4"
+    },
+    "admin.provider.guide.apple.cost": {
+      "by": "ai",
+      "out": "2d20bb94c44a1754d0e2ee69144b5c4d395ab9ee32a37934225be58af22a08ae",
+      "src": "f5fbcf3b7108184d6bcc90a998ee03f97d9b46cc68772eaa87a7c3f44ad216e6"
+    },
+    "admin.provider.guide.apple.step1": {
+      "by": "ai",
+      "out": "d93b3db2573bada525b197958f6ec2923a3bf2736775eeb448a74ffed82e1233",
+      "src": "90f0283cd5f851317b522563db669bbd452031b5fd9a5702f5cd3e74dfce3e78"
+    },
+    "admin.provider.guide.apple.step2": {
+      "by": "ai",
+      "out": "3fe93585545da081c6a581240f41a39d8c727f70aadca8f45fda21b0c131e2ec",
+      "src": "088d076ac4652ad3bed5be54ee65f965bceabffe11fa9fdd7aacc3f9e3e71abb"
+    },
+    "admin.provider.guide.apple.step3": {
+      "by": "ai",
+      "out": "2ae503959ee7a3a89da8c0760bb23dfaaced9e7127c17608c1ba064b2c42bb6e",
+      "src": "2308e90ebd4322250ddd4000780b243a3e4b7d9b5f7eaa07d6d3bb70d1ac3919"
+    },
+    "admin.provider.guide.apple.step4": {
+      "by": "ai",
+      "out": "c9fecd565efae67c86367aacbbb1782cf7b934f8e2ce3104fc9bb8cad6f6e764",
+      "src": "364b8a2b30fc1d4945b44dc7272fa24cbcc4630213f89310672a57e1d2c78543"
     },
     "admin.provider.guide.assemblyai_stt.cost": {
       "by": "ai",
@@ -8214,6 +8359,26 @@
       "by": "ai",
       "out": "fa699392967271cdb73ee6cd4e932666a800c79fde5a3850dc44cdd821b3bc2c",
       "src": "8e3213c82af7f9999fdcb2041e423c0737e681ad84ee7c0987675d510092bc98"
+    },
+    "admin.provider.guide.fcm.cost": {
+      "by": "ai",
+      "out": "e6fba73e356f462434ba85184706459966c238fb539b86b17e1d41fc89c76ef8",
+      "src": "5a9e52664035e6f22910618acc96580c81a222a5cc95b7f0f567b71cde9e95da"
+    },
+    "admin.provider.guide.fcm.step1": {
+      "by": "ai",
+      "out": "25aca929cd2273d49647f64d21301c0c0c00ee9c4905acae3370693b3bf739d0",
+      "src": "58350837b871e6257e0686ad4e1c1fab30af6453cc4d43dbf32630b770352fba"
+    },
+    "admin.provider.guide.fcm.step2": {
+      "by": "ai",
+      "out": "36b0d7e404504e76e80c2c50a481182302b920f3a1198b27debe588600814af1",
+      "src": "2858a4f6d1be03fcfed720654dfb41bbba6d9ed209e673e446b0514f0c534e29"
+    },
+    "admin.provider.guide.fcm.step3": {
+      "by": "ai",
+      "out": "54991961fc2e6f870fbd85d0e086b5ab350b8794d70644d3d9924d19df23069f",
+      "src": "0b3c96564e868267479d939f09704e29e72186047bb8972ab183a0d14a2636d3"
     },
     "admin.provider.guide.google_mail.cost": {
       "by": "ai",
@@ -8350,6 +8515,16 @@
       "out": "bb504829575b1241e096a545e5dad2cfbd9f4ff1489cdb6db83d64aeea86e757",
       "src": "07a2135b26b2d3233eb6945f5d57a81d92f81531b9c1e9160aa5ab9ac5b077e1"
     },
+    "admin.provider.help.apns": {
+      "by": "ai",
+      "out": "c9a8e7e1048aa1b7d225ab5d2a142db99dbb3d51ae840b55dea5774ec45e99ad",
+      "src": "8dcec242db6c10e3bb5cbbf031b86739bc06e94833c0d70a3ab69681939df69a"
+    },
+    "admin.provider.help.apple": {
+      "by": "ai",
+      "out": "0a29e6f50071b94c54d2a8c809889f29fa29f7596a81fe21bc7252d8b6a231c3",
+      "src": "c3275e82d8ffd32d0e5a45e130d5e0288fd0f3565eb7b253ee630e0768822b90"
+    },
     "admin.provider.help.assemblyai_stt": {
       "by": "ai",
       "out": "6024838c808e12bf641de491a32f465ba35a9c2bbb68311bab79b96d84c3884a",
@@ -8359,6 +8534,11 @@
       "by": "ai",
       "out": "6e2dbd283a7603915cd134efb391dd4ef1deafdd8687cd1fa155d0fba81c8cfd",
       "src": "c4f2a6836445164f271c65aeb3673fef7c08967876e129ed2d66d233074623f1"
+    },
+    "admin.provider.help.fcm": {
+      "by": "ai",
+      "out": "96ed46576a3f96387865b4411345bd2bc42fa56f456cf1ba39dee63b5d4ff5d7",
+      "src": "a113d292649036477288a2c56db0165b98b864810cb2c2eb512c290113612ef1"
     },
     "admin.provider.help.google_mail": {
       "by": "ai",
@@ -10915,6 +11095,36 @@
       "out": "539aa7e44c93574363d1fac6f3a826cc6f0943b1345b16d0bd8c99f911174a4e",
       "src": "fe6d1420ad3bee726de28fcbd6d760054ac650d7909215450a099ff62a580293"
     },
+    "auth.appSignIn.back": {
+      "by": "ai",
+      "out": "c36af3dcecc5eaee9a6ccfe69821ec6dc1c8e1eee026afd163286bea2761bbc1",
+      "src": "63a89147d2e9d90d86ac13e2f367b872e513feed0351f25ac1bd5cf9f0361d9e"
+    },
+    "auth.appSignIn.confirm": {
+      "by": "ai",
+      "out": "0b3a9c35631fa71aa21f91e96a62f3ed7066cb7fce335f9bbf73bfe716dec2f2",
+      "src": "58cc16ae832d1a747817b3ab913044c52d01bc244f6667c24591b744b2d5b36f"
+    },
+    "auth.appSignIn.continue": {
+      "by": "ai",
+      "out": "1e14bdf34c3bdead780c582d28dc480c41fd5ccff905feece9f57b962f726eb2",
+      "src": "31fbef162594de01bab0cd525c51f74de7bcb15063029fa1a54b2cf5944c80d8"
+    },
+    "auth.appSignIn.failed": {
+      "by": "ai",
+      "out": "0d8104da9dff7fb310ff62008d910963868c2241bc18628bb91e19a973bcee66",
+      "src": "755eba4b098456aa1360c08df6357c766d40237b342082c4ebb2b8155b07a311"
+    },
+    "auth.appSignIn.openApp": {
+      "by": "ai",
+      "out": "d6647c0a537bb306f39481c6f958955e5631d52ae1c9c210ba5d716b8411834c",
+      "src": "c71cf612d9c66490caf2ac9823e894c1a998d640e30e7ce93dde77c62932f342"
+    },
+    "auth.appSignIn.title": {
+      "by": "ai",
+      "out": "1de8b40904e724fafa9289c4fd0705110e993c10d86c2fb47dba6e70d2a2617c",
+      "src": "6ad96cd91523b30d86df3589c666cd7c52cebff1114f9721c40e21c15caea12d"
+    },
     "auth.back": {
       "by": "ai",
       "out": "548611ce58f71a173404d9cfc99816457f97ad25b814310374f5c3f096546ee8",
@@ -11385,6 +11595,11 @@
       "out": "3c2233bb4dc39bfdcb795578b932c02852d8d4bef1ef457d90ce37d0faf69cb6",
       "src": "763df3e2c2976e7d1a946cfd21335fc800d43b27de0347c25d4521611a77b51e"
     },
+    "auth.error.signupClosedCreate": {
+      "by": "ai",
+      "out": "25362ee40f231cfa707f45d1a1a2bfec6f8686c4b1afaf48c122a517e16fb1ee",
+      "src": "818d03f813c6b262f2d307e14c87bbdf2a4b093be1d948a87ddf19bbfe145721"
+    },
     "auth.error.signupClosedStartTrial": {
       "by": "ai",
       "out": "51d468653c8eb4cbab9fde5825430b2a8a00076b3df091aa2dc7b14d69952bcd",
@@ -11545,6 +11760,11 @@
       "out": "85c205b3894f7c24e5c7667d795cb51a3ede1be769a87fb9b4a100659bff0c39",
       "src": "bef4644a5a90c627b978c80be5adf032440122a1841ef9c186b01125cb8c9c59"
     },
+    "auth.noAccountCreate": {
+      "by": "ai",
+      "out": "12c12df373ebb0a09089a5b874401db370293e98743029b80239739947cd751b",
+      "src": "508aff00610b08fe02f9018dc916280521fdf7f51795788e211c47011fd6419e"
+    },
     "auth.noAccountSignup": {
       "by": "ai",
       "out": "04b8b6aa82764b9bdd5e251b97d1c1ef6c732041334dd5f42d8ba73a050e0bf3",
@@ -11669,6 +11889,11 @@
       "by": "ai",
       "out": "d47d1defb63dea0ca690eeb6c820b07147d6944b859c628212b476e6085835b6",
       "src": "e311d6ddd1fddb8d5f55f63e594f4becc6b6e6f1b4f1cf8538afebcd8d2a6933"
+    },
+    "auth.redirect.appSignInRefused": {
+      "by": "ai",
+      "out": "4f69e3b92fd506d99d7df3ba189856f9b632c8fa47f136cc2b7ed3aff6dd5ede",
+      "src": "a004125af2989929500ea2b11661d10415799edc7b3770d3ce495dbdb64f693f"
     },
     "auth.redirect.elsewhere": {
       "by": "ai",
@@ -12169,6 +12394,31 @@
       "by": "ai",
       "out": "d5d538aa5fe0c0702dd6d4cda9c17e8f9b3932dfb4e48d52e159d74f8be3a780",
       "src": "f203aff4b5265096ffabda64ba610e57cf47f16b0186c7056ff30c8ca89d7fd8"
+    },
+    "call.autoSummary.notReached.busy": {
+      "by": "ai",
+      "out": "cdfaf1a47194818adc355525312aafb02f3240bd839141404fea1364df13965e",
+      "src": "cbaa309f5738899be0c7e926a7ad1c4b37ef6d2657678b96e58c06adc5cb3af1"
+    },
+    "call.autoSummary.notReached.declined": {
+      "by": "ai",
+      "out": "56cd71e512a20af17a7dc84cab400acffec1a1cecaef45a44dedebe5a830ef73",
+      "src": "e335bacea131675ec10d81f84ce55416ce1ccdaddae7c1dc1656505cec258b4a"
+    },
+    "call.autoSummary.notReached.failed": {
+      "by": "ai",
+      "out": "d2a8c59f222086e68a6820b99aaca93af2f5dabc82e83c886c3146bcd8422a3d",
+      "src": "838c7e2d3ca8716843e4d015f95b6c866512293a54850704d430c0bdad0f0a61"
+    },
+    "call.autoSummary.notReached.noAnswer": {
+      "by": "ai",
+      "out": "49b35a718b00edd45a6b24c2cd5dae77373402349ce9eb71740e84f94e65ea5c",
+      "src": "3f75fcc2f00040406b93a48ceb0838ed94d1fe57e657dab10872bba1f01f1e68"
+    },
+    "call.autoSummary.notReached.title": {
+      "by": "ai",
+      "out": "fa9019c96780b99fec9e5233831719b1b39ebeede485f2ac850fb9893fcfea89",
+      "src": "b0ff5f57b4a8dd9a74fb96b2363a8943029dc512683c3133336c35e37c9f9728"
     },
     "call.autoSummary.unavailable.title": {
       "by": "ai",
@@ -14019,6 +14269,11 @@
       "by": "ai",
       "out": "71c2c31bbc342a9fd1a2174cd002254e485bae97cae02b4338765ba44dd002a3",
       "src": "6e69b59ed34d42ef337ccc1910152d2cfa4b6ff831c21c5af5ef0f3bc84cbe89"
+    },
+    "common.plan.managedOnWeb": {
+      "by": "ai",
+      "out": "378ed3d4c5ff320c14840f53cd9cd0341f437a85fa9f897f8b805ee2e99a8a4b",
+      "src": "77b7d8b372727d17889dbb5951185e5a8652f82988d5602d19922c04b4dcfd7a"
     },
     "common.plan.minutes": {
       "by": "ai",
@@ -20555,6 +20810,21 @@
       "out": "c47401bce409a92aad77abc14b45c11166484bf14b0c0b24c12653f7aa3244c4",
       "src": "73b6e48a1b552d112502d37a7b7870436efc5ea1de0bca58ccf12d6ae15d3a0c"
     },
+    "onboarding.activate.app.check": {
+      "by": "ai",
+      "out": "7da626487f352e1009d523b1e7b82631d03dd353197e3db42ca9cfceaea2c9db",
+      "src": "fb7099ad8e818d42eceefe0d97c824fd54ddb0eeef54c263ec72c77d39198ac9"
+    },
+    "onboarding.activate.app.text": {
+      "by": "ai",
+      "out": "d1c463b9bd74fd811cdf51780a2d52602155d0663f8b323c5f977955c9daa0a4",
+      "src": "06a1dac85770446b6920ab48ba52a6f080a9da30a8c78427f50e5dc3972c5139"
+    },
+    "onboarding.activate.app.title": {
+      "by": "ai",
+      "out": "ececacc9b63fd8c48d54bb26331d0b86a89105d041b9c0c118ad5bf79e0ef2f2",
+      "src": "f96e460f127ac339e0efcc4d62f80b29d889c86b74dcc6d1cfdbf7d48830b426"
+    },
     "onboarding.activate.cardHint": {
       "by": "ai",
       "out": "14704e808928903ed30538ecbdbb92aede840dd33a8ced94480e22f105f7b5fa",
@@ -23640,6 +23910,11 @@
       "out": "cff66eb1bcd1fa17d7fe81d66c84892bc9207e14c520fa9134a9ba2ef412d9cb",
       "src": "09d6c31d8dd154d33f43275c360cf882e05843a5f405bd80c06ba34b4244211c"
     },
+    "onboarding.steps.activateApp": {
+      "by": "ai",
+      "out": "90ba1acfb80bfc6bf41913653e5f1957cd9747bf508e5e3c6112cbec931b7810",
+      "src": "5d939d40080b779bb839248229f1b944ce8f70e067ff9061f6fc8f1982db9b2a"
+    },
     "onboarding.steps.activatePlan": {
       "by": "ai",
       "out": "36fa9215db0562a9c004d824a54ad469985b9cd4274d0a1b9304ecb6e3679f13",
@@ -24945,6 +25220,31 @@
       "out": "48ed2b94c30258bfbe8eb49942d8edf6aa1d3d92e0d2003f7600a4f0d304a866",
       "src": "4f1e3d1402db0640fb32495b95ae7c8822f6437fdbd4189a0693460d8ff415d8"
     },
+    "server.api.providerTest.apns.answered": {
+      "by": "ai",
+      "out": "70ecb2d9ef3e00d438a660587e59e004bcd366013ddcfd5f6b819a51746e5d4c",
+      "src": "8163875be9d872bc3dfd7fce9bc22f1008801c3d7b26ee91a35cd5d1387cf42f"
+    },
+    "server.api.providerTest.apns.bundle": {
+      "by": "ai",
+      "out": "63e48709a13b625c4b6c1ef1543f2bba19ee41eef8da1766a4b6332a7767118c",
+      "src": "5fb53ce75c4fff8d884efc5afec43059669723c6997cb90945dfe152e27a74b8"
+    },
+    "server.api.providerTest.apns.key": {
+      "by": "ai",
+      "out": "60d70a1d3fe8c4194408207daf114dd550c44fd2aa92eb601ece85dc45d63154",
+      "src": "fcc9b5c1aebc69babe057f3c586cd6d2cc4af787fe9d596f78915548ce715a5e"
+    },
+    "server.api.providerTest.apns.unreachable": {
+      "by": "ai",
+      "out": "07e8e879b614855e1ca00f3cdba1eefa9a12e31384d7176c7cfd6a1691aa0c1f",
+      "src": "192cde207ff41845abfb3392160c1111a9c90cc88ecc1697fd853cacb650994c"
+    },
+    "server.api.providerTest.apple.keyNotP8": {
+      "by": "ai",
+      "out": "9e6be2e90aba94da02549e028666a774c54abc33da6a5f420225e636953f90db",
+      "src": "07c95c3c332160f77df714c2d1c6bcac3503aa2756739482bced33f5238cd37a"
+    },
     "server.api.providerTest.cartesia.noVoice": {
       "by": "ai",
       "out": "bdc5f0597cfd7759cd556aa2356ab90c94adbd4d87fdedbfc7b74026e6a18da5",
@@ -25009,6 +25309,26 @@
       "by": "ai",
       "out": "add9d0acd1aade7308854111f15f834f977caff20b1a647469d5c93d04b38f91",
       "src": "604bd5fc9230504809be89f10c4decbed502aa33fe21a71d2d3b4d8595f4b386"
+    },
+    "server.api.providerTest.fcm.answered": {
+      "by": "ai",
+      "out": "88ddb271e0cc7684782b56501f0066e7ccd4da7fffb805b7cc3877762ab487f7",
+      "src": "198d5756fcbdc49b013a5f00a0e7f8f19a34724621870af1e731e7a8d270e489"
+    },
+    "server.api.providerTest.fcm.file": {
+      "by": "ai",
+      "out": "ea605d8c1c4e8d9f0e3098e76adbc18bdc2991f0be7f7ca94f1b1c2f7acf51e3",
+      "src": "2e5640c509684fb99e63b0f6dfc0be5836ed1468f2c61970f9b12f2e95ffbc9f"
+    },
+    "server.api.providerTest.fcm.project": {
+      "by": "ai",
+      "out": "9c8d1d0008869806a4b27cfffe2ae156414e9e048e45da71c1ba64112bddfbce",
+      "src": "2cfec7fea0f72d9e3d6b96379a59205382a93c0b0a115d942c6a5051cdfdb18b"
+    },
+    "server.api.providerTest.fcm.unreachable": {
+      "by": "ai",
+      "out": "ea3d1b3ca46bb99038cb5328c6ee3a09516d6337287b0e25df844d46c9efe4ca",
+      "src": "5b349914388f378a2b0c4dd9225d14a928e1de0189990d46e92aa55d282d171e"
     },
     "server.api.providerTest.notSet": {
       "by": "ai",
@@ -25264,6 +25584,11 @@
       "by": "ai",
       "out": "fbe5569c532838bb662eb648779281d1bb22310b177e6d737f4060e3eccf7ff0",
       "src": "ffe1e1e9221fc1f49aa0c97fb9738a0fb7640f7503ef8cbe07389f5cec149407"
+    },
+    "server.api.push.appNotSetUp": {
+      "by": "ai",
+      "out": "6468880ba1e28eab77ed0d1e3ad9eb335b0e6fd357f22f14212eeebd74f2ea57",
+      "src": "e08423bf2eb59ab068a798b82366f1d33951adfdf03c3316bc73838bd535af74"
     },
     "server.api.setup.lookupsUsed": {
       "by": "ai",
@@ -39020,6 +39345,11 @@
       "out": "ece6e4e1c7c494d871e0bdcbe3947b212e94a9ae26f8a7929f87355752f204af",
       "src": "241816409598a2db00decc2cc42b80e2be441efa23eb5e5beefbdcfa62752943"
     },
+    "shell.tabbar.label": {
+      "by": "ai",
+      "out": "475272e55948904379c6c82cf543d3af3d7c54f46c59420c0fc574e7e16760a6",
+      "src": "8e22de7fdda5c257ff6ff2050f34596fcc517649ddd592d517b840778a95eea2"
+    },
     "shell.termsUpdate.accept": {
       "by": "ai",
       "out": "c67c0475a9025ba2c995c56f51d2cd3fb58a5ee06b9d9133592e6206726c6c4d",
@@ -39659,6 +39989,16 @@
       "by": "ai",
       "out": "dca370981f6531ea1acb56c1ab2a001f402ee2196ec92f5f6959db0ddb36901f",
       "src": "5e712baf71a8c22dfec5c6cc72f721aa9d74fcd9771a915827bce9c0cb8a5fea"
+    },
+    "team.partner.bill.inactiveApp": {
+      "by": "ai",
+      "out": "d5600f5fc92f6d3d6f5c0aea05416d5353110ddb53a8a287959a7efc76cbd2a9",
+      "src": "e8453b4fb1023662c8156ed4c719f94f756fdccee9c6bf7c6585e7e9972f890a"
+    },
+    "team.partner.bill.notActiveApp": {
+      "by": "ai",
+      "out": "13c6e824050dcb0d4fcf89cd3125d902c08731209a8751e87c0eebf891e39f78",
+      "src": "f63534a6fa58f5447060bf509596b5d781b6676042360f5b41de77a8c95820f5"
     },
     "team.partner.bill.startsOnActivate": {
       "by": "ai",
@@ -42022,6 +42362,26 @@
       "out": "8b8e1ffd1be58caca81d104263f33d9fb2db5174a6e875b989f76115cb86120d",
       "src": "16f064ef147d6b88c55f16d368f1d3ea7cbf63aa06f12bf303f611d713f15160"
     },
+    "account.delete.button": {
+      "by": "ai",
+      "out": "34550913c45f525475443ff10ab41ee38d5bcfc0284efc280edb18bf8c3dce9f",
+      "src": "619e3be216f367adf3a4514e7c14db9bad5f28e32e8cd85374e1f373b1d67bde"
+    },
+    "account.delete.buttonTitle": {
+      "by": "ai",
+      "out": "742d896891f73c53ae6fb74e05e3dada41f7857d9b3a0271cf2129cdf31a6691",
+      "src": "912d3bd4184aad0701d3d4a9831f3eae7ef6b08b6d946637fe14e1fd31c8ea7a"
+    },
+    "account.delete.text": {
+      "by": "ai",
+      "out": "384034cdf0334f978ff9961ea475d5717d3258c19b5d15075efe0e47fa872555",
+      "src": "7f17b00ae606b55b8b859e1e1cb2edbdc0865c7595a4ef79f80ce4d6152f88c8"
+    },
+    "account.delete.title": {
+      "by": "ai",
+      "out": "17e08f1db7bf76bd38b7787f8cc50365b41e98178bba0477ad47a67dddaf3fc6",
+      "src": "a2e20a33570001ae083b4667b54c433a7246897eba226b258a680cf46089c0b0"
+    },
     "account.device.apiClient": {
       "by": "ai",
       "out": "d18a6199ecc3fefc92cb7fc2f58a6a8a5c4255c9da9574712aa7cfb878649206",
@@ -42251,6 +42611,11 @@
       "by": "ai",
       "out": "3db690be25934d6d5f431b4b3ed49afbdd74e94c297680edca47c900edebb80f",
       "src": "92a3bf892c27295c09772683fffe4aeaf36a877e5077395af071e482452db311"
+    },
+    "account.notify.callsChannel": {
+      "by": "ai",
+      "out": "2a5c037473e8d319ca6c856a56eec1fb26d160132077f32d1ab914783bb596e0",
+      "src": "b73a5e2ca64586655532d524ad200a518150a1d9553cfc4f57fc8a5a863faf43"
     },
     "account.notify.card.assigned": {
       "by": "ai",
@@ -44221,6 +44586,11 @@
       "by": "ai",
       "out": "cbce9be621a2f607e018b6c6289b66f7cabb7076f740beb5f2cac90a160dfe61",
       "src": "2df3ef314032d4a457c4fa71a166551ab35de33cb8c0c71611f9093fef2e7770"
+    },
+    "admin.audit.method.app": {
+      "by": "ai",
+      "out": "0aec81dddad1cb6a2b79517530971e7dd65a7da8cf2f5aae5a17fe2c3fe60cb9",
+      "src": "3cc0f65e29cebdf9e2e27b45310cc57901b2ef7337a21b600c2a271637513447"
     },
     "admin.audit.method.emailCode": {
       "by": "ai",
@@ -49257,6 +49627,16 @@
       "out": "861afbeea50122de5458085d58ce7caa11dfae38eb9e0e05e1613909a389697f",
       "src": "bf368052407b0fb818ce4f696989d02362ba00e12e6234e1bf6f0704905ec394"
     },
+    "admin.provider.blurb.apns": {
+      "by": "ai",
+      "out": "c9e25bdbd9e43e73ad94b8b450c42e94dd24ded323072ae3a148c6a6e539d5d2",
+      "src": "8f4101c76ba5414be3d1f5afaa7670a1ea8f4589165f16f563cb1344e3451a14"
+    },
+    "admin.provider.blurb.apple": {
+      "by": "ai",
+      "out": "cde5b6448c5c9a51f5b3abab5eaedc8997678f66f74f706479aaa9ab29d11719",
+      "src": "cde5b6448c5c9a51f5b3abab5eaedc8997678f66f74f706479aaa9ab29d11719"
+    },
     "admin.provider.blurb.assemblyai_stt": {
       "by": "ai",
       "out": "e0d16744283f490c542c965b2e9dfe743b0463db206c83dbc9214e6d1a1917e9",
@@ -49301,6 +49681,11 @@
       "by": "ai",
       "out": "473fa6e63b4db8fed8d5dad43662aa91345aaa098be70557bf3743c7f1001192",
       "src": "3d68ef33c42bfcd2100745052007f73798a7dee36cdff37736bb16d6eb606eb3"
+    },
+    "admin.provider.blurb.fcm": {
+      "by": "ai",
+      "out": "dd5399f107cae03a0bbaf121c1d85207e8abfce226ddd7e498652e99288c5cea",
+      "src": "3cea94a63a2c6f5b13160006d52ae813d5f0bb59991dbbb36f2948f99116bf5e"
     },
     "admin.provider.blurb.file": {
       "by": "ai",
@@ -49517,6 +49902,11 @@
       "out": "987c9e7cb150f7a9d14004de7426a78eef4ca7969d1ef395c3d6a187c2b1293f",
       "src": "fd1c91bdd07c6d2696c7337fb6432344092611c994795308b0eeda41f77b33ca"
     },
+    "admin.provider.category.mobile": {
+      "by": "ai",
+      "out": "fe7084e501a1625336a7dcd56cac86ba64213f3137b52c5cb387360c5c5c2487",
+      "src": "429bbfa117e2f108f3dca17fbcfc3bf8856eef750812bbd1e2fb7743cc9e0c96"
+    },
     "admin.provider.category.realtime": {
       "by": "ai",
       "out": "28ee35de5d91cd0fe893535f2f42e1ff85ff81caa12de67a24b980e4517da57c",
@@ -49577,6 +49967,11 @@
       "out": "141c348fed47e6e29371b1e40109360dc92641c110a34c831041385808e60c3f",
       "src": "63a6d0f6114496787a137d3180339f73ec3493fa4292130199cdf8011a3cf164"
     },
+    "admin.provider.field.apnsKey": {
+      "by": "ai",
+      "out": "7a7efe886e9e38aaffb08484fc1ce517587fd70e96018c5d2ee081bb3882e24e",
+      "src": "7763af8f35d6b9f95bcb53490a1e4474100a594fa448defe08494ebd2f0879b2"
+    },
     "admin.provider.field.appStoreUrl": {
       "by": "ai",
       "out": "b7becdd43c3bd0bccae51bafe70dbed7689f6a8135dc3268fabcb16cd924a8c4",
@@ -49602,15 +49997,50 @@
       "out": "4cd7741b02b064368c8fea25ee241105fdc0486a276664e7dc0bf8c6ea5c7ff7",
       "src": "d8d623f91a618e9ec83788098988c77e2f5eeebcf510d88bf09232ae51870360"
     },
+    "admin.provider.field.fcmServiceAccount": {
+      "by": "ai",
+      "out": "d65460e426244ea9ca6ddcc8d98ecd050f9f00c012c896ecc4b1bcad00b1b8f6",
+      "src": "c498aa856289a2b6d6f0fa622a70d619510782d6c6f236da7712e9223eae92fe"
+    },
+    "admin.provider.field.iosBundleId": {
+      "by": "ai",
+      "out": "dd23ae750c0161d4f5aa0e4b105ad68d5374adeb5a383bb63be1efd7104f1b23",
+      "src": "dffdbf7ba88b5ba0f1fec7e4fe270c89625d3e645b045f88c480642a3e9b38f8"
+    },
+    "admin.provider.field.iosBundleIdApp": {
+      "by": "ai",
+      "out": "a623bf4c42426d897cc18c9590ff0f68e2f901f23a3f4acd9c4ad9db7aa16267",
+      "src": "443dbf8c78057c2ff886bcce6d73fa9da713566b22fbff360855d9812c310f1d"
+    },
+    "admin.provider.field.keyId": {
+      "by": "ai",
+      "out": "a94f3297652c938aec56c2a3fcb4327e8ebfc8b412136d93ec83f8f890780c77",
+      "src": "d54d56ee0a428823cc6cd8331da4f50745598b4c5662ba0e5877af73cd9aa9ff"
+    },
+    "admin.provider.field.privateKeyP8": {
+      "by": "ai",
+      "out": "7a7efe886e9e38aaffb08484fc1ce517587fd70e96018c5d2ee081bb3882e24e",
+      "src": "7763af8f35d6b9f95bcb53490a1e4474100a594fa448defe08494ebd2f0879b2"
+    },
     "admin.provider.field.publicAppApproved": {
       "by": "ai",
       "out": "0bddc61655a7c336869365a45ad573747215f24dc604d3341dc74d432b7b80e1",
       "src": "a56c5e4987fb5a6cd615e4d0d0f158ad77689193f66d49c327f014bd18eb2cca"
     },
+    "admin.provider.field.servicesId": {
+      "by": "ai",
+      "out": "f7ca55a9bb491d3eeec5e7bc1fe71e9c14e28f5c326edd1b96bd6e69cefdbec4",
+      "src": "f7ca55a9bb491d3eeec5e7bc1fe71e9c14e28f5c326edd1b96bd6e69cefdbec4"
+    },
     "admin.provider.field.signingSecret": {
       "by": "ai",
       "out": "907c133bce404c708f1c2ae54edf6a976610a394c34afeb6f7fff44878c732d2",
       "src": "e7ee22e117a12ad81b796bf298061d9bd0b37a06983101cf01a1ed49e85f1ee0"
+    },
+    "admin.provider.field.teamId": {
+      "by": "ai",
+      "out": "188a91e05e6506477ad3ee7043a158a36290e457be35b92c780f0573e35ac2c8",
+      "src": "fa2758a6173a4fc8cd911f96af2ac68c7016fe7ef8cde3d2fb294422afc36c0e"
     },
     "admin.provider.field.waitForCaller": {
       "by": "ai",
@@ -49707,6 +50137,16 @@
       "out": "17c6636b62b9a8ca193ba603bb38d0cf3e566a87a164e072f42fa6f295471969",
       "src": "b0c36e4b45d2d2d568082597380837002fedbc70b5100df065f626e8cbb985fe"
     },
+    "admin.provider.group.mobile.label": {
+      "by": "ai",
+      "out": "8d6af0d03a857d6f46cf492c4f00a909c0bf77e58c0cc74d5cd3dc8b80be2b0b",
+      "src": "527e6452a23a9bd1a4970eede1bd6368975737fbe84ebe5fb7f87b930c4e28c2"
+    },
+    "admin.provider.group.mobile.why": {
+      "by": "ai",
+      "out": "1e51d74cfbd553c17225efce7f3655781cc02a0472ade6bdb17efc0de753e2d0",
+      "src": "488bc9e5701d1c8310bbf107d177ca82d79bf84aed54ac8e09afe31b5ff669f5"
+    },
     "admin.provider.group.recording.label": {
       "by": "ai",
       "out": "2fb3681f00609899353c5dce6bc687445e1c7bbb84109d69c57a2076fabe2ad0",
@@ -49736,6 +50176,51 @@
       "by": "ai",
       "out": "77eb8b1675ba0fc3e8d3f05d3639f73e7f4c181f6d9b6878739c310d2251725a",
       "src": "980b3ddab3aad3c05f806bafecf2c1ff1154039a828b8412b3ffd73b7a5bae44"
+    },
+    "admin.provider.guide.apns.cost": {
+      "by": "ai",
+      "out": "6083af5073e7f49ae7417356556e7aef3d5aa7fa555df7a82b31254530d20c31",
+      "src": "93e875b3f8b9ebdfbccaafcc75e5f1e90a8b8b3d112d18bd53fadc5404be7bcf"
+    },
+    "admin.provider.guide.apns.step1": {
+      "by": "ai",
+      "out": "63e465ac4b8a67de1fa100d7a1b6464041eed27b045bf16cd0c4ec69ea7fd779",
+      "src": "9e7a49ed812a2a6ce32b45c7938c76c810fbb630a554d67b3f7b95553f9e264c"
+    },
+    "admin.provider.guide.apns.step2": {
+      "by": "ai",
+      "out": "a3f7f354d4f9e38c6e2bc8bb1d5c9cfb32ea6dd9541f0ee94fe9f1c7712131fb",
+      "src": "f1d4f756a9542cf30ab1c8e4c49ae2deb1c519dda111c6d6d262e68146a5d851"
+    },
+    "admin.provider.guide.apns.step3": {
+      "by": "ai",
+      "out": "ee20b78f35f997495317495008d29cfaab0409dba7b562f909fbb01b4eea39cf",
+      "src": "e47396bfafa68dff2bbe3bc4da4dd7f6eb59c99c9449454da1af1430002e48e4"
+    },
+    "admin.provider.guide.apple.cost": {
+      "by": "ai",
+      "out": "bdf2b31fdae2d377a05d7120ca85d62dc2aa843973cb1d109a05da88b07a237b",
+      "src": "f5fbcf3b7108184d6bcc90a998ee03f97d9b46cc68772eaa87a7c3f44ad216e6"
+    },
+    "admin.provider.guide.apple.step1": {
+      "by": "ai",
+      "out": "12e9de7bbcb3a20724741a446ee82b5eade56641b0ca102610bce9162f292e5d",
+      "src": "90f0283cd5f851317b522563db669bbd452031b5fd9a5702f5cd3e74dfce3e78"
+    },
+    "admin.provider.guide.apple.step2": {
+      "by": "ai",
+      "out": "5217154574cc71e14f6828ee6f4667f458fa63da6762a2ccdbf720012fa549a4",
+      "src": "088d076ac4652ad3bed5be54ee65f965bceabffe11fa9fdd7aacc3f9e3e71abb"
+    },
+    "admin.provider.guide.apple.step3": {
+      "by": "ai",
+      "out": "ded5b280f122de8c904797ecb6c32f6d25afdf46702bf24cdd0fe195bdb2a0a4",
+      "src": "2308e90ebd4322250ddd4000780b243a3e4b7d9b5f7eaa07d6d3bb70d1ac3919"
+    },
+    "admin.provider.guide.apple.step4": {
+      "by": "ai",
+      "out": "b0d4edf1de2a9f86ef2382664922895129a99105a83c405bdc4e393a4e4916f7",
+      "src": "364b8a2b30fc1d4945b44dc7272fa24cbcc4630213f89310672a57e1d2c78543"
     },
     "admin.provider.guide.assemblyai_stt.cost": {
       "by": "ai",
@@ -49781,6 +50266,26 @@
       "by": "ai",
       "out": "b5f58e8c99ff98177ed77d81a824df368009e3dd96a80087b66af29466c20566",
       "src": "8e3213c82af7f9999fdcb2041e423c0737e681ad84ee7c0987675d510092bc98"
+    },
+    "admin.provider.guide.fcm.cost": {
+      "by": "ai",
+      "out": "3ea656df3314095e13106fa887caa2e2da0f9732c30983a8dad7a6b594e53473",
+      "src": "5a9e52664035e6f22910618acc96580c81a222a5cc95b7f0f567b71cde9e95da"
+    },
+    "admin.provider.guide.fcm.step1": {
+      "by": "ai",
+      "out": "4d8ebcc2047870d5326aa57f800b61e8b867be0406082eb3f71b705430dd926a",
+      "src": "58350837b871e6257e0686ad4e1c1fab30af6453cc4d43dbf32630b770352fba"
+    },
+    "admin.provider.guide.fcm.step2": {
+      "by": "ai",
+      "out": "64b3065fbb7e1f72b79bd9c3a7afa05ba2d434207f2cee47a0f781e337c0a349",
+      "src": "2858a4f6d1be03fcfed720654dfb41bbba6d9ed209e673e446b0514f0c534e29"
+    },
+    "admin.provider.guide.fcm.step3": {
+      "by": "ai",
+      "out": "b63f74723cfb11f93c98290df952e5c188a74dd773b2f10aeda7c08edad55e26",
+      "src": "0b3c96564e868267479d939f09704e29e72186047bb8972ab183a0d14a2636d3"
     },
     "admin.provider.guide.google_mail.cost": {
       "by": "ai",
@@ -49917,6 +50422,16 @@
       "out": "e83a6d9cca73cb9678a7e0dccf379a1332badd4b67299e6bd6ac85323d764224",
       "src": "07a2135b26b2d3233eb6945f5d57a81d92f81531b9c1e9160aa5ab9ac5b077e1"
     },
+    "admin.provider.help.apns": {
+      "by": "ai",
+      "out": "55eac68f5eba97340139d86fff175004e1c8dfd58826d05d97e233cc5598ddba",
+      "src": "8dcec242db6c10e3bb5cbbf031b86739bc06e94833c0d70a3ab69681939df69a"
+    },
+    "admin.provider.help.apple": {
+      "by": "ai",
+      "out": "ab249854c48eb31933dc66f1a2554649241777e1ab2880349d8b36dbb877b5f1",
+      "src": "c3275e82d8ffd32d0e5a45e130d5e0288fd0f3565eb7b253ee630e0768822b90"
+    },
     "admin.provider.help.assemblyai_stt": {
       "by": "ai",
       "out": "6473580bb0a2437b1492a53f327cac1f4a7037e767f0b6bc79dcd97516ee35ef",
@@ -49926,6 +50441,11 @@
       "by": "ai",
       "out": "bcd497c9c9bf4cf155a9ed677683deebf7543c06d261a69c5a38fd2d42e264fb",
       "src": "c4f2a6836445164f271c65aeb3673fef7c08967876e129ed2d66d233074623f1"
+    },
+    "admin.provider.help.fcm": {
+      "by": "ai",
+      "out": "a1e176834926d09cb03b39c4eceae9aca4db598a067770724d8df56ab8a4ca67",
+      "src": "a113d292649036477288a2c56db0165b98b864810cb2c2eb512c290113612ef1"
     },
     "admin.provider.help.google_mail": {
       "by": "ai",
@@ -52482,6 +53002,36 @@
       "out": "18f60cee81f9b20809b682d3267043c54bf9ef91d0ee34f9e803349ca58492d0",
       "src": "fe6d1420ad3bee726de28fcbd6d760054ac650d7909215450a099ff62a580293"
     },
+    "auth.appSignIn.back": {
+      "by": "ai",
+      "out": "56f66e2606f35bc9f0302cdaf0749521423d43beee276ca6ff6db2e2ff94263b",
+      "src": "63a89147d2e9d90d86ac13e2f367b872e513feed0351f25ac1bd5cf9f0361d9e"
+    },
+    "auth.appSignIn.confirm": {
+      "by": "ai",
+      "out": "1ebe4dfde27efd8fc22015e1f06c7b4891b9db6fb22f6f15f45987ab548b3aab",
+      "src": "58cc16ae832d1a747817b3ab913044c52d01bc244f6667c24591b744b2d5b36f"
+    },
+    "auth.appSignIn.continue": {
+      "by": "ai",
+      "out": "63e2bbaf1c924391bad24220f9b09f898e1dd6e96af1899449193886c642e496",
+      "src": "31fbef162594de01bab0cd525c51f74de7bcb15063029fa1a54b2cf5944c80d8"
+    },
+    "auth.appSignIn.failed": {
+      "by": "ai",
+      "out": "863de3a12379431a2ad4e2a58fb026ff2993319400f81e79b2d2b9e9b5520da4",
+      "src": "755eba4b098456aa1360c08df6357c766d40237b342082c4ebb2b8155b07a311"
+    },
+    "auth.appSignIn.openApp": {
+      "by": "ai",
+      "out": "c6b97abcf05bd6ecb2e13e4a0e50ecdf9a0951fe0b6048394ec6f2800acd0c6b",
+      "src": "c71cf612d9c66490caf2ac9823e894c1a998d640e30e7ce93dde77c62932f342"
+    },
+    "auth.appSignIn.title": {
+      "by": "ai",
+      "out": "4d691741305f220dce75c058f6de18d7301eee62cb704a04f0bae923ce3dcac5",
+      "src": "6ad96cd91523b30d86df3589c666cd7c52cebff1114f9721c40e21c15caea12d"
+    },
     "auth.back": {
       "by": "ai",
       "out": "f9618693ab0e05f9bd60a900dbf997964c56e815b35b7278b6afc4c372aea511",
@@ -52952,6 +53502,11 @@
       "out": "8b8641d4f135f656c81561705032aca6a7e12c9ceb479e601784589af027cf70",
       "src": "763df3e2c2976e7d1a946cfd21335fc800d43b27de0347c25d4521611a77b51e"
     },
+    "auth.error.signupClosedCreate": {
+      "by": "ai",
+      "out": "105312221428b99cff8c85535f320bb4a1601e83574e4a31a90b3ced06939360",
+      "src": "818d03f813c6b262f2d307e14c87bbdf2a4b093be1d948a87ddf19bbfe145721"
+    },
     "auth.error.signupClosedStartTrial": {
       "by": "ai",
       "out": "15d88709e3ef76f5dfc5dcb698d6d80ea2d5c530e0feb18fe92cd3b7f74e6747",
@@ -53112,6 +53667,11 @@
       "out": "660866590a792b0a5f33a16cdfbddc791e24b96866af403b916a85f4228ccdf1",
       "src": "bef4644a5a90c627b978c80be5adf032440122a1841ef9c186b01125cb8c9c59"
     },
+    "auth.noAccountCreate": {
+      "by": "ai",
+      "out": "1874b0e37ec3f92dd4575f8e321c9da3b686ca7c560dd71e923ccb635a8c97b6",
+      "src": "508aff00610b08fe02f9018dc916280521fdf7f51795788e211c47011fd6419e"
+    },
     "auth.noAccountSignup": {
       "by": "ai",
       "out": "7c65051020c70b9a4997965d6d33d2ab586d4ea8949458fd87e2024894be4b60",
@@ -53236,6 +53796,11 @@
       "by": "ai",
       "out": "ee9567c4c5581d8287a28f5c32ac7bb417abd57600c85459aeef8a2414628027",
       "src": "e311d6ddd1fddb8d5f55f63e594f4becc6b6e6f1b4f1cf8538afebcd8d2a6933"
+    },
+    "auth.redirect.appSignInRefused": {
+      "by": "ai",
+      "out": "ca0a992e3a5bbd16252593137a4a331d2ab20595f40f5414a7a527e449a6349f",
+      "src": "a004125af2989929500ea2b11661d10415799edc7b3770d3ce495dbdb64f693f"
     },
     "auth.redirect.elsewhere": {
       "by": "ai",
@@ -53736,6 +54301,31 @@
       "by": "ai",
       "out": "2c03c09711ea3b49743c1ae55e8f792693dd2958f76d8553f82efb822cd623d3",
       "src": "f203aff4b5265096ffabda64ba610e57cf47f16b0186c7056ff30c8ca89d7fd8"
+    },
+    "call.autoSummary.notReached.busy": {
+      "by": "ai",
+      "out": "df6abc9c94da0b69c33db697638b6030b21ec0c3b9252e6fa105604aaad2485d",
+      "src": "cbaa309f5738899be0c7e926a7ad1c4b37ef6d2657678b96e58c06adc5cb3af1"
+    },
+    "call.autoSummary.notReached.declined": {
+      "by": "ai",
+      "out": "a85b0df30d539232b2e12f69b036d778fc18cb59544afd3facaba7badc15214e",
+      "src": "e335bacea131675ec10d81f84ce55416ce1ccdaddae7c1dc1656505cec258b4a"
+    },
+    "call.autoSummary.notReached.failed": {
+      "by": "ai",
+      "out": "0d746b9ea227637756c8c77836af96c37ccc81cc5b338d980c484380f0ce6069",
+      "src": "838c7e2d3ca8716843e4d015f95b6c866512293a54850704d430c0bdad0f0a61"
+    },
+    "call.autoSummary.notReached.noAnswer": {
+      "by": "ai",
+      "out": "3ac276d254520b1dea312d328d467e1ebe5d1432603ca164c69fd0ba52a4767d",
+      "src": "3f75fcc2f00040406b93a48ceb0838ed94d1fe57e657dab10872bba1f01f1e68"
+    },
+    "call.autoSummary.notReached.title": {
+      "by": "ai",
+      "out": "e3de30e098d63c091bad1f68505ee5933cf2df80243781fc2de590b255b0f4bb",
+      "src": "b0ff5f57b4a8dd9a74fb96b2363a8943029dc512683c3133336c35e37c9f9728"
     },
     "call.autoSummary.unavailable.title": {
       "by": "ai",
@@ -54632,6 +55222,16 @@
       "out": "83ad1e320ecc5c74bf56f3a3c75da8f1368a82f574772d2ee50b4a804eb0b46e",
       "src": "e1c525c57d3c51c791e50db1d1ca73fb625dcca2e1c2b457350800a688118176"
     },
+    "call.outbound.new.retry": {
+      "by": "ai",
+      "out": "2b807a5b13a82853ae05a3ebce826a8a64b3ab7ff61eaa532dc399ef16d3d9a4",
+      "src": "41de53b6a2c50282ef926b71d1b29cd78b23139c2fb6a98eae4747b7b3075070"
+    },
+    "call.outbound.new.retryHint": {
+      "by": "ai",
+      "out": "a895de3e05c4f27e38a74d61c8a854610cd350f7635a29b9d24bd08481ffea1d",
+      "src": "d4c42c6cd7d2ea44a7a907f23ea554d886f5f0785072b5b95d2d4e0813fe7f99"
+    },
     "call.outbound.new.start": {
       "by": "ai",
       "out": "c6f1fd9384f89ba167f1bbb5dc1888b719e4f733a03c691cbdef2bba9c7e8407",
@@ -54671,6 +55271,61 @@
       "by": "ai",
       "out": "3c353dbc8ed4930666e3ff932802178b7b516f5b5d7651bdfee7f949fbc0ba3f",
       "src": "db15e0011ecb5ec2cae8271e97917c0f23192739a78e8e6981be68e9fd1ef791"
+    },
+    "call.outbound.retry.after": {
+      "by": "ai",
+      "out": "eb3a65e63c196175463ca9da86ba27d9e0e6cb55c690e63fb68057b24092e650",
+      "src": "04cfbf1a8a64443c63125da4999361d51674e8cb1a7ac5b8cf5e84b78c9f29e1"
+    },
+    "call.outbound.retry.attempt": {
+      "by": "ai",
+      "out": "5dac500c88e1b97dd0ea5c60ce7360c5795d866053274922658ffaf4cde1cb04",
+      "src": "7c144ec9ca04db361fee188926813969547613047c0dc40729f8548ad79e3e99"
+    },
+    "call.outbound.retry.cancel": {
+      "by": "ai",
+      "out": "bb9dbb406dcbd5248babc609bb3d021d384398f83dbdb8d53c9b0e32c2aad915",
+      "src": "19766ed6ccb2f4a32778eed80d1928d2c87a18d7c275ccb163ec6709d3eb2e27"
+    },
+    "call.outbound.retry.cancelHint": {
+      "by": "ai",
+      "out": "a5fcb8c81eecf9129e66fa50bb2008698b6fb41def9572fb78787a04598285b6",
+      "src": "e32ea0fd49b82703597159d198fb34b692fdaf08295098131bf18e393b3a11e9"
+    },
+    "call.outbound.retry.cancelled": {
+      "by": "ai",
+      "out": "f3200e804481b34fbed615db886ea5c1a14ed4ff5330a7cf417984ea9ed9273e",
+      "src": "1093eb6cb80000fe1a25e7e08cb7e8fdfef6d6679b4d90e4f1cd412f03cf6b04"
+    },
+    "call.outbound.retry.daysLater": {
+      "by": "ai",
+      "out": "3972164be9c31852e9f6d2d189510259b8d063372979125ce3dcfbf3a56fbd46",
+      "src": "b13bb471c064e0bc3fe1f07f8ec7dda7a3e915212bcad20b3e4e5779847f3c5c"
+    },
+    "call.outbound.retry.declined": {
+      "by": "ai",
+      "out": "a7eeb24ddb6a57d4488aa4224c6cf40f752a5f5d1ec51786bbb6ccaf279f0ecc",
+      "src": "031486ffd3f5653240fb64acab4e3d8d245e66f1fd7046b45a540e2a3c60f134"
+    },
+    "call.outbound.retry.later": {
+      "by": "ai",
+      "out": "a9750577c577390332595f8d6cd633bc4e79a68de9dfedb532e5a6c64fb57dbf",
+      "src": "923c5cb328cf0f715ef48496fa9eba2b8b6dc10f90e6df8b999c3f30cb23925f"
+    },
+    "call.outbound.retry.next": {
+      "by": "ai",
+      "out": "0e85f30e21b28d2513983ae433cb979a4249d881299c53593a1d23c3ec9c19f4",
+      "src": "7d00a7488d3744f66a7e2feb873f8b8b6ead0f0e81f6ab2feeadbc1e756001b7"
+    },
+    "call.outbound.retry.none": {
+      "by": "ai",
+      "out": "1f8b350625929317c893ff518ef5e6840c7c8cd4e9ae05426aa7ca9f7072a116",
+      "src": "e7420cb40e88ba4cd2602eee71b48dd09d4d87c6da610468b0840bec42e87160"
+    },
+    "call.outbound.retry.refused": {
+      "by": "ai",
+      "out": "375164fe8283e4d027d0724aabf5b00431786ae1b5012c6df49e371305c0904e",
+      "src": "cfdaa17d661d64c40b832f88b51e6cabfe50ad4f8a61d29a74ba02c51702e577"
     },
     "call.outbound.ringing": {
       "by": "ai",
@@ -55521,6 +56176,11 @@
       "by": "ai",
       "out": "a8729dece7edd7b85050529c9491c3bfd68577b1670afe166caf7a845bd64931",
       "src": "6e69b59ed34d42ef337ccc1910152d2cfa4b6ff831c21c5af5ef0f3bc84cbe89"
+    },
+    "common.plan.managedOnWeb": {
+      "by": "ai",
+      "out": "0696695c457978dfe3202eda6ec89f282e2acf183f6b2c96518dc602a6febfab",
+      "src": "77b7d8b372727d17889dbb5951185e5a8652f82988d5602d19922c04b4dcfd7a"
     },
     "common.plan.minutes": {
       "by": "ai",
@@ -62057,6 +62717,21 @@
       "out": "66c0da233c8821e1389612c8c353e63990f54e2f088f263604f4704b344eebfa",
       "src": "73b6e48a1b552d112502d37a7b7870436efc5ea1de0bca58ccf12d6ae15d3a0c"
     },
+    "onboarding.activate.app.check": {
+      "by": "ai",
+      "out": "a703a0bd6e25201f451d1907ab4e47e32040ce18acd5495ff70127c182eacb00",
+      "src": "fb7099ad8e818d42eceefe0d97c824fd54ddb0eeef54c263ec72c77d39198ac9"
+    },
+    "onboarding.activate.app.text": {
+      "by": "ai",
+      "out": "45d3413137256a851bd1d370d4b25adc147fddc8ea283434881ac72d8638dbd2",
+      "src": "06a1dac85770446b6920ab48ba52a6f080a9da30a8c78427f50e5dc3972c5139"
+    },
+    "onboarding.activate.app.title": {
+      "by": "ai",
+      "out": "9d97a66aa77154f65ab35f2c9070dd853e55e4498c82c301779961c41d6985ef",
+      "src": "f96e460f127ac339e0efcc4d62f80b29d889c86b74dcc6d1cfdbf7d48830b426"
+    },
     "onboarding.activate.cardHint": {
       "by": "ai",
       "out": "b192fd056fbc13d427920de2343c7a3331224e59854efaae2106703714e16e98",
@@ -65142,6 +65817,11 @@
       "out": "44ee18d7b8cba70b4e6f70a4b7ac1e834616b21c91465d9bd278715938ba2bc5",
       "src": "09d6c31d8dd154d33f43275c360cf882e05843a5f405bd80c06ba34b4244211c"
     },
+    "onboarding.steps.activateApp": {
+      "by": "ai",
+      "out": "6618fdbaed073f99fbf70b2a3d5782d625ba09854cded54bcae8cfe5c184861c",
+      "src": "5d939d40080b779bb839248229f1b944ce8f70e067ff9061f6fc8f1982db9b2a"
+    },
     "onboarding.steps.activatePlan": {
       "by": "ai",
       "out": "b491a2a48f4f66fcfcbcd158b851b51ad2ca30c92a0f759814e5ca1d3e76c968",
@@ -66447,6 +67127,31 @@
       "out": "ab192250c270046202bc6ac701178ee5b8e205a632f054200765816f096b22e7",
       "src": "4f1e3d1402db0640fb32495b95ae7c8822f6437fdbd4189a0693460d8ff415d8"
     },
+    "server.api.providerTest.apns.answered": {
+      "by": "ai",
+      "out": "9c8ee9ea1eb51883e55bb14260c85cb0ac6897fce7e5da7731e18e5d73961b62",
+      "src": "8163875be9d872bc3dfd7fce9bc22f1008801c3d7b26ee91a35cd5d1387cf42f"
+    },
+    "server.api.providerTest.apns.bundle": {
+      "by": "ai",
+      "out": "ec86677b0e08980d787a8f8dc137075907a0afc0b6e3f6d9afd09c13f7f497cd",
+      "src": "5fb53ce75c4fff8d884efc5afec43059669723c6997cb90945dfe152e27a74b8"
+    },
+    "server.api.providerTest.apns.key": {
+      "by": "ai",
+      "out": "db23a9df8b60898f7461a66eb3575c78fefc55a438717b8a3cf2da05e1bf6869",
+      "src": "fcc9b5c1aebc69babe057f3c586cd6d2cc4af787fe9d596f78915548ce715a5e"
+    },
+    "server.api.providerTest.apns.unreachable": {
+      "by": "ai",
+      "out": "6d9012e61c22cd52ca2dcdfbf5fa8d715ee8e4cccd66776cdfd0a836c0892cb9",
+      "src": "192cde207ff41845abfb3392160c1111a9c90cc88ecc1697fd853cacb650994c"
+    },
+    "server.api.providerTest.apple.keyNotP8": {
+      "by": "ai",
+      "out": "8171149711f3750e8b2e1aff4470565168b8fa9d9c20b978a0e646bb08c65d4f",
+      "src": "07c95c3c332160f77df714c2d1c6bcac3503aa2756739482bced33f5238cd37a"
+    },
     "server.api.providerTest.cartesia.noVoice": {
       "by": "ai",
       "out": "eaa87178be786a770a8a3f1d750f6c1ff327ed46dba19332a18d9e4b79022063",
@@ -66511,6 +67216,26 @@
       "by": "ai",
       "out": "ed98d84a76de0209535ebe45558893af8878aae9cda1b156634288d7e893da7c",
       "src": "604bd5fc9230504809be89f10c4decbed502aa33fe21a71d2d3b4d8595f4b386"
+    },
+    "server.api.providerTest.fcm.answered": {
+      "by": "ai",
+      "out": "bb15988953adae395a61ace19cad71744f484e542dca7b742e3b21785770375c",
+      "src": "198d5756fcbdc49b013a5f00a0e7f8f19a34724621870af1e731e7a8d270e489"
+    },
+    "server.api.providerTest.fcm.file": {
+      "by": "ai",
+      "out": "74e36fc80bf1674c2804ce50d92b0949471627079c84270d9083b710b8a3a227",
+      "src": "2e5640c509684fb99e63b0f6dfc0be5836ed1468f2c61970f9b12f2e95ffbc9f"
+    },
+    "server.api.providerTest.fcm.project": {
+      "by": "ai",
+      "out": "17d754844105f6afef0101e79690f709c2d11942dc2d26679655645289448146",
+      "src": "2cfec7fea0f72d9e3d6b96379a59205382a93c0b0a115d942c6a5051cdfdb18b"
+    },
+    "server.api.providerTest.fcm.unreachable": {
+      "by": "ai",
+      "out": "ec17345596b315f9bf0a736a32efadc4a6d0f0085b4f915844eb473cb210851b",
+      "src": "5b349914388f378a2b0c4dd9225d14a928e1de0189990d46e92aa55d282d171e"
     },
     "server.api.providerTest.notSet": {
       "by": "ai",
@@ -66766,6 +67491,11 @@
       "by": "ai",
       "out": "3e892106e5c6064fde548c314127fc47499a60a7ff61f7eec26c4facaf3e484b",
       "src": "ffe1e1e9221fc1f49aa0c97fb9738a0fb7640f7503ef8cbe07389f5cec149407"
+    },
+    "server.api.push.appNotSetUp": {
+      "by": "ai",
+      "out": "60653a45db512ed21dbdb556d1fa6478003d08bec47dfef4e496aa5c0702ce34",
+      "src": "e08423bf2eb59ab068a798b82366f1d33951adfdf03c3316bc73838bd535af74"
     },
     "server.api.setup.lookupsUsed": {
       "by": "ai",
@@ -80522,6 +81252,11 @@
       "out": "5f71822c3a957e001449d728663d6a28bb637ccd57d4b2c924653cd6b3728f6d",
       "src": "241816409598a2db00decc2cc42b80e2be441efa23eb5e5beefbdcfa62752943"
     },
+    "shell.tabbar.label": {
+      "by": "ai",
+      "out": "8cc47925aa3bd2b529cb5e71c3c53516ec50533cabe4927967f36d93c6f7e079",
+      "src": "8e22de7fdda5c257ff6ff2050f34596fcc517649ddd592d517b840778a95eea2"
+    },
     "shell.termsUpdate.accept": {
       "by": "ai",
       "out": "640d6761c178f2ad81e2a8cdb44c589bdc879396563118f96ebba2de686efefa",
@@ -81161,6 +81896,16 @@
       "by": "ai",
       "out": "8ba0885d124b34f4a9873952fb75e1a6c5c26ac51fd0c324a15568fa26276718",
       "src": "5e712baf71a8c22dfec5c6cc72f721aa9d74fcd9771a915827bce9c0cb8a5fea"
+    },
+    "team.partner.bill.inactiveApp": {
+      "by": "ai",
+      "out": "877379d081699b3b28bbd21de495a77331417d1f4fca478bd5b3adc6be158ce5",
+      "src": "e8453b4fb1023662c8156ed4c719f94f756fdccee9c6bf7c6585e7e9972f890a"
+    },
+    "team.partner.bill.notActiveApp": {
+      "by": "ai",
+      "out": "6cebcb8b107ebc54e5938731006f5acdc15cf5c38af52428ef5ccf6c9a121392",
+      "src": "f63534a6fa58f5447060bf509596b5d781b6676042360f5b41de77a8c95820f5"
     },
     "team.partner.bill.startsOnActivate": {
       "by": "ai",
@@ -83524,6 +84269,26 @@
       "out": "3491003f464bb4924ff9653738dd1936a5f99fa8137b2834b7ce76e483ba2a67",
       "src": "16f064ef147d6b88c55f16d368f1d3ea7cbf63aa06f12bf303f611d713f15160"
     },
+    "account.delete.button": {
+      "by": "ai",
+      "out": "297599ac86d6ec42297f812eec1aba58d7a409a5488e4875a7b2e47be51dcd90",
+      "src": "619e3be216f367adf3a4514e7c14db9bad5f28e32e8cd85374e1f373b1d67bde"
+    },
+    "account.delete.buttonTitle": {
+      "by": "ai",
+      "out": "9538aef81c41bb086a5bb6793a9886a799ef76f7bda3365ac6344716045c2b69",
+      "src": "912d3bd4184aad0701d3d4a9831f3eae7ef6b08b6d946637fe14e1fd31c8ea7a"
+    },
+    "account.delete.text": {
+      "by": "ai",
+      "out": "a68015498b263fca0144772dd59e3f2017633d0b86bb2d672c0de6fbda34d356",
+      "src": "7f17b00ae606b55b8b859e1e1cb2edbdc0865c7595a4ef79f80ce4d6152f88c8"
+    },
+    "account.delete.title": {
+      "by": "ai",
+      "out": "d2d80f8122e67dca7e80f28e37ce53bcaec63e705455d993ce4f6d10a33dcd2b",
+      "src": "a2e20a33570001ae083b4667b54c433a7246897eba226b258a680cf46089c0b0"
+    },
     "account.device.apiClient": {
       "by": "ai",
       "out": "3b3d9c2620cdfc919538567813025bc5a4288fcf80427d58db1a43eac00f5a75",
@@ -83753,6 +84518,11 @@
       "by": "ai",
       "out": "82c574616e8527b513fff38436908b0da387fc2ca5aa12725106373c1572b18c",
       "src": "92a3bf892c27295c09772683fffe4aeaf36a877e5077395af071e482452db311"
+    },
+    "account.notify.callsChannel": {
+      "by": "ai",
+      "out": "acf965a6f6a46eda9e16cdecab5be4665b75c49dd64336773193e3108b4323f2",
+      "src": "b73a5e2ca64586655532d524ad200a518150a1d9553cfc4f57fc8a5a863faf43"
     },
     "account.notify.card.assigned": {
       "by": "ai",
@@ -85723,6 +86493,11 @@
       "by": "ai",
       "out": "7d3ef8dec990122e9aaaad7d0fb6b8153993b7f62f8f9c54aa9d5b1c1ddc3a46",
       "src": "2df3ef314032d4a457c4fa71a166551ab35de33cb8c0c71611f9093fef2e7770"
+    },
+    "admin.audit.method.app": {
+      "by": "ai",
+      "out": "7bfdea2b8ebde7e6ee501a9dc84a6547b03732d61376a10089f96ad3bd4033c4",
+      "src": "3cc0f65e29cebdf9e2e27b45310cc57901b2ef7337a21b600c2a271637513447"
     },
     "admin.audit.method.emailCode": {
       "by": "ai",
@@ -90759,6 +91534,16 @@
       "out": "f0c389c610f4a91bfe4a33e3fe775ab7fc0f625c8779f9e9374f8f868a890be7",
       "src": "bf368052407b0fb818ce4f696989d02362ba00e12e6234e1bf6f0704905ec394"
     },
+    "admin.provider.blurb.apns": {
+      "by": "ai",
+      "out": "5d9fbbc0d8aa75dbc5143feb9a734d5c586b2effdeb4d407cbe5cc85aa6ad087",
+      "src": "8f4101c76ba5414be3d1f5afaa7670a1ea8f4589165f16f563cb1344e3451a14"
+    },
+    "admin.provider.blurb.apple": {
+      "by": "ai",
+      "out": "cde5b6448c5c9a51f5b3abab5eaedc8997678f66f74f706479aaa9ab29d11719",
+      "src": "cde5b6448c5c9a51f5b3abab5eaedc8997678f66f74f706479aaa9ab29d11719"
+    },
     "admin.provider.blurb.assemblyai_stt": {
       "by": "ai",
       "out": "c78102e56115d97b9b35ee8f86a76718c4c7d1a37713fd755c241b25a2a62e2d",
@@ -90803,6 +91588,11 @@
       "by": "ai",
       "out": "fe1ce05a6411eb85d1b8faef87e94c8b6c82af4e63bcb0ef8da86683da37ab30",
       "src": "3d68ef33c42bfcd2100745052007f73798a7dee36cdff37736bb16d6eb606eb3"
+    },
+    "admin.provider.blurb.fcm": {
+      "by": "ai",
+      "out": "bcde726a778522bbd8829d343dde31857ecdc303e6fdbf43c234fc09b55b0c85",
+      "src": "3cea94a63a2c6f5b13160006d52ae813d5f0bb59991dbbb36f2948f99116bf5e"
     },
     "admin.provider.blurb.file": {
       "by": "ai",
@@ -91019,6 +91809,11 @@
       "out": "1dabdc79b9ae7d94ff65bc5d3658354897d3dbf29da96e7ee420121a71de151b",
       "src": "fd1c91bdd07c6d2696c7337fb6432344092611c994795308b0eeda41f77b33ca"
     },
+    "admin.provider.category.mobile": {
+      "by": "ai",
+      "out": "d7324221d859fd3f3ddbba9a9c10af11fc04992fbc01806602e58f399db5db87",
+      "src": "429bbfa117e2f108f3dca17fbcfc3bf8856eef750812bbd1e2fb7743cc9e0c96"
+    },
     "admin.provider.category.realtime": {
       "by": "ai",
       "out": "a9f358f8c4f8aed93b14783f17647da0ddb1571632f4ff60002b3da6893c0ca4",
@@ -91079,6 +91874,11 @@
       "out": "3b6ffd52743198d788c24d12bec3a49ae793e2a34745e283530376ee7df1f752",
       "src": "63a6d0f6114496787a137d3180339f73ec3493fa4292130199cdf8011a3cf164"
     },
+    "admin.provider.field.apnsKey": {
+      "by": "ai",
+      "out": "42a1f3ff86bc6ea6830393c47cb5ca48ac2a87c49603281a75990443f523b212",
+      "src": "7763af8f35d6b9f95bcb53490a1e4474100a594fa448defe08494ebd2f0879b2"
+    },
     "admin.provider.field.appStoreUrl": {
       "by": "ai",
       "out": "434828c08f51a38400b362eac7c46d87b2c329960d77cd37dacc3833dd739f37",
@@ -91104,15 +91904,50 @@
       "out": "3eb256e9f567f30a3d0ca58a061efc09fb171dee096e589072d89a90283cc97b",
       "src": "d8d623f91a618e9ec83788098988c77e2f5eeebcf510d88bf09232ae51870360"
     },
+    "admin.provider.field.fcmServiceAccount": {
+      "by": "ai",
+      "out": "950753caa5d07332ee1ca7295540962c38ffd4e301d6cd05e3d09155abae1555",
+      "src": "c498aa856289a2b6d6f0fa622a70d619510782d6c6f236da7712e9223eae92fe"
+    },
+    "admin.provider.field.iosBundleId": {
+      "by": "ai",
+      "out": "62a35c9cfa4c7f4b8d9e48c77702e240be6ca7c692bb56e852d97745a03df054",
+      "src": "dffdbf7ba88b5ba0f1fec7e4fe270c89625d3e645b045f88c480642a3e9b38f8"
+    },
+    "admin.provider.field.iosBundleIdApp": {
+      "by": "ai",
+      "out": "ac30d051dd066465026cae5febbf437130d71130114d34ea8bf5ba05939fff81",
+      "src": "443dbf8c78057c2ff886bcce6d73fa9da713566b22fbff360855d9812c310f1d"
+    },
+    "admin.provider.field.keyId": {
+      "by": "ai",
+      "out": "fae50f242dd15f64390b46a6420289a43b24b97843f10a6d8db80313da0c4d30",
+      "src": "d54d56ee0a428823cc6cd8331da4f50745598b4c5662ba0e5877af73cd9aa9ff"
+    },
+    "admin.provider.field.privateKeyP8": {
+      "by": "ai",
+      "out": "42a1f3ff86bc6ea6830393c47cb5ca48ac2a87c49603281a75990443f523b212",
+      "src": "7763af8f35d6b9f95bcb53490a1e4474100a594fa448defe08494ebd2f0879b2"
+    },
     "admin.provider.field.publicAppApproved": {
       "by": "ai",
       "out": "58384c20e1008309f6ffe113bc26c81650d6728c6d6075efb726d7360f1715cf",
       "src": "a56c5e4987fb5a6cd615e4d0d0f158ad77689193f66d49c327f014bd18eb2cca"
     },
+    "admin.provider.field.servicesId": {
+      "by": "ai",
+      "out": "f7ca55a9bb491d3eeec5e7bc1fe71e9c14e28f5c326edd1b96bd6e69cefdbec4",
+      "src": "f7ca55a9bb491d3eeec5e7bc1fe71e9c14e28f5c326edd1b96bd6e69cefdbec4"
+    },
     "admin.provider.field.signingSecret": {
       "by": "ai",
       "out": "75bc8104b9a9ce6fa1d858e2f5962b0bf2fb807b20f6a81878e7be14ae2164da",
       "src": "e7ee22e117a12ad81b796bf298061d9bd0b37a06983101cf01a1ed49e85f1ee0"
+    },
+    "admin.provider.field.teamId": {
+      "by": "ai",
+      "out": "fa2758a6173a4fc8cd911f96af2ac68c7016fe7ef8cde3d2fb294422afc36c0e",
+      "src": "fa2758a6173a4fc8cd911f96af2ac68c7016fe7ef8cde3d2fb294422afc36c0e"
     },
     "admin.provider.field.waitForCaller": {
       "by": "ai",
@@ -91209,6 +92044,16 @@
       "out": "221aa237f133cfdde7c7050746809a884f3c78328cf05d911fdad95442b559ee",
       "src": "b0c36e4b45d2d2d568082597380837002fedbc70b5100df065f626e8cbb985fe"
     },
+    "admin.provider.group.mobile.label": {
+      "by": "ai",
+      "out": "12a993d255ca842dd04c7d54e7338755b49704d2a2bbe52d6f9d73198668c7af",
+      "src": "527e6452a23a9bd1a4970eede1bd6368975737fbe84ebe5fb7f87b930c4e28c2"
+    },
+    "admin.provider.group.mobile.why": {
+      "by": "ai",
+      "out": "549dc056a2e04b45560ab2085752219f9ef08f5f5754490d28c8323c92f2aa57",
+      "src": "488bc9e5701d1c8310bbf107d177ca82d79bf84aed54ac8e09afe31b5ff669f5"
+    },
     "admin.provider.group.recording.label": {
       "by": "ai",
       "out": "923f9a01c339599ae34b359c8e4ee2f9c8b574535d1af6ada961f3f814502445",
@@ -91238,6 +92083,51 @@
       "by": "ai",
       "out": "591d2b4b479e979badc1eaa6c3b2a9add57e67ade6eb6f69908fdf3fc91f5601",
       "src": "980b3ddab3aad3c05f806bafecf2c1ff1154039a828b8412b3ffd73b7a5bae44"
+    },
+    "admin.provider.guide.apns.cost": {
+      "by": "ai",
+      "out": "b978d1d634b8dfbb347a34a52688fa1834f6c6300e80b9188a33d297b7e3fdaf",
+      "src": "93e875b3f8b9ebdfbccaafcc75e5f1e90a8b8b3d112d18bd53fadc5404be7bcf"
+    },
+    "admin.provider.guide.apns.step1": {
+      "by": "ai",
+      "out": "5c849d5810406ae967d3490e6f3eb9812c69e861e58b5dbe15ee8df9577ed066",
+      "src": "9e7a49ed812a2a6ce32b45c7938c76c810fbb630a554d67b3f7b95553f9e264c"
+    },
+    "admin.provider.guide.apns.step2": {
+      "by": "ai",
+      "out": "2eb1da090d33ad75eb95a77ae5fb152c2d9e5dc02254a09078d281fcae905496",
+      "src": "f1d4f756a9542cf30ab1c8e4c49ae2deb1c519dda111c6d6d262e68146a5d851"
+    },
+    "admin.provider.guide.apns.step3": {
+      "by": "ai",
+      "out": "65038df3bce02d6936446aba789f05fc19a26a97f56f2ef8ce4821578747ab5a",
+      "src": "e47396bfafa68dff2bbe3bc4da4dd7f6eb59c99c9449454da1af1430002e48e4"
+    },
+    "admin.provider.guide.apple.cost": {
+      "by": "ai",
+      "out": "2317781695e3d922014faac7cd0d9e3c50aed78e03d7369db5926e4bb3257b1d",
+      "src": "f5fbcf3b7108184d6bcc90a998ee03f97d9b46cc68772eaa87a7c3f44ad216e6"
+    },
+    "admin.provider.guide.apple.step1": {
+      "by": "ai",
+      "out": "70341fc22bca2283264e69a4cc95fdec1db2295154e5ca0bbd033e4c26b580ae",
+      "src": "90f0283cd5f851317b522563db669bbd452031b5fd9a5702f5cd3e74dfce3e78"
+    },
+    "admin.provider.guide.apple.step2": {
+      "by": "ai",
+      "out": "1b1c7af3f347e333927820016a50236b4fe9a3dee7b5ce6c82a320be42d103fa",
+      "src": "088d076ac4652ad3bed5be54ee65f965bceabffe11fa9fdd7aacc3f9e3e71abb"
+    },
+    "admin.provider.guide.apple.step3": {
+      "by": "ai",
+      "out": "e44ddb5ad88ce8d8fc839a9c464a04b74acaf12a7e7c98f3f0dc3eddc02026da",
+      "src": "2308e90ebd4322250ddd4000780b243a3e4b7d9b5f7eaa07d6d3bb70d1ac3919"
+    },
+    "admin.provider.guide.apple.step4": {
+      "by": "ai",
+      "out": "7242af28ba53ca1c33d99d8e0513ebd3e96308a57c3c8e17166ea34504ebdaa3",
+      "src": "364b8a2b30fc1d4945b44dc7272fa24cbcc4630213f89310672a57e1d2c78543"
     },
     "admin.provider.guide.assemblyai_stt.cost": {
       "by": "ai",
@@ -91283,6 +92173,26 @@
       "by": "ai",
       "out": "4f488a842bef6a313bf4adc12bdd4b39b3b650640277d702fe033603add992a6",
       "src": "8e3213c82af7f9999fdcb2041e423c0737e681ad84ee7c0987675d510092bc98"
+    },
+    "admin.provider.guide.fcm.cost": {
+      "by": "ai",
+      "out": "d2e542b05336ee757284839c9990794265552dba1412f9f7cd96512efe8774ab",
+      "src": "5a9e52664035e6f22910618acc96580c81a222a5cc95b7f0f567b71cde9e95da"
+    },
+    "admin.provider.guide.fcm.step1": {
+      "by": "ai",
+      "out": "6baea7e298c2cee554de0ad5a13bdae51fb01deb824e403c9a3b81af4465aa8f",
+      "src": "58350837b871e6257e0686ad4e1c1fab30af6453cc4d43dbf32630b770352fba"
+    },
+    "admin.provider.guide.fcm.step2": {
+      "by": "ai",
+      "out": "0a63ae3685ee77fc143febbba2ee85757e200e5e71e3e601a01c868542cabeab",
+      "src": "2858a4f6d1be03fcfed720654dfb41bbba6d9ed209e673e446b0514f0c534e29"
+    },
+    "admin.provider.guide.fcm.step3": {
+      "by": "ai",
+      "out": "16db40f74321e1369bb789fde00de2794ffb04a279fe78ef10b16a68c825738b",
+      "src": "0b3c96564e868267479d939f09704e29e72186047bb8972ab183a0d14a2636d3"
     },
     "admin.provider.guide.google_mail.cost": {
       "by": "ai",
@@ -91419,6 +92329,16 @@
       "out": "bbc556d1a89fd3a1aba4b0e4a060745cf42d4cfd240cab9da731cce455cfe5af",
       "src": "07a2135b26b2d3233eb6945f5d57a81d92f81531b9c1e9160aa5ab9ac5b077e1"
     },
+    "admin.provider.help.apns": {
+      "by": "ai",
+      "out": "7f36fc3be89c3f2c3348ba00fc983c40b2a31f032c82cb2223fb91c2c6c74f55",
+      "src": "8dcec242db6c10e3bb5cbbf031b86739bc06e94833c0d70a3ab69681939df69a"
+    },
+    "admin.provider.help.apple": {
+      "by": "ai",
+      "out": "b392d34ead211e55bf4d37c0b2b2043202f8ef6cc9e49253f15699949dd1aaad",
+      "src": "c3275e82d8ffd32d0e5a45e130d5e0288fd0f3565eb7b253ee630e0768822b90"
+    },
     "admin.provider.help.assemblyai_stt": {
       "by": "ai",
       "out": "b7e5d48c416e3bb79c51d48ebe3d282b22943c61333c05416a28df3579262662",
@@ -91428,6 +92348,11 @@
       "by": "ai",
       "out": "5d1b23b4c9a554792714f1657ea0f953bf047199c2deca7d3dc6fbdd9a3002a5",
       "src": "c4f2a6836445164f271c65aeb3673fef7c08967876e129ed2d66d233074623f1"
+    },
+    "admin.provider.help.fcm": {
+      "by": "ai",
+      "out": "db16850d17b702710bb0b895df1de5cf990e7feecc96fe4e0ee33ebb547a3146",
+      "src": "a113d292649036477288a2c56db0165b98b864810cb2c2eb512c290113612ef1"
     },
     "admin.provider.help.google_mail": {
       "by": "ai",
@@ -93984,6 +94909,36 @@
       "out": "10826533411736f19f29a2190da0401b66aea3ae3e01b3fb12a81a9a57a9864d",
       "src": "fe6d1420ad3bee726de28fcbd6d760054ac650d7909215450a099ff62a580293"
     },
+    "auth.appSignIn.back": {
+      "by": "ai",
+      "out": "8d7c4c607f55d85e5bcc78d6ced48203094be8f23b6a013684f41f36b5406d22",
+      "src": "63a89147d2e9d90d86ac13e2f367b872e513feed0351f25ac1bd5cf9f0361d9e"
+    },
+    "auth.appSignIn.confirm": {
+      "by": "ai",
+      "out": "38b817a2aec5e8418c156b826caa2051997622eaf28df0694db043ab27288508",
+      "src": "58cc16ae832d1a747817b3ab913044c52d01bc244f6667c24591b744b2d5b36f"
+    },
+    "auth.appSignIn.continue": {
+      "by": "ai",
+      "out": "3bc3807f225b2e66992b91a2092dd23b0c1190fdacfd4a2435bc0b7158b7650e",
+      "src": "31fbef162594de01bab0cd525c51f74de7bcb15063029fa1a54b2cf5944c80d8"
+    },
+    "auth.appSignIn.failed": {
+      "by": "ai",
+      "out": "72a528edcfcc6f3aa2ea15aa3a6845795f32e82b19126412e1bcf47a6e1dbf48",
+      "src": "755eba4b098456aa1360c08df6357c766d40237b342082c4ebb2b8155b07a311"
+    },
+    "auth.appSignIn.openApp": {
+      "by": "ai",
+      "out": "525b2cbd57f316586c0d6c280496e1ef0d8f1cd59998d38062250d9c05224986",
+      "src": "c71cf612d9c66490caf2ac9823e894c1a998d640e30e7ce93dde77c62932f342"
+    },
+    "auth.appSignIn.title": {
+      "by": "ai",
+      "out": "e61f3812c4861596ac4239299c324804b7a11c58cfbcf0cfd6b52ad4e04e7aed",
+      "src": "6ad96cd91523b30d86df3589c666cd7c52cebff1114f9721c40e21c15caea12d"
+    },
     "auth.back": {
       "by": "ai",
       "out": "ef23a5940244e0f5b4c5a5f5b53259165e40a7ab9fc639551d2819dec83d72f0",
@@ -94454,6 +95409,11 @@
       "out": "78eb8432853bbf5acb01d3f0e769f25c8ff6d14f8d8d43be09bd38086189e969",
       "src": "763df3e2c2976e7d1a946cfd21335fc800d43b27de0347c25d4521611a77b51e"
     },
+    "auth.error.signupClosedCreate": {
+      "by": "ai",
+      "out": "7605a9c0d4d21b6beb9c1c6ee161fa402360906a1ebe6723b6a46098fc17744f",
+      "src": "818d03f813c6b262f2d307e14c87bbdf2a4b093be1d948a87ddf19bbfe145721"
+    },
     "auth.error.signupClosedStartTrial": {
       "by": "ai",
       "out": "5c2a4a8d549ae479836eed382ec9a437c690e345c9fb80fc107b77a147e6f3f7",
@@ -94614,6 +95574,11 @@
       "out": "810d01e5ccc1e10ceae5cb988ec6644abf30c249e8c0b92e73d8a9a5e487fcc9",
       "src": "bef4644a5a90c627b978c80be5adf032440122a1841ef9c186b01125cb8c9c59"
     },
+    "auth.noAccountCreate": {
+      "by": "ai",
+      "out": "98375f69e42a3bed4fd456249839d3c23631d65ba8a981a7d329f9e746b101b6",
+      "src": "508aff00610b08fe02f9018dc916280521fdf7f51795788e211c47011fd6419e"
+    },
     "auth.noAccountSignup": {
       "by": "ai",
       "out": "fe01bcc7338a97f741e8555515fd6a922a0acbf4edad0b3e2c86eb90ac46ca48",
@@ -94738,6 +95703,11 @@
       "by": "ai",
       "out": "6d8f2d158d319b6085075212191f360a6fbf7391f93b0c4425e0f1c05bbbd0c2",
       "src": "e311d6ddd1fddb8d5f55f63e594f4becc6b6e6f1b4f1cf8538afebcd8d2a6933"
+    },
+    "auth.redirect.appSignInRefused": {
+      "by": "ai",
+      "out": "adb7daaffc4501c7d7c11884f46f5040810556e5fc508d2026f6944bb2e9aec6",
+      "src": "a004125af2989929500ea2b11661d10415799edc7b3770d3ce495dbdb64f693f"
     },
     "auth.redirect.elsewhere": {
       "by": "ai",
@@ -95238,6 +96208,31 @@
       "by": "ai",
       "out": "b4ee2d3abbfab15266affa8e1123fb3c4502022e2eac7e413c4f9fd04fa5353a",
       "src": "f203aff4b5265096ffabda64ba610e57cf47f16b0186c7056ff30c8ca89d7fd8"
+    },
+    "call.autoSummary.notReached.busy": {
+      "by": "ai",
+      "out": "c9b01594ceb82352c88d907d1c01fd83c3442493cf6dda19557bbf1915292ded",
+      "src": "cbaa309f5738899be0c7e926a7ad1c4b37ef6d2657678b96e58c06adc5cb3af1"
+    },
+    "call.autoSummary.notReached.declined": {
+      "by": "ai",
+      "out": "c3cc03ca41675d3afbf4366e2c1c2515447fca45c2db9087f3e63067da383f3b",
+      "src": "e335bacea131675ec10d81f84ce55416ce1ccdaddae7c1dc1656505cec258b4a"
+    },
+    "call.autoSummary.notReached.failed": {
+      "by": "ai",
+      "out": "61e0889fc26ba7da537c0e5014565af78f7c604f89b97551e79883c950a66fe7",
+      "src": "838c7e2d3ca8716843e4d015f95b6c866512293a54850704d430c0bdad0f0a61"
+    },
+    "call.autoSummary.notReached.noAnswer": {
+      "by": "ai",
+      "out": "296a4d74739e2ae7864bee4621b223e716b3b15f69ffc109561826517479564b",
+      "src": "3f75fcc2f00040406b93a48ceb0838ed94d1fe57e657dab10872bba1f01f1e68"
+    },
+    "call.autoSummary.notReached.title": {
+      "by": "ai",
+      "out": "b73b2bdcbbe0296899b11a239177e945435e20a27862628f925045f3b9a166fb",
+      "src": "b0ff5f57b4a8dd9a74fb96b2363a8943029dc512683c3133336c35e37c9f9728"
     },
     "call.autoSummary.unavailable.title": {
       "by": "ai",
@@ -96134,6 +97129,16 @@
       "out": "d8143562a51dae8acf5b53ec7d1312552e9ece29ba2a778b8e6fd4fb8df353e1",
       "src": "e1c525c57d3c51c791e50db1d1ca73fb625dcca2e1c2b457350800a688118176"
     },
+    "call.outbound.new.retry": {
+      "by": "ai",
+      "out": "5e101a029d244901261c4e205c0344bc083aa38fcfe2057a0a2906bbc86ed060",
+      "src": "41de53b6a2c50282ef926b71d1b29cd78b23139c2fb6a98eae4747b7b3075070"
+    },
+    "call.outbound.new.retryHint": {
+      "by": "ai",
+      "out": "c7863db66230a7b54f3211b01596927b868208242c9144ad615107f5af742b4d",
+      "src": "d4c42c6cd7d2ea44a7a907f23ea554d886f5f0785072b5b95d2d4e0813fe7f99"
+    },
     "call.outbound.new.start": {
       "by": "ai",
       "out": "55bc1f9d42da4e384bafa7f65345e63e6eea38b66cd4e70c25026776e4fae3e8",
@@ -96173,6 +97178,61 @@
       "by": "ai",
       "out": "8c13e2bc6c22bbd8e7f697abfcbcdfcd5706d13ddf7f4c66b23becbf03da8c75",
       "src": "db15e0011ecb5ec2cae8271e97917c0f23192739a78e8e6981be68e9fd1ef791"
+    },
+    "call.outbound.retry.after": {
+      "by": "ai",
+      "out": "47c3e4e0970418f4601334424bf514ccb4f5ca1d92dce52659228e62b63adae6",
+      "src": "04cfbf1a8a64443c63125da4999361d51674e8cb1a7ac5b8cf5e84b78c9f29e1"
+    },
+    "call.outbound.retry.attempt": {
+      "by": "ai",
+      "out": "ef18cf59bd670627dc225e805e4792381058e42fefb5714338273caf4909a2fd",
+      "src": "7c144ec9ca04db361fee188926813969547613047c0dc40729f8548ad79e3e99"
+    },
+    "call.outbound.retry.cancel": {
+      "by": "ai",
+      "out": "46ad3916f6a0979841df9c4ba6f5310d34434d95024912df97b2eba644d0a60d",
+      "src": "19766ed6ccb2f4a32778eed80d1928d2c87a18d7c275ccb163ec6709d3eb2e27"
+    },
+    "call.outbound.retry.cancelHint": {
+      "by": "ai",
+      "out": "47c62384249be7bc5e6c6449051fae68ee7315c111e3faa51c5819bc2748b46b",
+      "src": "e32ea0fd49b82703597159d198fb34b692fdaf08295098131bf18e393b3a11e9"
+    },
+    "call.outbound.retry.cancelled": {
+      "by": "ai",
+      "out": "acafce13416288397455bf7e219a599ed956e991817a3549f725fa1b104ebf70",
+      "src": "1093eb6cb80000fe1a25e7e08cb7e8fdfef6d6679b4d90e4f1cd412f03cf6b04"
+    },
+    "call.outbound.retry.daysLater": {
+      "by": "ai",
+      "out": "b27d8b6c7b790186554055b2cfdf772670178a15b06c987b0f21583cf2d50d90",
+      "src": "b13bb471c064e0bc3fe1f07f8ec7dda7a3e915212bcad20b3e4e5779847f3c5c"
+    },
+    "call.outbound.retry.declined": {
+      "by": "ai",
+      "out": "9bce969ae8e8ad0a892ed57f2bb3a9f7370dcdb3ad01862e07809e75b2fc331b",
+      "src": "031486ffd3f5653240fb64acab4e3d8d245e66f1fd7046b45a540e2a3c60f134"
+    },
+    "call.outbound.retry.later": {
+      "by": "ai",
+      "out": "1f3f4257be2a751a760892ffe5a7bd389492816d2b5c55587df60abd70b62a7d",
+      "src": "923c5cb328cf0f715ef48496fa9eba2b8b6dc10f90e6df8b999c3f30cb23925f"
+    },
+    "call.outbound.retry.next": {
+      "by": "ai",
+      "out": "dd66f9a2668fe14bc049845a958e34b6a0b834194c8f23a8f0381a24e96794af",
+      "src": "7d00a7488d3744f66a7e2feb873f8b8b6ead0f0e81f6ab2feeadbc1e756001b7"
+    },
+    "call.outbound.retry.none": {
+      "by": "ai",
+      "out": "5c96c3a0825129ced899fbf4f95cbc9db0d96fb638a57ee803471ace66cc48cc",
+      "src": "e7420cb40e88ba4cd2602eee71b48dd09d4d87c6da610468b0840bec42e87160"
+    },
+    "call.outbound.retry.refused": {
+      "by": "ai",
+      "out": "61e656e327795aa0c6a3c4dc0aee495d58e21c7ce7d484fe5b3e373d55c24fba",
+      "src": "cfdaa17d661d64c40b832f88b51e6cabfe50ad4f8a61d29a74ba02c51702e577"
     },
     "call.outbound.ringing": {
       "by": "ai",
@@ -97023,6 +98083,11 @@
       "by": "ai",
       "out": "a2fe8e999e38ed3016d848721d6372030185b570a7d5b123f4bde36c4fbada71",
       "src": "6e69b59ed34d42ef337ccc1910152d2cfa4b6ff831c21c5af5ef0f3bc84cbe89"
+    },
+    "common.plan.managedOnWeb": {
+      "by": "ai",
+      "out": "46bce31810dd35c7a4fda0ca48601fba583b22685fc20eab6bc7d46d36fffbe2",
+      "src": "77b7d8b372727d17889dbb5951185e5a8652f82988d5602d19922c04b4dcfd7a"
     },
     "common.plan.minutes": {
       "by": "ai",
@@ -103559,6 +104624,21 @@
       "out": "bed263def52c1b86d14657cd3c85346688afd55fd56bddcc524c6ecb94eee819",
       "src": "73b6e48a1b552d112502d37a7b7870436efc5ea1de0bca58ccf12d6ae15d3a0c"
     },
+    "onboarding.activate.app.check": {
+      "by": "ai",
+      "out": "72912f6f74e9413baac7291beec3bf3dc7d4cd9deabab425817a6ea50a39d620",
+      "src": "fb7099ad8e818d42eceefe0d97c824fd54ddb0eeef54c263ec72c77d39198ac9"
+    },
+    "onboarding.activate.app.text": {
+      "by": "ai",
+      "out": "a91d52c6e7c2d8c48f8a81afcc3e3ff1b00e107de07ba692853f8b5cc0a5a968",
+      "src": "06a1dac85770446b6920ab48ba52a6f080a9da30a8c78427f50e5dc3972c5139"
+    },
+    "onboarding.activate.app.title": {
+      "by": "ai",
+      "out": "667e13da83b31599e65bed89cd9c19c1d2ec3fa0b276ac0165e3204e0cc54731",
+      "src": "f96e460f127ac339e0efcc4d62f80b29d889c86b74dcc6d1cfdbf7d48830b426"
+    },
     "onboarding.activate.cardHint": {
       "by": "ai",
       "out": "83d7e746a1b1f981293c837eacf12bd7c2809e1ba30eb2873139514439c8e756",
@@ -106644,6 +107724,11 @@
       "out": "372d2c2868208537c7086ef120c3f300a4097ce1d0d76a3e67ac24e2af86e083",
       "src": "09d6c31d8dd154d33f43275c360cf882e05843a5f405bd80c06ba34b4244211c"
     },
+    "onboarding.steps.activateApp": {
+      "by": "ai",
+      "out": "5d939d40080b779bb839248229f1b944ce8f70e067ff9061f6fc8f1982db9b2a",
+      "src": "5d939d40080b779bb839248229f1b944ce8f70e067ff9061f6fc8f1982db9b2a"
+    },
     "onboarding.steps.activatePlan": {
       "by": "ai",
       "out": "d0768f7ae7d780fa5d61d4b0072be7f96772b32e2b4099e6f8334a6d9330aa06",
@@ -107949,6 +109034,31 @@
       "out": "b62c60fb4571546d579c8b8044df670f9d2a9b3d577bcddb7805272d8aa7e3a0",
       "src": "4f1e3d1402db0640fb32495b95ae7c8822f6437fdbd4189a0693460d8ff415d8"
     },
+    "server.api.providerTest.apns.answered": {
+      "by": "ai",
+      "out": "eb67665128d0678d9ffad06891727b0589a8e3678252bd46d4b0a95df91e649b",
+      "src": "8163875be9d872bc3dfd7fce9bc22f1008801c3d7b26ee91a35cd5d1387cf42f"
+    },
+    "server.api.providerTest.apns.bundle": {
+      "by": "ai",
+      "out": "d2ba91782ae497146905be13abed6c31a0c91d7e1d47f00aa001beaefc3e1118",
+      "src": "5fb53ce75c4fff8d884efc5afec43059669723c6997cb90945dfe152e27a74b8"
+    },
+    "server.api.providerTest.apns.key": {
+      "by": "ai",
+      "out": "4f0bb6b8fada87bac2835fc1a52be87f50c0cd4d5909b3ad6f702e85df419fa6",
+      "src": "fcc9b5c1aebc69babe057f3c586cd6d2cc4af787fe9d596f78915548ce715a5e"
+    },
+    "server.api.providerTest.apns.unreachable": {
+      "by": "ai",
+      "out": "07a50e233f5ab39b86dc17fcab9b3c637c69eb00c8243f01d0f00133ed5c90e6",
+      "src": "192cde207ff41845abfb3392160c1111a9c90cc88ecc1697fd853cacb650994c"
+    },
+    "server.api.providerTest.apple.keyNotP8": {
+      "by": "ai",
+      "out": "a5cbc17910708e948ce4c046e6188f5fbdbea9af63d576d85ba63cc21508ec98",
+      "src": "07c95c3c332160f77df714c2d1c6bcac3503aa2756739482bced33f5238cd37a"
+    },
     "server.api.providerTest.cartesia.noVoice": {
       "by": "ai",
       "out": "3c736be9ca916cc07f0e682d6a17694de51134ecb7467cc4f03df18da885280a",
@@ -108013,6 +109123,26 @@
       "by": "ai",
       "out": "b2c276f1f6ea0f34967c177f1d06c3205994c7d96d618ef9b85ca1e5fc953644",
       "src": "604bd5fc9230504809be89f10c4decbed502aa33fe21a71d2d3b4d8595f4b386"
+    },
+    "server.api.providerTest.fcm.answered": {
+      "by": "ai",
+      "out": "e9de81c46fc9c529821c756a8521c692a59693dafff4fabccaf7ffccd51e8aed",
+      "src": "198d5756fcbdc49b013a5f00a0e7f8f19a34724621870af1e731e7a8d270e489"
+    },
+    "server.api.providerTest.fcm.file": {
+      "by": "ai",
+      "out": "f7331ca0b4c98e0ba02cdb5be029c61abc6d09539754aa3582d68cf3a1b89130",
+      "src": "2e5640c509684fb99e63b0f6dfc0be5836ed1468f2c61970f9b12f2e95ffbc9f"
+    },
+    "server.api.providerTest.fcm.project": {
+      "by": "ai",
+      "out": "748fd63b30d2fb02311302c330acacf5276668fd1aad326cbbc9ddcd72653544",
+      "src": "2cfec7fea0f72d9e3d6b96379a59205382a93c0b0a115d942c6a5051cdfdb18b"
+    },
+    "server.api.providerTest.fcm.unreachable": {
+      "by": "ai",
+      "out": "ba319b0cb0fcf99554a7a9256bab5c5942a02e5cff0c9613142a186831b788e1",
+      "src": "5b349914388f378a2b0c4dd9225d14a928e1de0189990d46e92aa55d282d171e"
     },
     "server.api.providerTest.notSet": {
       "by": "ai",
@@ -108268,6 +109398,11 @@
       "by": "ai",
       "out": "14f0f780da76b81c4d3add7d4f101d97bee88484ff174586c8d21fdbcd79010b",
       "src": "ffe1e1e9221fc1f49aa0c97fb9738a0fb7640f7503ef8cbe07389f5cec149407"
+    },
+    "server.api.push.appNotSetUp": {
+      "by": "ai",
+      "out": "e36ae0e97bc0c7c95e894f7ca488ad3cf58939efd176fe626f0feb1774c77f82",
+      "src": "e08423bf2eb59ab068a798b82366f1d33951adfdf03c3316bc73838bd535af74"
     },
     "server.api.setup.lookupsUsed": {
       "by": "ai",
@@ -122024,6 +123159,11 @@
       "out": "86f64c7ce4d5873891bad7dfa040bbc6b4a36c14fb067c8dd2cf45631584332b",
       "src": "241816409598a2db00decc2cc42b80e2be441efa23eb5e5beefbdcfa62752943"
     },
+    "shell.tabbar.label": {
+      "by": "ai",
+      "out": "cd833d60db0b89ef055ab8f52006581dc41f752ab7c83ebe6d1326c6703137e2",
+      "src": "8e22de7fdda5c257ff6ff2050f34596fcc517649ddd592d517b840778a95eea2"
+    },
     "shell.termsUpdate.accept": {
       "by": "ai",
       "out": "8393b7bd1e85c13e5193ec388929b5263bd844f9a9ce69a49f50b620146e7d30",
@@ -122663,6 +123803,16 @@
       "by": "ai",
       "out": "398fffc33f2362490a63f3e76443b7603e7462fdbb1910ca66e5d4205571cbb8",
       "src": "5e712baf71a8c22dfec5c6cc72f721aa9d74fcd9771a915827bce9c0cb8a5fea"
+    },
+    "team.partner.bill.inactiveApp": {
+      "by": "ai",
+      "out": "866d857db2ccd8b74b1261275f318bab52095c44cad048d72cb9083ae75409f6",
+      "src": "e8453b4fb1023662c8156ed4c719f94f756fdccee9c6bf7c6585e7e9972f890a"
+    },
+    "team.partner.bill.notActiveApp": {
+      "by": "ai",
+      "out": "bc6cc9e1cafcd8cd4a59921e61fa8ed35226be316660ce69668365ffec107ceb",
+      "src": "f63534a6fa58f5447060bf509596b5d781b6676042360f5b41de77a8c95820f5"
     },
     "team.partner.bill.startsOnActivate": {
       "by": "ai",
@@ -125026,6 +126176,26 @@
       "out": "786cd64514836a22dc50f8a2c155d4c0eae6af10a170276b24af6bf7da3c83c8",
       "src": "16f064ef147d6b88c55f16d368f1d3ea7cbf63aa06f12bf303f611d713f15160"
     },
+    "account.delete.button": {
+      "by": "ai",
+      "out": "79ed800f1747ac41be2670da473b26b83ff8b620b52c52c28d7f19a4ffdf5e1a",
+      "src": "619e3be216f367adf3a4514e7c14db9bad5f28e32e8cd85374e1f373b1d67bde"
+    },
+    "account.delete.buttonTitle": {
+      "by": "ai",
+      "out": "ebbcc6cbc86f4cde744108f290ce7ca98e5deeb2d44068aad6e36f92db85fd39",
+      "src": "912d3bd4184aad0701d3d4a9831f3eae7ef6b08b6d946637fe14e1fd31c8ea7a"
+    },
+    "account.delete.text": {
+      "by": "ai",
+      "out": "deba65201e9741a5527e959566edad3e2bc38d3d0be994dac18f1346665ae024",
+      "src": "7f17b00ae606b55b8b859e1e1cb2edbdc0865c7595a4ef79f80ce4d6152f88c8"
+    },
+    "account.delete.title": {
+      "by": "ai",
+      "out": "45cab102571833b825fc066a64db18ae0fa99b0e90eac73148deee18b967cd66",
+      "src": "a2e20a33570001ae083b4667b54c433a7246897eba226b258a680cf46089c0b0"
+    },
     "account.device.apiClient": {
       "by": "ai",
       "out": "25c3b5fc506f9497baa5f40c87285ead8e21fb70c91d7bb6aba965e5ca5f5efd",
@@ -125255,6 +126425,11 @@
       "by": "ai",
       "out": "6e2eba43043c6858e3501132c23b7a3f82f247a86269107dde06c3b799d74a18",
       "src": "92a3bf892c27295c09772683fffe4aeaf36a877e5077395af071e482452db311"
+    },
+    "account.notify.callsChannel": {
+      "by": "ai",
+      "out": "5203ca63079eec45f6ca7ca8b563947f3893568d85f827d5fc44531bf801b12f",
+      "src": "b73a5e2ca64586655532d524ad200a518150a1d9553cfc4f57fc8a5a863faf43"
     },
     "account.notify.card.assigned": {
       "by": "ai",
@@ -127225,6 +128400,11 @@
       "by": "ai",
       "out": "0e5b9af454e7c2ee01cef5c0cd6dee69dc5e82851fdd43a5d5056e7d7524795e",
       "src": "2df3ef314032d4a457c4fa71a166551ab35de33cb8c0c71611f9093fef2e7770"
+    },
+    "admin.audit.method.app": {
+      "by": "ai",
+      "out": "6d17f8d91b04b99da3fe12b6dd5827d991e7552aac6556b512aedd08b018f4fc",
+      "src": "3cc0f65e29cebdf9e2e27b45310cc57901b2ef7337a21b600c2a271637513447"
     },
     "admin.audit.method.emailCode": {
       "by": "ai",
@@ -132261,6 +133441,16 @@
       "out": "c61d8b1dfa0f35170ee05fad8480d04df2bf91917e176f64e11d9f8b5d1cde09",
       "src": "bf368052407b0fb818ce4f696989d02362ba00e12e6234e1bf6f0704905ec394"
     },
+    "admin.provider.blurb.apns": {
+      "by": "ai",
+      "out": "664c6816f479aac691823cacee2ed2f6225d0cd570269ea60867a71107017310",
+      "src": "8f4101c76ba5414be3d1f5afaa7670a1ea8f4589165f16f563cb1344e3451a14"
+    },
+    "admin.provider.blurb.apple": {
+      "by": "ai",
+      "out": "54b5cf9ebbc5554b32d1bd538baf6d47814cb7f86a87ead6c401ea61e73d4f7d",
+      "src": "cde5b6448c5c9a51f5b3abab5eaedc8997678f66f74f706479aaa9ab29d11719"
+    },
     "admin.provider.blurb.assemblyai_stt": {
       "by": "ai",
       "out": "644e53469c7812f8fd4f8d086cda95607d3d3e691d6da80c77721b2abf323289",
@@ -132305,6 +133495,11 @@
       "by": "ai",
       "out": "659f7a7c55849ded5693e0dd37ffdac95b9d8e1250ce8791b91af9aca7afdf39",
       "src": "3d68ef33c42bfcd2100745052007f73798a7dee36cdff37736bb16d6eb606eb3"
+    },
+    "admin.provider.blurb.fcm": {
+      "by": "ai",
+      "out": "d8f5844cb0f1b52e41e91e359096c6d720bd56af91cde5942cec4e295f7dab2c",
+      "src": "3cea94a63a2c6f5b13160006d52ae813d5f0bb59991dbbb36f2948f99116bf5e"
     },
     "admin.provider.blurb.file": {
       "by": "ai",
@@ -132521,6 +133716,11 @@
       "out": "c76726c9a05b71c99512bf96f32f6d62088f6f3d20fc73f8654308dff0aea218",
       "src": "fd1c91bdd07c6d2696c7337fb6432344092611c994795308b0eeda41f77b33ca"
     },
+    "admin.provider.category.mobile": {
+      "by": "ai",
+      "out": "29a19348d2d44f0097318b0b3feff000199f2176db7588b3d118fe8454de3f36",
+      "src": "429bbfa117e2f108f3dca17fbcfc3bf8856eef750812bbd1e2fb7743cc9e0c96"
+    },
     "admin.provider.category.realtime": {
       "by": "ai",
       "out": "119d286ff9eb729ca407f26b4d731d523f0d8d3333db6e9027e3d2cd56ef0eee",
@@ -132581,6 +133781,11 @@
       "out": "f4ab047617ad8e5f3f96510ca71c0f5da5f1759d5df820b708ba00da4e7c52d1",
       "src": "63a6d0f6114496787a137d3180339f73ec3493fa4292130199cdf8011a3cf164"
     },
+    "admin.provider.field.apnsKey": {
+      "by": "ai",
+      "out": "7c9cfce322f43248ee017828a5523c2245e955b1f70b0b13e677a8368b2d0c44",
+      "src": "7763af8f35d6b9f95bcb53490a1e4474100a594fa448defe08494ebd2f0879b2"
+    },
     "admin.provider.field.appStoreUrl": {
       "by": "ai",
       "out": "43d599858a752e14cb231e61819d5cd7c72259b248536c56fbb80eb2603aec68",
@@ -132606,15 +133811,50 @@
       "out": "18581323527c8d2f87aa69d4ff17440c581c376728d2cfedf4df1aacb397a5b1",
       "src": "d8d623f91a618e9ec83788098988c77e2f5eeebcf510d88bf09232ae51870360"
     },
+    "admin.provider.field.fcmServiceAccount": {
+      "by": "ai",
+      "out": "d882295451c3ce9751c7622e4ae5fd88b1a7c338b6bf6942a817951abeaa2ac5",
+      "src": "c498aa856289a2b6d6f0fa622a70d619510782d6c6f236da7712e9223eae92fe"
+    },
+    "admin.provider.field.iosBundleId": {
+      "by": "ai",
+      "out": "c6b57c407900ed01da923eee9f2c959cde9190a8028d07d7394a0d8351c5a5ec",
+      "src": "dffdbf7ba88b5ba0f1fec7e4fe270c89625d3e645b045f88c480642a3e9b38f8"
+    },
+    "admin.provider.field.iosBundleIdApp": {
+      "by": "ai",
+      "out": "62766dbb0ce59ff6e74e532b82e9cf7c9e3e370f2300be1850c749792dc5e3af",
+      "src": "443dbf8c78057c2ff886bcce6d73fa9da713566b22fbff360855d9812c310f1d"
+    },
+    "admin.provider.field.keyId": {
+      "by": "ai",
+      "out": "7d1161811da9270be7c2ec635280534205f2e0cc59c25ebbbc84db14c356e506",
+      "src": "d54d56ee0a428823cc6cd8331da4f50745598b4c5662ba0e5877af73cd9aa9ff"
+    },
+    "admin.provider.field.privateKeyP8": {
+      "by": "ai",
+      "out": "7c9cfce322f43248ee017828a5523c2245e955b1f70b0b13e677a8368b2d0c44",
+      "src": "7763af8f35d6b9f95bcb53490a1e4474100a594fa448defe08494ebd2f0879b2"
+    },
     "admin.provider.field.publicAppApproved": {
       "by": "ai",
       "out": "1eedb568215f363757f877c54c80097beddc9c74056cbc485c4ab6d7af5b78b0",
       "src": "a56c5e4987fb5a6cd615e4d0d0f158ad77689193f66d49c327f014bd18eb2cca"
     },
+    "admin.provider.field.servicesId": {
+      "by": "ai",
+      "out": "f7ca55a9bb491d3eeec5e7bc1fe71e9c14e28f5c326edd1b96bd6e69cefdbec4",
+      "src": "f7ca55a9bb491d3eeec5e7bc1fe71e9c14e28f5c326edd1b96bd6e69cefdbec4"
+    },
     "admin.provider.field.signingSecret": {
       "by": "ai",
       "out": "cc1899fdbd120abfd74e76cce938cc14789c4039fd01cad6fd92cc7ce572f348",
       "src": "e7ee22e117a12ad81b796bf298061d9bd0b37a06983101cf01a1ed49e85f1ee0"
+    },
+    "admin.provider.field.teamId": {
+      "by": "ai",
+      "out": "c819e9efc884fa7a3c0d53f4663565bf370b35f908af2981300069588364d237",
+      "src": "fa2758a6173a4fc8cd911f96af2ac68c7016fe7ef8cde3d2fb294422afc36c0e"
     },
     "admin.provider.field.waitForCaller": {
       "by": "ai",
@@ -132711,6 +133951,16 @@
       "out": "be3186055b55b4ac44c33bbbefc5a06959e254b970474a3118852d801a2fe99a",
       "src": "b0c36e4b45d2d2d568082597380837002fedbc70b5100df065f626e8cbb985fe"
     },
+    "admin.provider.group.mobile.label": {
+      "by": "ai",
+      "out": "4c3cc342ff94837c5fc2d7c2f66084c4cdc361c3adfb76097c2e6c7c355cd156",
+      "src": "527e6452a23a9bd1a4970eede1bd6368975737fbe84ebe5fb7f87b930c4e28c2"
+    },
+    "admin.provider.group.mobile.why": {
+      "by": "ai",
+      "out": "b5bc5c9d5c0647afcf7b6caa5df69b71686c2dd5aa3e760357e663a3090481f7",
+      "src": "488bc9e5701d1c8310bbf107d177ca82d79bf84aed54ac8e09afe31b5ff669f5"
+    },
     "admin.provider.group.recording.label": {
       "by": "ai",
       "out": "0fa8cc5bf46fb96365b00b23cd64f029e43fa01ffd7e72f1b7cc23f9f49c2e23",
@@ -132740,6 +133990,51 @@
       "by": "ai",
       "out": "10fb8830df2bda7e1e7ed0120f5669dc14a44985b9cb875527da5b91f952d267",
       "src": "980b3ddab3aad3c05f806bafecf2c1ff1154039a828b8412b3ffd73b7a5bae44"
+    },
+    "admin.provider.guide.apns.cost": {
+      "by": "ai",
+      "out": "94511464c512dc12632834ab098493d82440a5d0714bec290270dfa6cfb062cc",
+      "src": "93e875b3f8b9ebdfbccaafcc75e5f1e90a8b8b3d112d18bd53fadc5404be7bcf"
+    },
+    "admin.provider.guide.apns.step1": {
+      "by": "ai",
+      "out": "b94e43850e7f9d4d5a3087869a6084e89270f88c882a4dcacfe0841c452cfbb9",
+      "src": "9e7a49ed812a2a6ce32b45c7938c76c810fbb630a554d67b3f7b95553f9e264c"
+    },
+    "admin.provider.guide.apns.step2": {
+      "by": "ai",
+      "out": "fe07b3b4bce80237d242b825e6ee1db95796617ab2cd5619b7993132e327ea08",
+      "src": "f1d4f756a9542cf30ab1c8e4c49ae2deb1c519dda111c6d6d262e68146a5d851"
+    },
+    "admin.provider.guide.apns.step3": {
+      "by": "ai",
+      "out": "976277e1e75efb5590106f632277b9572218e1dfd19a9c422a96001ccc893514",
+      "src": "e47396bfafa68dff2bbe3bc4da4dd7f6eb59c99c9449454da1af1430002e48e4"
+    },
+    "admin.provider.guide.apple.cost": {
+      "by": "ai",
+      "out": "b33269f906fbaa6c9663175f840f7a3ed6b6de726ca60f9157534e8e0aeaa9e6",
+      "src": "f5fbcf3b7108184d6bcc90a998ee03f97d9b46cc68772eaa87a7c3f44ad216e6"
+    },
+    "admin.provider.guide.apple.step1": {
+      "by": "ai",
+      "out": "9923dad54b8db60712250503189280844c559b9e83a5bd03cbff971e62311be7",
+      "src": "90f0283cd5f851317b522563db669bbd452031b5fd9a5702f5cd3e74dfce3e78"
+    },
+    "admin.provider.guide.apple.step2": {
+      "by": "ai",
+      "out": "bdff390299f6f9f5237fdaa9f8a8c66db9b83e3f46fe9980b56d7a835b159a20",
+      "src": "088d076ac4652ad3bed5be54ee65f965bceabffe11fa9fdd7aacc3f9e3e71abb"
+    },
+    "admin.provider.guide.apple.step3": {
+      "by": "ai",
+      "out": "058a9c72bda0bd9a0ff0fa71d43fde47d2d2a6a03db4df7f137690a8b22be976",
+      "src": "2308e90ebd4322250ddd4000780b243a3e4b7d9b5f7eaa07d6d3bb70d1ac3919"
+    },
+    "admin.provider.guide.apple.step4": {
+      "by": "ai",
+      "out": "88bb4f2b49aedce15fc482834f25e1dd3ac222bb24e170eca00e4e940b927b4c",
+      "src": "364b8a2b30fc1d4945b44dc7272fa24cbcc4630213f89310672a57e1d2c78543"
     },
     "admin.provider.guide.assemblyai_stt.cost": {
       "by": "ai",
@@ -132785,6 +134080,26 @@
       "by": "ai",
       "out": "0643acc009b7cabcd713c4e1b84222160fb2b1904e2da0650a5fa52a04780444",
       "src": "8e3213c82af7f9999fdcb2041e423c0737e681ad84ee7c0987675d510092bc98"
+    },
+    "admin.provider.guide.fcm.cost": {
+      "by": "ai",
+      "out": "6f43110a51506a21a4336aed059e2b4a48246b0c36f47b4d66e31fcdb7089d28",
+      "src": "5a9e52664035e6f22910618acc96580c81a222a5cc95b7f0f567b71cde9e95da"
+    },
+    "admin.provider.guide.fcm.step1": {
+      "by": "ai",
+      "out": "2493160be848c305b6dc701144355fc16de12c50b8454fdd2ff40f169635325b",
+      "src": "58350837b871e6257e0686ad4e1c1fab30af6453cc4d43dbf32630b770352fba"
+    },
+    "admin.provider.guide.fcm.step2": {
+      "by": "ai",
+      "out": "d5de575a277496d9fd24807ffcc46f5d233036e0b55366013d932574d05474f7",
+      "src": "2858a4f6d1be03fcfed720654dfb41bbba6d9ed209e673e446b0514f0c534e29"
+    },
+    "admin.provider.guide.fcm.step3": {
+      "by": "ai",
+      "out": "52e53b668b7f6771ca494f001b66559bd11d45ff925da040fffbac95c797ab1c",
+      "src": "0b3c96564e868267479d939f09704e29e72186047bb8972ab183a0d14a2636d3"
     },
     "admin.provider.guide.google_mail.cost": {
       "by": "ai",
@@ -132921,6 +134236,16 @@
       "out": "aea0168d0064a820b4b79055c81f89fc703385c6d598f87670c4bb6c8723214d",
       "src": "07a2135b26b2d3233eb6945f5d57a81d92f81531b9c1e9160aa5ab9ac5b077e1"
     },
+    "admin.provider.help.apns": {
+      "by": "ai",
+      "out": "006765d7b9f962fbf2151b63f17595fcb71058962a5ac61cd0088ff417ba05cb",
+      "src": "8dcec242db6c10e3bb5cbbf031b86739bc06e94833c0d70a3ab69681939df69a"
+    },
+    "admin.provider.help.apple": {
+      "by": "ai",
+      "out": "1c3ad3e506d7770488a10918de722979af8a5211ec451695f6a13543487d17d7",
+      "src": "c3275e82d8ffd32d0e5a45e130d5e0288fd0f3565eb7b253ee630e0768822b90"
+    },
     "admin.provider.help.assemblyai_stt": {
       "by": "ai",
       "out": "0cbd11db2f1ccc6d658003f0140c251a1cc4bb8780ba16ed31a602ce2abb7b9d",
@@ -132930,6 +134255,11 @@
       "by": "ai",
       "out": "ff5b763abb67582b50c03ddc28443d11a10121b0ad6a7825c2340baa9b6019ab",
       "src": "c4f2a6836445164f271c65aeb3673fef7c08967876e129ed2d66d233074623f1"
+    },
+    "admin.provider.help.fcm": {
+      "by": "ai",
+      "out": "895248e04c8d8b71308538aaee8cb38e0c7a7264bd3967aae64cb7584ebe4ca5",
+      "src": "a113d292649036477288a2c56db0165b98b864810cb2c2eb512c290113612ef1"
     },
     "admin.provider.help.google_mail": {
       "by": "ai",
@@ -135486,6 +136816,36 @@
       "out": "fa83e1bf0d67f38edeb9b31d6d1d0d0cc723e16876e43712b7f7df26df29b321",
       "src": "fe6d1420ad3bee726de28fcbd6d760054ac650d7909215450a099ff62a580293"
     },
+    "auth.appSignIn.back": {
+      "by": "ai",
+      "out": "bad2c3fbb3077e44016a7ad1737a4231858e70a5b7f4c85bfdd4d5f079ead77c",
+      "src": "63a89147d2e9d90d86ac13e2f367b872e513feed0351f25ac1bd5cf9f0361d9e"
+    },
+    "auth.appSignIn.confirm": {
+      "by": "ai",
+      "out": "d88b9523b2684ff3c3cf9e1a4ddfb6d8ae20a0308ca05064a673fe924d10d467",
+      "src": "58cc16ae832d1a747817b3ab913044c52d01bc244f6667c24591b744b2d5b36f"
+    },
+    "auth.appSignIn.continue": {
+      "by": "ai",
+      "out": "f751bed20659715f064a65b955b2b525fffcb31f6f54ca3e7b4c312004566803",
+      "src": "31fbef162594de01bab0cd525c51f74de7bcb15063029fa1a54b2cf5944c80d8"
+    },
+    "auth.appSignIn.failed": {
+      "by": "ai",
+      "out": "5c63522507926d20ebeccf0dea2f5bad433259dbed8f2d3a4cab8890534b1fcf",
+      "src": "755eba4b098456aa1360c08df6357c766d40237b342082c4ebb2b8155b07a311"
+    },
+    "auth.appSignIn.openApp": {
+      "by": "ai",
+      "out": "fbf07f8a56f95a09fe911b5ced897f034b377432e0a43492518796320ae8ddc1",
+      "src": "c71cf612d9c66490caf2ac9823e894c1a998d640e30e7ce93dde77c62932f342"
+    },
+    "auth.appSignIn.title": {
+      "by": "ai",
+      "out": "fa18c2adfe8fd5df23dd188e746e12483652ae8656cb34aa0e25aeb14422b552",
+      "src": "6ad96cd91523b30d86df3589c666cd7c52cebff1114f9721c40e21c15caea12d"
+    },
     "auth.back": {
       "by": "ai",
       "out": "8fc7f899161b2076651a211a123ccbad0f7ad032c023f59aa3ffd06983e887b8",
@@ -135956,6 +137316,11 @@
       "out": "b61c96faf525fa4e249626c9e22671010f3ab08806dc164825717f672fdfb244",
       "src": "763df3e2c2976e7d1a946cfd21335fc800d43b27de0347c25d4521611a77b51e"
     },
+    "auth.error.signupClosedCreate": {
+      "by": "ai",
+      "out": "fe8a6414fefaa6b5c5488d9d2b2fb75b833e809ac84bc62535faf9024b51f9a1",
+      "src": "818d03f813c6b262f2d307e14c87bbdf2a4b093be1d948a87ddf19bbfe145721"
+    },
     "auth.error.signupClosedStartTrial": {
       "by": "ai",
       "out": "56ce43651fc33bc0cbe74e19628425608f77975a6759465e269b4fe25bdb1fac",
@@ -136116,6 +137481,11 @@
       "out": "45f71105ab6cef3574a136c1af5430570f82c0adfb4afbfbef21d19a6824f188",
       "src": "bef4644a5a90c627b978c80be5adf032440122a1841ef9c186b01125cb8c9c59"
     },
+    "auth.noAccountCreate": {
+      "by": "ai",
+      "out": "4d4b63e8dcac0bba0971a0aa105222ba97adf6ac861f4dd4dffcb610ece4f7fe",
+      "src": "508aff00610b08fe02f9018dc916280521fdf7f51795788e211c47011fd6419e"
+    },
     "auth.noAccountSignup": {
       "by": "ai",
       "out": "dea346173d51ad4cdc8d2fbc8879855e488da762f3a97261137aa26d232fe879",
@@ -136240,6 +137610,11 @@
       "by": "ai",
       "out": "d368cc9dd720238f34977dd726b14738097d438e65eda13d664e35c2d33e2922",
       "src": "e311d6ddd1fddb8d5f55f63e594f4becc6b6e6f1b4f1cf8538afebcd8d2a6933"
+    },
+    "auth.redirect.appSignInRefused": {
+      "by": "ai",
+      "out": "ab4b2cc229ffcd0009619951c29910e033920eb39ddbd055a898346ce7d63236",
+      "src": "a004125af2989929500ea2b11661d10415799edc7b3770d3ce495dbdb64f693f"
     },
     "auth.redirect.elsewhere": {
       "by": "ai",
@@ -136740,6 +138115,31 @@
       "by": "ai",
       "out": "66784a484df7a44e521603568f6c7f0788af52e641f35ffa5e92f33b806ae8b2",
       "src": "f203aff4b5265096ffabda64ba610e57cf47f16b0186c7056ff30c8ca89d7fd8"
+    },
+    "call.autoSummary.notReached.busy": {
+      "by": "ai",
+      "out": "0f8cb2f010070c9549db0d4bdb367143a77ae071a320a80c4bb63c0095ae94f8",
+      "src": "cbaa309f5738899be0c7e926a7ad1c4b37ef6d2657678b96e58c06adc5cb3af1"
+    },
+    "call.autoSummary.notReached.declined": {
+      "by": "ai",
+      "out": "23717f4f10c0055697d67593f03ad19c0a7e84574e1564b71d8580441cdd87c1",
+      "src": "e335bacea131675ec10d81f84ce55416ce1ccdaddae7c1dc1656505cec258b4a"
+    },
+    "call.autoSummary.notReached.failed": {
+      "by": "ai",
+      "out": "45a20e85ffd3716dd5bfa23fe2f7d1fb95936c5a073b1f07d4331ee7ae446040",
+      "src": "838c7e2d3ca8716843e4d015f95b6c866512293a54850704d430c0bdad0f0a61"
+    },
+    "call.autoSummary.notReached.noAnswer": {
+      "by": "ai",
+      "out": "0b6e003099486b574cf5d287b9cd7686000370bf2062c792e64832830be50ea9",
+      "src": "3f75fcc2f00040406b93a48ceb0838ed94d1fe57e657dab10872bba1f01f1e68"
+    },
+    "call.autoSummary.notReached.title": {
+      "by": "ai",
+      "out": "7badfabc6ef183f15ca0d989d01dc53420c421baa56f2371bf0753286cf05147",
+      "src": "b0ff5f57b4a8dd9a74fb96b2363a8943029dc512683c3133336c35e37c9f9728"
     },
     "call.autoSummary.unavailable.title": {
       "by": "ai",
@@ -137636,6 +139036,16 @@
       "out": "ba4e987d35b165aa92b9c41bcd2093005dbad0b71afae39b0e7e6caefce96069",
       "src": "e1c525c57d3c51c791e50db1d1ca73fb625dcca2e1c2b457350800a688118176"
     },
+    "call.outbound.new.retry": {
+      "by": "ai",
+      "out": "57dff0fe5c92dfa0e5849643fee9c00e5b1a127358a9682c0c61438d7fb60992",
+      "src": "41de53b6a2c50282ef926b71d1b29cd78b23139c2fb6a98eae4747b7b3075070"
+    },
+    "call.outbound.new.retryHint": {
+      "by": "ai",
+      "out": "434ffac8701bb9cc8151bb942af8306be65fa131f8429b3c0c46e7b5f222ddd5",
+      "src": "d4c42c6cd7d2ea44a7a907f23ea554d886f5f0785072b5b95d2d4e0813fe7f99"
+    },
     "call.outbound.new.start": {
       "by": "ai",
       "out": "4d098dffd86bd71f66af0410e88a6c91e3118f88a99a2368d4ef58d05c80f786",
@@ -137675,6 +139085,61 @@
       "by": "ai",
       "out": "ee223921cd78166d137db0eced1d6ad59b1e838786d0220edbb2add23ad4f95f",
       "src": "db15e0011ecb5ec2cae8271e97917c0f23192739a78e8e6981be68e9fd1ef791"
+    },
+    "call.outbound.retry.after": {
+      "by": "ai",
+      "out": "1b93536a42c0c3afa6b3dd1e049b7ae3881fa2e0f7b4f690eed66054972f59a8",
+      "src": "04cfbf1a8a64443c63125da4999361d51674e8cb1a7ac5b8cf5e84b78c9f29e1"
+    },
+    "call.outbound.retry.attempt": {
+      "by": "ai",
+      "out": "0cf33cbf4f93ef4e0660be65dea74a0c3798570ace255a0d064056098bd36b96",
+      "src": "7c144ec9ca04db361fee188926813969547613047c0dc40729f8548ad79e3e99"
+    },
+    "call.outbound.retry.cancel": {
+      "by": "ai",
+      "out": "bca84ea5c65fee0eccd1f23a972b95cce908f83977c65b4e8b32ca72a772a9a5",
+      "src": "19766ed6ccb2f4a32778eed80d1928d2c87a18d7c275ccb163ec6709d3eb2e27"
+    },
+    "call.outbound.retry.cancelHint": {
+      "by": "ai",
+      "out": "d38d451c92b648bb147a24a87222ec9326c852cf4cce98fc732756b72ec52ec3",
+      "src": "e32ea0fd49b82703597159d198fb34b692fdaf08295098131bf18e393b3a11e9"
+    },
+    "call.outbound.retry.cancelled": {
+      "by": "ai",
+      "out": "b30c33485957c75d9c8c631139395cf22ead1b2fc708ff2c7d8b23f983a1642d",
+      "src": "1093eb6cb80000fe1a25e7e08cb7e8fdfef6d6679b4d90e4f1cd412f03cf6b04"
+    },
+    "call.outbound.retry.daysLater": {
+      "by": "ai",
+      "out": "1aa5ce7fe598818bf9596ea3d8654ee5973c0cce66bf1437fca627b3dca5219c",
+      "src": "b13bb471c064e0bc3fe1f07f8ec7dda7a3e915212bcad20b3e4e5779847f3c5c"
+    },
+    "call.outbound.retry.declined": {
+      "by": "ai",
+      "out": "2a3bd27c852cdc395606e5bb2313b98f5837dcd766b6d549bcc09f577dee85d3",
+      "src": "031486ffd3f5653240fb64acab4e3d8d245e66f1fd7046b45a540e2a3c60f134"
+    },
+    "call.outbound.retry.later": {
+      "by": "ai",
+      "out": "617f08f4796457bfcc3715d59dd75e1221e09efe26faec6491f22737304d3c77",
+      "src": "923c5cb328cf0f715ef48496fa9eba2b8b6dc10f90e6df8b999c3f30cb23925f"
+    },
+    "call.outbound.retry.next": {
+      "by": "ai",
+      "out": "bc40919d82743b813ef5eaebe370532bb5936e449e61f946bc77caa10572d008",
+      "src": "7d00a7488d3744f66a7e2feb873f8b8b6ead0f0e81f6ab2feeadbc1e756001b7"
+    },
+    "call.outbound.retry.none": {
+      "by": "ai",
+      "out": "755382595f3ae5ca5115c8e1120b58a6d08066b45b558aba88eb1031358c6ca9",
+      "src": "e7420cb40e88ba4cd2602eee71b48dd09d4d87c6da610468b0840bec42e87160"
+    },
+    "call.outbound.retry.refused": {
+      "by": "ai",
+      "out": "6e89c0f9d11189225d44fa666d0f16c2b14e69ceeeb5e394a7c1205dfa7ce364",
+      "src": "cfdaa17d661d64c40b832f88b51e6cabfe50ad4f8a61d29a74ba02c51702e577"
     },
     "call.outbound.ringing": {
       "by": "ai",
@@ -138525,6 +139990,11 @@
       "by": "ai",
       "out": "90a5e7a3e52db1fbd6ab7245e14b422695019abac3ed3a7e0021d6f30209c3a1",
       "src": "6e69b59ed34d42ef337ccc1910152d2cfa4b6ff831c21c5af5ef0f3bc84cbe89"
+    },
+    "common.plan.managedOnWeb": {
+      "by": "ai",
+      "out": "c89dac45d7fa16a27e52ac769446894731de547806bafe3cd64b1940a573fe3c",
+      "src": "77b7d8b372727d17889dbb5951185e5a8652f82988d5602d19922c04b4dcfd7a"
     },
     "common.plan.minutes": {
       "by": "ai",
@@ -145061,6 +146531,21 @@
       "out": "184c1a3ae90a8bf6651c13795fe3e2131bbb82199cbd81a2d1d3d818d7f86732",
       "src": "73b6e48a1b552d112502d37a7b7870436efc5ea1de0bca58ccf12d6ae15d3a0c"
     },
+    "onboarding.activate.app.check": {
+      "by": "ai",
+      "out": "de5b25f8dc8448a68627bb1585d8ec2d8a190da8b9d0a67b1003373dbc24196c",
+      "src": "fb7099ad8e818d42eceefe0d97c824fd54ddb0eeef54c263ec72c77d39198ac9"
+    },
+    "onboarding.activate.app.text": {
+      "by": "ai",
+      "out": "a610d695660d08bea7790e96ff30304dcde615f871de1f17a1408255c993ca5d",
+      "src": "06a1dac85770446b6920ab48ba52a6f080a9da30a8c78427f50e5dc3972c5139"
+    },
+    "onboarding.activate.app.title": {
+      "by": "ai",
+      "out": "d30737dc10eef0a7745d84f0d56d606939a72ab658bcd568130c7ef6b66cb7a5",
+      "src": "f96e460f127ac339e0efcc4d62f80b29d889c86b74dcc6d1cfdbf7d48830b426"
+    },
     "onboarding.activate.cardHint": {
       "by": "ai",
       "out": "ff46a3d18f3d4f91cfa12ccb6784a859614f4ccb08ccc971b3de476d04de2159",
@@ -148146,6 +149631,11 @@
       "out": "d5e90bf25267be46ff4425f1518d956e8dabe5694e6e7f49685c707eeb283e79",
       "src": "09d6c31d8dd154d33f43275c360cf882e05843a5f405bd80c06ba34b4244211c"
     },
+    "onboarding.steps.activateApp": {
+      "by": "ai",
+      "out": "59210026a8b09daed6504156407791829538a1781516eda73eaa7ebe8d70f4d6",
+      "src": "5d939d40080b779bb839248229f1b944ce8f70e067ff9061f6fc8f1982db9b2a"
+    },
     "onboarding.steps.activatePlan": {
       "by": "ai",
       "out": "58e606fca60d907bd86dcbf66ccb0390365f411c177893755a5804e0a6b35f8e",
@@ -149451,6 +150941,31 @@
       "out": "ccc551f234387c3c4d9600362aeab15195b887b0f9a38d849d8a24a9c511d5b7",
       "src": "4f1e3d1402db0640fb32495b95ae7c8822f6437fdbd4189a0693460d8ff415d8"
     },
+    "server.api.providerTest.apns.answered": {
+      "by": "ai",
+      "out": "8749f0ca64e48a843365ee60257e5c5581e2df475e1d14d4779aa3a9f130113b",
+      "src": "8163875be9d872bc3dfd7fce9bc22f1008801c3d7b26ee91a35cd5d1387cf42f"
+    },
+    "server.api.providerTest.apns.bundle": {
+      "by": "ai",
+      "out": "702ee3e7d87849d91b05512377e24cef250290d469092a23b1a01ff8058c0e78",
+      "src": "5fb53ce75c4fff8d884efc5afec43059669723c6997cb90945dfe152e27a74b8"
+    },
+    "server.api.providerTest.apns.key": {
+      "by": "ai",
+      "out": "7a488637eba9704fea8210e248862d19df3a107f6eb5f64f54dbd06ed5e26792",
+      "src": "fcc9b5c1aebc69babe057f3c586cd6d2cc4af787fe9d596f78915548ce715a5e"
+    },
+    "server.api.providerTest.apns.unreachable": {
+      "by": "ai",
+      "out": "27e34525f855fdadb72e74a95891e82a5b4bdb22eec5a466a059fdc489b5caba",
+      "src": "192cde207ff41845abfb3392160c1111a9c90cc88ecc1697fd853cacb650994c"
+    },
+    "server.api.providerTest.apple.keyNotP8": {
+      "by": "ai",
+      "out": "dbaab3f2578d7bc84dd30eb4c0d6b58aa9c9b33532e1f2ca05d9dfb27b7eb9d0",
+      "src": "07c95c3c332160f77df714c2d1c6bcac3503aa2756739482bced33f5238cd37a"
+    },
     "server.api.providerTest.cartesia.noVoice": {
       "by": "ai",
       "out": "8a525aa46324de1f029c79a06d01c65348a02fb42aa0917e036a9f12d6edbdcb",
@@ -149515,6 +151030,26 @@
       "by": "ai",
       "out": "5727b72d97b02f3f6c8ff1aa6c603f7c76e31086a377584102858bdaa513957d",
       "src": "604bd5fc9230504809be89f10c4decbed502aa33fe21a71d2d3b4d8595f4b386"
+    },
+    "server.api.providerTest.fcm.answered": {
+      "by": "ai",
+      "out": "1dcf3152dd9b67232cf61ad206dbc8b1aeb81a0f946f201043ee7a0f908ba72e",
+      "src": "198d5756fcbdc49b013a5f00a0e7f8f19a34724621870af1e731e7a8d270e489"
+    },
+    "server.api.providerTest.fcm.file": {
+      "by": "ai",
+      "out": "62aca10ed24d2d4d7d905e96f73530340026e70308b4be7c9c5a316a6af51607",
+      "src": "2e5640c509684fb99e63b0f6dfc0be5836ed1468f2c61970f9b12f2e95ffbc9f"
+    },
+    "server.api.providerTest.fcm.project": {
+      "by": "ai",
+      "out": "57f49ba3b9dda45668cfeb8e3c2092f908155b27fcb45ac2dd4cda90b0054650",
+      "src": "2cfec7fea0f72d9e3d6b96379a59205382a93c0b0a115d942c6a5051cdfdb18b"
+    },
+    "server.api.providerTest.fcm.unreachable": {
+      "by": "ai",
+      "out": "448d3019ae7b2e707e3479846b048642db31514af0736a60d236936e19af65bf",
+      "src": "5b349914388f378a2b0c4dd9225d14a928e1de0189990d46e92aa55d282d171e"
     },
     "server.api.providerTest.notSet": {
       "by": "ai",
@@ -149770,6 +151305,11 @@
       "by": "ai",
       "out": "eaa9c9e02533f36af114ec56d51ac7b2d69d134c3bf7c852f05eca47186875b4",
       "src": "ffe1e1e9221fc1f49aa0c97fb9738a0fb7640f7503ef8cbe07389f5cec149407"
+    },
+    "server.api.push.appNotSetUp": {
+      "by": "ai",
+      "out": "b17a37727c2b2bf9d437c8d8989c3041dbf83eb8563b692b2dc44bce113ab78c",
+      "src": "e08423bf2eb59ab068a798b82366f1d33951adfdf03c3316bc73838bd535af74"
     },
     "server.api.setup.lookupsUsed": {
       "by": "ai",
@@ -163526,6 +165066,11 @@
       "out": "53bf10898bc8d987dd0db7fc7d92294137b0beccbb5df130684519205d805098",
       "src": "241816409598a2db00decc2cc42b80e2be441efa23eb5e5beefbdcfa62752943"
     },
+    "shell.tabbar.label": {
+      "by": "ai",
+      "out": "7cae080401c24a46ca58483934b6369d61b062cec1d73a049eb735270cc8a025",
+      "src": "8e22de7fdda5c257ff6ff2050f34596fcc517649ddd592d517b840778a95eea2"
+    },
     "shell.termsUpdate.accept": {
       "by": "ai",
       "out": "3673b28e8d9683d18ba93bd8b42d1c6d9b84f382454cddb77677c7ea7f03c422",
@@ -164165,6 +165710,16 @@
       "by": "ai",
       "out": "6e6c6302b9c9f9effc5f2902dd06e57e6627066c494b716418489640d21c46d2",
       "src": "5e712baf71a8c22dfec5c6cc72f721aa9d74fcd9771a915827bce9c0cb8a5fea"
+    },
+    "team.partner.bill.inactiveApp": {
+      "by": "ai",
+      "out": "0f530477c1538be955655b3d1bf34fedd801c6bf39cbf9164a8913a7fac0de37",
+      "src": "e8453b4fb1023662c8156ed4c719f94f756fdccee9c6bf7c6585e7e9972f890a"
+    },
+    "team.partner.bill.notActiveApp": {
+      "by": "ai",
+      "out": "28e420c51613ab3ef5bde5345c174ca818c23dcaf96a8c65e3d166f8dc1b923e",
+      "src": "f63534a6fa58f5447060bf509596b5d781b6676042360f5b41de77a8c95820f5"
     },
     "team.partner.bill.startsOnActivate": {
       "by": "ai",
@@ -166528,6 +168083,26 @@
       "out": "9b4ce91c1ae38bd2c2e5923f55f9b90f6b8fdad404d6ec49c9926e561c8e4c13",
       "src": "16f064ef147d6b88c55f16d368f1d3ea7cbf63aa06f12bf303f611d713f15160"
     },
+    "account.delete.button": {
+      "by": "ai",
+      "out": "f77b2dfe7daef36a175715d3ecd572fc55575756a4b3f90e736eae92e3518421",
+      "src": "619e3be216f367adf3a4514e7c14db9bad5f28e32e8cd85374e1f373b1d67bde"
+    },
+    "account.delete.buttonTitle": {
+      "by": "ai",
+      "out": "b16a16a754f5d8e77c867dc03b23d69250d8a6aff9509cfdf07d3179aff200a8",
+      "src": "912d3bd4184aad0701d3d4a9831f3eae7ef6b08b6d946637fe14e1fd31c8ea7a"
+    },
+    "account.delete.text": {
+      "by": "ai",
+      "out": "382784b440e7b2b00af756541b7c8201571104fe8e051f50f534b89d1ac41cd5",
+      "src": "7f17b00ae606b55b8b859e1e1cb2edbdc0865c7595a4ef79f80ce4d6152f88c8"
+    },
+    "account.delete.title": {
+      "by": "ai",
+      "out": "8d91132212737f6d3882c6399f29c175d99d5518aa778f9eb95c60bf8d089839",
+      "src": "a2e20a33570001ae083b4667b54c433a7246897eba226b258a680cf46089c0b0"
+    },
     "account.device.apiClient": {
       "by": "ai",
       "out": "d18a6199ecc3fefc92cb7fc2f58a6a8a5c4255c9da9574712aa7cfb878649206",
@@ -166757,6 +168332,11 @@
       "by": "ai",
       "out": "55420e88fd0debd356867dab31eb9661e9cc70312ba6e4deb236cc2f928e2e55",
       "src": "92a3bf892c27295c09772683fffe4aeaf36a877e5077395af071e482452db311"
+    },
+    "account.notify.callsChannel": {
+      "by": "ai",
+      "out": "3a05959609c02ce415c885d564b0910a556d3e39aa107acc394f3fdf755d0fea",
+      "src": "b73a5e2ca64586655532d524ad200a518150a1d9553cfc4f57fc8a5a863faf43"
     },
     "account.notify.card.assigned": {
       "by": "ai",
@@ -168727,6 +170307,11 @@
       "by": "ai",
       "out": "79f5f75b125ee4f21d708743786c1e89e65692e896075477e01488dd446b9957",
       "src": "2df3ef314032d4a457c4fa71a166551ab35de33cb8c0c71611f9093fef2e7770"
+    },
+    "admin.audit.method.app": {
+      "by": "ai",
+      "out": "7f82ad105be9a73806703c1dd33ce11e241e8117639e7cc28239c23de3209d8f",
+      "src": "3cc0f65e29cebdf9e2e27b45310cc57901b2ef7337a21b600c2a271637513447"
     },
     "admin.audit.method.emailCode": {
       "by": "ai",
@@ -173763,6 +175348,16 @@
       "out": "861afbeea50122de5458085d58ce7caa11dfae38eb9e0e05e1613909a389697f",
       "src": "bf368052407b0fb818ce4f696989d02362ba00e12e6234e1bf6f0704905ec394"
     },
+    "admin.provider.blurb.apns": {
+      "by": "ai",
+      "out": "fac923d2f36ac876bdd672dfdb9e7236775a9635e68811bf89bdfe85a0de6c8e",
+      "src": "8f4101c76ba5414be3d1f5afaa7670a1ea8f4589165f16f563cb1344e3451a14"
+    },
+    "admin.provider.blurb.apple": {
+      "by": "ai",
+      "out": "cde5b6448c5c9a51f5b3abab5eaedc8997678f66f74f706479aaa9ab29d11719",
+      "src": "cde5b6448c5c9a51f5b3abab5eaedc8997678f66f74f706479aaa9ab29d11719"
+    },
     "admin.provider.blurb.assemblyai_stt": {
       "by": "ai",
       "out": "3312c9eba391bb347359430b4d97f093c2b253c455c8ef187f6c3e9cb6688f81",
@@ -173807,6 +175402,11 @@
       "by": "ai",
       "out": "2ccb2f01423b36522877a3d6f63f27d932390a92a590f0c191b8001e7c534375",
       "src": "3d68ef33c42bfcd2100745052007f73798a7dee36cdff37736bb16d6eb606eb3"
+    },
+    "admin.provider.blurb.fcm": {
+      "by": "ai",
+      "out": "ba113341511633b421f7e33a328efe5eed5014cd3e97ce9667f23e68014784fe",
+      "src": "3cea94a63a2c6f5b13160006d52ae813d5f0bb59991dbbb36f2948f99116bf5e"
     },
     "admin.provider.blurb.file": {
       "by": "ai",
@@ -174023,6 +175623,11 @@
       "out": "2462981467284e691305219216d847cf773a223c198ecb5a902c2d83c173453f",
       "src": "fd1c91bdd07c6d2696c7337fb6432344092611c994795308b0eeda41f77b33ca"
     },
+    "admin.provider.category.mobile": {
+      "by": "ai",
+      "out": "5491f8790c60612c7dad0a269ad062d224892a21f4f1d179dabd9a6d22f1056b",
+      "src": "429bbfa117e2f108f3dca17fbcfc3bf8856eef750812bbd1e2fb7743cc9e0c96"
+    },
     "admin.provider.category.realtime": {
       "by": "ai",
       "out": "e5310dafb3276f0e3b9133425a3cc4764254e8d7ef988b36fbbc725fc179ebe2",
@@ -174083,6 +175688,11 @@
       "out": "141c348fed47e6e29371b1e40109360dc92641c110a34c831041385808e60c3f",
       "src": "63a6d0f6114496787a137d3180339f73ec3493fa4292130199cdf8011a3cf164"
     },
+    "admin.provider.field.apnsKey": {
+      "by": "ai",
+      "out": "73ea4e4444da385866b3c5bca390f4df53886b8e8195eabc29ad23484d739067",
+      "src": "7763af8f35d6b9f95bcb53490a1e4474100a594fa448defe08494ebd2f0879b2"
+    },
     "admin.provider.field.appStoreUrl": {
       "by": "ai",
       "out": "203700ccff54bf37f4aeb8229622093804d750b2b50b218fedae7a9ba8f6f72c",
@@ -174108,15 +175718,50 @@
       "out": "746b3b2f853dba47a6cd4e30d0d46c67a18ecf93f19a2ace3c927ff547c6bc0d",
       "src": "d8d623f91a618e9ec83788098988c77e2f5eeebcf510d88bf09232ae51870360"
     },
+    "admin.provider.field.fcmServiceAccount": {
+      "by": "ai",
+      "out": "cf84042694d74224a676b9079fda3e27fc21e5799e56222623dea4d4eb800569",
+      "src": "c498aa856289a2b6d6f0fa622a70d619510782d6c6f236da7712e9223eae92fe"
+    },
+    "admin.provider.field.iosBundleId": {
+      "by": "ai",
+      "out": "3f51664014f3ab7dad24ffc43b6091c20b8fd108f6823adfa5b22b845c02469c",
+      "src": "dffdbf7ba88b5ba0f1fec7e4fe270c89625d3e645b045f88c480642a3e9b38f8"
+    },
+    "admin.provider.field.iosBundleIdApp": {
+      "by": "ai",
+      "out": "adef8cae0af8915c0fa1b0e62e6c7d0619ec08e0ee6e6f6dca253995f8e5102a",
+      "src": "443dbf8c78057c2ff886bcce6d73fa9da713566b22fbff360855d9812c310f1d"
+    },
+    "admin.provider.field.keyId": {
+      "by": "ai",
+      "out": "1b5ffe27c42141c1b2f5980646f1e5a2a202e01327bed1cfb2a9c091d1375430",
+      "src": "d54d56ee0a428823cc6cd8331da4f50745598b4c5662ba0e5877af73cd9aa9ff"
+    },
+    "admin.provider.field.privateKeyP8": {
+      "by": "ai",
+      "out": "73ea4e4444da385866b3c5bca390f4df53886b8e8195eabc29ad23484d739067",
+      "src": "7763af8f35d6b9f95bcb53490a1e4474100a594fa448defe08494ebd2f0879b2"
+    },
     "admin.provider.field.publicAppApproved": {
       "by": "ai",
       "out": "8379afebeb611c493c2e74aa04eef187d6f7f030c88d6bb41ed71995b995976b",
       "src": "a56c5e4987fb5a6cd615e4d0d0f158ad77689193f66d49c327f014bd18eb2cca"
     },
+    "admin.provider.field.servicesId": {
+      "by": "ai",
+      "out": "f7ca55a9bb491d3eeec5e7bc1fe71e9c14e28f5c326edd1b96bd6e69cefdbec4",
+      "src": "f7ca55a9bb491d3eeec5e7bc1fe71e9c14e28f5c326edd1b96bd6e69cefdbec4"
+    },
     "admin.provider.field.signingSecret": {
       "by": "ai",
       "out": "178398ab65cebe56b81831d2e6a2b24406f1cf361737e4b962159a2507226fdb",
       "src": "e7ee22e117a12ad81b796bf298061d9bd0b37a06983101cf01a1ed49e85f1ee0"
+    },
+    "admin.provider.field.teamId": {
+      "by": "ai",
+      "out": "fa2758a6173a4fc8cd911f96af2ac68c7016fe7ef8cde3d2fb294422afc36c0e",
+      "src": "fa2758a6173a4fc8cd911f96af2ac68c7016fe7ef8cde3d2fb294422afc36c0e"
     },
     "admin.provider.field.waitForCaller": {
       "by": "ai",
@@ -174213,6 +175858,16 @@
       "out": "b6031d80b2db53039061c12dcdd5ad8ee0e448e94ef8a2a0c93928b6568b56ab",
       "src": "b0c36e4b45d2d2d568082597380837002fedbc70b5100df065f626e8cbb985fe"
     },
+    "admin.provider.group.mobile.label": {
+      "by": "ai",
+      "out": "2f5a692c32b3d30d841267ac68033e8212980d936e1616102a8ea72b94844609",
+      "src": "527e6452a23a9bd1a4970eede1bd6368975737fbe84ebe5fb7f87b930c4e28c2"
+    },
+    "admin.provider.group.mobile.why": {
+      "by": "ai",
+      "out": "cef8760c8c4a9123229cd6845cda9f1223b2b8a922f3c192a40b4d9dc2389ec5",
+      "src": "488bc9e5701d1c8310bbf107d177ca82d79bf84aed54ac8e09afe31b5ff669f5"
+    },
     "admin.provider.group.recording.label": {
       "by": "ai",
       "out": "b05eeec27d7e900e29a0228946eb171d5d4372771fda736c974647183599b79a",
@@ -174242,6 +175897,51 @@
       "by": "ai",
       "out": "2d0248f67c48dbdae7f58a44fa81006f93e48f1761b577e7dde69907953926db",
       "src": "980b3ddab3aad3c05f806bafecf2c1ff1154039a828b8412b3ffd73b7a5bae44"
+    },
+    "admin.provider.guide.apns.cost": {
+      "by": "ai",
+      "out": "37384188daa6a706c23a312139ec1f4b8c1df6f4e4b28f92a49c9657e86a4e0b",
+      "src": "93e875b3f8b9ebdfbccaafcc75e5f1e90a8b8b3d112d18bd53fadc5404be7bcf"
+    },
+    "admin.provider.guide.apns.step1": {
+      "by": "ai",
+      "out": "18b02972eab5bba03b18ae26c04a4552c95b27d7f5d7723c7d7fb4113f05d48e",
+      "src": "9e7a49ed812a2a6ce32b45c7938c76c810fbb630a554d67b3f7b95553f9e264c"
+    },
+    "admin.provider.guide.apns.step2": {
+      "by": "ai",
+      "out": "c4ff2095ff1be38c787b2c9e2745276ce6a46302972d9f7636cdf84aa881f182",
+      "src": "f1d4f756a9542cf30ab1c8e4c49ae2deb1c519dda111c6d6d262e68146a5d851"
+    },
+    "admin.provider.guide.apns.step3": {
+      "by": "ai",
+      "out": "8c7492759b54156fbadeb99ccba632a48edcae4656e8c05e77b9a021e6a9ff36",
+      "src": "e47396bfafa68dff2bbe3bc4da4dd7f6eb59c99c9449454da1af1430002e48e4"
+    },
+    "admin.provider.guide.apple.cost": {
+      "by": "ai",
+      "out": "9feeb646285eb17b4051e7651a8e7b71404ee4007d76aefe38ec801b6215521c",
+      "src": "f5fbcf3b7108184d6bcc90a998ee03f97d9b46cc68772eaa87a7c3f44ad216e6"
+    },
+    "admin.provider.guide.apple.step1": {
+      "by": "ai",
+      "out": "29ca51cb1b7e1c12bf3071bdf44a9e1ec2a4b19dfa04dd7221ada865f571493e",
+      "src": "90f0283cd5f851317b522563db669bbd452031b5fd9a5702f5cd3e74dfce3e78"
+    },
+    "admin.provider.guide.apple.step2": {
+      "by": "ai",
+      "out": "ecf14b771c1be7fdbc3ca958e456ccd50857c2fd417488881fb0e5e6bc9770c5",
+      "src": "088d076ac4652ad3bed5be54ee65f965bceabffe11fa9fdd7aacc3f9e3e71abb"
+    },
+    "admin.provider.guide.apple.step3": {
+      "by": "ai",
+      "out": "dbcfa5ca4732a203ef56c76b4c861955868c19ad0673ae3c3f57771338bc570f",
+      "src": "2308e90ebd4322250ddd4000780b243a3e4b7d9b5f7eaa07d6d3bb70d1ac3919"
+    },
+    "admin.provider.guide.apple.step4": {
+      "by": "ai",
+      "out": "ceaca9903f06f11e6ad1532999481219596a1eea71226e99788d4928a62a90ed",
+      "src": "364b8a2b30fc1d4945b44dc7272fa24cbcc4630213f89310672a57e1d2c78543"
     },
     "admin.provider.guide.assemblyai_stt.cost": {
       "by": "ai",
@@ -174287,6 +175987,26 @@
       "by": "ai",
       "out": "9d0d3e8d97d52092697392635baf6953ece55a2b7e18ae45908464b8a31814b0",
       "src": "8e3213c82af7f9999fdcb2041e423c0737e681ad84ee7c0987675d510092bc98"
+    },
+    "admin.provider.guide.fcm.cost": {
+      "by": "ai",
+      "out": "88699adb0b99df050598876f92502ff439a8e1d2901c814a769abc7df87ee32c",
+      "src": "5a9e52664035e6f22910618acc96580c81a222a5cc95b7f0f567b71cde9e95da"
+    },
+    "admin.provider.guide.fcm.step1": {
+      "by": "ai",
+      "out": "8d837b8089643dc0bf6e5b7b4b50dd7891e2978d7d5179b70f0c4455a078af2d",
+      "src": "58350837b871e6257e0686ad4e1c1fab30af6453cc4d43dbf32630b770352fba"
+    },
+    "admin.provider.guide.fcm.step2": {
+      "by": "ai",
+      "out": "f344154b45c24518869f672a83010f3bf09ca4353255f77e0694521a6047236f",
+      "src": "2858a4f6d1be03fcfed720654dfb41bbba6d9ed209e673e446b0514f0c534e29"
+    },
+    "admin.provider.guide.fcm.step3": {
+      "by": "ai",
+      "out": "2617eec917b112b103f79bae01192e98f00b3cda823aad17f1c52261dad3aea1",
+      "src": "0b3c96564e868267479d939f09704e29e72186047bb8972ab183a0d14a2636d3"
     },
     "admin.provider.guide.google_mail.cost": {
       "by": "ai",
@@ -174423,6 +176143,16 @@
       "out": "c9d9a278522a42eba75deff9ae1077a934da75a65ea0882fb4888f737858678d",
       "src": "07a2135b26b2d3233eb6945f5d57a81d92f81531b9c1e9160aa5ab9ac5b077e1"
     },
+    "admin.provider.help.apns": {
+      "by": "ai",
+      "out": "514ca5741a3f246231cdcded7d993706836da5739b894368d0e56309efb8b7d0",
+      "src": "8dcec242db6c10e3bb5cbbf031b86739bc06e94833c0d70a3ab69681939df69a"
+    },
+    "admin.provider.help.apple": {
+      "by": "ai",
+      "out": "b58a25f851f1211f16aea7897e727ca67184de7476022c3c648d74703c49b19e",
+      "src": "c3275e82d8ffd32d0e5a45e130d5e0288fd0f3565eb7b253ee630e0768822b90"
+    },
     "admin.provider.help.assemblyai_stt": {
       "by": "ai",
       "out": "b424619ba2a6b7e278d51913480662134d8cd97c3f6a5fc883478713493a58ba",
@@ -174432,6 +176162,11 @@
       "by": "ai",
       "out": "08e2c8f8bec827a9b19c25e4c0138f8d63584d5b64163fff4e23565c03d212f4",
       "src": "c4f2a6836445164f271c65aeb3673fef7c08967876e129ed2d66d233074623f1"
+    },
+    "admin.provider.help.fcm": {
+      "by": "ai",
+      "out": "c81fdc9eab23f0e5d84d94f593ec459834c32d1c1ce1520eaaac6c4cc8aa02f4",
+      "src": "a113d292649036477288a2c56db0165b98b864810cb2c2eb512c290113612ef1"
     },
     "admin.provider.help.google_mail": {
       "by": "ai",
@@ -176988,6 +178723,36 @@
       "out": "a5085ab51a921de8abf68384e729503d6673449ddf693d029d9a0aacc7ab81f9",
       "src": "fe6d1420ad3bee726de28fcbd6d760054ac650d7909215450a099ff62a580293"
     },
+    "auth.appSignIn.back": {
+      "by": "ai",
+      "out": "a99c3a4e74b235219d254440dc5d4ad9000f297501c86dbfc6fd37bcd006c2b6",
+      "src": "63a89147d2e9d90d86ac13e2f367b872e513feed0351f25ac1bd5cf9f0361d9e"
+    },
+    "auth.appSignIn.confirm": {
+      "by": "ai",
+      "out": "bf472813955562965b2f5f1ccbee6b9a28ef3709b0aebd8dedebebd525663aa6",
+      "src": "58cc16ae832d1a747817b3ab913044c52d01bc244f6667c24591b744b2d5b36f"
+    },
+    "auth.appSignIn.continue": {
+      "by": "ai",
+      "out": "63e2bbaf1c924391bad24220f9b09f898e1dd6e96af1899449193886c642e496",
+      "src": "31fbef162594de01bab0cd525c51f74de7bcb15063029fa1a54b2cf5944c80d8"
+    },
+    "auth.appSignIn.failed": {
+      "by": "ai",
+      "out": "6b5ce0f4c2461a39c8a00caa70794fc055898850c0cd2ce7cd27102e06202b48",
+      "src": "755eba4b098456aa1360c08df6357c766d40237b342082c4ebb2b8155b07a311"
+    },
+    "auth.appSignIn.openApp": {
+      "by": "ai",
+      "out": "4490c24c7666840d17a73e470ddf40b5df4a1bc984cc86c372a5adad5c57b05a",
+      "src": "c71cf612d9c66490caf2ac9823e894c1a998d640e30e7ce93dde77c62932f342"
+    },
+    "auth.appSignIn.title": {
+      "by": "ai",
+      "out": "92aa50c2db63c37487ac187f7c5fd0641ccc1b6cd2fea4fe8c12710989932cb3",
+      "src": "6ad96cd91523b30d86df3589c666cd7c52cebff1114f9721c40e21c15caea12d"
+    },
     "auth.back": {
       "by": "ai",
       "out": "59dc926760d04aeaf3f80c4c954b3d948f2594a6b73c8e0332f4ca1436676e4b",
@@ -177458,6 +179223,11 @@
       "out": "f039a679d3039cc059323959108687560f2ac87920bf155757f27611ab54b845",
       "src": "763df3e2c2976e7d1a946cfd21335fc800d43b27de0347c25d4521611a77b51e"
     },
+    "auth.error.signupClosedCreate": {
+      "by": "ai",
+      "out": "a449d68da73c5b379dcf4886d93033c153e5df8490b6105b5ce798e682f36cd7",
+      "src": "818d03f813c6b262f2d307e14c87bbdf2a4b093be1d948a87ddf19bbfe145721"
+    },
     "auth.error.signupClosedStartTrial": {
       "by": "ai",
       "out": "b1f4fa66ed9857e303050ac158c5ea6df63d13a061582c711377f359453cd4a5",
@@ -177618,6 +179388,11 @@
       "out": "5ff8cff2b55910638841a89ecb984a6191d430ba57492eb4d681cb50b334a37f",
       "src": "bef4644a5a90c627b978c80be5adf032440122a1841ef9c186b01125cb8c9c59"
     },
+    "auth.noAccountCreate": {
+      "by": "ai",
+      "out": "a53e626aec230823da7eef97a87d454c7571ba0f0340d467f338e82174409e2b",
+      "src": "508aff00610b08fe02f9018dc916280521fdf7f51795788e211c47011fd6419e"
+    },
     "auth.noAccountSignup": {
       "by": "ai",
       "out": "17eb99806545eecb62aad2f2351bfc6a6f11fa39b049c838e7fe1225072c3102",
@@ -177742,6 +179517,11 @@
       "by": "ai",
       "out": "c13d4b249f59df603644f121330f373c0d10ca3a81c1ef883d083b99587ab6d6",
       "src": "e311d6ddd1fddb8d5f55f63e594f4becc6b6e6f1b4f1cf8538afebcd8d2a6933"
+    },
+    "auth.redirect.appSignInRefused": {
+      "by": "ai",
+      "out": "2a80fcf8dc41d7d0589430d1fa5508935be7681fc579ca3b3c29a99b20effa49",
+      "src": "a004125af2989929500ea2b11661d10415799edc7b3770d3ce495dbdb64f693f"
     },
     "auth.redirect.elsewhere": {
       "by": "ai",
@@ -178242,6 +180022,31 @@
       "by": "ai",
       "out": "6e50b08745fde3c9734e52f2dc63abc14ad1a2a29f1f08b3198b341b008883dc",
       "src": "f203aff4b5265096ffabda64ba610e57cf47f16b0186c7056ff30c8ca89d7fd8"
+    },
+    "call.autoSummary.notReached.busy": {
+      "by": "ai",
+      "out": "1e84acbe14fee4d13dc2468d70cdb68e7e39eabe5efc1ca421726a456f359b18",
+      "src": "cbaa309f5738899be0c7e926a7ad1c4b37ef6d2657678b96e58c06adc5cb3af1"
+    },
+    "call.autoSummary.notReached.declined": {
+      "by": "ai",
+      "out": "56cbe80fe38ffd2a79ee259c33c2a853df5bd51d971fd38b21f6ca9be878f546",
+      "src": "e335bacea131675ec10d81f84ce55416ce1ccdaddae7c1dc1656505cec258b4a"
+    },
+    "call.autoSummary.notReached.failed": {
+      "by": "ai",
+      "out": "d82acb0f568ff18e6a21d5be4797d02c262096cd2297a2875100460b75285eb2",
+      "src": "838c7e2d3ca8716843e4d015f95b6c866512293a54850704d430c0bdad0f0a61"
+    },
+    "call.autoSummary.notReached.noAnswer": {
+      "by": "ai",
+      "out": "bd57729bd9a8d510d573d1a7acec83f47a06665d243c654abf73fd9e3ec4245d",
+      "src": "3f75fcc2f00040406b93a48ceb0838ed94d1fe57e657dab10872bba1f01f1e68"
+    },
+    "call.autoSummary.notReached.title": {
+      "by": "ai",
+      "out": "527a17a596628cfdd0f4607847ad2c8036b6e27ee2304a95df2344e23c199e53",
+      "src": "b0ff5f57b4a8dd9a74fb96b2363a8943029dc512683c3133336c35e37c9f9728"
     },
     "call.autoSummary.unavailable.title": {
       "by": "ai",
@@ -179138,6 +180943,16 @@
       "out": "08b3cc2dcfa82d8e41b3c1d1c194d017345a4e9db849b4f1015ddba31d577512",
       "src": "e1c525c57d3c51c791e50db1d1ca73fb625dcca2e1c2b457350800a688118176"
     },
+    "call.outbound.new.retry": {
+      "by": "ai",
+      "out": "a3f514a6257349038d4c43d838b2fa8817cd75374de960d10c908f5f3b8505ac",
+      "src": "41de53b6a2c50282ef926b71d1b29cd78b23139c2fb6a98eae4747b7b3075070"
+    },
+    "call.outbound.new.retryHint": {
+      "by": "ai",
+      "out": "cb46b4889c134a7585e5d27fc3ba6fbb4a01420905c7051d786d4cad35def9f9",
+      "src": "d4c42c6cd7d2ea44a7a907f23ea554d886f5f0785072b5b95d2d4e0813fe7f99"
+    },
     "call.outbound.new.start": {
       "by": "ai",
       "out": "08549fd267fc95f139f954ddb2d450a0612bb70393f32877946ab8d462a45c61",
@@ -179177,6 +180992,61 @@
       "by": "ai",
       "out": "9abceb5f53b0fb5a620099c99dc2dacf0a1787e4788d378302e9778509f14458",
       "src": "db15e0011ecb5ec2cae8271e97917c0f23192739a78e8e6981be68e9fd1ef791"
+    },
+    "call.outbound.retry.after": {
+      "by": "ai",
+      "out": "27ad009e79ace923a47b55315b6528ec40812ee69a52785340b812b451580fe9",
+      "src": "04cfbf1a8a64443c63125da4999361d51674e8cb1a7ac5b8cf5e84b78c9f29e1"
+    },
+    "call.outbound.retry.attempt": {
+      "by": "ai",
+      "out": "c1bacee4a48de7ac45ff05b14a5d8d6ff95dd72100f188e89693729926ae488d",
+      "src": "7c144ec9ca04db361fee188926813969547613047c0dc40729f8548ad79e3e99"
+    },
+    "call.outbound.retry.cancel": {
+      "by": "ai",
+      "out": "bb9dbb406dcbd5248babc609bb3d021d384398f83dbdb8d53c9b0e32c2aad915",
+      "src": "19766ed6ccb2f4a32778eed80d1928d2c87a18d7c275ccb163ec6709d3eb2e27"
+    },
+    "call.outbound.retry.cancelHint": {
+      "by": "ai",
+      "out": "198996cea7b50626c743da51ab3ff0676136a8574aedba519d5cc48c5ea8c2fc",
+      "src": "e32ea0fd49b82703597159d198fb34b692fdaf08295098131bf18e393b3a11e9"
+    },
+    "call.outbound.retry.cancelled": {
+      "by": "ai",
+      "out": "c6a5300d1b82b006a22048bc3e8ab36c17bce38f4b0b2b1d495827f90925c883",
+      "src": "1093eb6cb80000fe1a25e7e08cb7e8fdfef6d6679b4d90e4f1cd412f03cf6b04"
+    },
+    "call.outbound.retry.daysLater": {
+      "by": "ai",
+      "out": "a9d4fae2803e20920a950aec438eb5600db3375a688ba94fd60c0b94aaca4466",
+      "src": "b13bb471c064e0bc3fe1f07f8ec7dda7a3e915212bcad20b3e4e5779847f3c5c"
+    },
+    "call.outbound.retry.declined": {
+      "by": "ai",
+      "out": "d425a9f254a3d74c4d464accf98954ffcb070ded53fcd1e771411a577fa32fa3",
+      "src": "031486ffd3f5653240fb64acab4e3d8d245e66f1fd7046b45a540e2a3c60f134"
+    },
+    "call.outbound.retry.later": {
+      "by": "ai",
+      "out": "3f3e1ad2f6b018048b9589b02a3e1dd5493de1cc3a7fe78e8b4607588078294d",
+      "src": "923c5cb328cf0f715ef48496fa9eba2b8b6dc10f90e6df8b999c3f30cb23925f"
+    },
+    "call.outbound.retry.next": {
+      "by": "ai",
+      "out": "00514d3bf5a7f398b66d31adbef82b32fc5466d85f8e406a72ab57c0bf70495a",
+      "src": "7d00a7488d3744f66a7e2feb873f8b8b6ead0f0e81f6ab2feeadbc1e756001b7"
+    },
+    "call.outbound.retry.none": {
+      "by": "ai",
+      "out": "f0c97cac65128143093c537adfa4366fd639d0a85f596d0e37bd7147649a9f00",
+      "src": "e7420cb40e88ba4cd2602eee71b48dd09d4d87c6da610468b0840bec42e87160"
+    },
+    "call.outbound.retry.refused": {
+      "by": "ai",
+      "out": "ffad256c7c2a78c17b216a74b62f0a6529b0ee7960c928d1c7db75019efab961",
+      "src": "cfdaa17d661d64c40b832f88b51e6cabfe50ad4f8a61d29a74ba02c51702e577"
     },
     "call.outbound.ringing": {
       "by": "ai",
@@ -180027,6 +181897,11 @@
       "by": "ai",
       "out": "a8729dece7edd7b85050529c9491c3bfd68577b1670afe166caf7a845bd64931",
       "src": "6e69b59ed34d42ef337ccc1910152d2cfa4b6ff831c21c5af5ef0f3bc84cbe89"
+    },
+    "common.plan.managedOnWeb": {
+      "by": "ai",
+      "out": "06523912d80a3c242469c434481d70a212080fc03613163ee18be61921fbc256",
+      "src": "77b7d8b372727d17889dbb5951185e5a8652f82988d5602d19922c04b4dcfd7a"
     },
     "common.plan.minutes": {
       "by": "ai",
@@ -186563,6 +188438,21 @@
       "out": "b8db71c3cce7acc540abd11f624eed89f236d776ad8e6bb461821eeeae197b58",
       "src": "73b6e48a1b552d112502d37a7b7870436efc5ea1de0bca58ccf12d6ae15d3a0c"
     },
+    "onboarding.activate.app.check": {
+      "by": "ai",
+      "out": "0faf36fe47518b6fe4590f6c62fb108be9863ae2d4d430c277188d5a9740ef67",
+      "src": "fb7099ad8e818d42eceefe0d97c824fd54ddb0eeef54c263ec72c77d39198ac9"
+    },
+    "onboarding.activate.app.text": {
+      "by": "ai",
+      "out": "f9e35a843fe5052705b52969c79725fa8e03db6c6a7c653a0c5ab04473b98cf5",
+      "src": "06a1dac85770446b6920ab48ba52a6f080a9da30a8c78427f50e5dc3972c5139"
+    },
+    "onboarding.activate.app.title": {
+      "by": "ai",
+      "out": "ef6891b1c2b72bcf1ee0e6fb4fe4c2a7a46dc038086e9efbcb16e2e3966074d7",
+      "src": "f96e460f127ac339e0efcc4d62f80b29d889c86b74dcc6d1cfdbf7d48830b426"
+    },
     "onboarding.activate.cardHint": {
       "by": "ai",
       "out": "6a84b7ec6814a6a6f93eeac1b345dd65dee7a1df7e774b4aecb94203255814f2",
@@ -189648,6 +191538,11 @@
       "out": "0761cf4c3a57b9353c7b4e384ba9047a8868b943ee2324f72092a23c46da77fe",
       "src": "09d6c31d8dd154d33f43275c360cf882e05843a5f405bd80c06ba34b4244211c"
     },
+    "onboarding.steps.activateApp": {
+      "by": "ai",
+      "out": "1ee0a94d6f88e131b95f6a64ee52e399de5a5465bd042ec1cabf5ea3496622da",
+      "src": "5d939d40080b779bb839248229f1b944ce8f70e067ff9061f6fc8f1982db9b2a"
+    },
     "onboarding.steps.activatePlan": {
       "by": "ai",
       "out": "4653c26bb42459528af07b8f583a87d1b3e1d0ae55209e252e58692ba0f89b75",
@@ -190953,6 +192848,31 @@
       "out": "695b0a818bfe823e220b6d1eb4c4b781331d718fa17d46fc7cb715a0f4a14e2b",
       "src": "4f1e3d1402db0640fb32495b95ae7c8822f6437fdbd4189a0693460d8ff415d8"
     },
+    "server.api.providerTest.apns.answered": {
+      "by": "ai",
+      "out": "bef62b4f5e6e7b1e38831c4078cb19a1855cdf15f31f85a8a803450ea5c42ae6",
+      "src": "8163875be9d872bc3dfd7fce9bc22f1008801c3d7b26ee91a35cd5d1387cf42f"
+    },
+    "server.api.providerTest.apns.bundle": {
+      "by": "ai",
+      "out": "5895790aa0ccb2164710a875641017f5ee3044da9c59cafd3e8c56b692571cf7",
+      "src": "5fb53ce75c4fff8d884efc5afec43059669723c6997cb90945dfe152e27a74b8"
+    },
+    "server.api.providerTest.apns.key": {
+      "by": "ai",
+      "out": "f3a51c9613982d13ca7407f65ab7f574aa607fbaeedd1e98087c3a9fcccfca83",
+      "src": "fcc9b5c1aebc69babe057f3c586cd6d2cc4af787fe9d596f78915548ce715a5e"
+    },
+    "server.api.providerTest.apns.unreachable": {
+      "by": "ai",
+      "out": "ce8b2783e3ed6682cc896e5dd4da274b1c3199767639d1f26de06051bca8317e",
+      "src": "192cde207ff41845abfb3392160c1111a9c90cc88ecc1697fd853cacb650994c"
+    },
+    "server.api.providerTest.apple.keyNotP8": {
+      "by": "ai",
+      "out": "4d7f26a8287554f53e0612c73f4de6dea166aa3397fd227bd7131328f2e2dc9e",
+      "src": "07c95c3c332160f77df714c2d1c6bcac3503aa2756739482bced33f5238cd37a"
+    },
     "server.api.providerTest.cartesia.noVoice": {
       "by": "ai",
       "out": "c62adec45c40a1d01db184feba9f1b482b92312720fa18fc2e001ffd3b60e824",
@@ -191017,6 +192937,26 @@
       "by": "ai",
       "out": "87ca626579643b32bc25f5d6a679192e4314ce8ab4a9526a243fbe242a0a355d",
       "src": "604bd5fc9230504809be89f10c4decbed502aa33fe21a71d2d3b4d8595f4b386"
+    },
+    "server.api.providerTest.fcm.answered": {
+      "by": "ai",
+      "out": "3e036a2e7c94c35536c2e97577b8b0c6436fe7060a718eeaf37194fa94ae41af",
+      "src": "198d5756fcbdc49b013a5f00a0e7f8f19a34724621870af1e731e7a8d270e489"
+    },
+    "server.api.providerTest.fcm.file": {
+      "by": "ai",
+      "out": "cc6e1328b33d7745f6713e3bd409c900b6ed1c321a036d2861f3c06b6f5f9e86",
+      "src": "2e5640c509684fb99e63b0f6dfc0be5836ed1468f2c61970f9b12f2e95ffbc9f"
+    },
+    "server.api.providerTest.fcm.project": {
+      "by": "ai",
+      "out": "8e00234f7b3e8a8f940035d30b3bd454497ca806d1b8a12cdaae18580819f62f",
+      "src": "2cfec7fea0f72d9e3d6b96379a59205382a93c0b0a115d942c6a5051cdfdb18b"
+    },
+    "server.api.providerTest.fcm.unreachable": {
+      "by": "ai",
+      "out": "8f32ba520b1452d0d768f4a4d3e829e838a50460cafecc1f38934156bfdff19c",
+      "src": "5b349914388f378a2b0c4dd9225d14a928e1de0189990d46e92aa55d282d171e"
     },
     "server.api.providerTest.notSet": {
       "by": "ai",
@@ -191272,6 +193212,11 @@
       "by": "ai",
       "out": "7531ec9e0f5b2f4ed2bbe28f5e7bcecbb186924baf0b39b8598b69b13eda4aa7",
       "src": "ffe1e1e9221fc1f49aa0c97fb9738a0fb7640f7503ef8cbe07389f5cec149407"
+    },
+    "server.api.push.appNotSetUp": {
+      "by": "ai",
+      "out": "e36244d37e9f1601c6676a0f0e13bef1aa5af26af2921948eb501dcad87f6be0",
+      "src": "e08423bf2eb59ab068a798b82366f1d33951adfdf03c3316bc73838bd535af74"
     },
     "server.api.setup.lookupsUsed": {
       "by": "ai",
@@ -205028,6 +206973,11 @@
       "out": "47c758656ad0a2324d9658d9bbc89919801f734230fcc78280c34a99a3a0e131",
       "src": "241816409598a2db00decc2cc42b80e2be441efa23eb5e5beefbdcfa62752943"
     },
+    "shell.tabbar.label": {
+      "by": "ai",
+      "out": "4375d7049642216138b6849f4208faaa1ca55c49eee10fd926f3ae9c8632370d",
+      "src": "8e22de7fdda5c257ff6ff2050f34596fcc517649ddd592d517b840778a95eea2"
+    },
     "shell.termsUpdate.accept": {
       "by": "ai",
       "out": "aea17ec1a6c80de6ce022f2ae608590f326a12251ef82ab98236daabed6dd7b4",
@@ -205667,6 +207617,16 @@
       "by": "ai",
       "out": "a35d3f5c0edbc270021b435a8c0c2e5582e1beb48b29c015cb85ef05a8a27df5",
       "src": "5e712baf71a8c22dfec5c6cc72f721aa9d74fcd9771a915827bce9c0cb8a5fea"
+    },
+    "team.partner.bill.inactiveApp": {
+      "by": "ai",
+      "out": "bbe34a30fd102ed64d698b71d0f28dc48991ac55d47fb21cb419ca4e26eb5dc2",
+      "src": "e8453b4fb1023662c8156ed4c719f94f756fdccee9c6bf7c6585e7e9972f890a"
+    },
+    "team.partner.bill.notActiveApp": {
+      "by": "ai",
+      "out": "d71a94da1aa47983302e070e8cb630e4015faddb8f359a38473969e786effb8a",
+      "src": "f63534a6fa58f5447060bf509596b5d781b6676042360f5b41de77a8c95820f5"
     },
     "team.partner.bill.startsOnActivate": {
       "by": "ai",
