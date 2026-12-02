@@ -321,6 +321,7 @@
   "api.providerTest.twilio.unknownSid": "A Twilio não reconhece este Account SID (HTTP 404). Copie do Twilio Console.",
   "api.providerTest.twilio.usedUp": "O saldo da Twilio acabou ({amount}). Adicione fundos no Twilio Console.",
   "api.push.appNotSetUp": "As notificações push do app não estão configuradas neste servidor.",
+  "api.push.needsSession": "Ative as notificações push em um navegador conectado ou no app Linedesk.",
   "api.setup.lookupsUsed": "Você usou as buscas de empresas disponíveis para a configuração. Preencha o resto à mão ou inicie seu teste grátis para ter mais.",
   "api.setup.testMinutesUsed": "Você usou os minutos de chamadas de teste disponíveis para a configuração. Inicie seu teste grátis para continuar testando e pegar seu número.",
   "api.shopifyApp.linkExpired": "Este link expirou. Abra o app de novo no admin da Shopify para receber um novo.",
