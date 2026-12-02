@@ -108,8 +108,8 @@ export function findOrdersReply(data: ShopifyFindOrdersData | null): string {
   return [
     fenced(data.orders.map(orderText).join('\n')),
     data.orders.length > 1
-      ? 'If more than one order fits, answer about the one the caller already named (by number, date or items); ask which one they mean only when that does not settle it.'
-      : 'Tell the caller what it means for them, in your own words.',
+      ? 'If more than one order fits, tell the caller the state of the one they already named (by number, date or items); ask which one they mean only when that does not settle it. What the owner wrote about shipping in general does not replace it.'
+      : 'Tell the caller the state of this order, in your own words. What the owner wrote about shipping in general does not replace it.',
   ].join('\n')
 }
 

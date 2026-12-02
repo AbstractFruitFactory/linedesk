@@ -147,6 +147,35 @@ export function storeOrderCall(log: Pick<CallLog, 'storeOrder' | 'lines'>): bool
   return log.storeOrder || log.lines.some(line => line.speaker === 'caller' && STORE_ORDER_WORDS.test(line.text))
 }
 
+type OrderSearchArgs = {
+  order_number?: string | null
+  email?: string | null
+  name?: string | null
+  postcode?: string | null
+  phone?: string | null
+  caller_number?: boolean | null
+  status?: string | null
+}
+
+/**
+ * What find_orders sends to the store. A search the model made without a name also gets the name the caller
+ * confirmed in this call (get_name): models often search by the phone number alone and then ask for the name again.
+ * The store searches everything together first and each detail alone after that, so the name never hides an order.
+ */
+export function orderSearch(args: OrderSearchArgs, confirmedName: string | undefined) {
+  return {
+    ...unset({
+      orderNumber: args.order_number,
+      email: args.email,
+      name: args.name || confirmedName,
+      postcode: args.postcode,
+      phone: args.phone,
+      status: args.status,
+    }),
+    ...(args.caller_number ? { callerNumber: true } : {}),
+  }
+}
+
 export function shopifyTools(api: ApiClient, call: CallSession, log: CallLog): Tools {
   const setup = call.shopify
   if (!setup) return {}
@@ -167,17 +196,12 @@ export function shopifyTools(api: ApiClient, call: CallSession, log: CallLog): T
       }),
       execute: async (args, opts) => {
         log.storeOrder = true
-        const data = await run<ShopifyFindOrdersData>(api, call, shopifyFindOrders, {
-          ...unset({
-            orderNumber: args.order_number,
-            email: args.email,
-            name: args.name,
-            postcode: args.postcode,
-            phone: args.phone,
-            status: args.status,
-          }),
-          ...(args.caller_number ? { callerNumber: true } : {}),
-        })
+        const data = await run<ShopifyFindOrdersData>(
+          api,
+          call,
+          shopifyFindOrders,
+          orderSearch(args, log.confirmedName),
+        )
         log.record(
           'system',
           log.words.t(data?.orders.length ? 'call.event.shopify.orders' : 'call.event.shopify.noOrder'),
