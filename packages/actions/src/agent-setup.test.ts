@@ -32,22 +32,27 @@ import {
 const URL = 'https://desk.example.com/mcp/setup/lds_abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG'
 
 describe('startPlan', () => {
-  test('Claude Code and Codex start with one command that connects the setup server', () => {
-    const claude = startPlan('claude_code', URL).steps[0]!.code!
-    expect(claude).toMatch(/^claude '[^']+' --mcp-config '/)
-    expect(claude).toContain(JSON.stringify({ mcpServers: { 'linedesk-setup': { type: 'http', url: URL } } }))
+  test('every way starts the agent with the same prompt, no command adds an MCP server', () => {
+    const prompt = startPlan('claude_code', URL).prompt
+    expect(prompt).toContain(URL)
+    expect(prompt).toContain('curl -s')
+    const claude = startPlan('claude_code', URL)
+    expect(claude.open!.href).toBe(`claude://code/new?q=${encodeURIComponent(prompt)}`)
+    // The other way: the same prompt to paste into an open session, or the terminal command that starts with it.
+    expect(claude.steps[0]!.prompt).toBe(true)
+    expect(claude.steps[1]!.code).toBe(`claude ${shellQuote(prompt)}`)
     const codex = startPlan('codex', URL)
     expect(codex.steps).toHaveLength(1)
-    expect(codex.steps[0]!.code).toContain(`-c 'mcp_servers.linedesk-setup.url="${URL}"'`)
+    expect(codex.steps[0]!.code).toBe(`codex ${shellQuote(prompt)}`)
+    const gemini = startPlan('gemini', URL)
+    expect(gemini.steps[0]!.code).toBe(`gemini -i ${shellQuote(prompt)}`)
+    for (const client of ['claude_code', 'codex', 'gemini'] as const)
+      for (const step of startPlan(client, URL).steps)
+        expect(step.code ?? '').not.toMatch(/--mcp-config|mcp_servers|mcp add/)
   })
 
-  test('Gemini CLI: one command adds the setup server for the user and starts the setup interactively', () => {
+  test('Gemini CLI: the browser way stays folded', () => {
     const gemini = startPlan('gemini', URL)
-    expect(gemini.steps[0]!.code).toMatch(
-      /^gemini mcp add --scope user --transport http linedesk-setup '[^']+' && gemini -i '[^']+'$/,
-    )
-    expect(gemini.steps[0]!.code).toContain(`'${URL}'`)
-    expect(gemini.steps[0]!.code).toContain('setup_status')
     // The browser way is folded behind its short line, the long text and the URL inside.
     expect(
       gemini.steps.some(
@@ -73,7 +78,7 @@ describe('startPlan', () => {
     const opens = agentClients.filter(client => startPlan(client, URL).open)
     expect(opens).toEqual(['claude_code', 'copilot', 'cursor'])
     expect(startPlan('claude_code', URL).open!.label).toBe('Open in Claude Code')
-    expect(startPlan('claude_code', URL).otherWay).toBe('Or copy the command for a terminal')
+    expect(startPlan('claude_code', URL).otherWay).toBe('Or copy the prompt or a command')
     const cursor = startPlan('cursor', URL)
     expect(cursor.open!.label).toBe('Open in Cursor')
     expect(cursor.otherWay).toBe('Or copy the prompt')
@@ -222,7 +227,7 @@ describe("a workspace owner's link: only the business, never the server", () => 
       expect(plan.prompt, client).toMatch(/setup_endAccess/)
     }
     // The command start carries the business prompt too, and the setup key stays out of any website link.
-    expect(startPlan('claude_code', URL, 'workspace').steps[0]!.code).toMatch(/set up my business in Linedesk/)
+    expect(startPlan('claude_code', URL, 'workspace').steps[1]!.code).toMatch(/set up my business in Linedesk/)
     expect(startPlan('claude', URL, 'workspace').steps.at(-1)!.link!.href).not.toContain('lds_')
     // The admin's own prompt is unchanged.
     expect(startPlan('claude_code', URL).prompt).toBe(agentSetupPrompt(URL))
@@ -262,7 +267,7 @@ describe('a link to change settings (Workspace settings, Assistant settings)', (
         const plan = startPlan(client, URL, 'workspace', change)
         expect(plan.prompt).toMatch(/change only what I ask|Change only what I ask/i)
         for (const step of plan.steps)
-          if (step.code?.startsWith('claude ')) expect(step.code).toMatch(/change only that/)
+          if (step.code?.startsWith('claude ')) expect(step.code).toBe(`claude ${shellQuote(plan.prompt)}`)
       }
     }
     // Without a change: the setup prompt as before.
@@ -287,7 +292,7 @@ describe('a link to change the install (Server admin, everything set up)', () =>
       const plan = startPlan(client, URL, 'install', undefined, english, true)
       expect(plan.prompt).toMatch(/change its providers or connect more/)
       for (const step of plan.steps)
-        if (step.code?.startsWith('claude ')) expect(step.code).toMatch(/change a provider or connect more/)
+        if (step.code?.startsWith('claude ')) expect(step.code).toBe(`claude ${shellQuote(plan.prompt)}`)
     }
   })
 
@@ -398,7 +403,7 @@ describe("the setup prompt in the person's language", () => {
       const plan = startPlan('claude_code', URL, scope, undefined, german)
       expect(plan.prompt, scope).toMatch(/Sprich mit mir auf Deutsch\.$/)
       expect(plan.prompt, scope).toContain(URL)
-      expect(plan.steps[0]!.code, scope).toMatch(/Sprich mit mir auf Deutsch/)
+      expect(plan.steps[1]!.code, scope).toMatch(/Sprich mit mir auf Deutsch/)
     }
     const change = { workspaceId: 'ws_1', workspaceName: 'Sanitär Müller' }
     const changed = agentSetupPrompt(URL, { scope: 'workspace', change, words: german })

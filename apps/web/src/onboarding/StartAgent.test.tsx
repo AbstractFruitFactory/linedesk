@@ -15,7 +15,7 @@ const at = (html: string, pattern: RegExp) => html.search(pattern)
 
 describe('StartAgent: the open link first where there is one', () => {
   const opens: [AgentClient, string, string][] = [
-    ['claude_code', 'Open in Claude Code', 'Or copy the command for a terminal'],
+    ['claude_code', 'Open in Claude Code', 'Or copy the prompt or a command'],
     ['copilot', 'Open in VS Code', 'Or add the setup server first'],
     ['cursor', 'Open in Cursor', 'Or copy the prompt'],
   ]
@@ -37,12 +37,15 @@ describe('StartAgent: the open link first where there is one', () => {
     },
   )
 
-  test('Claude Code: the terminal command is still there to copy, behind "Or copy the command for a terminal"', () => {
+  test('Claude Code: the same prompt to paste and the terminal command, behind "Or copy the prompt or a command"', () => {
     const html = render('claude_code')
     const other = html.slice(at(html, /<details/))
-    expect(other).toContain('Run this in a terminal')
-    expect(other).toMatch(/<code>claude &#x27;/)
-    expect(at(html, /Run this in a terminal/)).toBeGreaterThan(at(html, /Open in Claude Code/))
+    expect(other).toContain('Claude Code session that is already open')
+    expect(other).toContain('Copy prompt')
+    expect(other).toContain('start Claude Code with it in a terminal')
+    expect(other).toMatch(/<code>claude &#x27;You are helping me/)
+    expect(other).not.toContain('--mcp-config')
+    expect(at(html, /in a terminal/)).toBeGreaterThan(at(html, /Open in Claude Code/))
   })
 
   test('Cursor: the prompt to copy is the other way, its text folded behind Show prompt', () => {

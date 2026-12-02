@@ -365,8 +365,9 @@ export type StartForm = {
 export type OpenLink = { label: string; href: string; text: string; title?: string }
 /**
  * How to start each agent with the setup, with the key in the URL (`url` from agentSetup.createKey): as few steps as
- * the agent allows. Agents that run commands connect themselves (one command, or a link that opens them with the
- * prompt filled in; without the MCP they call the tools over HTTP, as the prompt says). Cloud chat apps cannot add
+ * the agent allows, and always with the same prompt. Agents that run commands start from one command or a link that
+ * opens them with the prompt filled in, and call the tools over HTTP, as the prompt says (or through the setup MCP
+ * where the person added it). Cloud chat apps cannot add
  * an MCP server on their own, so connecting it stays a step there. `prompt` is what to paste instead (or after the
  * connector for the cloud apps); `promptFirst` when pasting it is the main way.
  *
@@ -394,7 +395,10 @@ export function startPlan(
 ): StartPlan {
   const t = words.t
   const prompt = agentSetupPrompt(url, { scope, change, words, edit })
-  const COMMAND_PROMPT = commandPrompt(scope, change, words, edit)
+  // Every way starts the agent with this one prompt: the link, the prompt to paste and the terminal commands. No command
+  // adds the setup server as an MCP server: the prompt reaches the tools over HTTP when they are not there, so a command
+  // pasted into a session that is already open works too, and nothing with the key stays in the agent's settings.
+  const command = (cli: string) => `${cli} ${shellQuote(prompt)}`
   switch (client) {
     case 'claude_code':
       return {
@@ -405,10 +409,8 @@ export function startPlan(
         },
         otherWay: t('onboarding.agentSetup.start.claudeCode.otherWay'),
         steps: [
-          {
-            text: t('onboarding.agentSetup.start.runCommand'),
-            code: `claude ${shellQuote(COMMAND_PROMPT)} --mcp-config ${shellQuote(JSON.stringify({ mcpServers: { [MCP_NAME]: { type: 'http', url } } }))}`,
-          },
+          { text: t('onboarding.agentSetup.start.claudeCode.paste'), prompt: true },
+          { text: t('onboarding.agentSetup.start.claudeCode.runCommand'), code: command('claude') },
         ],
         prompt,
         promptFirst: false,
@@ -419,7 +421,7 @@ export function startPlan(
         steps: [
           {
             text: t('onboarding.agentSetup.start.runCommand'),
-            code: `codex -c ${shellQuote(`mcp_servers.${MCP_NAME}.url="${url}"`)} ${shellQuote(COMMAND_PROMPT)}`,
+            code: command('codex'),
           },
         ],
         prompt,
@@ -443,15 +445,13 @@ export function startPlan(
         promptFirst: false,
       }
     case 'gemini':
-      // Gemini CLI: `gemini mcp add` (docs/tools/mcp-server.md); user scope, as project scope is refused in the home
-      // folder and in untrusted folders; an existing linedesk-setup is replaced, so a new link just runs it again.
-      // `-i` starts the session with the prompt and stays interactive (docs/cli/cli-reference.md).
+      // Gemini CLI: `-i` starts the session with the prompt and stays interactive (docs/cli/cli-reference.md).
       return {
         open: null,
         steps: [
           {
             text: t('onboarding.agentSetup.start.gemini.runCommand'),
-            code: `gemini mcp add --scope user --transport http ${MCP_NAME} ${shellQuote(url)} && gemini -i ${shellQuote(COMMAND_PROMPT)}`,
+            code: command('gemini -i'),
           },
           {
             summary: t('onboarding.agentSetup.start.gemini.webSummary'),
@@ -553,23 +553,6 @@ export function startPlan(
   }
 }
 
-const MCP_NAME = 'linedesk-setup'
-/** The first message of the one-command start: the setup server's own instructions carry the playbook. */
-const commandPrompt = (scope: SetupScope, change: SetupChange | undefined, words: Words, edit = false) =>
-  change
-    ? change.assistant
-      ? words.t('server.setupAgent.command.changeAssistant', {
-          assistant: JSON.stringify(change.assistant.name),
-          workspace: JSON.stringify(change.workspaceName),
-        })
-      : words.t('server.setupAgent.command.changeWorkspace', { workspace: JSON.stringify(change.workspaceName) })
-    : scope === 'partner'
-      ? words.t('server.setupAgent.partner.command')
-      : scope === 'workspace'
-        ? words.t('server.setupAgent.command.workspace')
-        : edit
-          ? words.t('server.setupAgent.command.installEdit')
-          : words.t('server.setupAgent.command.install')
 /** A POSIX shell word: single quotes, a single quote inside written as '\''. */
 export const shellQuote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`
 
