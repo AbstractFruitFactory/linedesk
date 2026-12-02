@@ -25,6 +25,7 @@ import {
   setupStepNames,
   setupStepNamesIn,
   shellQuote,
+  splitSetupUrl,
   startPlan,
   stepsByGroup,
 } from './agent-setup.ts'
@@ -49,6 +50,22 @@ describe('startPlan', () => {
     for (const client of ['claude_code', 'codex', 'gemini'] as const)
       for (const step of startPlan(client, URL).steps)
         expect(step.code ?? '').not.toMatch(/--mcp-config|mcp_servers|mcp add/)
+  })
+
+  test('the HTTP way sends the key as a Bearer header, never in the address it calls', () => {
+    const { address, key } = splitSetupUrl(URL)
+    expect(address).toBe('https://desk.example.com/mcp/setup')
+    expect(key).toBe(URL.split('/').at(-1))
+    expect(splitSetupUrl('https://desk.example.com/mcp')).toEqual({
+      address: 'https://desk.example.com/mcp',
+      key: null,
+    })
+    const prompt = startPlan('claude_code', URL).prompt
+    expect(prompt).toContain(`curl -s ${address} -H 'authorization: Bearer ${key}'`)
+    expect(prompt).not.toContain(`curl -s ${URL}`)
+    // One tool in full before its first call, with a tool of this prompt's own.
+    expect(prompt).toContain('"method":"tools/list","params":{"name":"provider_setKeys"}')
+    expect(startPlan('claude_code', URL, 'workspace').prompt).toContain('"params":{"name":"assistant_update"}')
   })
 
   test('Gemini CLI: the browser way stays folded', () => {

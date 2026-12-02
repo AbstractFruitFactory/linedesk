@@ -1994,3 +1994,28 @@ describe("an agent calling over plain HTTP (the prompt's curl way, no MCP)", () 
     expect(Object.keys(one.categories)).toEqual(['email'])
   })
 })
+
+describe('tools/list over plain HTTP', () => {
+  test('a short list without a name, one tool in full with one, the full list for an MCP client', async () => {
+    const { key } = await makeKey(ws.owner)
+    const full = (await mcp(key, 'tools/list')).body.result.tools as { name: string; description: string }[]
+    const short = (await mcp(key, 'tools/list', {}, { plainHttp: true })).body.result.tools as Record<string, unknown>[]
+    expect(short.map(t => t.name)).toEqual(full.map(t => t.name))
+    for (const t of short) {
+      expect(Object.keys(t).sort()).toEqual(['description', 'name'])
+      expect((t.description as string).length).toBeLessThanOrEqual(200)
+    }
+    expect(JSON.stringify(short).length).toBeLessThan(JSON.stringify(full).length / 4)
+    const one = (await mcp(key, 'tools/list', { name: 'provider_setKeys' }, { plainHttp: true })).body.result.tools
+    expect(one).toEqual(full.filter(t => t.name === 'provider_setKeys'))
+    const unknown = await mcp(key, 'tools/list', { name: 'no_such_tool' }, { plainHttp: true })
+    expect(unknown.body.error.message).toMatch(/tools\/list without a name lists them/)
+  })
+
+  test('the key works as a Bearer header on the address without it', async () => {
+    const { key } = await makeKey(ws.owner)
+    const res = await mcp(key, 'tools/call', { name: 'setup_status', arguments: {} }, { bearer: true, plainHttp: true })
+    expect(res.status).toBe(200)
+    expect(JSON.parse(res.body.result.content[0].text).you_act_as).toBeTruthy()
+  })
+})

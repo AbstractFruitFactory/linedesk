@@ -595,18 +595,33 @@ export function agentSetupPrompt(
   })
 }
 
+/**
+ * A setup link (`<PUBLIC_URL>/mcp/setup/<key>`) split into the server's address and the key: the prompt's HTTP way sends
+ * the key as a Bearer header, so it is in no address (proxy and server logs, a pasted URL). An address that is not a
+ * setup link stays whole, with no key.
+ */
+export function splitSetupUrl(url: string): { address: string; key: string | null } {
+  const match = /^(.*\/mcp\/setup)\/([^/?#]+)$/.exec(url)
+  return match ? { address: match[1]!, key: match[2]! } : { address: url, key: null }
+}
+
 /** One tool call over HTTP, for an agent with a shell but without MCP (the prompt's way in without the tools). */
-const curlCall = (url: string) =>
-  `curl -s ${url} -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"setup_status","arguments":{}}}'`
+const curlCall = (address: string, key: string | null) =>
+  `curl -s ${address}${key ? ` -H 'authorization: Bearer ${key}'` : ''} -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"setup_status","arguments":{}}}'`
 
 /** How a pasted prompt reaches the tools: through the connector the person added, or the setup server's address. */
 function toolsLines(url: string, connector: boolean, example: string, words: Words) {
+  const { address, key } = splitSetupUrl(url)
   return connector
     ? words.t('server.setupAgent.prompt.toolsConnector', { example })
-    : words.t('server.setupAgent.prompt.toolsServer', {
+    : words.t('server.setupAgent.prompt.toolsHttp', {
         url,
+        address,
+        key: key ?? '',
         example,
-        curl: curlCall(url),
+        curl: curlCall(address, key),
+        // One tool in full, with a tool of this prompt's own (the last example: the one that changes something).
+        listOne: `"method":"tools/list","params":{"name":"${example.split(', ').at(-1)}"}`,
         hours: SETUP_KEY_HOURS,
       })
 }

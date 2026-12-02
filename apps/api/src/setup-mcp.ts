@@ -2148,7 +2148,12 @@ export async function serveSetupMcp(request: Request, keyInPath: string | null, 
       },
     })
     const sent = await res.text()
-    const body = plainHttp ? withoutStructuredCopy(sent) : sent
+    const params = (message as { params?: { name?: unknown } }).params
+    const body = !plainHttp
+      ? sent
+      : method === 'tools/list'
+        ? toolListForHttp(sent, typeof params?.name === 'string' ? params.name : null)
+        : withoutStructuredCopy(sent)
     release()
     // Not the SDK's connection headers (keep-alive.ts).
     return new Response(body, {
@@ -2180,4 +2185,54 @@ export function withoutStructuredCopy(body: string): string {
   }
   if (body.trimStart().startsWith('{')) return strip(body)
   return body.replace(/^data: (.*)$/gm, (_, json: string) => `data: ${strip(json)}`)
+}
+
+/** A tool's first sentence (or its first 200 characters) for the short tool list. */
+export function firstSentence(text: string): string {
+  const end = text.search(/\.(\s|$)/)
+  const sentence = end < 0 ? text : text.slice(0, end + 1)
+  return sentence.length <= 200 ? sentence : `${sentence.slice(0, 199).trimEnd()}…`
+}
+
+/**
+ * tools/list for an agent calling over plain HTTP (no MCP client keeps the list for it): the whole list with every
+ * description and input schema is about 40 KB, read again in every step. Without a name it is a short list (each
+ * tool's name and first sentence); with `params.name` (the prompt says so) that one tool in full, before its first
+ * call. An unknown name is a JSON-RPC error that says how to list them. Anything else passes unchanged.
+ */
+export function toolListForHttp(body: string, name: string | null): string {
+  const sse = !body.trimStart().startsWith('{')
+  const json = sse
+    ? body
+        .split('\n')
+        .find(l => l.startsWith('data: '))
+        ?.slice(6)
+    : body
+  if (!json) return body
+  let message: { id?: unknown; result?: { tools?: { name: string; description?: string }[] } }
+  try {
+    message = JSON.parse(json)
+  } catch {
+    return body
+  }
+  const tools = message.result?.tools
+  if (!tools) return body
+  let out: unknown
+  if (name === null)
+    out = {
+      ...message,
+      result: { tools: tools.map(t => ({ name: t.name, description: firstSentence(t.description ?? '') })) },
+    }
+  else {
+    const one = tools.filter(t => t.name === name)
+    out = one.length
+      ? { ...message, result: { tools: one } }
+      : {
+          jsonrpc: '2.0',
+          id: message.id ?? null,
+          error: { code: -32602, message: `no tool ${JSON.stringify(name)}: tools/list without a name lists them` },
+        }
+  }
+  const text = JSON.stringify(out)
+  return sse ? `event: message\ndata: ${text}\n\n` : text
 }
