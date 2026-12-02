@@ -1432,6 +1432,7 @@ type Open =
   | { kind: 'concurrency' }
   | { kind: 'owner' }
   | { kind: 'move' }
+  | { kind: 'attach' }
 
 const LEDGER_KIND: Record<AdminBillDetail['ledger'][number]['kind'], MessageKey> = {
   usage: msg('admin.bills.ledger.kind.usage'),
@@ -1561,6 +1562,15 @@ export function billActions(t: Translate, bill: AdminBillDetail, open: (what: Op
           ? t('admin.bills.action.noOtherBill')
           : undefined,
       run: async () => open({ kind: 'move' }),
+    },
+    {
+      id: 'attach',
+      menu: true,
+      label: t('admin.bills.action.attach'),
+      icon: 'plus',
+      tip: t('admin.bills.action.attachTip'),
+      disabledReason: !bill.unbilledWorkspaces.length ? t('admin.bills.action.noUnbilled') : undefined,
+      run: async () => open({ kind: 'attach' }),
     },
   ]
 }
@@ -1951,7 +1961,9 @@ function BillDialog({ bill, open, notify, done, onClose }: DialogProps) {
         : '',
   )
   const [member, setMember] = useState(bill.members.find(m => m.id !== bill.owner.id)?.id ?? '')
-  const [workspace, setWorkspace] = useState(bill.workspaces[0]?.id ?? '')
+  const [workspace, setWorkspace] = useState(
+    (open.kind === 'attach' ? bill.unbilledWorkspaces[0]?.id : bill.workspaces[0]?.id) ?? '',
+  )
   const targets = bill.otherBills.filter(b => b.status !== 'canceled')
   const [target, setTarget] = useState(targets[0]?.id ?? '')
   const [fieldError, setFieldError] = useState<string | null>(null)
@@ -2234,6 +2246,36 @@ function BillDialog({ bill, open, notify, done, onClose }: DialogProps) {
                 label: b.owner ?? b.id,
                 description: `${t(b.kind === 'partner' ? 'admin.bills.kind.partner' : 'admin.bills.kind.cloud')} · ${t(STATUS[b.status])}`,
               }))}
+            />
+          </FormField>
+        </ReasonDialog>
+      )
+    case 'attach':
+      return (
+        <ReasonDialog
+          {...props}
+          title={t('admin.bills.attach.title')}
+          description={t('admin.bills.attach.text')}
+          submit={t('admin.bills.attach.submit')}
+          check={() => (workspace ? null : t('admin.bills.attach.pick'))}
+          run={async (reason, requestId) => {
+            await runAdmin('billing.moveWorkspace', {
+              workspaceId: workspace,
+              toBillingAccountId: billingAccountId,
+              reason,
+              requestId,
+            })
+            const name = bill.unbilledWorkspaces.find(w => w.id === workspace)?.name ?? ''
+            return done(t('admin.bills.attach.done', { name }))
+          }}
+        >
+          <FormField id="adm-bill-unbilled" label={t('admin.bills.move.workspace')}>
+            <Select
+              id="adm-bill-unbilled"
+              value={workspace}
+              onChange={setWorkspace}
+              label={t('admin.bills.move.workspace')}
+              options={bill.unbilledWorkspaces.map(w => ({ value: w.id, label: w.name }))}
             />
           </FormField>
         </ReasonDialog>

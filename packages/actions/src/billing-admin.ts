@@ -182,7 +182,7 @@ export const billingSetConcurrency = defineAction({
 export const billingMoveWorkspace = defineAction({
   name: 'billing.moveWorkspace',
   description:
-    'Move a workspace to another bill: refused while it has calls running. The seat quantities of both subscriptions follow in Stripe.',
+    'Move a workspace to another bill, or put a workspace on no bill (free) on one: refused while it has calls running. The seat quantities of both subscriptions follow in Stripe.',
   input: z.object({ workspaceId: z.string().min(1).max(100), toBillingAccountId: billId, reason, requestId }),
   permission: 'instance:admin',
 })
@@ -340,6 +340,8 @@ export type AdminBillDetail = AdminBillRow & {
   members: { id: string; email: string; name: string }[]
   /** Every other bill, to move a workspace to. */
   otherBills: { id: string; owner: string | null; kind: 'cloud' | 'partner'; status: AdminBillStatus }[]
+  /** Workspaces on no bill (free) that this bill can take over with billing.moveWorkspace; none on a partner bill. */
+  unbilledWorkspaces: { id: string; name: string }[]
 }
 
 export type AdminStripeEvent = {

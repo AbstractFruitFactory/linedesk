@@ -1297,6 +1297,33 @@ describe('moving a workspace', () => {
     expect(org?.billingAccountId).toBe(a.billId)
   })
 
+  test('a workspace on no bill (free) joins a bill: listed on it first, then only the target seat follows in Stripe', async () => {
+    const free = await createWorkspace('Cedar Street Dental')
+    const to = await billWith({ stripe_subscription_id: rid('sub'), interval: 'month' })
+    const stripe = fakeStripe(new Map())
+    setBillingAdminProvider(stripe.provider)
+    const detail = await act(operator, 'billing.adminBill', { billingAccountId: to.billId })
+    expect(detail.body.data.unbilledWorkspaces).toContainEqual({
+      id: free.id,
+      name: 'Cedar Street Dental',
+    })
+    const requestId = rid('req')
+    const input = { workspaceId: free.id, toBillingAccountId: to.billId, reason, requestId }
+    expect((await act(operator, 'billing.moveWorkspace', input)).status).toBe(200)
+    const [org] = await db.select().from(organization).where(eq(organization.id, free.id))
+    expect(org?.billingAccountId).toBe(to.billId)
+    expect(stripe.seats).toEqual([
+      {
+        subscriptionId: (await billRow(to.billId)).stripe_subscription_id,
+        quantity: 2,
+        prorationBehavior: 'create_prorations',
+        idempotencyKey: `move_${requestId}_${to.billId}`,
+      },
+    ])
+    const after = await act(operator, 'billing.adminBill', { billingAccountId: to.billId })
+    expect(after.body.data.unbilledWorkspaces.map((w: { id: string }) => w.id)).not.toContain(free.id)
+  })
+
   test('bills without a subscription move without Stripe; not onto a canceled bill', async () => {
     const from = await billWith({ stripe_customer_id: null })
     const to = await billWith({ stripe_customer_id: null })

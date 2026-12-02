@@ -12,7 +12,6 @@
   "api.billingAdmin.entryNoPeriod": "Cette facture n'a pas de période de facturation en ce moment : une écriture en nécessite une.",
   "api.billingAdmin.moveCallsRunning": "L'espace de travail a des appels en cours : déplacez-le une fois qu'ils sont terminés.",
   "api.billingAdmin.moveMovedMeanwhile": "L'espace de travail a été déplacé vers une autre facture entre-temps : rechargez la page et vérifiez à nouveau.",
-  "api.billingAdmin.moveNoBill": "Cet espace de travail ne fait partie d'aucune facture ; le déplacement se fait d'une facture à l'autre.",
   "api.billingAdmin.moveSameBill": "L'espace de travail fait déjà partie de cette facture.",
   "api.billingAdmin.moveToCanceled": "Un espace de travail ne peut pas être déplacé vers une facture résiliée.",
   "api.billingAdmin.noBill": "aucune facture avec cet id",

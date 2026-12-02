@@ -12,7 +12,6 @@
   "api.billingAdmin.entryNoPeriod": "This bill has no billing period now: an entry needs one.",
   "api.billingAdmin.moveCallsRunning": "The workspace has calls running: move it once they ended.",
   "api.billingAdmin.moveMovedMeanwhile": "The workspace moved to another bill meanwhile: reload and look again.",
-  "api.billingAdmin.moveNoBill": "This workspace is on no bill; moving is between bills.",
   "api.billingAdmin.moveSameBill": "The workspace is on this bill already.",
   "api.billingAdmin.moveToCanceled": "A workspace cannot move to a canceled bill.",
   "api.billingAdmin.noBill": "no bill with this id",

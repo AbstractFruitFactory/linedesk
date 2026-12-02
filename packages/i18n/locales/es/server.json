@@ -12,7 +12,6 @@
   "api.billingAdmin.entryNoPeriod": "Esta factura no tiene ahora un período de facturación: un movimiento necesita uno.",
   "api.billingAdmin.moveCallsRunning": "El espacio de trabajo tiene llamadas en curso: muévelo cuando terminen.",
   "api.billingAdmin.moveMovedMeanwhile": "Mientras tanto, el espacio de trabajo pasó a otra factura: recarga y vuelve a revisar.",
-  "api.billingAdmin.moveNoBill": "Este espacio de trabajo no está en ninguna factura; solo se mueve entre facturas.",
   "api.billingAdmin.moveSameBill": "El espacio de trabajo ya está en esta factura.",
   "api.billingAdmin.moveToCanceled": "Un espacio de trabajo no puede pasar a una factura cancelada.",
   "api.billingAdmin.noBill": "no hay ninguna factura con este id",

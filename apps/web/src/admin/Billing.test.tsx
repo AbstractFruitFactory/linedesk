@@ -76,6 +76,7 @@ const bill: AdminBillDetail = {
   refundable: [],
   members: [{ id: 'u1', email: 'mike@brightwater.example', name: 'Mike Brennan' }],
   otherBills: [],
+  unbilledWorkspaces: [],
 }
 
 const render = () =>

@@ -331,6 +331,18 @@ async function billDetail(tx: Tx, billId: string): Promise<AdminBillDetail> {
     .leftJoin(user, eq(user.id, billing_accounts.owner_user_id))
     .where(ne(billing_accounts.id, billId))
     .orderBy(user.email)
+  // Workspaces on no bill (made in Server admin › Workspaces) that this bill can take over: not a partner's client,
+  // and a partner bill takes none (moveWorkspace refuses both).
+  const unbilled =
+    bill.kind === 'partner' || bill.status === 'canceled'
+      ? []
+      : await tx
+          .select({ id: organization.id, name: organization.name })
+          .from(organization)
+          .where(
+            and(isNull(organization.billingAccountId), isNull(organization.partnerId), isNull(organization.disabledAt)),
+          )
+          .orderBy(organization.name)
   return {
     ...row!,
     stripeCustomerId: bill.stripe_customer_id,
@@ -396,6 +408,7 @@ async function billDetail(tx: Tx, billId: string): Promise<AdminBillDetail> {
     refundable: await refundablePayments(tx, billId),
     members,
     otherBills: others.map(o => ({ id: o.id, kind: o.kind, status: o.status, owner: o.owner })),
+    unbilledWorkspaces: unbilled,
   }
 }
 
@@ -883,12 +896,21 @@ async function followSeats(provider: BillingProvider, bill: Bill, grows: boolean
   })
 }
 
-async function moveSeats(provider: BillingProvider, from: Bill, to: Bill, requestId: string, extraCalls: boolean) {
+async function moveSeats(
+  provider: BillingProvider,
+  from: Bill | null,
+  to: Bill,
+  requestId: string,
+  extraCalls: boolean,
+) {
   // The source shrinks first: a target charged while the source still counts the workspace is what M2 was about.
-  for (const [bill, grows] of [
-    [from, false],
-    [to, true],
-  ] as const) {
+  const steps: (readonly [Bill, boolean])[] = from
+    ? [
+        [from, false],
+        [to, true],
+      ]
+    : [[to, true]]
+  for (const [bill, grows] of steps) {
     await followSeats(provider, bill, grows, requestId).catch(e =>
       console.error(`ALERT billing seats: bill ${bill.id} not updated after a move (${requestId})`, e),
     )
@@ -920,19 +942,27 @@ async function moveWorkspace(
     .from(billing_accounts)
     .where(eq(billing_accounts.id, input.toBillingAccountId))
   if (target?.kind === 'partner') throw new Reject(CLIENT_STAYS_ON_PARTNER_BILL)
-  if (!seen.bill) throw Reject.t('server.api.billingAdmin.moveNoBill')
   if (seen.bill === input.toBillingAccountId) throw Reject.t('server.api.billingAdmin.moveSameBill')
-  // Both balance rows, in id order (the lock order of every bill path; two moves never deadlock).
-  for (const id of [seen.bill, input.toBillingAccountId].sort()) await lockBalance(tx, id)
+  // Both balance rows, in id order (the lock order of every bill path; two moves never deadlock). A workspace on no bill
+  // (made in Server admin › Workspaces, free) has only the target's: it joins that bill and pays from then on.
+  for (const id of [seen.bill, input.toBillingAccountId].filter((id): id is string => !!id).sort())
+    await lockBalance(tx, id)
   // Read again under the locks (security review of #919, L3): a move that ran meanwhile changed it, and this one would
   // act on a bill the workspace already left.
   const [workspace] = await tx
-    .select({ id: organization.id, bill: organization.billingAccountId, extraCalls: organization.extraCalls })
+    .select({
+      id: organization.id,
+      bill: organization.billingAccountId,
+      partnerId: organization.partnerId,
+      extraCalls: organization.extraCalls,
+    })
     .from(organization)
     .where(eq(organization.id, input.workspaceId))
     .for('update')
-  if (workspace?.bill !== seen.bill) throw Reject.t('server.api.billingAdmin.moveMovedMeanwhile')
-  const from = await billOrReject(tx, seen.bill)
+  if (!workspace || workspace.bill !== seen.bill) throw Reject.t('server.api.billingAdmin.moveMovedMeanwhile')
+  // A partner given meanwhile (with billing off a client can be on no bill): it stays with its partner.
+  if (workspace.partnerId) throw new Reject(CLIENT_STAYS_ON_PARTNER_BILL)
+  const from = seen.bill ? await billOrReject(tx, seen.bill) : null
   const to = await billOrReject(tx, input.toBillingAccountId)
   if (to.status === 'canceled') throw Reject.t('server.api.billingAdmin.moveToCanceled')
   // A bill in its trial (or still before Checkout) holds at most the sign-up rules' trial workspaces (security review of
@@ -952,7 +982,7 @@ async function moveWorkspace(
     .innerJoin(calls, eq(calls.id, call_reservations.call_id))
     .where(eq(calls.workspace_id, workspace.id))
   if ((running?.n ?? 0) > 0) throw Reject.t('server.api.billingAdmin.moveCallsRunning')
-  const seats = !!from.stripe_subscription_id || !!to.stripe_subscription_id
+  const seats = !!from?.stripe_subscription_id || !!to.stripe_subscription_id
   const provider = seats ? await stripeOrReject(tx, providerOverride ?? undefined) : null
   if (provider && !onCommit) throw new Error('billing.moveWorkspace changes seats after the commit: no onCommit given')
   await tx
@@ -966,7 +996,7 @@ async function moveWorkspace(
     })
     .where(eq(organization.id, workspace.id))
   if (provider) onCommit!(() => moveSeats(provider, from, to, input.requestId, workspace.extraCalls > 0))
-  return { from: from.id, to: to.id }
+  return { from: from?.id ?? null, to: to.id }
 }
 
 /**

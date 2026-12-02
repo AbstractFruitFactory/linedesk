@@ -12,7 +12,6 @@
   "api.billingAdmin.entryNoPeriod": "この請求には現在請求期間がありません。記録には請求期間が必要です。",
   "api.billingAdmin.moveCallsRunning": "このワークスペースでは通話中です。通話が終わってから移動してください。",
   "api.billingAdmin.moveMovedMeanwhile": "その間にワークスペースが別の請求に移動しました。再読み込みしてもう一度確認してください。",
-  "api.billingAdmin.moveNoBill": "このワークスペースはどの請求にも含まれていません。移動は請求間で行います。",
   "api.billingAdmin.moveSameBill": "このワークスペースはすでにこの請求に含まれています。",
   "api.billingAdmin.moveToCanceled": "キャンセルされた請求にはワークスペースを移動できません。",
   "api.billingAdmin.noBill": "このIDの請求はありません",

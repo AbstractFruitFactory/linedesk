@@ -12,7 +12,6 @@
   "api.billingAdmin.entryNoPeriod": "Diese Abrechnung hat gerade keinen Abrechnungszeitraum: Ein Eintrag braucht einen.",
   "api.billingAdmin.moveCallsRunning": "Im Workspace laufen gerade Anrufe: Verschieb ihn, sobald sie beendet sind.",
   "api.billingAdmin.moveMovedMeanwhile": "Der Workspace wurde inzwischen zu einer anderen Abrechnung verschoben: Lade neu und sieh noch einmal nach.",
-  "api.billingAdmin.moveNoBill": "Dieser Workspace hat keine Abrechnung; verschoben wird nur zwischen Abrechnungen.",
   "api.billingAdmin.moveSameBill": "Der Workspace ist schon in dieser Abrechnung.",
   "api.billingAdmin.moveToCanceled": "Ein Workspace kann nicht zu einer gekündigten Abrechnung verschoben werden.",
   "api.billingAdmin.noBill": "keine Abrechnung mit dieser ID",
