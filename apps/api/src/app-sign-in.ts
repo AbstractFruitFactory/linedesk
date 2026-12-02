@@ -5,15 +5,16 @@
 // 1. The app makes a random verifier and opens `/app-sign-in?provider=…&challenge=<SHA-256 of it>` in the browser.
 //    The page posts the challenge to `/app-sign-in/start`, which keeps it with the time in a signed, httpOnly cookie
 //    of that browser (15 minutes), then goes to the provider.
-// 2. Back from the provider, the page asks the person to confirm ("Sign in to the Linedesk app as …?"); only then does
-//    it ask `/app-sign-in/code`. A code is given only for a session the provider sign-in made after step 1's start
+// 2. Back from the provider, the page asks the person to confirm (continue only if they just tapped Sign in in the
+//    app on this phone); only then does it ask `/app-sign-in/code`. A code is given only for a session the provider sign-in made after step 1's start
 //    (an older session of that browser never counts), once per start: one use, 2 minutes, stored hashed with the user,
 //    the challenge and the browser's session. The page sends it to the app on the server's own https address
 //    (`/app-sign-in/back?code=…`), which only the real app can receive (universal link / verified app link, app-links.ts).
 // 3. The app's web view redeems it with the verifier (`/app-sign-in/redeem`): only the app that started the sign-in
 //    knows the verifier. The browser's session must still exist (a password reset or "sign out everywhere" in between
 //    ends the hand-back too) and is ended then; the web view's own older session too. The new session is made by
-//    Better Auth's adapter, so every session hook runs (disabled accounts, the audit log with method `app`, the host).
+//    Better Auth's adapter, so every session hook runs: a disabled account is refused (instance-admin.ts, session
+//    create before: ACCOUNT_DISABLED), the audit log gets method `app`, the host is kept (host-sessions.ts).
 // Every endpoint checks the request's origin like Better Auth's own sign-in endpoints (formCsrfMiddleware), so another
 // site's form can neither start nor redeem (security review of #1997, H1, H2, L1, L2).
 import { randomBytes } from 'node:crypto'

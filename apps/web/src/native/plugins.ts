@@ -71,6 +71,7 @@ export interface PushNotificationsPlugin {
   register(): Promise<void>
   unregister(): Promise<void>
   createChannel(channel: { id: string; name: string; importance?: number; visibility?: number }): Promise<void>
+  deleteChannel(channel: { id: string }): Promise<void>
   addListener(event: 'registration', fn: (token: { value: string }) => void): Promise<Listener>
   addListener(event: 'registrationError', fn: (e: { error: string }) => void): Promise<Listener>
   addListener(

@@ -7,7 +7,8 @@ import type { NotificationSettingsData } from '@linedesk/actions'
 import type { Call } from '@linedesk/db/types'
 import { useEffect, useRef } from 'react'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
-import { onPushOpensCall, pushSupport, thisDeviceId } from '../push.ts'
+import { onPushOpensCall, pushSupport, refreshPushHere, thisDeviceId } from '../push.ts'
+import { tabWorkspace } from '../tabWorkspace.ts'
 import { readAction } from '../settings/settings-api.ts'
 import { useRows } from '../store.tsx'
 import { callHash } from './useRoute.ts'
@@ -74,6 +75,19 @@ export async function notifiesHere(prefs: NotificationSettingsData): Promise<boo
   return id !== null && prefs.push.devices.includes(id)
 }
 
+/** The workspaces whose push device was registered again since this page loaded (once each). */
+const refreshed = new Set<string>()
+
+/** Once per start and workspace: this device's push registration again, with the current session (refreshPushHere). */
+function refreshPushOnce() {
+  const workspace = tabWorkspace()
+  if (!workspace || refreshed.has(workspace)) return
+  refreshed.add(workspace)
+  void loadNotificationSettings()
+    .then(settings => refreshPushHere(settings, i18n().t('account.notify.callsChannel')))
+    .catch(() => {})
+}
+
 export function useCallNotifications(callerName: (call: Call) => string) {
   const calls = useRows('calls')
   const prefs = useNotificationSettings()
@@ -81,6 +95,9 @@ export function useCallNotifications(callerName: (call: Call) => string) {
   const since = useRef(Date.now() - SLACK_MS)
   const name = useRef(callerName)
   name.current = callerName
+
+  // This device's push registration belongs to the session it is signed in with now.
+  useEffect(refreshPushOnce)
 
   // A click on a push notification (service worker) opens its call here.
   useEffect(

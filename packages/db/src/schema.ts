@@ -22,7 +22,7 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
-import { organization, user } from './auth-schema.ts'
+import { organization, session, user } from './auth-schema.ts'
 import {
   appErrorCodes,
   DEFAULT_TRANSFERS,
@@ -677,7 +677,7 @@ export const member_notification_settings = pgTable(
 // Web Push: one row per browser (its push service endpoint) and workspace a member turned push on in.
 // Not synced. The endpoint and keys let anyone send to that browser, so they never leave the server
 // and are redacted in the command log. Rows go when the member signs out, leaves or is removed, is
-// disabled, or when the push service says the subscription is gone.
+// disabled, or when the push service says the subscription is gone; and with the session that turned it on (session_id).
 export const push_subscriptions = pgTable(
   'push_subscriptions',
   {
@@ -687,8 +687,20 @@ export const push_subscriptions = pgTable(
     p256dh: text('p256dh').notNull(),
     auth: text('auth').notNull(),
     created_at: createdAt(),
+    /**
+     * The sign-in that last registered this browser or app: when it ends (signed out in Settings › Sessions, a
+     * password change or reset that ends the other sessions, expiry) the row goes with it, and until the expired row is
+     * deleted no push goes to it (apps/api/src/push.ts liveSubscription). The app and the web app register a device
+     * they already have again at every start, signed in, in the open workspace (apps/web/src/push.ts refreshPushHere).
+     * null: a row from before this column, until that happens.
+     */
+    session_id: text('session_id').references(() => session.id, { onDelete: 'cascade' }),
   },
-  t => [primaryKey({ columns: [t.workspace_id, t.endpoint] }), index('push_subscriptions_user_idx').on(t.user_id)],
+  t => [
+    primaryKey({ columns: [t.workspace_id, t.endpoint] }),
+    index('push_subscriptions_user_idx').on(t.user_id),
+    index('push_subscriptions_session_idx').on(t.session_id),
+  ],
 )
 
 // Weekly working hours: wall-clock times in the workspace time zone. Several rows per weekday are allowed.

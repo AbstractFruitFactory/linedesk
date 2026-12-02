@@ -40,8 +40,9 @@ export const PERSONAL_KEY_REFUSED: ReadonlyMap<string, string> = new Map([
   ['impersonation.stop', BROWSER],
   // Edits during an impersonation belong to that browser session (impersonation-guard.ts).
   ['impersonation.setEdits', BROWSER],
-  // Push subscriptions belong to a browser; listening in and taking over play the call's audio there.
+  // Push subscriptions belong to a browser or the app on a phone; listening in and taking over play the call's audio there.
   ['push.subscribe', BROWSER],
+  ['push.registerDevice', BROWSER],
   ['push.unsubscribe', BROWSER],
   ['call.listen', BROWSER],
   ['call.takeOver', BROWSER],

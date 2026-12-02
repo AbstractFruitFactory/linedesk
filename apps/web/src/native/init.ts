@@ -1,18 +1,22 @@
 // What the web app does once at start inside the Linedesk app (apps/mobile): the status bar, the splash screen, the
 // Android back button, links from emails (universal links / app links) and the page's edges around the notch.
 // Nothing here runs in a browser.
-import { APP_SIGN_IN_BACK_PATH } from './appSignIn.ts'
+import { i18n } from '../i18n/index.tsx'
 import { App, Keyboard, SplashScreen, StatusBar } from './plugins.ts'
+import { prepareNativePush } from './push.ts'
 import { nativePlatform } from './platform.ts'
 
 /**
- * A link to the app's own server that should show here: any but the sign-in hand-back, which belongs to the sign-in
- * that waits for it (native/appSignIn.ts). Links elsewhere open in the system browser (Capacitor's default).
+ * A link to the app's own server that should show here: only its start page (`/`, with the page in the hash, as links
+ * in emails are), the one path besides the sign-in hand-back that the app claims (apps/api/src/app-links.ts, the
+ * Android intent filter). The hand-back belongs to the sign-in that waits for it (native/appSignIn.ts); any other path
+ * (the API, a download) never loads in the app's web view. Links elsewhere open in the system browser (Capacitor's
+ * default).
  */
-const pageToOpen = (url: string) => {
+export const pageToOpen = (url: string, origin = window.location.origin) => {
   try {
     const u = new URL(url)
-    return u.origin === window.location.origin && u.pathname !== APP_SIGN_IN_BACK_PATH
+    return u.origin === origin && u.pathname === '/'
   } catch {
     return false
   }
@@ -56,8 +60,12 @@ export function startNativeApp() {
   })
 }
 
-/** After the first paint of the app: the splash screen goes. */
+/**
+ * After the first paint of the app (its language is loaded): the splash screen goes, and when the phone already allows
+ * notifications, Android's calls channel is made (native/push.ts prepareNativePush), signed in or not.
+ */
 export function nativeAppReady() {
   if (!nativePlatform()) return
   void SplashScreen.hide({ fadeOutDuration: 150 }).catch(() => {})
+  void prepareNativePush(i18n().t('account.notify.callsChannel')).catch(() => {})
 }

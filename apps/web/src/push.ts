@@ -1,9 +1,9 @@
 // Web Push in the browser: subscribing this browser with the service worker (public/sw.js), knowing
 // whether it gets pushes in the open workspace, and ending its subscription on sign-out. The
 // subscription (endpoint and keys) only goes to the API (push.subscribe); it is never stored here.
-import { pushDeviceId } from '@linedesk/actions'
-import { isNativeApp } from './native/platform.ts'
-import { nativeEndpointHere, onNativePushOpensCall, unregisterNativePush } from './native/push.ts'
+import { type NotificationSettingsData, pushDeviceId } from '@linedesk/actions'
+import { isNativeApp, nativePlatform } from './native/platform.ts'
+import { nativeEndpointHere, onNativePushOpensCall, registerNativePush, unregisterNativePush } from './native/push.ts'
 import { serviceWorkerSupported } from './serviceWorker.ts'
 import { workspaceHeaders } from './tabWorkspace.ts'
 
@@ -76,6 +76,41 @@ export async function subscribeThisBrowser(publicKey: string): Promise<PushInput
 }
 
 const SIGN_OUT_WAIT_MS = 3000
+
+/** A push action sent at once, outside the outbox: nobody waits for it, and a failure shows nothing (tried again at the next start). */
+const sendQuietly = (name: string, input: object) =>
+  fetch(`/v1/actions/${name}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...workspaceHeaders(), 'content-type': 'application/json', 'idempotency-key': crypto.randomUUID() },
+    body: JSON.stringify(input),
+  }).catch(() => null)
+
+/**
+ * At every start, signed in, in the open workspace: a browser or phone that gets pushes here is registered again, so
+ * its row belongs to this session (push_subscriptions.session_id: its pushes end with the session; a row from before
+ * the column gets one). Never asks for permission and never turns push on: only a device the server lists here.
+ * `settings`: fresh from the server (notifications.get).
+ */
+export async function refreshPushHere(settings: NotificationSettingsData, callsChannelName: string) {
+  const id = await thisDeviceId().catch(() => null)
+  if (!id || !settings.push.devices.includes(id)) return
+  const platform = nativePlatform()
+  if (platform) {
+    if (!settings.push.native?.[platform]) return
+    const device = await registerNativePush(callsChannelName, { ask: false }).catch(() => 'denied' as const)
+    if (device !== 'denied') await sendQuietly('push.registerDevice', device)
+    return
+  }
+  if (!settings.push.publicKey || !('Notification' in window) || Notification.permission !== 'granted') return
+  const subscription = await currentSubscription().catch(() => null)
+  if (!subscription) return
+  const json = subscription.toJSON()
+  await sendQuietly('push.subscribe', {
+    endpoint: subscription.endpoint,
+    keys: { p256dh: json.keys?.p256dh ?? '', auth: json.keys?.auth ?? '' },
+  })
+}
 
 /**
  * On sign-out: the server forgets this browser in all of the member's workspaces (while the session

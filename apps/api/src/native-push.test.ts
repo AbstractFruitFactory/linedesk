@@ -60,14 +60,14 @@ describe('the notification', () => {
     })
   })
 
-  it('FCM: the calls channel, newer news about the call replaces older', () => {
+  it('FCM: the calls channel, private on the lock screen, newer news about the call replaces older', () => {
     const { message } = fcmMessage('tok', payload)
     expect(message.token).toBe('tok')
     expect(message.data).toEqual({ callId: 'call_1', kind: 'urgent' })
     expect(message.android).toMatchObject({
       priority: 'HIGH',
       collapse_key: 'call_1',
-      notification: { tag: 'call_1', channel_id: 'calls' },
+      notification: { tag: 'call_1', channel_id: 'calls-v2', visibility: 'PRIVATE' },
     })
   })
 })
@@ -96,6 +96,9 @@ describe('sendFcm', () => {
       { status: 404 },
     )
     expect(await sendFcm(config, 'tok', payload, 1000, fakeGoogle(gone).doFetch)).toBe('gone')
+    // A 404 without UNREGISTERED (a wrong project, a proxy) says nothing about the phone: an error, the device stays.
+    const notFound = Response.json({ error: { status: 'NOT_FOUND' } }, { status: 404 })
+    await expect(sendFcm(config, 'tok', payload, 1000, fakeGoogle(notFound).doFetch)).rejects.toThrow(/404/)
     await expect(
       sendFcm(config, 'tok', payload, 1000, fakeGoogle(new Response('', { status: 503 })).doFetch),
     ).rejects.toThrow(/503/)

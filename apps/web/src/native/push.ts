@@ -1,7 +1,7 @@
 // Push notifications in the Linedesk app (iOS: APNs, Android: FCM; apps/api/src/native-push.ts sends them). The phone's
 // permission, its device token (registered with push.registerDevice, endpoint `apns:<token>` / `fcm:<token>`), and a
 // tap on a notification opening its call. The web push of browsers (../push.ts) does the same with a service worker.
-import { nativePushEndpoint } from '@linedesk/actions'
+import { ANDROID_CALLS_CHANNEL, ANDROID_OLD_CALLS_CHANNEL, nativePushEndpoint } from '@linedesk/actions'
 import { readStored, writeStored } from '../safeStorage.ts'
 import { nativePlatform, type NativePlatform } from './platform.ts'
 import { PushNotifications } from './plugins.ts'
@@ -39,21 +39,47 @@ export function nativeEndpointHere(): string | null {
 
 const REGISTER_WAIT_MS = 20_000
 
+/** Android's lock-screen visibility of a channel: private shows that a notification came, not its text. */
+const VISIBILITY_PRIVATE = 0
+
 /**
- * Registers the phone with Apple or Google and resolves with its token for push.registerDevice. Android gets its
- * "Calls" channel first (urgent calls make a sound and show on top).
+ * Android's "Calls" channel (urgent calls make a sound and show on top; on the lock screen without who called or why),
+ * and the older channel with the text on the lock screen goes. Making a channel that exists only updates its name.
+ */
+async function makeCallsChannel(callsChannelName: string) {
+  if (nativePlatform() !== 'android') return
+  await PushNotifications.createChannel({
+    id: ANDROID_CALLS_CHANNEL,
+    name: callsChannelName,
+    importance: 5,
+    visibility: VISIBILITY_PRIVATE,
+  }).catch(() => {})
+  await PushNotifications.deleteChannel({ id: ANDROID_OLD_CALLS_CHANNEL }).catch(() => {})
+}
+
+/**
+ * At every start of the app, when the phone already allows notifications (never asks): the calls channel, so a phone
+ * that had push on before keeps the sound and the pop-up of urgent calls.
+ */
+export async function prepareNativePush(callsChannelName: string): Promise<boolean> {
+  if (!nativePlatform() || (await readNativePermission()) !== 'granted') return false
+  await makeCallsChannel(callsChannelName)
+  return true
+}
+
+/**
+ * Registers the phone with Apple or Google and resolves with its token for push.registerDevice; Android gets its calls
+ * channel first. `ask: false` (registering again at a start): only when the phone already allows notifications.
  */
 export async function registerNativePush(
   callsChannelName: string,
+  { ask = true }: { ask?: boolean } = {},
 ): Promise<{ platform: NativePlatform; token: string } | 'denied'> {
   const platform = nativePlatform()
   // i18n-ignore: never reached in a browser (the switch offers this only in the app)
   if (!platform) throw new Error('not in the app')
-  if ((await askNativePermission()) !== 'granted') return 'denied'
-  if (platform === 'android')
-    await PushNotifications.createChannel({ id: 'calls', name: callsChannelName, importance: 5, visibility: 1 }).catch(
-      () => {},
-    )
+  if ((await (ask ? askNativePermission() : readNativePermission())) !== 'granted') return 'denied'
+  await makeCallsChannel(callsChannelName)
   const token = await new Promise<string>((resolve, reject) => {
     // i18n-ignore: shown inside account.notify.pushFailed's {reason}, like the browser's own push errors
     const timer = setTimeout(() => reject(new Error('no answer from the push service')), REGISTER_WAIT_MS)

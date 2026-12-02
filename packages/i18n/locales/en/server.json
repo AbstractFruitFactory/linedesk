@@ -322,6 +322,7 @@
   "api.providerTest.twilio.unknownSid": "Twilio does not know this account SID (HTTP 404). Copy it from the Twilio Console.",
   "api.providerTest.twilio.usedUp": "Twilio balance is used up ({amount}). Add funds in the Twilio Console.",
   "api.push.appNotSetUp": "Push notifications for the app are not set up on this server.",
+  "api.push.needsSession": "Turn on push notifications in a signed-in browser or in the Linedesk app.",
   "api.setup.lookupsUsed": "You used the business lookups for setting up. Fill in the rest by hand, or start your free trial for more.",
   "api.setup.testMinutesUsed": "You used the test-call minutes for setting up. Start your free trial to keep testing and to get your number.",
   "api.shopifyApp.linkExpired": "This link has expired. Open the app in your Shopify admin again for a new one.",

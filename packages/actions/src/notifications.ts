@@ -131,6 +131,15 @@ export const pushSubscribe = defineAction({
 const APNS_TOKEN = /^[0-9a-f]{64,200}$/i
 const FCM_TOKEN = /^[A-Za-z0-9_:-]{20,4096}$/
 
+/**
+ * The Android notification channel of call pushes (the app makes it, FCM messages name it). Its lock-screen visibility
+ * is private: the lock screen shows that a notification came, not who called or why. A channel's settings cannot be
+ * changed once it exists, so the first one (`calls`, public on the lock screen) was replaced by this id (LIN-874).
+ */
+export const ANDROID_CALLS_CHANNEL = 'calls-v2'
+/** The channel the app made before ANDROID_CALLS_CHANNEL; deleted on the phone when the new one is made. */
+export const ANDROID_OLD_CALLS_CHANNEL = 'calls'
+
 /** The endpoint a native device is stored under: `apns:<token>` (iOS) or `fcm:<token>` (Android). */
 export const nativePushEndpoint = (platform: 'ios' | 'android', token: string) =>
   platform === 'ios' ? `apns:${token.toLowerCase()}` : `fcm:${token}`

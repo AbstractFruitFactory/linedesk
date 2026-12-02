@@ -29,6 +29,8 @@ import { bodyLimit } from 'hono/body-limit'
 const ACTION_BODY_MAX_BYTES = 4 * 1024 * 1024
 /** feedback.send: a screenshot of up to 3 MB, base64 (4 MB), plus the text and context. */
 const FEEDBACK_BODY_MAX_BYTES = 5 * 1024 * 1024
+/** Every Better Auth request (/api/auth/*): its bodies are a few KB at most (a passkey response is the largest). */
+export const AUTH_MAX_BODY_BYTES = 64 * 1024
 import { setFirstPassword } from './account.ts'
 import { registerDemoCallRoutes } from './demo-call.ts'
 import { API_KEY_REQUESTS_PER_MINUTE, apiKeyWithinLimit, isApiKey, keyOf, tooManyInvalidApiKeys } from './api-keys.ts'
@@ -214,6 +216,10 @@ app.get('/v1/health/host', c => {
   if (!probed) return c.json({ ok: false, error: 'not found' }, 404)
   return c.json({ ok: true, domainId: probed.domainId, proof: probed.proof })
 })
+// Every Better Auth request body (sign-in, sign-up, passkeys, two-factor, the app sign-in hand-back) is a small JSON or
+// form body, a few KB at most (a passkey's attestation is the largest, about 1-2 KB): one limit for all, so no endpoint
+// reads an unbounded body (security review of the mobile app, LIN-874). Apple's callback below keeps its own, lower one.
+app.use('/api/auth/*', bodyLimit({ maxSize: AUTH_MAX_BODY_BYTES, onError: c => c.body(null, 413) }))
 // Apple comes back with a cross-site form POST: answered as the GET every other provider sends (apple-sign-in.ts).
 app.post(
   '/api/auth/callback/apple',

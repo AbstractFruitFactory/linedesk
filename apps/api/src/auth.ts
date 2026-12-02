@@ -335,7 +335,12 @@ export const auth = betterAuth({
   // expires: at most PASSKEY_CHALLENGE_LIMIT per minute per address (expired ones are deleted daily, verifications.ts).
   rateLimit: { enabled: true, customRules: { [PASSKEY_CHALLENGE_PATH]: PASSKEY_CHALLENGE_LIMIT } },
   // The client address comes from our own header (client-ip.ts), never from one the client sets.
-  advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
+  // The origin check is on: Better Auth turns it off by itself when NODE_ENV is `test` or a TEST variable is set, and a
+  // stray TEST on a server must not do that. Only the API tests (NODE_ENV=test) keep Better Auth's default.
+  advanced: {
+    ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+    ...(process.env.NODE_ENV === 'test' ? {} : { disableOriginCheck: false }),
+  },
   // Members and invitations change only through the team.* actions (team.ts), which apply the
   // workspace's rules (last owner, who may change an owner). Accepting stays Better Auth's endpoint.
   disabledPaths: [

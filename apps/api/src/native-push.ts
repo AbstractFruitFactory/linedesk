@@ -7,6 +7,7 @@
 import { createHash, createPrivateKey, sign } from 'node:crypto'
 import { type ClientHttp2Session, connect } from 'node:http2'
 import type { Tx } from '@linedesk/db'
+import { ANDROID_CALLS_CHANNEL } from '@linedesk/actions'
 import { resolveProvider } from './provider-settings.ts'
 import type { PushPayload } from './push.ts'
 
@@ -260,7 +261,10 @@ async function fcmAccessToken(config: FcmConfig, doFetch: typeof fetch, timeoutM
   return body.access_token
 }
 
-/** The message as FCM HTTP v1 takes it: a notification on the "calls" channel, newer news replacing older. */
+/**
+ * The message as FCM HTTP v1 takes it: a notification on the app's calls channel, newer news replacing older; private on
+ * the lock screen (only that a notification came, not who called or why), whatever the channel says.
+ */
 export function fcmMessage(deviceToken: string, payload: PushPayload) {
   return {
     message: {
@@ -271,7 +275,7 @@ export function fcmMessage(deviceToken: string, payload: PushPayload) {
         priority: payload.urgent ? 'HIGH' : 'NORMAL',
         ttl: `${TTL_SECONDS}s`,
         collapse_key: payload.callId,
-        notification: { tag: payload.callId, channel_id: 'calls' },
+        notification: { tag: payload.callId, channel_id: ANDROID_CALLS_CHANNEL, visibility: 'PRIVATE' },
       },
     },
   }
@@ -299,10 +303,10 @@ export async function sendFcm(
     error?: { status?: string; details?: { errorCode?: string }[] }
   }
   const codes = [body.error?.status, ...(body.error?.details ?? []).map(d => d.errorCode)]
-  // The app was removed, or the token was never one of this app's.
-  // Only these say the phone is gone; INVALID_ARGUMENT or SENDER_ID_MISMATCH can be our message or the project, which
-  // must not delete devices (review of #1999).
-  if (res.status === 404 || codes.includes('UNREGISTERED')) return 'gone'
+  // The app was removed, or the token was never one of this app's: FCM says UNREGISTERED (with a 404). Only that says the
+  // phone is gone; a 404 without it (a wrong project id, a proxy), INVALID_ARGUMENT or SENDER_ID_MISMATCH can be our
+  // message or the project, which must not delete devices (review of #1999; LIN-874).
+  if (codes.includes('UNREGISTERED')) return 'gone'
   if (res.status === 401) fcmAccess.delete(fingerprint(config.projectId, config.clientEmail, config.privateKey))
   throw new Error(`FCM answered ${res.status}${body.error?.status ? ` (${body.error.status.slice(0, 40)})` : ''}`)
 }
