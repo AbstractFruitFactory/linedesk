@@ -218,6 +218,12 @@ test('a recharge refused for a missing billing address says so, not "declined" (
 })
 
 test('the trial says each fact once (LIN-780): the days in the badge, one line with the first charge, Cancel trial', () => {
+  // A fixed "now" eight days before the trial's end: the badge says "8 days left" on any day the suite runs.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(Date.UTC(2026, 10, 25, 12)))
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
   const trialEndsAt = new Date(Date.UTC(2026, 11, 3, 12)).toISOString()
   const trial = (over: Partial<BillingOverviewBill> = {}) =>
     render(
