@@ -1717,7 +1717,7 @@
   "sip.guide.threecx.account": "Generalタブで次のように設定します。Main Trunk Number：{number}。Authentication ID (SIP User ID)：{username}。Authentication password：パスワード。Type of authentication：Do not require - IP based（ほかの種類にすると3CXが登録を試みて失敗します）。Registrar/Server：{host}。Port：{port}。Create an outbound rule for this SIP Trunkはチェックしたままにしてください。",
   "sip.guide.threecx.rule": "3CXでアウトバウンドルールが開きます。Calls to numbers starting with prefixに、プラスを付けずに{plain}と入力します。Calls from Departmentsで自分の部署を選んでください。選ばないとルールが適用されません。保存します。",
   "sip.guide.threecx.send": "アシスタントに応答させたい通話を、たとえばForward to Outside Numberで{plain}に送ります。プラスを付けずに入力してください。3CXはプラスと国番号を削除します。",
-  "sip.guide.threecx.transfer": "3CXでは、通話の取り次ぎは確認できていません。私たちのテストでは、3CXはこのトランクで{brand}からの通話を受け付けませんでした。オフのままでも構いません。その場合、アシスタントは伝言を預かります。",
+  "sip.guide.threecx.transfer": "3CXでトランクを開きます。GeneralタブのDefault routeを、アシスタントが取り次ぐ通話を受けるユーザー、リンググループ、またはキューに設定します。特定の人に本人の番号で取り次ぐには、DID Numbersタブに、{brand}に入力するのとまったく同じ形で、プラスを付けてその番号を追加し、そのユーザーのAssigned DID number(s)で選びます。3CXが知らない番号はデフォルトルートに送られます。3CXは、トランクのRegistrar/Serverにあるアドレスからの通話だけを受け付けます。ここには、3CXの公開ホスト、トランクのトランスポート、上と同じユーザー名とパスワードを入力します。",
   "sip.guide.threecx.transport": "OptionsタブでTransport Protocolを{transport}に設定します。保存します。",
   "sip.guide.threecx.trunk": "3CXの管理コンソールでVoice & Chat › Add Trunkを開きます。ProviderでGeneric VoIP Provider (Registration)を選び、OKをクリックします。",
   "sip.line.connect": "接続",
