@@ -484,3 +484,28 @@
     bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/*
+ * Touch screens: hovering must change nothing on a row. iOS treats the first tap on an element whose :hover shows or
+ * hides something as a hover only, so a call needed two taps to open (seen in the App Review recording, LIN-874).
+ * These rules undo every :hover reveal of the rows; while calls are selected the boxes still show.
+ */
+@media (hover: none) {
+  .row:hover .r-check {
+    opacity: 0;
+  }
+  .ib-list.is-selecting .row:hover .r-check {
+    opacity: 1;
+  }
+  .row:hover .r-dot > i {
+    visibility: visible;
+  }
+  .ib-list.is-selecting .row:hover .r-dot > i {
+    visibility: hidden;
+  }
+  .row:hover:not(.is-cursor) .r-time,
+  .row:hover:not(.is-cursor) .r-dur {
+    display: block;
+    visibility: visible;
+  }
+}
