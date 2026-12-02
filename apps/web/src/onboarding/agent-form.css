@@ -20,6 +20,9 @@
   overflow-wrap: anywhere;
   /* The first line centred on the Copy button (28 px) beside it. */
   padding-top: 5px;
+  /* A long command (a whole prompt) keeps the step short: it scrolls inside, Copy takes all of it. */
+  max-height: 120px;
+  overflow-y: auto;
 }
 /* Steps done one after the other: a number in a circle beside each (1, 2, 3), so it is clear there are several. */
 .as-steps {
