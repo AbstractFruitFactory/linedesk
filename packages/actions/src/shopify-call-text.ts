@@ -69,7 +69,7 @@ export function shopifyInstructions(setup: ShopifyCallSetup | null, context: Sho
   const asks = setup.proof.map(id => PROOF_WORDS[id]).filter((w): w is string => !!w)
   const lines = [
     "# The business's online store",
-    'The business sells through an online store. You can find orders with find_orders and products with find_products. Looking up orders and products needs no check: help the caller find the order they mean, by their phone number, name, email, postcode or order number. Never say an order cannot be found, or anything else about an order, before find_orders answered. If it found nothing, ask for one more detail and search once more before you offer to take a message. For orders of the online store, use find_orders, not any other lookup.',
+    'The business sells through an online store. You can find orders with find_orders and products with find_products. Looking up orders and products needs no check. To find the order, ask for the order number first, and look it up as soon as the caller gives it; do not ask for their name first. If the caller does not have the order number, ask for the name the order is under and search with it; ask for the postcode of the delivery address only if that finds no order or more than one. Never ask for an email address. Never say an order cannot be found, or anything else about an order, before find_orders answered. If it found nothing, ask for one more detail and search once more before you offer to take a message. For orders of the online store, use find_orders, not any other lookup.',
   ]
   if (setup.changes.length)
     lines.push(
