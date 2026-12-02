@@ -24,8 +24,15 @@ const TOKEN = 'https://oauth2.googleapis.com/token'
 const REVOKE = 'https://oauth2.googleapis.com/revoke'
 const USERINFO = 'https://openidconnect.googleapis.com/v1/userinfo'
 
-/** The account's address and read-only mail. Never send, modify or Drive. */
-export const GMAIL_SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/gmail.readonly'] as const
+/**
+ * The account's address and read-only mail. Never send, modify or Drive. Spelled as Google Cloud's Data Access list
+ * names them (`email` is short for `userinfo.email`): Google's verification wants a string-for-string match.
+ */
+export const GMAIL_SCOPES = [
+  'openid',
+  'https://www.googleapis.com/auth/userinfo.email',
+  'https://www.googleapis.com/auth/gmail.readonly',
+] as const
 
 const RATE_LIMITED = new Set([
   'rateLimitExceeded',

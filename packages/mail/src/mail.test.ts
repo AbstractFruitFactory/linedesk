@@ -361,7 +361,9 @@ describe('Gmail', () => {
         codeChallenge: 'c',
       }),
     )
-    expect(url.searchParams.get('scope')).toBe('openid email https://www.googleapis.com/auth/gmail.readonly')
+    expect(url.searchParams.get('scope')).toBe(
+      'openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/gmail.readonly',
+    )
     expect(url.searchParams.get('access_type')).toBe('offline')
     expect(oauth.grantsMailRead('openid https://www.googleapis.com/auth/userinfo.email')).toBe(false)
     expect(oauth.grantsMailRead('openid https://www.googleapis.com/auth/gmail.readonly')).toBe(true)
