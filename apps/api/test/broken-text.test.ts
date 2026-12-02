@@ -33,6 +33,7 @@ async function mcp(path: string, args: Record<string, unknown>, tool: string, he
     headers: {
       'content-type': 'application/json',
       accept: 'application/json, text/event-stream',
+      'mcp-protocol-version': '2025-06-18',
       [FROM]: randomIp(),
       ...headers,
     },

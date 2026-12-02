@@ -38,7 +38,12 @@ let id = 0
 async function mcp(key: string, method: string, params: Record<string, unknown> = {}) {
   const res = await appRequest(`/mcp/setup/${key}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', [FROM]: randomIp() },
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      'mcp-protocol-version': '2025-06-18',
+      [FROM]: randomIp(),
+    },
     body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
   })
   const text = await res.text()
@@ -546,9 +551,16 @@ describe("an admin's link (settings with an AI agent)", () => {
     ]
     for (const [name, input] of ownerOnly) expect((await runAction(name, input, inside)).status, name).toBe(403)
     // Forged further: owner rights and role on the actor. The backstop keeps it to the role the key was made with.
-    const forged: Actor = { ...inside, role: 'owner', permissions: [...inside.permissions, 'workspace:own', 'team:write'] }
+    const forged: Actor = {
+      ...inside,
+      role: 'owner',
+      permissions: [...inside.permissions, 'workspace:own', 'team:write'],
+    }
     for (const [name, input] of ownerOnly)
-      expect(await runAction(name, input, forged), name).toMatchObject({ status: 403, body: { error: WORKSPACE_KEY_SCOPE } })
+      expect(await runAction(name, input, forged), name).toMatchObject({
+        status: 403,
+        body: { error: WORKSPACE_KEY_SCOPE },
+      })
     expect(await runAction('team.invite', { email: 'x@linedesk.test', role: 'admin' }, forged)).toMatchObject({
       status: 403,
     })
@@ -605,8 +617,7 @@ describe('re-review of #822: N1 and N2', () => {
         request(other, 'POST', '/api/auth/revoke-sessions', {}),
       ])
       expect(revoked.status).toBe(200)
-      if (minted.status === 200)
-        expect(await mcp(minted.body.data.key, 'tools/list')).toMatchObject({ status: 401 })
+      if (minted.status === 200) expect(await mcp(minted.body.data.key, 'tools/list')).toMatchObject({ status: 401 })
       const working = await db
         .select()
         .from(agent_setup_keys)
@@ -733,7 +744,10 @@ describe('security review of #832', () => {
         // Holds the person's lock as a mint in flight does: End access waits for it.
         await revokeSetupKeysOf(tx, own.owner.userId, 'replaced')
         const end = act(own.owner, action, {})
-        const early = await Promise.race([end.then(() => 'done'), new Promise(r => setTimeout(() => r('waiting'), 300))])
+        const early = await Promise.race([
+          end.then(() => 'done'),
+          new Promise(r => setTimeout(() => r('waiting'), 300)),
+        ])
         return { early, end }
       })
       expect(result.early).toBe('waiting')
@@ -761,7 +775,10 @@ describe('security review of #832', () => {
     await db.update(organization).set({ disabledAt: null }).where(eq(organization.id, own.id))
 
     const fresh = await makeWorkspaceKey(admin)
-    await db.update(session).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(session.userId, admin.userId))
+    await db
+      .update(session)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(session.userId, admin.userId))
     const [still] = await db.select().from(agent_setup_keys).where(eq(agent_setup_keys.id, fresh.keyId))
     expect(still!.revoked_at).toBeNull() // not used yet, so not ended yet
     const stateNow = await agentSetupState(admin.userId, own.id)
