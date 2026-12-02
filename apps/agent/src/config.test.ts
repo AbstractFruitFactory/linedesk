@@ -586,10 +586,10 @@ test('a call test may use another realtime model; the three stages and other cal
 })
 
 describe("withAssistantModel: the assistant's own language model (usage levels)", () => {
-  test("a listed model of the install's provider goes first, the install's model after it as a fallback", () => {
+  test("a listed model of the install's provider goes first; OpenAI gets no fallbacks (it refuses `models`)", () => {
     const config = resolveCallConfig(stored, {})
     const own = stagesOf(withAssistantModel(config, 'gpt-4.1'))!
-    expect(own.llm).toMatchObject({ provider: 'openai', model: 'gpt-4.1', fallbacks: ['gpt-4.1-mini'] })
+    expect(own.llm).toMatchObject({ provider: 'openai', model: 'gpt-4.1', fallbacks: [] })
     // The summary model stays the install's.
     expect(own.llm.summaryModel).toBe(stagesOf(config)!.llm.summaryModel)
   })

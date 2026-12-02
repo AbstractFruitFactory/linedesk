@@ -7,6 +7,7 @@
 import {
   DEFAULT_VOICE_MODELS,
   noPrivateEndpointText,
+  isOpenRouterUrl,
   noTrainingFields,
   voiceModelFor,
   anyModeLanguages,
@@ -475,8 +476,12 @@ export const talkingSpeedOf = (assistant: TalkingSpeedFields | null | undefined)
   return paceCorrectedPct(pct, voice?.voice_id || defaultVoiceFor('elevenlabs', language), language)
 }
 
-/** OpenRouter's `models`: the model first, then the ones it tries when that one fails. */
-const modelsField = (model: string, fallbacks: string[]) => (fallbacks.length ? { models: [model, ...fallbacks] } : {})
+/**
+ * OpenRouter's `models`: the model first, then the ones it tries when that one fails. Only to OpenRouter: OpenAI and
+ * the other APIs refuse a request with it (400 "Unrecognized request argument supplied: models").
+ */
+const modelsField = (baseUrl: string, model: string, fallbacks: string[]) =>
+  fallbacks.length && isOpenRouterUrl(baseUrl) ? { models: [model, ...fallbacks] } : {}
 
 /**
  * A cap on the answer's tokens. OpenAI's own API wants `max_completion_tokens` (its gpt-5 models refuse `max_tokens`
@@ -492,7 +497,7 @@ export const tokenCap = (baseUrl: string, n: number) =>
  */
 export const replyRequestFields = (model: string, fallbacks: string[], baseUrl: string, zeroDataRetention = true) => ({
   ...tokenCap(baseUrl, REPLY_MAX_TOKENS),
-  ...modelsField(model, fallbacks),
+  ...modelsField(baseUrl, model, fallbacks),
   ...noTrainingFields(baseUrl, zeroDataRetention),
 })
 
@@ -853,7 +858,7 @@ export function chatJson(chat: ChatModel, doFetch: typeof fetch = fetch, timeout
       headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model,
-        ...modelsField(model, fallbacks),
+        ...modelsField(baseUrl, model, fallbacks),
         ...noTrainingFields(baseUrl, zeroDataRetention),
         response_format: { type: 'json_object' },
         ...tokenCap(baseUrl, SUMMARY_MAX_TOKENS),

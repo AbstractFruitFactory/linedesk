@@ -445,6 +445,10 @@ test('every conversation request is capped, with OpenRouter fallbacks as `models
   expect(replyRequestFields('gpt-5.4', [], 'https://api.openai.com/v1')).toEqual({
     max_completion_tokens: REPLY_MAX_TOKENS,
   })
+  // Fallbacks never reach OpenAI: it refuses `models` with a 400.
+  expect(replyRequestFields('gpt-5.4', ['gpt-4.1-mini'], 'https://api.openai.com/v1')).toEqual({
+    max_completion_tokens: REPLY_MAX_TOKENS,
+  })
 })
 
 test('Flux stays for calls in its 10 languages; any other language takes Nova-3 multi with Deepgram hints', () => {

@@ -396,18 +396,18 @@ export const withAssistantRealtimeVoice = (
 
 /**
  * The config with the assistant's own language model (`assistants.llm_model`, Settings › Assistant › Voice) for live
- * turns, when the install's provider serves it (languageModelFor); else the install's model. OpenRouter keeps the
- * install's fallbacks after it. The summary model stays the install's.
+ * turns, when the install's provider serves it (languageModelFor); else the install's model. Only OpenRouter keeps
+ * the install's model and fallbacks after it. The summary model stays the install's.
  */
 export function withAssistantModel(config: CallConfig, llmModel: string | null | undefined): CallConfig {
   const stages = stagesOf(config)
   if (!stages) return config
   const model = languageModelFor(stages.llm.provider, llmModel, stages.llm.model)
   if (model === stages.llm.model) return config
-  const own: AgentConfig = {
-    ...stages,
-    llm: { ...stages.llm, model, fallbacks: [stages.llm.model, ...stages.llm.fallbacks].filter(m => m !== model) },
-  }
+  // Only OpenRouter takes a fallback list (`models`); OpenAI and the others refuse the request with it (400).
+  const fallbacks =
+    stages.llm.provider === 'openrouter' ? [stages.llm.model, ...stages.llm.fallbacks].filter(m => m !== model) : []
+  const own: AgentConfig = { ...stages, llm: { ...stages.llm, model, fallbacks } }
   return isRealtime(config) ? { ...config, stages: own } : own
 }
 
