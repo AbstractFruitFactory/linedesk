@@ -475,6 +475,26 @@
       "out": "205096fdbbc32155c640a5a5b0dfa6955f3f6b9a537f806d2988ed46455f4104",
       "src": "a2e20a33570001ae083b4667b54c433a7246897eba226b258a680cf46089c0b0"
     },
+    "account.desktopApp.openAtLogin": {
+      "by": "ai",
+      "out": "7f5cfbb53bba8211af2b315f11302a5fe5c31057ac89dfcc568842e81ddbdde5",
+      "src": "ef0b3cdd1c6bc7035fdbf940ad51b7bdba5c26b4ffeed0bb62ecf61929bacd47"
+    },
+    "account.desktopApp.openAtLoginDescription": {
+      "by": "ai",
+      "out": "a7706d594781cee4277d6597c0e634ef2b94af68f6541979ca4f049c674189bd",
+      "src": "b14fd36344cc096e45d364e80563d3b82e43c4965ed6690189e55108c034d92a"
+    },
+    "account.desktopLinks.description": {
+      "by": "ai",
+      "out": "5d4c4661dc0fb8d02dd7982b721e4ef8562221c12e23e31ce13e37dfe0ca3786",
+      "src": "04c2c709686ff9056fd86353c4a620a170251933bd286a50c7ee866e61e3a4c4"
+    },
+    "account.desktopLinks.title": {
+      "by": "ai",
+      "out": "0453b100c3af526d37fd0664cc180f9d514783b472f7ad89dbc27987a92fc294",
+      "src": "11faa3a4c7d6848449599a3b01371b79a6f2bb811c2d0a5fe0ddc864a897cc66"
+    },
     "account.device.apiClient": {
       "by": "ai",
       "out": "676685cc18bbd531c2338da94624f0da67814e8cdcdffd22a7185d73235bb495",
@@ -754,6 +774,11 @@
       "by": "ai",
       "out": "511db96f9a235aefdd3312f3f745816d56b5b712b8551331c2fad7f98021e11c",
       "src": "123edc58bd0361988d8dae517a8a1670d7b23bbbd2a94ae0d690eb7d5d7debd0"
+    },
+    "account.notify.desktopApp": {
+      "by": "ai",
+      "out": "21fee41f09b15b8aab618953597552dc02da7fd5f9f4ce11bfbb0406315fb81b",
+      "src": "417251ca30edd5109c96bde0615ec450ce6852788d85372d89c1e878a74437bd"
     },
     "account.notify.iosInstall": {
       "by": "ai",
@@ -11145,10 +11170,20 @@
       "out": "c07917fdbd9dbe99542c090f67927ae8c63d3cc35b23bea4166fb2f59c427884",
       "src": "2ad6e9fd9ba962fa484e7fd4a81c7b5d000eabbf69ae7535cc83344cc6899e11"
     },
+    "auth.appSignIn.confirmDesktop": {
+      "by": "ai",
+      "out": "fd7cc39b9b226c9f0279f50d4b9ea391abb10d9da335e9ffb9b1460b3992f2ec",
+      "src": "7cb5f8c503e61bea1704c8ad20d696c8fd433bc0661c095dac6120c24aba2be4"
+    },
     "auth.appSignIn.continue": {
       "by": "ai",
       "out": "1e14bdf34c3bdead780c582d28dc480c41fd5ccff905feece9f57b962f726eb2",
       "src": "31fbef162594de01bab0cd525c51f74de7bcb15063029fa1a54b2cf5944c80d8"
+    },
+    "auth.appSignIn.desktopDone": {
+      "by": "ai",
+      "out": "bca350454be6b54d75a59458f35091e4e5a6b6bff5c3dd3470200a3bb25e2f1f",
+      "src": "4da4aa2dd34e6b1e51689c00e11ee00444d032f32a5b711408034863d36c62f2"
     },
     "auth.appSignIn.failed": {
       "by": "ai",
@@ -21677,8 +21712,18 @@
     },
     "onboarding.agentSetup.start.claudeCode.otherWay": {
       "by": "ai",
-      "out": "756c252a9b56e94284530d84c5c9016a4283ff9bdc01cbd14addc13fbd7299eb",
-      "src": "cb62fd70a4b80703e69ccedf971cfff725eb066d922fee3f11010de4746dab16"
+      "out": "a3e5a61dff474e1c5cdbccc9d5ae91a9327737f0a57c1566932f21996a9c2424",
+      "src": "fa7eb53e24f68c6f82e0bdf082e9e2df6b31d8314a402617c19ef93ef2c4d313"
+    },
+    "onboarding.agentSetup.start.claudeCode.paste": {
+      "by": "ai",
+      "out": "a4037cc6709508ca7d564da53cb56f4a559eeea2424402ddc8ef2074792b2c89",
+      "src": "86c61f0f01d17071b7c1947a1cacddc532e3add508d0f63f8ff7da7a056dd85b"
+    },
+    "onboarding.agentSetup.start.claudeCode.runCommand": {
+      "by": "ai",
+      "out": "819ea10277d6d75c848a7fe25211a9c08626f2ac60f29a085ef547bef63802b3",
+      "src": "361344cfeca59b0b2b15e01c6ae9b603ab324222761be0ca0881cadeed9c5cea"
     },
     "onboarding.agentSetup.start.copilot.addServer": {
       "by": "ai",
@@ -21722,8 +21767,8 @@
     },
     "onboarding.agentSetup.start.gemini.runCommand": {
       "by": "ai",
-      "out": "06f2286e2319a443598ef9ab7b5a04778134fbcdd2c561896e2e017c8e87a1c5",
-      "src": "87742a290e0c035893f0ad9d0a1491bb286ec347ff8c55970f2cd8fc4a0c424c"
+      "out": "82fd81e56f2c10fdb72ae9a7a50fcbbdf04b9d0e687ecc58265949067a30f73b",
+      "src": "5ba80833e010416a97d72ad376994207a9ed73927cee616660f8549c409ec0ab"
     },
     "onboarding.agentSetup.start.gemini.web": {
       "by": "ai",
@@ -21742,8 +21787,8 @@
     },
     "onboarding.agentSetup.start.runCommand": {
       "by": "ai",
-      "out": "931ca5487e02ba14f89661df54365d89c503454fc4e46a68f702b90464c0d149",
-      "src": "730597836b45e52d077072ef376e729c7bead741bd7b0739941d7441c2ef9eba"
+      "out": "9a2edfaed276ae1b5bce01cdcccdd0bd733fec987bf799543e3e555befc09816",
+      "src": "e6808008a5671aa0f59ec76f2e609ed13cd612974f9dd1bc21211509a6a696a0"
     },
     "onboarding.agentSetup.step.callNow": {
       "by": "ai",
@@ -26745,31 +26790,6 @@
       "out": "3548e8d44c2309d549d238709a3d8e478e5d911b87f5ec57394d489985bd8f1c",
       "src": "6f7230bf8e4228e42c10c1285652ebf93f2b066651cc1a82d608897b64f62c2b"
     },
-    "server.setupAgent.command.changeAssistant": {
-      "by": "ai",
-      "out": "168e1e5f6a84d2ff531a26a85eb2abe39810ff7ac1bfab28d78abe3d0a505eb1",
-      "src": "5d84d1ae7b89b31092e0907f347037f756c1f3ead5e743015735ec7fdde096cf"
-    },
-    "server.setupAgent.command.changeWorkspace": {
-      "by": "ai",
-      "out": "3c4686d5ba7344dabf7cece36ef317bdd761c91c2f33b63b2b3e2e79c65d64e0",
-      "src": "279df6d52c9b1492802f640f4d9a51dfcfca23a0d944e19dcb9b09156f978f61"
-    },
-    "server.setupAgent.command.install": {
-      "by": "ai",
-      "out": "ecc485465b636655dd0da79d3f422cb000e36b4f40498703fe18e2b26ddb9c84",
-      "src": "99539935767bfd863e9b37a12e9e06815e5ac931554ea09fdeefff11e6457367"
-    },
-    "server.setupAgent.command.installEdit": {
-      "by": "human",
-      "out": "828f50d577222084199531b3373ba38da7b5c7726b6753dd9309f7a12d5ac9de",
-      "src": "57b83170a8a52e7806e285eb150bffec59ef8a313363d7b591758ba4869ad0d7"
-    },
-    "server.setupAgent.command.workspace": {
-      "by": "ai",
-      "out": "b479e88c24ca36480703f1191f30fae765b910359bdf89486e2a626d3286a416",
-      "src": "3ba61a3043f40ae15147d9f5cd33cb22ae1b14c6b0515fb9e86eeca5b656d25e"
-    },
     "server.setupAgent.countryNotServed": {
       "by": "ai",
       "out": "f4607237ec111ce32f6daf71d690737765c5e9b14d5d4dca95befe7757bcbaf3",
@@ -26889,11 +26909,6 @@
       "by": "ai",
       "out": "e7d63cd04a4ce6de04724f09785983691583388961c0b7edaba16e0d32170142",
       "src": "408380cc60c257540a98584da3f2d62651d5c2670b029798cd7f47b366db729f"
-    },
-    "server.setupAgent.partner.command": {
-      "by": "ai",
-      "out": "cabef20be7a0e4dbfcdd98eb54edb81cbbfaeea9f55659056aab7f7492584935",
-      "src": "b1d439d3553e855561ee053b2a77b92f7c066cd54c5fb51d1d45652218410573"
     },
     "server.setupAgent.partner.companyHow": {
       "by": "ai",
@@ -27080,15 +27095,20 @@
       "out": "a62161548d53a50c37d722427c1c18f005b3e5d84636c145e946b3c9b276ab49",
       "src": "e716c536a40a032bbb1c4a944165f540795a23e971570e14667a18f21b310fdc"
     },
-    "server.setupAgent.prompt.toolsServer": {
-      "by": "human",
-      "out": "d2f4291a416274e0fad9b845ad92241e9bd34a07fcb5f1e520e65c3c973723f9",
-      "src": "37b6171d1755c4d85325cd72a3a0de09024e52ed922da2353811365f5412facb"
+    "server.setupAgent.prompt.toolsHttp": {
+      "by": "ai",
+      "out": "45742996c677381bc530e92a0d1378c51e7b0d9edcffdbe1456a679f364f43e2",
+      "src": "2bb08f254ad29559c806e901ed61980a2e6c93d200ee186f0a1591160524847f"
     },
     "server.setupAgent.prompt.workspace": {
       "by": "ai",
       "out": "b0d2cc30e0154f71eba421c36239692d8d2daf9dedd141abe825d12485d87dbe",
       "src": "6016234e9afd43edad6b960e708f864130937d32c797dbdbab9d68c1499b8b47"
+    },
+    "server.setupAgent.providersList.details": {
+      "by": "ai",
+      "out": "5c8ab5db7adb9d538a5ab6642e3cd3de1a156d5193ee8dd6807364f07ca44c6f",
+      "src": "e5bc612f73971cf765365dcabe54ffc6ee7b20c6a6dbcb4c84a648a75317e80a"
     },
     "server.setupAgent.report.anAgent": {
       "by": "ai",
@@ -38130,6 +38150,106 @@
       "out": "dc5a229eb8ced6099c4911fc942b0537df6ee287a911d97ec816c52aa6f65078",
       "src": "f3322b552ef1bcb8db0b9a0e749fd0cc38cfe2a87eeaada1b211e224fe4c299b"
     },
+    "shell.desktop.back": {
+      "by": "ai",
+      "out": "548611ce58f71a173404d9cfc99816457f97ad25b814310374f5c3f096546ee8",
+      "src": "76900f1bfd16c8d4dd3d25e6f46638d7165aee23883ccea6bfe071c514421769"
+    },
+    "shell.desktop.docs": {
+      "by": "ai",
+      "out": "3bbe0fcddc610c0e6da2faaec1b2c2a7dc080055b566cd4257911c03d63a7a07",
+      "src": "ccfd622a8605f8c0954306dcb5e9bb0dc62ad353d0320b0fa4eaf004bb2d196d"
+    },
+    "shell.desktop.edit": {
+      "by": "ai",
+      "out": "84e45ee7341134db76d539d9ea4806d7ef7c23f846c73063848335a3f481c6bd",
+      "src": "464c4ffd019e1e9691dcf0537c797353ef2b1c1d4833d3d463e5b74ae4547344"
+    },
+    "shell.desktop.file": {
+      "by": "ai",
+      "out": "852fe31379e8d1cdb2d1400560afa8295dfcd7a7de6c8cdf2a355ca4f79a89e7",
+      "src": "50009ce1da4d15e1c4a04024df691eed5f0d598e2c4c67092f205366d0adf99e"
+    },
+    "shell.desktop.forward": {
+      "by": "ai",
+      "out": "2c8c6ae1272e3689f2136b561a21b1b1c31222baa73f029fb44a4e20db95b701",
+      "src": "f1c65e14817efef2b77973a4f63446a7d462cd2636bbe721207107b7d126a001"
+    },
+    "shell.desktop.help": {
+      "by": "ai",
+      "out": "95472f650a2b647ff8fa66450c77b281ac2846cbe9d8df6354cbcd8c5e589455",
+      "src": "b79cac926e0b2e347e72cc91d5174037c9e17ae7733fd7bdb570f71b10cd7bfc"
+    },
+    "shell.desktop.moveButton": {
+      "by": "ai",
+      "out": "c3a069e35c2e95c913b6dd0260aee275a101282769c88e33beab20c613164422",
+      "src": "830a1041dac7dbddcb11826d95557c3200ccce9a0119a288e1967321536d6566"
+    },
+    "shell.desktop.moveText": {
+      "by": "ai",
+      "out": "ffa2d5633020731b066c3ff8273a4fff2f2375ad9b5e5073cf04cdac270acbd0",
+      "src": "893aa7239b65cb729cc5db33fd9773b6ec4556790479b7156c0d105fba138199"
+    },
+    "shell.desktop.moveTitle": {
+      "by": "ai",
+      "out": "76d63d0b75da9d13adeeff8cb678d76a1ce69b6bc3be9ea0b4b0a66cfa33eba4",
+      "src": "7e92a0461050db18d77829b90a3be4bd5d1a54cc579da609a60c58bd1823b482"
+    },
+    "shell.desktop.notNow": {
+      "by": "ai",
+      "out": "29e16bd336521c52d99eb59413fb920e7a9ae6967085181101e6ca2c02cc0869",
+      "src": "a0e63d7c7125d29af84d6919af5550529be77c327324940c98c4b2cb13a99c8c"
+    },
+    "shell.desktop.open": {
+      "by": "ai",
+      "out": "c0e57efef7a9d1cfceecb93ad1907ae0e721882fb2295efdb145605432c583d1",
+      "src": "f07b9c3288afc97c51f3e014bcc83f931bfe28f3a6028a2c2bcc3c8dbdd9f900"
+    },
+    "shell.desktop.openAgain": {
+      "by": "ai",
+      "out": "b89d03e05770e56c0db411aeb6f8405cad09e620baf52cf6efae32ce0d120977",
+      "src": "640ed84a5faf7040a001c4093fe109f23a82c6a56088f6be16fb133184ecdaea"
+    },
+    "shell.desktop.openHere": {
+      "by": "ai",
+      "out": "733fe9353b67e337d808ea25950b87f9ffd01c6a11632e6b26c2f63ee9b1448f",
+      "src": "7cc8729d3cd5b7a855b94f55d2ff5ab5837a3357575ab6c532ad4f24bac7f4ad"
+    },
+    "shell.desktop.openedText": {
+      "by": "ai",
+      "out": "9bc09b85bc2bcf4557b284c2e45478c7ed7be8607d61b172d280f24a1855c926",
+      "src": "bc609bca4877b020db1a09c9b8ac0de6c9633992be94a42cbbc55491d3c8c133"
+    },
+    "shell.desktop.openedTitle": {
+      "by": "ai",
+      "out": "58ea4d97f0cac70dccbf5e89d10a972fce7cee29b7e2eb97b0272d8dc9a2fb4b",
+      "src": "c0e9a7a2a8f64d20d45b6c122cdbe7c5d1906256044326cf2fa9e7c0fb808a26"
+    },
+    "shell.desktop.quit": {
+      "by": "ai",
+      "out": "0b2860f6ff597e573553ef791ee980cd0b50a780391d5407d3f836d100a3a243",
+      "src": "7da76d055791d1bc8b6b78df480701047c35c7522c6bfb0254a6b9db05d17037"
+    },
+    "shell.desktop.reload": {
+      "by": "ai",
+      "out": "55786148a69b44ee0a7a1aa3a229aa97e1e71b4cf8972857933f052c50c1bd73",
+      "src": "bdc090ec61e3fcfc65f469951dfe00f3f2ecfc6003c44deac8e05b7237092de6"
+    },
+    "shell.desktop.settings": {
+      "by": "ai",
+      "out": "f5750a5d7231e1f74f898c956d7d29749a7a893174ef81349d42dd785dcac7a1",
+      "src": "74a883a037bc227f91891ab654a753d3a99f31ab06ae5b5d2b6e594a692b41f8"
+    },
+    "shell.desktop.view": {
+      "by": "ai",
+      "out": "1da7a3b4eea2f86e3d8f5970042197338aa903ce46aeb349b27723bf7cc472d2",
+      "src": "dcc839a4015c4b7dd9db959a8f757833b8adb92462a751b973386e453c6d58a3"
+    },
+    "shell.desktop.window": {
+      "by": "ai",
+      "out": "22c9783f5077bb8db7af2cb5f2a669cb2ae906d3160b30bed46f72479fa9f4be",
+      "src": "19734a1b58cabc22cae1f88493289ee94f40ff2b350f7f1b9f7011ea84096916"
+    },
     "shell.disabledWorkspace.bar": {
       "by": "ai",
       "out": "f81df5b0758d05f971c9f1215d94cb0021b505e5b1e17c6f130bc61778b5c6a4",
@@ -39389,6 +39509,11 @@
       "by": "ai",
       "out": "475272e55948904379c6c82cf543d3af3d7c54f46c59420c0fc574e7e16760a6",
       "src": "8e22de7fdda5c257ff6ff2050f34596fcc517649ddd592d517b840778a95eea2"
+    },
+    "shell.tabbar.menu": {
+      "by": "ai",
+      "out": "a314bd0b56a3158ca808014aa64343289582b8a9f599b9e9be83dd33912c1e91",
+      "src": "99af6606ff9d6cd5154d4d4e9c21e325086d3e904677cdb41d363c8a3480f862"
     },
     "shell.termsUpdate.accept": {
       "by": "ai",
@@ -42422,6 +42547,26 @@
       "out": "17e08f1db7bf76bd38b7787f8cc50365b41e98178bba0477ad47a67dddaf3fc6",
       "src": "a2e20a33570001ae083b4667b54c433a7246897eba226b258a680cf46089c0b0"
     },
+    "account.desktopApp.openAtLogin": {
+      "by": "ai",
+      "out": "dee09d3236d1156060b62eb112d68b0a1b7508659d5548e727adb841cf000b92",
+      "src": "ef0b3cdd1c6bc7035fdbf940ad51b7bdba5c26b4ffeed0bb62ecf61929bacd47"
+    },
+    "account.desktopApp.openAtLoginDescription": {
+      "by": "ai",
+      "out": "e6cad7efdab2378945f7cad9a1a17093aa05dbff0204ce003565331f351fcc84",
+      "src": "b14fd36344cc096e45d364e80563d3b82e43c4965ed6690189e55108c034d92a"
+    },
+    "account.desktopLinks.description": {
+      "by": "ai",
+      "out": "b0656a5197d20bd620d8430795b9624e96811cee4c349217abd265d8092dbeda",
+      "src": "04c2c709686ff9056fd86353c4a620a170251933bd286a50c7ee866e61e3a4c4"
+    },
+    "account.desktopLinks.title": {
+      "by": "ai",
+      "out": "9190a57186dcf3034a67f135bd62506c333000e3242483fa70ecb001afa6fbeb",
+      "src": "11faa3a4c7d6848449599a3b01371b79a6f2bb811c2d0a5fe0ddc864a897cc66"
+    },
     "account.device.apiClient": {
       "by": "ai",
       "out": "d18a6199ecc3fefc92cb7fc2f58a6a8a5c4255c9da9574712aa7cfb878649206",
@@ -42701,6 +42846,11 @@
       "by": "ai",
       "out": "26e522f434d00b02eb419f92a1cd59159f0ef56b001bacaf10af8e766b0c7acb",
       "src": "123edc58bd0361988d8dae517a8a1670d7b23bbbd2a94ae0d690eb7d5d7debd0"
+    },
+    "account.notify.desktopApp": {
+      "by": "ai",
+      "out": "8211a5f725024f81df078aeadfc11d742793bb3e9a720179d99487fa20f50eeb",
+      "src": "417251ca30edd5109c96bde0615ec450ce6852788d85372d89c1e878a74437bd"
     },
     "account.notify.iosInstall": {
       "by": "ai",
@@ -53092,10 +53242,20 @@
       "out": "b113685110a10baa42904c8d352bdfa9e962c866d5236d6ae49ad7bc12dd73f7",
       "src": "2ad6e9fd9ba962fa484e7fd4a81c7b5d000eabbf69ae7535cc83344cc6899e11"
     },
+    "auth.appSignIn.confirmDesktop": {
+      "by": "ai",
+      "out": "c9092d054cc19dd9ebd41b322f8bda1e0a745452ff94853bf54960065f63331a",
+      "src": "7cb5f8c503e61bea1704c8ad20d696c8fd433bc0661c095dac6120c24aba2be4"
+    },
     "auth.appSignIn.continue": {
       "by": "ai",
       "out": "63e2bbaf1c924391bad24220f9b09f898e1dd6e96af1899449193886c642e496",
       "src": "31fbef162594de01bab0cd525c51f74de7bcb15063029fa1a54b2cf5944c80d8"
+    },
+    "auth.appSignIn.desktopDone": {
+      "by": "ai",
+      "out": "f80233fb54b7121f429ead9e1d78ea02cabf8b25fa886c82b6cf70e0d7bd22c3",
+      "src": "4da4aa2dd34e6b1e51689c00e11ee00444d032f32a5b711408034863d36c62f2"
     },
     "auth.appSignIn.failed": {
       "by": "ai",
@@ -63624,8 +63784,18 @@
     },
     "onboarding.agentSetup.start.claudeCode.otherWay": {
       "by": "ai",
-      "out": "bb8dc02fcadd5c12ce4ba96b2d735bdccfff4f7408a19b1728b8395dc4ec0072",
-      "src": "cb62fd70a4b80703e69ccedf971cfff725eb066d922fee3f11010de4746dab16"
+      "out": "50f90cdf7c6a767967caf0d703deaef5996cfb1047915d63486818ff786aba23",
+      "src": "fa7eb53e24f68c6f82e0bdf082e9e2df6b31d8314a402617c19ef93ef2c4d313"
+    },
+    "onboarding.agentSetup.start.claudeCode.paste": {
+      "by": "ai",
+      "out": "55fabb9a6c8afc5be87c5a9c1e79db77193bc3a2d5d23ffd9248c21d5351b910",
+      "src": "86c61f0f01d17071b7c1947a1cacddc532e3add508d0f63f8ff7da7a056dd85b"
+    },
+    "onboarding.agentSetup.start.claudeCode.runCommand": {
+      "by": "ai",
+      "out": "449ca84d59e1e3168a7537bc3d3e05565fbb64adf64ecbd907c2aa3005c17dad",
+      "src": "361344cfeca59b0b2b15e01c6ae9b603ab324222761be0ca0881cadeed9c5cea"
     },
     "onboarding.agentSetup.start.copilot.addServer": {
       "by": "ai",
@@ -63669,8 +63839,8 @@
     },
     "onboarding.agentSetup.start.gemini.runCommand": {
       "by": "ai",
-      "out": "94e84a820cb14f74fb40e1577288df8dfdbe96d46454e3c1c0fee29c0543f975",
-      "src": "87742a290e0c035893f0ad9d0a1491bb286ec347ff8c55970f2cd8fc4a0c424c"
+      "out": "022675a990dc4eb8096836ddf84aafc7198e5acca21275f84ceb6dd5d8175f96",
+      "src": "5ba80833e010416a97d72ad376994207a9ed73927cee616660f8549c409ec0ab"
     },
     "onboarding.agentSetup.start.gemini.web": {
       "by": "ai",
@@ -63689,8 +63859,8 @@
     },
     "onboarding.agentSetup.start.runCommand": {
       "by": "ai",
-      "out": "3d85e391d1f51425b382311ee65969429c30bcf3335568e2d17b1bf48332d639",
-      "src": "730597836b45e52d077072ef376e729c7bead741bd7b0739941d7441c2ef9eba"
+      "out": "045205f70476d55fd4cdf23f1c882fbce9c12f29c70412398bed7f94c61ef4ff",
+      "src": "e6808008a5671aa0f59ec76f2e609ed13cd612974f9dd1bc21211509a6a696a0"
     },
     "onboarding.agentSetup.step.callNow": {
       "by": "ai",
@@ -68692,31 +68862,6 @@
       "out": "7ab1f4e7f278225c69aa76d5bb360407b40e082c8a9ea3ae6c103bd200910cf6",
       "src": "6f7230bf8e4228e42c10c1285652ebf93f2b066651cc1a82d608897b64f62c2b"
     },
-    "server.setupAgent.command.changeAssistant": {
-      "by": "ai",
-      "out": "bfab6c8d9914a1d45a6dbfbc2ff04ce4a9bce647099053dfcdd702cb1ec1b512",
-      "src": "5d84d1ae7b89b31092e0907f347037f756c1f3ead5e743015735ec7fdde096cf"
-    },
-    "server.setupAgent.command.changeWorkspace": {
-      "by": "ai",
-      "out": "9fb7f69ae9c9c5a0a8bca31866f63886fcff7698438fcd91401ee27bb6aa4910",
-      "src": "279df6d52c9b1492802f640f4d9a51dfcfca23a0d944e19dcb9b09156f978f61"
-    },
-    "server.setupAgent.command.install": {
-      "by": "ai",
-      "out": "2c0582c7c03be3827b82bb34cc2a24281706435dd45f73ab9953b1ea0c5392ca",
-      "src": "99539935767bfd863e9b37a12e9e06815e5ac931554ea09fdeefff11e6457367"
-    },
-    "server.setupAgent.command.installEdit": {
-      "by": "human",
-      "out": "60fdf72e149299ba321968d36110fa3e0f335f1d1b7409612c2abf8d7c75a490",
-      "src": "57b83170a8a52e7806e285eb150bffec59ef8a313363d7b591758ba4869ad0d7"
-    },
-    "server.setupAgent.command.workspace": {
-      "by": "ai",
-      "out": "304f6aa3f1c2f7c3b9ce4e364648ccbc02010b305ebbbec7733feda18ace6b02",
-      "src": "3ba61a3043f40ae15147d9f5cd33cb22ae1b14c6b0515fb9e86eeca5b656d25e"
-    },
     "server.setupAgent.countryNotServed": {
       "by": "ai",
       "out": "d08f847c2244b6bf25dd023034d4db46db22ec607d181775df1f52cfe6c24368",
@@ -68836,11 +68981,6 @@
       "by": "ai",
       "out": "e0e9d0b6990df0e9ee7d9abdd0b4968be4ebb135fbfaeacf84d5183280e49f7b",
       "src": "408380cc60c257540a98584da3f2d62651d5c2670b029798cd7f47b366db729f"
-    },
-    "server.setupAgent.partner.command": {
-      "by": "ai",
-      "out": "b8c724ed57daf126a9ed1fe770695c7e69bcbaf9f93e0296e71e90c7f2a7a19a",
-      "src": "b1d439d3553e855561ee053b2a77b92f7c066cd54c5fb51d1d45652218410573"
     },
     "server.setupAgent.partner.companyHow": {
       "by": "ai",
@@ -69027,15 +69167,20 @@
       "out": "95f7ad10a4c89eab17283fa6733911a9a2d9f4ae89017603c60feebcae1c9c28",
       "src": "e716c536a40a032bbb1c4a944165f540795a23e971570e14667a18f21b310fdc"
     },
-    "server.setupAgent.prompt.toolsServer": {
+    "server.setupAgent.prompt.toolsHttp": {
       "by": "ai",
-      "out": "6da6301ae3873018906235f62a141a11c108778c6309627d3233907146803f8c",
-      "src": "37b6171d1755c4d85325cd72a3a0de09024e52ed922da2353811365f5412facb"
+      "out": "c2d0b910072cf32bc296e011fcfaba144a3053dd8d5f315fe68445dd4b965c3b",
+      "src": "2bb08f254ad29559c806e901ed61980a2e6c93d200ee186f0a1591160524847f"
     },
     "server.setupAgent.prompt.workspace": {
       "by": "ai",
       "out": "e1b4d92a07d680502a79a7c0bc066ff2fdfae4fdcdf64c3ce8110851835cb4fa",
       "src": "6016234e9afd43edad6b960e708f864130937d32c797dbdbab9d68c1499b8b47"
+    },
+    "server.setupAgent.providersList.details": {
+      "by": "ai",
+      "out": "2258072614f75963959e53e958e54f8d1f7436dc42597135999642dc9052f71a",
+      "src": "e5bc612f73971cf765365dcabe54ffc6ee7b20c6a6dbcb4c84a648a75317e80a"
     },
     "server.setupAgent.report.anAgent": {
       "by": "ai",
@@ -80077,6 +80222,106 @@
       "out": "d9e406f0dbb8876f9976a28a470dcee091c1cadc20a755ef6c3d7f90be1b3cf8",
       "src": "f3322b552ef1bcb8db0b9a0e749fd0cc38cfe2a87eeaada1b211e224fe4c299b"
     },
+    "shell.desktop.back": {
+      "by": "ai",
+      "out": "f9618693ab0e05f9bd60a900dbf997964c56e815b35b7278b6afc4c372aea511",
+      "src": "76900f1bfd16c8d4dd3d25e6f46638d7165aee23883ccea6bfe071c514421769"
+    },
+    "shell.desktop.docs": {
+      "by": "ai",
+      "out": "08e0812488c64ee6f713b6c84ca7fabe5c28a66b93aee45c497a0ee670778583",
+      "src": "ccfd622a8605f8c0954306dcb5e9bb0dc62ad353d0320b0fa4eaf004bb2d196d"
+    },
+    "shell.desktop.edit": {
+      "by": "ai",
+      "out": "f162950691763a5d82233f316f392653a9747fad60493aa15e5b1d2f99feadce",
+      "src": "464c4ffd019e1e9691dcf0537c797353ef2b1c1d4833d3d463e5b74ae4547344"
+    },
+    "shell.desktop.file": {
+      "by": "ai",
+      "out": "75d6b4579e1d29eb63434c20563ac1113686a449ae5928f2956a28a61672d440",
+      "src": "50009ce1da4d15e1c4a04024df691eed5f0d598e2c4c67092f205366d0adf99e"
+    },
+    "shell.desktop.forward": {
+      "by": "ai",
+      "out": "fa244127aafb164a54c1a2713a6b5c4759888a582dc1af202a8cfc91ddf77b8f",
+      "src": "f1c65e14817efef2b77973a4f63446a7d462cd2636bbe721207107b7d126a001"
+    },
+    "shell.desktop.help": {
+      "by": "ai",
+      "out": "32b40035b08043ae77b5d89beee418b5b456482d0cf9ce89181c94428c808cfe",
+      "src": "b79cac926e0b2e347e72cc91d5174037c9e17ae7733fd7bdb570f71b10cd7bfc"
+    },
+    "shell.desktop.moveButton": {
+      "by": "ai",
+      "out": "786fc4d53b4e824769a14cf683844ed974e50f12e41c1a6dacc477be6c8f9d4a",
+      "src": "830a1041dac7dbddcb11826d95557c3200ccce9a0119a288e1967321536d6566"
+    },
+    "shell.desktop.moveText": {
+      "by": "ai",
+      "out": "2e8f12cd6e381194a02cfb80afffc49eb7d97f9b470f993ed095ce3198fbe2b2",
+      "src": "893aa7239b65cb729cc5db33fd9773b6ec4556790479b7156c0d105fba138199"
+    },
+    "shell.desktop.moveTitle": {
+      "by": "ai",
+      "out": "dd176f8f992d7fe770c6bcd680600d8c9a34a1908d7c0c280beafab446603254",
+      "src": "7e92a0461050db18d77829b90a3be4bd5d1a54cc579da609a60c58bd1823b482"
+    },
+    "shell.desktop.notNow": {
+      "by": "ai",
+      "out": "6c64e278488d96d735a1dc26aac104ba93ad607c1fb1e289dca785c57c1b5b26",
+      "src": "a0e63d7c7125d29af84d6919af5550529be77c327324940c98c4b2cb13a99c8c"
+    },
+    "shell.desktop.open": {
+      "by": "ai",
+      "out": "f7ebdb9eb87a39b80e83d99c8de0e40353aede1223bc24a0b5a501bbdc0bd13c",
+      "src": "f07b9c3288afc97c51f3e014bcc83f931bfe28f3a6028a2c2bcc3c8dbdd9f900"
+    },
+    "shell.desktop.openAgain": {
+      "by": "ai",
+      "out": "d4561554b57d8769722b6b3fd0bc51771e84db89d6734781d99076196212d478",
+      "src": "640ed84a5faf7040a001c4093fe109f23a82c6a56088f6be16fb133184ecdaea"
+    },
+    "shell.desktop.openHere": {
+      "by": "ai",
+      "out": "8c669dd35e697aadafc3a84836ad7e8e5504035dbeab5a8adbbda861d6f0011c",
+      "src": "7cc8729d3cd5b7a855b94f55d2ff5ab5837a3357575ab6c532ad4f24bac7f4ad"
+    },
+    "shell.desktop.openedText": {
+      "by": "ai",
+      "out": "c1176cd322127d2c69de27c3eb6bc5af559bfcbb56b5fee296aec944c2571970",
+      "src": "bc609bca4877b020db1a09c9b8ac0de6c9633992be94a42cbbc55491d3c8c133"
+    },
+    "shell.desktop.openedTitle": {
+      "by": "ai",
+      "out": "cb2f1b38bf42b0478344551f9046c12ac1f5637bf143595f214726e17b5a35e1",
+      "src": "c0e9a7a2a8f64d20d45b6c122cdbe7c5d1906256044326cf2fa9e7c0fb808a26"
+    },
+    "shell.desktop.quit": {
+      "by": "ai",
+      "out": "136ade3acee92ff53cb9776994bdda034263f9955829c14cce3021915060d9d1",
+      "src": "7da76d055791d1bc8b6b78df480701047c35c7522c6bfb0254a6b9db05d17037"
+    },
+    "shell.desktop.reload": {
+      "by": "ai",
+      "out": "9ce13d192d50a2b1d576e12a262895ec41e3cfcae40816c02ffaf7a296bfb012",
+      "src": "bdc090ec61e3fcfc65f469951dfe00f3f2ecfc6003c44deac8e05b7237092de6"
+    },
+    "shell.desktop.settings": {
+      "by": "ai",
+      "out": "4f2debbbf4fab6c9d57f555345562b9f52fe68723870a7849a0d0b4fde78e0ad",
+      "src": "74a883a037bc227f91891ab654a753d3a99f31ab06ae5b5d2b6e594a692b41f8"
+    },
+    "shell.desktop.view": {
+      "by": "ai",
+      "out": "c702af8c1eadd93c85b03bb1b8c09de4ed9f2eefc13c7f539e3fb4d3fa733b7d",
+      "src": "dcc839a4015c4b7dd9db959a8f757833b8adb92462a751b973386e453c6d58a3"
+    },
+    "shell.desktop.window": {
+      "by": "ai",
+      "out": "09c101d2650e3dba8233c07dd2c2e3f2fc2cf2034ab8aedb674e4c0607960beb",
+      "src": "19734a1b58cabc22cae1f88493289ee94f40ff2b350f7f1b9f7011ea84096916"
+    },
     "shell.disabledWorkspace.bar": {
       "by": "ai",
       "out": "57f37d12768a43b56e11cf8ee9a64f633b5286dc8f109f56ca286133da2fe8d9",
@@ -81336,6 +81581,11 @@
       "by": "ai",
       "out": "8cc47925aa3bd2b529cb5e71c3c53516ec50533cabe4927967f36d93c6f7e079",
       "src": "8e22de7fdda5c257ff6ff2050f34596fcc517649ddd592d517b840778a95eea2"
+    },
+    "shell.tabbar.menu": {
+      "by": "ai",
+      "out": "23fbd830a5c5c09ca20ac2e9038b851338b104405266e8516e49c8524340ce66",
+      "src": "99af6606ff9d6cd5154d4d4e9c21e325086d3e904677cdb41d363c8a3480f862"
     },
     "shell.termsUpdate.accept": {
       "by": "ai",
@@ -84369,6 +84619,26 @@
       "out": "d2d80f8122e67dca7e80f28e37ce53bcaec63e705455d993ce4f6d10a33dcd2b",
       "src": "a2e20a33570001ae083b4667b54c433a7246897eba226b258a680cf46089c0b0"
     },
+    "account.desktopApp.openAtLogin": {
+      "by": "ai",
+      "out": "d94a9dcb0107423bd2727d51245e55b0946a35647094732e374228630910be82",
+      "src": "ef0b3cdd1c6bc7035fdbf940ad51b7bdba5c26b4ffeed0bb62ecf61929bacd47"
+    },
+    "account.desktopApp.openAtLoginDescription": {
+      "by": "ai",
+      "out": "b052cf095aa79c6de8302762ff749dbb39f0b692cfa32bef3699813afe60c6e1",
+      "src": "b14fd36344cc096e45d364e80563d3b82e43c4965ed6690189e55108c034d92a"
+    },
+    "account.desktopLinks.description": {
+      "by": "ai",
+      "out": "dcd6017e1bfcd472472b9f079191deaea59dff066d02fcda8b399637205436bd",
+      "src": "04c2c709686ff9056fd86353c4a620a170251933bd286a50c7ee866e61e3a4c4"
+    },
+    "account.desktopLinks.title": {
+      "by": "ai",
+      "out": "13efe607e399390cce7af277e702127b0ca4d3cb67efaae6d40405203665fc28",
+      "src": "11faa3a4c7d6848449599a3b01371b79a6f2bb811c2d0a5fe0ddc864a897cc66"
+    },
     "account.device.apiClient": {
       "by": "ai",
       "out": "3b3d9c2620cdfc919538567813025bc5a4288fcf80427d58db1a43eac00f5a75",
@@ -84648,6 +84918,11 @@
       "by": "ai",
       "out": "23e0bbcb14156703a6d49d3eaeb739b908d4866606c65fbcb6dbcfd6c6ee34f5",
       "src": "123edc58bd0361988d8dae517a8a1670d7b23bbbd2a94ae0d690eb7d5d7debd0"
+    },
+    "account.notify.desktopApp": {
+      "by": "ai",
+      "out": "7be6f12a34abfd4a657cd20ae4b2755ad5a401f3ddc544f772e3d9114d9184e4",
+      "src": "417251ca30edd5109c96bde0615ec450ce6852788d85372d89c1e878a74437bd"
     },
     "account.notify.iosInstall": {
       "by": "ai",
@@ -95039,10 +95314,20 @@
       "out": "b4ff7f19a7637ab5a2ccd2bc7200d835224e365eb8cdb02f40e8df9d498e6d03",
       "src": "2ad6e9fd9ba962fa484e7fd4a81c7b5d000eabbf69ae7535cc83344cc6899e11"
     },
+    "auth.appSignIn.confirmDesktop": {
+      "by": "ai",
+      "out": "be99a0d4b166d5bd0663333acefbb7380e5081af1ab3ba98130e32e8f72f673b",
+      "src": "7cb5f8c503e61bea1704c8ad20d696c8fd433bc0661c095dac6120c24aba2be4"
+    },
     "auth.appSignIn.continue": {
       "by": "ai",
       "out": "3bc3807f225b2e66992b91a2092dd23b0c1190fdacfd4a2435bc0b7158b7650e",
       "src": "31fbef162594de01bab0cd525c51f74de7bcb15063029fa1a54b2cf5944c80d8"
+    },
+    "auth.appSignIn.desktopDone": {
+      "by": "ai",
+      "out": "4f2be517e748d4f73fa3e218aed3605c167276a31f6a6800524a241072618b85",
+      "src": "4da4aa2dd34e6b1e51689c00e11ee00444d032f32a5b711408034863d36c62f2"
     },
     "auth.appSignIn.failed": {
       "by": "ai",
@@ -105571,8 +105856,18 @@
     },
     "onboarding.agentSetup.start.claudeCode.otherWay": {
       "by": "ai",
-      "out": "150ecf38daf4492344b289af3332ed9bd819447c7d85d04941d105417c68cb00",
-      "src": "cb62fd70a4b80703e69ccedf971cfff725eb066d922fee3f11010de4746dab16"
+      "out": "cb19e357ceb158806eee833769165a5dc14c4f5323f81ac1a2f55b45aa0d9011",
+      "src": "fa7eb53e24f68c6f82e0bdf082e9e2df6b31d8314a402617c19ef93ef2c4d313"
+    },
+    "onboarding.agentSetup.start.claudeCode.paste": {
+      "by": "ai",
+      "out": "b0d0325213f16e723b137f265565367788dcd3f154e130689f42b68cc1f5d4cc",
+      "src": "86c61f0f01d17071b7c1947a1cacddc532e3add508d0f63f8ff7da7a056dd85b"
+    },
+    "onboarding.agentSetup.start.claudeCode.runCommand": {
+      "by": "ai",
+      "out": "ebcb1e20ceaa5f91dec7e46dddd6de0f25be558a124693f887fffb83924f326b",
+      "src": "361344cfeca59b0b2b15e01c6ae9b603ab324222761be0ca0881cadeed9c5cea"
     },
     "onboarding.agentSetup.start.copilot.addServer": {
       "by": "ai",
@@ -105616,8 +105911,8 @@
     },
     "onboarding.agentSetup.start.gemini.runCommand": {
       "by": "ai",
-      "out": "00a822bbb781a3c891aa38ed9942d141a57ac64115ea57a9505bec4c497848a3",
-      "src": "87742a290e0c035893f0ad9d0a1491bb286ec347ff8c55970f2cd8fc4a0c424c"
+      "out": "5ccf794d8c6defa8c77d705e26f72e8b215e1a0e24acad29d35e6b38ca96eca5",
+      "src": "5ba80833e010416a97d72ad376994207a9ed73927cee616660f8549c409ec0ab"
     },
     "onboarding.agentSetup.start.gemini.web": {
       "by": "ai",
@@ -105636,8 +105931,8 @@
     },
     "onboarding.agentSetup.start.runCommand": {
       "by": "ai",
-      "out": "f2d982f8f3a2c54ea207b90dc4c172e718898bfab37bdebfbdcb90cb749f0461",
-      "src": "730597836b45e52d077072ef376e729c7bead741bd7b0739941d7441c2ef9eba"
+      "out": "37bc261c4bd45041aec40e5c32cb1cfd0edeaa9c37006b04adc8a15c1f0482ac",
+      "src": "e6808008a5671aa0f59ec76f2e609ed13cd612974f9dd1bc21211509a6a696a0"
     },
     "onboarding.agentSetup.step.callNow": {
       "by": "ai",
@@ -110639,31 +110934,6 @@
       "out": "6ecb866bf5ed7dd7a5f9dd602fc82af1bb385987ebb255024d0a4db2d30e9adf",
       "src": "6f7230bf8e4228e42c10c1285652ebf93f2b066651cc1a82d608897b64f62c2b"
     },
-    "server.setupAgent.command.changeAssistant": {
-      "by": "ai",
-      "out": "fcaff8857b3aa4ed40dcc60d2aa30efadb6cea9fe0ee6653e5ce66f6183891c3",
-      "src": "5d84d1ae7b89b31092e0907f347037f756c1f3ead5e743015735ec7fdde096cf"
-    },
-    "server.setupAgent.command.changeWorkspace": {
-      "by": "ai",
-      "out": "d87e6fd81f7e0115742ad610441096ef28bbc39dfbee8365639f5a1b302257dc",
-      "src": "279df6d52c9b1492802f640f4d9a51dfcfca23a0d944e19dcb9b09156f978f61"
-    },
-    "server.setupAgent.command.install": {
-      "by": "ai",
-      "out": "4824d725c22e0be30b75ddcadf2a395f613c99d2e4468d377d4b54872ccc708f",
-      "src": "99539935767bfd863e9b37a12e9e06815e5ac931554ea09fdeefff11e6457367"
-    },
-    "server.setupAgent.command.installEdit": {
-      "by": "human",
-      "out": "65d63654ddb07dbbc8643400730ef6fd5ac7ff97db180ea9128167c0077726dc",
-      "src": "57b83170a8a52e7806e285eb150bffec59ef8a313363d7b591758ba4869ad0d7"
-    },
-    "server.setupAgent.command.workspace": {
-      "by": "ai",
-      "out": "39fdb4c0b9a9f0788c4be4d130249024e1f2b7bdca63e779d7004e77d2252013",
-      "src": "3ba61a3043f40ae15147d9f5cd33cb22ae1b14c6b0515fb9e86eeca5b656d25e"
-    },
     "server.setupAgent.countryNotServed": {
       "by": "ai",
       "out": "aba2658dadadc46f8c15abe728db2f079debc2dc8a102862ae9f17bcca97ffdb",
@@ -110783,11 +111053,6 @@
       "by": "ai",
       "out": "cd9ac5d9a3c0321e1eae0c4a5e1950abe8e7a11ef0915827b8d3a956cc6f2f28",
       "src": "408380cc60c257540a98584da3f2d62651d5c2670b029798cd7f47b366db729f"
-    },
-    "server.setupAgent.partner.command": {
-      "by": "ai",
-      "out": "37d51e21e37c9dce43f002482efeeea776965409c8e9afc3fe5cf2cddf7936e1",
-      "src": "b1d439d3553e855561ee053b2a77b92f7c066cd54c5fb51d1d45652218410573"
     },
     "server.setupAgent.partner.companyHow": {
       "by": "ai",
@@ -110974,15 +111239,20 @@
       "out": "bbd0534faa68f11cb39abe9dc95e2c0505c54b58fe74ee9dd9e2095836ff300e",
       "src": "e716c536a40a032bbb1c4a944165f540795a23e971570e14667a18f21b310fdc"
     },
-    "server.setupAgent.prompt.toolsServer": {
+    "server.setupAgent.prompt.toolsHttp": {
       "by": "ai",
-      "out": "8d1173d4b0ddb2c6341c046b17fd3c066a2bd50d10cbd0391ed0d1c5d69e3cbc",
-      "src": "37b6171d1755c4d85325cd72a3a0de09024e52ed922da2353811365f5412facb"
+      "out": "149e81b85575f7fb6103e83c8fb8fa558766dafd5876bd15bffd4013dfce0cf6",
+      "src": "2bb08f254ad29559c806e901ed61980a2e6c93d200ee186f0a1591160524847f"
     },
     "server.setupAgent.prompt.workspace": {
       "by": "ai",
       "out": "9fc3a547b9a9121f00cec83ef0c689c52abfa58b633da2606894bbe89e26073c",
       "src": "6016234e9afd43edad6b960e708f864130937d32c797dbdbab9d68c1499b8b47"
+    },
+    "server.setupAgent.providersList.details": {
+      "by": "ai",
+      "out": "31851fc71ed1c9d82a6d4832328ea985c5e2babfbb0e5bc17b5846236bfd488d",
+      "src": "e5bc612f73971cf765365dcabe54ffc6ee7b20c6a6dbcb4c84a648a75317e80a"
     },
     "server.setupAgent.report.anAgent": {
       "by": "ai",
@@ -122024,6 +122294,106 @@
       "out": "b1618cd90b4bb59388547d693d3efdee7a6a98153bd04cd0da89c34b5c2beeed",
       "src": "f3322b552ef1bcb8db0b9a0e749fd0cc38cfe2a87eeaada1b211e224fe4c299b"
     },
+    "shell.desktop.back": {
+      "by": "ai",
+      "out": "30b0e9a45aba4d1630554cb3ec0f721dea2e9bd4b76e6321b48eb096ac1617fb",
+      "src": "76900f1bfd16c8d4dd3d25e6f46638d7165aee23883ccea6bfe071c514421769"
+    },
+    "shell.desktop.docs": {
+      "by": "ai",
+      "out": "9c57cbc408ffd1d5505bc947eadbabe045169d9d2304fa4228b7f84946d88cc8",
+      "src": "ccfd622a8605f8c0954306dcb5e9bb0dc62ad353d0320b0fa4eaf004bb2d196d"
+    },
+    "shell.desktop.edit": {
+      "by": "ai",
+      "out": "a4944d07071b64572122f681388e3a30e7feeba5bbec733ae6e3dbb10a987058",
+      "src": "464c4ffd019e1e9691dcf0537c797353ef2b1c1d4833d3d463e5b74ae4547344"
+    },
+    "shell.desktop.file": {
+      "by": "ai",
+      "out": "07ceb51d3a38741e46ebb4389e2a891900efcbc7edc6c5745a7ffd135d3961bc",
+      "src": "50009ce1da4d15e1c4a04024df691eed5f0d598e2c4c67092f205366d0adf99e"
+    },
+    "shell.desktop.forward": {
+      "by": "ai",
+      "out": "df2df3bc713a79064b75356c0d00c71fe5f98fbeb5939f60e7d2c69321f6d6db",
+      "src": "f1c65e14817efef2b77973a4f63446a7d462cd2636bbe721207107b7d126a001"
+    },
+    "shell.desktop.help": {
+      "by": "ai",
+      "out": "2e3054e12ff491c6dc7d83e571a2cb03514d85981d19bd4be5f0a8aa91348144",
+      "src": "b79cac926e0b2e347e72cc91d5174037c9e17ae7733fd7bdb570f71b10cd7bfc"
+    },
+    "shell.desktop.moveButton": {
+      "by": "ai",
+      "out": "03101e998cb00d6d4dab8dee16ca7abc03a34c56b1e0a87c49175bad4178dbfd",
+      "src": "830a1041dac7dbddcb11826d95557c3200ccce9a0119a288e1967321536d6566"
+    },
+    "shell.desktop.moveText": {
+      "by": "ai",
+      "out": "33aa7ecb9d5d728ef313723bc6453826aa852838c96b16975f23ebed0a4f642d",
+      "src": "893aa7239b65cb729cc5db33fd9773b6ec4556790479b7156c0d105fba138199"
+    },
+    "shell.desktop.moveTitle": {
+      "by": "ai",
+      "out": "103ad83c70debd77eff7028e04306613df44dcbd11adc6f4b134ebc122433132",
+      "src": "7e92a0461050db18d77829b90a3be4bd5d1a54cc579da609a60c58bd1823b482"
+    },
+    "shell.desktop.notNow": {
+      "by": "ai",
+      "out": "66e938aa9d8f6db57eea4f0622431c0bd64b16c0c1102b5de323f41f06218b0d",
+      "src": "a0e63d7c7125d29af84d6919af5550529be77c327324940c98c4b2cb13a99c8c"
+    },
+    "shell.desktop.open": {
+      "by": "ai",
+      "out": "3c69e9478d092ee2d734c7778f0cce3eaa2d018a7b3912d2e4ae440276f75793",
+      "src": "f07b9c3288afc97c51f3e014bcc83f931bfe28f3a6028a2c2bcc3c8dbdd9f900"
+    },
+    "shell.desktop.openAgain": {
+      "by": "ai",
+      "out": "3aef382c946a0eed5279c8e93ca1a2241941742f8d29107ab0bb034e1f5f013e",
+      "src": "640ed84a5faf7040a001c4093fe109f23a82c6a56088f6be16fb133184ecdaea"
+    },
+    "shell.desktop.openHere": {
+      "by": "ai",
+      "out": "3682d29b767bcee101fc7d38d242ac7ff6908b4a054fb566222deb0d5295eda3",
+      "src": "7cc8729d3cd5b7a855b94f55d2ff5ab5837a3357575ab6c532ad4f24bac7f4ad"
+    },
+    "shell.desktop.openedText": {
+      "by": "ai",
+      "out": "dfbeb11f650e628454f98ae526b8673ab2a995829e9b7f7b5b2e10bb91f03564",
+      "src": "bc609bca4877b020db1a09c9b8ac0de6c9633992be94a42cbbc55491d3c8c133"
+    },
+    "shell.desktop.openedTitle": {
+      "by": "ai",
+      "out": "9b059fca1b8de306db33cba38b59098a0569c14a0f90233aff103765419c6012",
+      "src": "c0e9a7a2a8f64d20d45b6c122cdbe7c5d1906256044326cf2fa9e7c0fb808a26"
+    },
+    "shell.desktop.quit": {
+      "by": "ai",
+      "out": "94ecb21e77bd0627164aa80e5d14ffed4c80aa1a56a8175cf08d5adc936ce628",
+      "src": "7da76d055791d1bc8b6b78df480701047c35c7522c6bfb0254a6b9db05d17037"
+    },
+    "shell.desktop.reload": {
+      "by": "ai",
+      "out": "d7d646faaecb54e87491dc29758fc371643595097cbeae39ecfc6c3d87857ff9",
+      "src": "bdc090ec61e3fcfc65f469951dfe00f3f2ecfc6003c44deac8e05b7237092de6"
+    },
+    "shell.desktop.settings": {
+      "by": "ai",
+      "out": "4ed117e09c53c08acb70f70d7652db0cc3ed1022d5522af186876c736dce3a35",
+      "src": "74a883a037bc227f91891ab654a753d3a99f31ab06ae5b5d2b6e594a692b41f8"
+    },
+    "shell.desktop.view": {
+      "by": "ai",
+      "out": "9e8bf4c5c3cb0c6b7343ff1b0c16b929556ca7cd6d9abb6ad868c86328f878be",
+      "src": "dcc839a4015c4b7dd9db959a8f757833b8adb92462a751b973386e453c6d58a3"
+    },
+    "shell.desktop.window": {
+      "by": "ai",
+      "out": "d77e51438d0ebac441889757e026c88a78a6ce9482e29cd52ba2eaa9a9959ec3",
+      "src": "19734a1b58cabc22cae1f88493289ee94f40ff2b350f7f1b9f7011ea84096916"
+    },
     "shell.disabledWorkspace.bar": {
       "by": "ai",
       "out": "a21809c440c85c6ef83c8b8c666cc7af96f01a9e3e496f24da12bbc1096a2a42",
@@ -123283,6 +123653,11 @@
       "by": "ai",
       "out": "cd833d60db0b89ef055ab8f52006581dc41f752ab7c83ebe6d1326c6703137e2",
       "src": "8e22de7fdda5c257ff6ff2050f34596fcc517649ddd592d517b840778a95eea2"
+    },
+    "shell.tabbar.menu": {
+      "by": "ai",
+      "out": "99af6606ff9d6cd5154d4d4e9c21e325086d3e904677cdb41d363c8a3480f862",
+      "src": "99af6606ff9d6cd5154d4d4e9c21e325086d3e904677cdb41d363c8a3480f862"
     },
     "shell.termsUpdate.accept": {
       "by": "ai",
@@ -126316,6 +126691,26 @@
       "out": "45cab102571833b825fc066a64db18ae0fa99b0e90eac73148deee18b967cd66",
       "src": "a2e20a33570001ae083b4667b54c433a7246897eba226b258a680cf46089c0b0"
     },
+    "account.desktopApp.openAtLogin": {
+      "by": "ai",
+      "out": "42ff1836ecfa8ea2eb2491c017258fbbadf9bd5059aab7f3dfc04987a19d82d5",
+      "src": "ef0b3cdd1c6bc7035fdbf940ad51b7bdba5c26b4ffeed0bb62ecf61929bacd47"
+    },
+    "account.desktopApp.openAtLoginDescription": {
+      "by": "ai",
+      "out": "a950ec181cf54b6ab9dcacd15a2972eb19a694368df6369a9a9b853728d2cf02",
+      "src": "b14fd36344cc096e45d364e80563d3b82e43c4965ed6690189e55108c034d92a"
+    },
+    "account.desktopLinks.description": {
+      "by": "ai",
+      "out": "b70e7101ea8046f81383737f53c8f945bdea9d820b72e97c2667b2e16c803d07",
+      "src": "04c2c709686ff9056fd86353c4a620a170251933bd286a50c7ee866e61e3a4c4"
+    },
+    "account.desktopLinks.title": {
+      "by": "ai",
+      "out": "6255ae37e60b5fd6a7bfa474e6710bb8a1ceba675594f4e25fdda09196e44543",
+      "src": "11faa3a4c7d6848449599a3b01371b79a6f2bb811c2d0a5fe0ddc864a897cc66"
+    },
     "account.device.apiClient": {
       "by": "ai",
       "out": "25c3b5fc506f9497baa5f40c87285ead8e21fb70c91d7bb6aba965e5ca5f5efd",
@@ -126595,6 +126990,11 @@
       "by": "ai",
       "out": "8ef4eae30baeef82b38af2311ab5cfae94d54cc41f23da34d2e6563de6368db4",
       "src": "123edc58bd0361988d8dae517a8a1670d7b23bbbd2a94ae0d690eb7d5d7debd0"
+    },
+    "account.notify.desktopApp": {
+      "by": "ai",
+      "out": "7f4b8156e0d34f442bc30334ada8ac298e332e7efb0a178a58ab0f9169066f41",
+      "src": "417251ca30edd5109c96bde0615ec450ce6852788d85372d89c1e878a74437bd"
     },
     "account.notify.iosInstall": {
       "by": "ai",
@@ -136986,10 +137386,20 @@
       "out": "b359dd71dc11e102c035192ce7de94c23631b8474a6f5d85a759b9a799cd0de9",
       "src": "2ad6e9fd9ba962fa484e7fd4a81c7b5d000eabbf69ae7535cc83344cc6899e11"
     },
+    "auth.appSignIn.confirmDesktop": {
+      "by": "ai",
+      "out": "0dcf0ae47f1957e214527a1d20d130e89c50467c20cb4ef89eeaa2d83c35d135",
+      "src": "7cb5f8c503e61bea1704c8ad20d696c8fd433bc0661c095dac6120c24aba2be4"
+    },
     "auth.appSignIn.continue": {
       "by": "ai",
       "out": "f751bed20659715f064a65b955b2b525fffcb31f6f54ca3e7b4c312004566803",
       "src": "31fbef162594de01bab0cd525c51f74de7bcb15063029fa1a54b2cf5944c80d8"
+    },
+    "auth.appSignIn.desktopDone": {
+      "by": "ai",
+      "out": "d884d88df26df72db1f82f740205be463b5fceca192a51166d63c0ccaf902ac8",
+      "src": "4da4aa2dd34e6b1e51689c00e11ee00444d032f32a5b711408034863d36c62f2"
     },
     "auth.appSignIn.failed": {
       "by": "ai",
@@ -147518,8 +147928,18 @@
     },
     "onboarding.agentSetup.start.claudeCode.otherWay": {
       "by": "ai",
-      "out": "6094065ab70fee7293430d5d3dd4b5f79b01c4bd024fe46e631f17743449b847",
-      "src": "cb62fd70a4b80703e69ccedf971cfff725eb066d922fee3f11010de4746dab16"
+      "out": "d60ecf26d3f3a4b72fe63ebce70595f5bd38d687d3dfac0ade2b487870c23e8f",
+      "src": "fa7eb53e24f68c6f82e0bdf082e9e2df6b31d8314a402617c19ef93ef2c4d313"
+    },
+    "onboarding.agentSetup.start.claudeCode.paste": {
+      "by": "ai",
+      "out": "f74c7e5b7708d5e5427777c256b28ea05f49378912a8eb3827118bcdc478d199",
+      "src": "86c61f0f01d17071b7c1947a1cacddc532e3add508d0f63f8ff7da7a056dd85b"
+    },
+    "onboarding.agentSetup.start.claudeCode.runCommand": {
+      "by": "ai",
+      "out": "d8920eeb3816aa9baf9ad832366fdc198d0b4476029a27cc7fd408d2e19c2c6c",
+      "src": "361344cfeca59b0b2b15e01c6ae9b603ab324222761be0ca0881cadeed9c5cea"
     },
     "onboarding.agentSetup.start.copilot.addServer": {
       "by": "ai",
@@ -147563,8 +147983,8 @@
     },
     "onboarding.agentSetup.start.gemini.runCommand": {
       "by": "ai",
-      "out": "644e57bd222adacdec8b798990ca6553121a2536e1b5bf2ab72b23cd0f458ede",
-      "src": "87742a290e0c035893f0ad9d0a1491bb286ec347ff8c55970f2cd8fc4a0c424c"
+      "out": "6495aeec8e4785cd3d205d4f33c7f9986bcd29d3ec451b17639a4f4af0aebbd0",
+      "src": "5ba80833e010416a97d72ad376994207a9ed73927cee616660f8549c409ec0ab"
     },
     "onboarding.agentSetup.start.gemini.web": {
       "by": "ai",
@@ -147583,8 +148003,8 @@
     },
     "onboarding.agentSetup.start.runCommand": {
       "by": "ai",
-      "out": "d61ec0dbe5c3829229bd0b0e904401b7f810676f746bfb99e7b870453515849b",
-      "src": "730597836b45e52d077072ef376e729c7bead741bd7b0739941d7441c2ef9eba"
+      "out": "358fd88dd3547ecf83542226297415b8d65d3824c5db1197b7b5f5a291178ffa",
+      "src": "e6808008a5671aa0f59ec76f2e609ed13cd612974f9dd1bc21211509a6a696a0"
     },
     "onboarding.agentSetup.step.callNow": {
       "by": "ai",
@@ -152586,31 +153006,6 @@
       "out": "eb3f6fd668f126655986684d57600010ea959445b62b3c65c6604fe1e80a985b",
       "src": "6f7230bf8e4228e42c10c1285652ebf93f2b066651cc1a82d608897b64f62c2b"
     },
-    "server.setupAgent.command.changeAssistant": {
-      "by": "ai",
-      "out": "d9e51e61e2a16679a8230bd778e204b41c78ddf757c815a7742641ec4e236b43",
-      "src": "5d84d1ae7b89b31092e0907f347037f756c1f3ead5e743015735ec7fdde096cf"
-    },
-    "server.setupAgent.command.changeWorkspace": {
-      "by": "ai",
-      "out": "44d485bb849c8546b499b3fee9e7fa10e5518feb400684e62853020bbd673482",
-      "src": "279df6d52c9b1492802f640f4d9a51dfcfca23a0d944e19dcb9b09156f978f61"
-    },
-    "server.setupAgent.command.install": {
-      "by": "ai",
-      "out": "fa54a68956153a87abe6822d483d537172894e9312ea89a18ff5a04ddcef36ad",
-      "src": "99539935767bfd863e9b37a12e9e06815e5ac931554ea09fdeefff11e6457367"
-    },
-    "server.setupAgent.command.installEdit": {
-      "by": "human",
-      "out": "4310da6904fe42cd8e9afd1f6789364edf1cc0ee80bd91b5a73ba637c8f011c1",
-      "src": "57b83170a8a52e7806e285eb150bffec59ef8a313363d7b591758ba4869ad0d7"
-    },
-    "server.setupAgent.command.workspace": {
-      "by": "ai",
-      "out": "6bd96ba90e040b02ec4f5e8f6061a3f36712305d31d4d6c2d08fd64a71d438f8",
-      "src": "3ba61a3043f40ae15147d9f5cd33cb22ae1b14c6b0515fb9e86eeca5b656d25e"
-    },
     "server.setupAgent.countryNotServed": {
       "by": "ai",
       "out": "839a13c200299538ddd017219d628078cac08b04fcd95c87e4e2836b2745e9e0",
@@ -152730,11 +153125,6 @@
       "by": "ai",
       "out": "0b97f2a778000f89eec33ddbc98fc8fdf7e8fbcf3994d1989157336752c50abf",
       "src": "408380cc60c257540a98584da3f2d62651d5c2670b029798cd7f47b366db729f"
-    },
-    "server.setupAgent.partner.command": {
-      "by": "ai",
-      "out": "731cb9b46df9b5f5ef5c6d0ea34048fe0a732eb88549f2718be97ca188adbcda",
-      "src": "b1d439d3553e855561ee053b2a77b92f7c066cd54c5fb51d1d45652218410573"
     },
     "server.setupAgent.partner.companyHow": {
       "by": "ai",
@@ -152921,15 +153311,20 @@
       "out": "7af4b4c906c93e1b626e5344c5fa4ecbe0983fad7465b882ceb3be5a8f36f173",
       "src": "e716c536a40a032bbb1c4a944165f540795a23e971570e14667a18f21b310fdc"
     },
-    "server.setupAgent.prompt.toolsServer": {
+    "server.setupAgent.prompt.toolsHttp": {
       "by": "ai",
-      "out": "8012b99793b866fcc2c63e0af1a9622cc777e2a9e95016f80622f554b271690e",
-      "src": "37b6171d1755c4d85325cd72a3a0de09024e52ed922da2353811365f5412facb"
+      "out": "d5681ca6be1e6fad641bf80df8319ce7018a1a4bcab7fee5f64be6c17b00b536",
+      "src": "2bb08f254ad29559c806e901ed61980a2e6c93d200ee186f0a1591160524847f"
     },
     "server.setupAgent.prompt.workspace": {
       "by": "ai",
       "out": "dac4b692679cb912d61e55a66ca4ce91b80f9f5604eab3acd8ee1f944382b576",
       "src": "6016234e9afd43edad6b960e708f864130937d32c797dbdbab9d68c1499b8b47"
+    },
+    "server.setupAgent.providersList.details": {
+      "by": "ai",
+      "out": "d1450efd50e40fe8df50e9258152c376e0dd0385c71272928f2aba527ff46a67",
+      "src": "e5bc612f73971cf765365dcabe54ffc6ee7b20c6a6dbcb4c84a648a75317e80a"
     },
     "server.setupAgent.report.anAgent": {
       "by": "ai",
@@ -163971,6 +164366,106 @@
       "out": "6c496c51fffe15da0a91cbb693fb8c110a79cb6eba136c9c3e0e2dcc9490d666",
       "src": "f3322b552ef1bcb8db0b9a0e749fd0cc38cfe2a87eeaada1b211e224fe4c299b"
     },
+    "shell.desktop.back": {
+      "by": "ai",
+      "out": "8fc7f899161b2076651a211a123ccbad0f7ad032c023f59aa3ffd06983e887b8",
+      "src": "76900f1bfd16c8d4dd3d25e6f46638d7165aee23883ccea6bfe071c514421769"
+    },
+    "shell.desktop.docs": {
+      "by": "ai",
+      "out": "2f9ead4e3e319824a05c89e48b1cff0ccf400b004ec889ffb6d1ca04259d72f6",
+      "src": "ccfd622a8605f8c0954306dcb5e9bb0dc62ad353d0320b0fa4eaf004bb2d196d"
+    },
+    "shell.desktop.edit": {
+      "by": "ai",
+      "out": "11f9049ddab593adbbeccbad6d070f959cb4d60f41351acce2a9ead4281028b8",
+      "src": "464c4ffd019e1e9691dcf0537c797353ef2b1c1d4833d3d463e5b74ae4547344"
+    },
+    "shell.desktop.file": {
+      "by": "ai",
+      "out": "2b39ec3da17eef3982b84bc544c1ee0010438b9f7480914d7382fad80c8504d1",
+      "src": "50009ce1da4d15e1c4a04024df691eed5f0d598e2c4c67092f205366d0adf99e"
+    },
+    "shell.desktop.forward": {
+      "by": "ai",
+      "out": "75fca1d94916da77a01bb77be41a772585ea36d3ce59a62c85a3029513f14e01",
+      "src": "f1c65e14817efef2b77973a4f63446a7d462cd2636bbe721207107b7d126a001"
+    },
+    "shell.desktop.help": {
+      "by": "ai",
+      "out": "30672835496bc40946ae5ba5662ad70f4b557fdf2a2f9d529aa4ff56e725b9f2",
+      "src": "b79cac926e0b2e347e72cc91d5174037c9e17ae7733fd7bdb570f71b10cd7bfc"
+    },
+    "shell.desktop.moveButton": {
+      "by": "ai",
+      "out": "129bbadaf321613a243a360e1ffa24f6621d37febb770bbf978f79796bfbfc22",
+      "src": "830a1041dac7dbddcb11826d95557c3200ccce9a0119a288e1967321536d6566"
+    },
+    "shell.desktop.moveText": {
+      "by": "ai",
+      "out": "84d73434a5cef4398d7de78bf548e7c6d17a453481dc0ea116ca27f578576b16",
+      "src": "893aa7239b65cb729cc5db33fd9773b6ec4556790479b7156c0d105fba138199"
+    },
+    "shell.desktop.moveTitle": {
+      "by": "ai",
+      "out": "369b0ea878d9ffffc1683d89480c29e2e8791d01afa95a981f55fc0dd0125d9e",
+      "src": "7e92a0461050db18d77829b90a3be4bd5d1a54cc579da609a60c58bd1823b482"
+    },
+    "shell.desktop.notNow": {
+      "by": "ai",
+      "out": "184c1a3ae90a8bf6651c13795fe3e2131bbb82199cbd81a2d1d3d818d7f86732",
+      "src": "a0e63d7c7125d29af84d6919af5550529be77c327324940c98c4b2cb13a99c8c"
+    },
+    "shell.desktop.open": {
+      "by": "ai",
+      "out": "becb2d650f46b49c166201a24ff93b50767906cac6201f67524023141f6156f8",
+      "src": "f07b9c3288afc97c51f3e014bcc83f931bfe28f3a6028a2c2bcc3c8dbdd9f900"
+    },
+    "shell.desktop.openAgain": {
+      "by": "ai",
+      "out": "dad78bbd0d9b32cd45baef1a5dcde5d378d637a4f19c6d7c75ba4adecf28324a",
+      "src": "640ed84a5faf7040a001c4093fe109f23a82c6a56088f6be16fb133184ecdaea"
+    },
+    "shell.desktop.openHere": {
+      "by": "ai",
+      "out": "4566247f7d70bf74cad29ec4a4f4381210fbab56671e6fd72b37c71d493c39d5",
+      "src": "7cc8729d3cd5b7a855b94f55d2ff5ab5837a3357575ab6c532ad4f24bac7f4ad"
+    },
+    "shell.desktop.openedText": {
+      "by": "ai",
+      "out": "53110993d18dceb10df9ccfa6525229d0c0699ff3a0d83998183d619e2602d89",
+      "src": "bc609bca4877b020db1a09c9b8ac0de6c9633992be94a42cbbc55491d3c8c133"
+    },
+    "shell.desktop.openedTitle": {
+      "by": "ai",
+      "out": "1129e02d32bc582d858320d5bb4a4b307a6ac2d5d98a06bee1e2df65e3727c2c",
+      "src": "c0e9a7a2a8f64d20d45b6c122cdbe7c5d1906256044326cf2fa9e7c0fb808a26"
+    },
+    "shell.desktop.quit": {
+      "by": "ai",
+      "out": "77de62bc6493e5c876138d2fba16f3306431b43bb1d759724ecc9beef97974d7",
+      "src": "7da76d055791d1bc8b6b78df480701047c35c7522c6bfb0254a6b9db05d17037"
+    },
+    "shell.desktop.reload": {
+      "by": "ai",
+      "out": "2322ab25033631770ba1955e96cb5e9c6ff1d8375acf701f8e9062b4edd05362",
+      "src": "bdc090ec61e3fcfc65f469951dfe00f3f2ecfc6003c44deac8e05b7237092de6"
+    },
+    "shell.desktop.settings": {
+      "by": "ai",
+      "out": "0d8619aae051ae343ea983e969d29b7bd7a618eb1b25a6c87c133c5e3ee25264",
+      "src": "74a883a037bc227f91891ab654a753d3a99f31ab06ae5b5d2b6e594a692b41f8"
+    },
+    "shell.desktop.view": {
+      "by": "ai",
+      "out": "17efc6654ed280c70117040bebd3d505951acc41c48335ad31e6c09ba86db84b",
+      "src": "dcc839a4015c4b7dd9db959a8f757833b8adb92462a751b973386e453c6d58a3"
+    },
+    "shell.desktop.window": {
+      "by": "ai",
+      "out": "1a0a641583167075a072c7832beda632dcf15320c4b7b9ce55ac194135dca309",
+      "src": "19734a1b58cabc22cae1f88493289ee94f40ff2b350f7f1b9f7011ea84096916"
+    },
     "shell.disabledWorkspace.bar": {
       "by": "ai",
       "out": "21c1f4892a9a838075b1b42a39afd8fdd4856b8e543950b2d1ab4baab84316ca",
@@ -165230,6 +165725,11 @@
       "by": "ai",
       "out": "7cae080401c24a46ca58483934b6369d61b062cec1d73a049eb735270cc8a025",
       "src": "8e22de7fdda5c257ff6ff2050f34596fcc517649ddd592d517b840778a95eea2"
+    },
+    "shell.tabbar.menu": {
+      "by": "ai",
+      "out": "6f3443ca32a16492ca004f31a9b9534dc5ec9e9cf07633b9aa0be2086f8907c7",
+      "src": "99af6606ff9d6cd5154d4d4e9c21e325086d3e904677cdb41d363c8a3480f862"
     },
     "shell.termsUpdate.accept": {
       "by": "ai",
@@ -168263,6 +168763,26 @@
       "out": "8d91132212737f6d3882c6399f29c175d99d5518aa778f9eb95c60bf8d089839",
       "src": "a2e20a33570001ae083b4667b54c433a7246897eba226b258a680cf46089c0b0"
     },
+    "account.desktopApp.openAtLogin": {
+      "by": "ai",
+      "out": "76feb7b264e5c46d61c3c98e8820a5b751eb91a830e324e6c799e54853ceeb7e",
+      "src": "ef0b3cdd1c6bc7035fdbf940ad51b7bdba5c26b4ffeed0bb62ecf61929bacd47"
+    },
+    "account.desktopApp.openAtLoginDescription": {
+      "by": "ai",
+      "out": "1d14233384cb3f1c08b854dae79ffb702f1529352ba1bcf96ba93fed96d413a5",
+      "src": "b14fd36344cc096e45d364e80563d3b82e43c4965ed6690189e55108c034d92a"
+    },
+    "account.desktopLinks.description": {
+      "by": "ai",
+      "out": "6c33cb9692453a3653b58fc72c8526085ac378da894ffce6bc793f7cda4569fb",
+      "src": "04c2c709686ff9056fd86353c4a620a170251933bd286a50c7ee866e61e3a4c4"
+    },
+    "account.desktopLinks.title": {
+      "by": "ai",
+      "out": "1b0ed3722666d371f1b4814aa3749e7b622dcb1900319cea345dbcd49ef9eb59",
+      "src": "11faa3a4c7d6848449599a3b01371b79a6f2bb811c2d0a5fe0ddc864a897cc66"
+    },
     "account.device.apiClient": {
       "by": "ai",
       "out": "d18a6199ecc3fefc92cb7fc2f58a6a8a5c4255c9da9574712aa7cfb878649206",
@@ -168542,6 +169062,11 @@
       "by": "ai",
       "out": "ba11dc542a89c6af3c5e4014c0da140d0baba947c01151f40b87e418276af922",
       "src": "123edc58bd0361988d8dae517a8a1670d7b23bbbd2a94ae0d690eb7d5d7debd0"
+    },
+    "account.notify.desktopApp": {
+      "by": "ai",
+      "out": "cd05ed97980233937ec6fe43115257b93eb0bce572dafec98211d5c73b8bf202",
+      "src": "417251ca30edd5109c96bde0615ec450ce6852788d85372d89c1e878a74437bd"
     },
     "account.notify.iosInstall": {
       "by": "ai",
@@ -178933,10 +179458,20 @@
       "out": "6d540a8ebf6343ebc90fd886a89d2f6378b91f81cea10381f12a2586212b2da2",
       "src": "2ad6e9fd9ba962fa484e7fd4a81c7b5d000eabbf69ae7535cc83344cc6899e11"
     },
+    "auth.appSignIn.confirmDesktop": {
+      "by": "ai",
+      "out": "ca6d8e70d5b8c3bb774e886af82aec21ce504f9522d9230d3451784beb4f12b4",
+      "src": "7cb5f8c503e61bea1704c8ad20d696c8fd433bc0661c095dac6120c24aba2be4"
+    },
     "auth.appSignIn.continue": {
       "by": "ai",
       "out": "63e2bbaf1c924391bad24220f9b09f898e1dd6e96af1899449193886c642e496",
       "src": "31fbef162594de01bab0cd525c51f74de7bcb15063029fa1a54b2cf5944c80d8"
+    },
+    "auth.appSignIn.desktopDone": {
+      "by": "ai",
+      "out": "208f44a5c00be5b1738d8d7520a26cfb7d7d14d3957e16c77db21250e16f78d1",
+      "src": "4da4aa2dd34e6b1e51689c00e11ee00444d032f32a5b711408034863d36c62f2"
     },
     "auth.appSignIn.failed": {
       "by": "ai",
@@ -189465,8 +190000,18 @@
     },
     "onboarding.agentSetup.start.claudeCode.otherWay": {
       "by": "ai",
-      "out": "69a6fef9abe03b166860aa09768a48ed60440fe3c1d9148e3c82ab69621398ca",
-      "src": "cb62fd70a4b80703e69ccedf971cfff725eb066d922fee3f11010de4746dab16"
+      "out": "d1ad2de07357a87378b732820d6cb3534aad3d6b35bc7c26f28e529514a2a842",
+      "src": "fa7eb53e24f68c6f82e0bdf082e9e2df6b31d8314a402617c19ef93ef2c4d313"
+    },
+    "onboarding.agentSetup.start.claudeCode.paste": {
+      "by": "ai",
+      "out": "a8a528be44b3484fdbb7ba553d33e1a56821b9f91070cd5cb8c6b96e9b724c65",
+      "src": "86c61f0f01d17071b7c1947a1cacddc532e3add508d0f63f8ff7da7a056dd85b"
+    },
+    "onboarding.agentSetup.start.claudeCode.runCommand": {
+      "by": "ai",
+      "out": "5c443edfb3c9b768951300cbfa06750f1bde8e52adb4e6236139dcb49de3afce",
+      "src": "361344cfeca59b0b2b15e01c6ae9b603ab324222761be0ca0881cadeed9c5cea"
     },
     "onboarding.agentSetup.start.copilot.addServer": {
       "by": "ai",
@@ -189510,8 +190055,8 @@
     },
     "onboarding.agentSetup.start.gemini.runCommand": {
       "by": "ai",
-      "out": "b879c8756b162f4322651668d6c3e32b0b5692387cfc62a91e5a51f3ca68d8df",
-      "src": "87742a290e0c035893f0ad9d0a1491bb286ec347ff8c55970f2cd8fc4a0c424c"
+      "out": "a7d877f3a9c41475f120955a3b5afb330bc69b908310508a9f07ce9d53f09de9",
+      "src": "5ba80833e010416a97d72ad376994207a9ed73927cee616660f8549c409ec0ab"
     },
     "onboarding.agentSetup.start.gemini.web": {
       "by": "ai",
@@ -189530,8 +190075,8 @@
     },
     "onboarding.agentSetup.start.runCommand": {
       "by": "ai",
-      "out": "041c8ab023fd52ae5ba6e6ba5c8271599faa10a9d6dd1470a3c9c549ec1f1530",
-      "src": "730597836b45e52d077072ef376e729c7bead741bd7b0739941d7441c2ef9eba"
+      "out": "c8a27759c7866a5e29c8973f736601a497b1a14b78d011d9d3d372452400c7f1",
+      "src": "e6808008a5671aa0f59ec76f2e609ed13cd612974f9dd1bc21211509a6a696a0"
     },
     "onboarding.agentSetup.step.callNow": {
       "by": "ai",
@@ -194533,31 +195078,6 @@
       "out": "14f515183574369ab989db0dfedfa6cabd3971541a0fe6aef97ee1387a549abf",
       "src": "6f7230bf8e4228e42c10c1285652ebf93f2b066651cc1a82d608897b64f62c2b"
     },
-    "server.setupAgent.command.changeAssistant": {
-      "by": "ai",
-      "out": "220f4c2dcd02ac05499405b45fa0051f41d37b84e500685e34207c1899791a6f",
-      "src": "5d84d1ae7b89b31092e0907f347037f756c1f3ead5e743015735ec7fdde096cf"
-    },
-    "server.setupAgent.command.changeWorkspace": {
-      "by": "ai",
-      "out": "972e66697ebfb8923fb5cd0c582ca1f465766f2156c425307fff7dd23c71b956",
-      "src": "279df6d52c9b1492802f640f4d9a51dfcfca23a0d944e19dcb9b09156f978f61"
-    },
-    "server.setupAgent.command.install": {
-      "by": "ai",
-      "out": "76d9480b787886793fb375c6929b73dd0315143b0608821fda0d8e0b2e615c62",
-      "src": "99539935767bfd863e9b37a12e9e06815e5ac931554ea09fdeefff11e6457367"
-    },
-    "server.setupAgent.command.installEdit": {
-      "by": "human",
-      "out": "6682f8c0e76c79434089f81174c91a6968670d479035bdfd19ee18253943036f",
-      "src": "57b83170a8a52e7806e285eb150bffec59ef8a313363d7b591758ba4869ad0d7"
-    },
-    "server.setupAgent.command.workspace": {
-      "by": "ai",
-      "out": "9bd37e7b321005a9464fd67ee5e6c0cab89f533aca4f9b03ef9203da6de57f7b",
-      "src": "3ba61a3043f40ae15147d9f5cd33cb22ae1b14c6b0515fb9e86eeca5b656d25e"
-    },
     "server.setupAgent.countryNotServed": {
       "by": "ai",
       "out": "bdc40517695009c562d188ccefd27fcdde94ade497f94e7b267521e45eb3a1f8",
@@ -194677,11 +195197,6 @@
       "by": "ai",
       "out": "cd471a635990465e9cb27afb62920432c1ec474b4d819042b9f22113e8936f41",
       "src": "408380cc60c257540a98584da3f2d62651d5c2670b029798cd7f47b366db729f"
-    },
-    "server.setupAgent.partner.command": {
-      "by": "ai",
-      "out": "88c66ca517cac11ab3c4d2d0778bb86344c2d42f8f49397050c37c5bfe6763e4",
-      "src": "b1d439d3553e855561ee053b2a77b92f7c066cd54c5fb51d1d45652218410573"
     },
     "server.setupAgent.partner.companyHow": {
       "by": "ai",
@@ -194868,15 +195383,20 @@
       "out": "cd451271f5bd6405e24a88f3cb2e6f4b506a17338a4e4f64bd0326e004f43f6a",
       "src": "e716c536a40a032bbb1c4a944165f540795a23e971570e14667a18f21b310fdc"
     },
-    "server.setupAgent.prompt.toolsServer": {
+    "server.setupAgent.prompt.toolsHttp": {
       "by": "ai",
-      "out": "66e56f01a18a29aa956697aa241f1a8c98064361693b5af4d4315006d30e7952",
-      "src": "37b6171d1755c4d85325cd72a3a0de09024e52ed922da2353811365f5412facb"
+      "out": "c25fb974f2b052e5e956c6fa5014e9773b90d79769e59b1c7410e640da59a845",
+      "src": "2bb08f254ad29559c806e901ed61980a2e6c93d200ee186f0a1591160524847f"
     },
     "server.setupAgent.prompt.workspace": {
       "by": "ai",
       "out": "0236cd1e86aedaf7f321bd8083ed86e3a6bea4e5272d06b470808e2690ec2108",
       "src": "6016234e9afd43edad6b960e708f864130937d32c797dbdbab9d68c1499b8b47"
+    },
+    "server.setupAgent.providersList.details": {
+      "by": "ai",
+      "out": "fa0b9640a6bb13958bea94f70aab83cfa830d6cf5bc3d4ce74741248fd4f65ca",
+      "src": "e5bc612f73971cf765365dcabe54ffc6ee7b20c6a6dbcb4c84a648a75317e80a"
     },
     "server.setupAgent.report.anAgent": {
       "by": "ai",
@@ -205918,6 +206438,106 @@
       "out": "fe320b1a78e25c406c047516d45969333906c5711de9ab82c5f24a6b8fb5a487",
       "src": "f3322b552ef1bcb8db0b9a0e749fd0cc38cfe2a87eeaada1b211e224fe4c299b"
     },
+    "shell.desktop.back": {
+      "by": "ai",
+      "out": "59dc926760d04aeaf3f80c4c954b3d948f2594a6b73c8e0332f4ca1436676e4b",
+      "src": "76900f1bfd16c8d4dd3d25e6f46638d7165aee23883ccea6bfe071c514421769"
+    },
+    "shell.desktop.docs": {
+      "by": "ai",
+      "out": "e1e0219cc8f7de0060e62a11240956ed623d596ac62e4bc371ccb0ffbbbc82b1",
+      "src": "ccfd622a8605f8c0954306dcb5e9bb0dc62ad353d0320b0fa4eaf004bb2d196d"
+    },
+    "shell.desktop.edit": {
+      "by": "ai",
+      "out": "2eba946b2e1ee4b62a8d1047f9af2977662e3cccf11606ad62b9a868dc17e0a4",
+      "src": "464c4ffd019e1e9691dcf0537c797353ef2b1c1d4833d3d463e5b74ae4547344"
+    },
+    "shell.desktop.file": {
+      "by": "ai",
+      "out": "ba8a452f2f839371722410d4a2f267f75f1f1366bdd754030a073391704a6ff5",
+      "src": "50009ce1da4d15e1c4a04024df691eed5f0d598e2c4c67092f205366d0adf99e"
+    },
+    "shell.desktop.forward": {
+      "by": "ai",
+      "out": "859e48c3c933365703be274ab573c061e4242a3bcb8fb7fd7b9bff34a6120458",
+      "src": "f1c65e14817efef2b77973a4f63446a7d462cd2636bbe721207107b7d126a001"
+    },
+    "shell.desktop.help": {
+      "by": "ai",
+      "out": "fe0addd707813a3557df44bf5a87e5313a77519b4a6ac57e543c898d8b97a1cc",
+      "src": "b79cac926e0b2e347e72cc91d5174037c9e17ae7733fd7bdb570f71b10cd7bfc"
+    },
+    "shell.desktop.moveButton": {
+      "by": "ai",
+      "out": "6858bff358eea77e091cf1e4f0fc6ef4047bcf75590f81b72200e7d27286c6c9",
+      "src": "830a1041dac7dbddcb11826d95557c3200ccce9a0119a288e1967321536d6566"
+    },
+    "shell.desktop.moveText": {
+      "by": "ai",
+      "out": "3324a74b16e703f6fe7de9a0f60b0f0b9817d6f991f429899232e55ac9e2252a",
+      "src": "893aa7239b65cb729cc5db33fd9773b6ec4556790479b7156c0d105fba138199"
+    },
+    "shell.desktop.moveTitle": {
+      "by": "ai",
+      "out": "7893aa228eb99178382e0ffdd0407ffdf3f6a43482781a24d78093e601c609d5",
+      "src": "7e92a0461050db18d77829b90a3be4bd5d1a54cc579da609a60c58bd1823b482"
+    },
+    "shell.desktop.notNow": {
+      "by": "ai",
+      "out": "a73293ea3f24a099355e881f77dfc62ded66e9a404080602128cf84a45b2af92",
+      "src": "a0e63d7c7125d29af84d6919af5550529be77c327324940c98c4b2cb13a99c8c"
+    },
+    "shell.desktop.open": {
+      "by": "ai",
+      "out": "728a543e80a06a90070617b711d8a164d5993a390dd3c450c2707c755076f3cd",
+      "src": "f07b9c3288afc97c51f3e014bcc83f931bfe28f3a6028a2c2bcc3c8dbdd9f900"
+    },
+    "shell.desktop.openAgain": {
+      "by": "ai",
+      "out": "c0076c94c97416cce6e7b0600924e8b8f2844cc0a0290c133132ca87822fcb3c",
+      "src": "640ed84a5faf7040a001c4093fe109f23a82c6a56088f6be16fb133184ecdaea"
+    },
+    "shell.desktop.openHere": {
+      "by": "ai",
+      "out": "f8938b9613209b520a580ca16930436c1c27836e83e00956f4b9c9bf4aca2c5d",
+      "src": "7cc8729d3cd5b7a855b94f55d2ff5ab5837a3357575ab6c532ad4f24bac7f4ad"
+    },
+    "shell.desktop.openedText": {
+      "by": "ai",
+      "out": "d2e43648d485ed7f771ab9f302e40262d0fddc8afd39861a381a9be62953c66e",
+      "src": "bc609bca4877b020db1a09c9b8ac0de6c9633992be94a42cbbc55491d3c8c133"
+    },
+    "shell.desktop.openedTitle": {
+      "by": "ai",
+      "out": "cdd7e21996fdb02eeb32a9921bb8ee45bfe04cbbf8e9e603e683b0812c3abdd9",
+      "src": "c0e9a7a2a8f64d20d45b6c122cdbe7c5d1906256044326cf2fa9e7c0fb808a26"
+    },
+    "shell.desktop.quit": {
+      "by": "ai",
+      "out": "9bc97e419d5c150b59f1abe55070017b793e602d12ae27e6dd8868724c9c91f0",
+      "src": "7da76d055791d1bc8b6b78df480701047c35c7522c6bfb0254a6b9db05d17037"
+    },
+    "shell.desktop.reload": {
+      "by": "ai",
+      "out": "9b6bb68d29b191b448e9071dddb5d1ee1516968d384c4d9353b4fa95e8a92adc",
+      "src": "bdc090ec61e3fcfc65f469951dfe00f3f2ecfc6003c44deac8e05b7237092de6"
+    },
+    "shell.desktop.settings": {
+      "by": "ai",
+      "out": "76b0fb6ad18939aca1204d1c6ce78a9f8ed2c17c755ef808c56cd77e2a2800e9",
+      "src": "74a883a037bc227f91891ab654a753d3a99f31ab06ae5b5d2b6e594a692b41f8"
+    },
+    "shell.desktop.view": {
+      "by": "ai",
+      "out": "1acb4b8fd2aa9e2d243120c2ace8d4d39a97175dac963f9c8373c0b6390f79bc",
+      "src": "dcc839a4015c4b7dd9db959a8f757833b8adb92462a751b973386e453c6d58a3"
+    },
+    "shell.desktop.window": {
+      "by": "ai",
+      "out": "28014ef3525228e86bfd467b7cbed2bd877ac1f5562acbf17121cf3e3a2d1784",
+      "src": "19734a1b58cabc22cae1f88493289ee94f40ff2b350f7f1b9f7011ea84096916"
+    },
     "shell.disabledWorkspace.bar": {
       "by": "ai",
       "out": "e2a43c484c1dbc19ee1bda625c96ce6b05b4dad36feca6d5602bb1b708da5efb",
@@ -207177,6 +207797,11 @@
       "by": "ai",
       "out": "4375d7049642216138b6849f4208faaa1ca55c49eee10fd926f3ae9c8632370d",
       "src": "8e22de7fdda5c257ff6ff2050f34596fcc517649ddd592d517b840778a95eea2"
+    },
+    "shell.tabbar.menu": {
+      "by": "ai",
+      "out": "99af6606ff9d6cd5154d4d4e9c21e325086d3e904677cdb41d363c8a3480f862",
+      "src": "99af6606ff9d6cd5154d4d4e9c21e325086d3e904677cdb41d363c8a3480f862"
     },
     "shell.termsUpdate.accept": {
       "by": "ai",
