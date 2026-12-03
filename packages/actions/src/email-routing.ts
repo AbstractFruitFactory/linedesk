@@ -68,10 +68,11 @@ export const emailRoutingGet = defineAction({
 })
 
 /**
- * One member's row in Email notifications: whether they get the email about every call. `email` only for a member
- * without a name, whose row shows it instead (every member reads the team's addresses anyway, team.list).
+ * One member in Email notifications: whether they get the email about every call, and the one when a teammate assigns
+ * them a call (`assigned`). `email` only for a member without a name, whose chip shows it instead (every member reads
+ * the team's addresses anyway, team.list).
  */
-export type CallEmailsMember = { userId: string; everyCall: boolean; email?: string }
+export type CallEmailsMember = { userId: string; everyCall: boolean; assigned: boolean; email?: string }
 
 /** `data` of callEmails.get. */
 export type CallEmailsData = {
@@ -81,6 +82,8 @@ export type CallEmailsData = {
   members: CallEmailsMember[]
   /** The team default: what a new teammate starts with (workspace_settings.notify_email_default). */
   newTeammates: boolean
+  /** What a new teammate starts with for the email when a call is assigned to them (workspace_settings.notify_assigned_default). */
+  newTeammatesAssigned: boolean
   /** Rules are on: a language model is set up (Server admin › Providers). Without one only the switches count. */
   llm: boolean
 }

@@ -17,7 +17,6 @@ test('the agent token reads the greeting of the assistant a number answers with'
   )
   expect(mine.length).toBe(1)
   expect(typeof mine[0]!.assistant.greeting).toBe('string')
-  expect(mine[0]).toHaveProperty('keepRecording')
 })
 
 test('a call token cannot read them', async () => {

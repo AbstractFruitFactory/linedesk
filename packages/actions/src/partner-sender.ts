@@ -52,7 +52,6 @@ export const PARTNER_SENDER_CODES = [
   'no_sender',
   'address_invalid',
   'domain_install',
-  'domain_protected',
   'domain_taken',
   'provider_failed',
   'too_many_checks',

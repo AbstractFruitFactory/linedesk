@@ -6,6 +6,7 @@
 import { useFormat, useT } from '@linedesk/i18n/react'
 import { useEffect, useRef, useState } from 'react'
 import type { Me } from '../auth.ts'
+import { isNativeApp } from '../native/mobile/platform.ts'
 import { useMembers } from '../team/members.ts'
 import { markAlreadyRunning, readTrialLink, takeTrialLink } from '../trialLink.ts'
 import { Dialog } from '../ui/form.tsx'
@@ -16,6 +17,8 @@ type Request = { kind: 'start'; interval: 'month' | 'year' | null } | { kind: 'n
 
 /** What the link in `hash` asks of this member; null when it is no trial link or nothing is to open here. */
 export function trialLinkRequest(me: Me, hash: string): Request | null {
+  // Nothing is started in the iOS and Android app (LIN-874): the link is only taken out of the address.
+  if (isNativeApp()) return null
   const found = readTrialLink(hash)
   if (!found || me.workspace?.billingState !== 'pending_payment') return null
   // The activation facts come only to whoever may start it (the bill's owner, or who manages it).

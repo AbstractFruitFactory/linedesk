@@ -17,15 +17,36 @@
   border-top: 1px solid var(--line);
   white-space: nowrap;
 }
+/* The headings in the type of every list's (ColumnHeads), no line above the first row. */
 .adm-table thead th {
   border-top: 0;
   padding-top: 0;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--ink-muted);
 }
+.adm-table tbody tr:first-child > * {
+  border-top: 0;
+}
 .adm-table tbody th {
-  font-weight: 500;
+  font-weight: 600;
+}
+/* The rows of a list: 44px, the words on the middle line (a number report reads like the lists around it). */
+@media (min-width: 560px) {
+  .adm-table tbody th,
+  .adm-table tbody td,
+  .adm-table tfoot th,
+  .adm-table tfoot td {
+    height: 44px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    vertical-align: middle;
+  }
+  .adm-table thead th {
+    height: 28px;
+    padding-bottom: 0;
+    vertical-align: middle;
+  }
 }
 .adm-table tbody th .k-badge {
   margin-left: 6px;
@@ -108,57 +129,11 @@
     grid-column: 1 / -1;
   }
 }
-.adm-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-.adm-sort:hover {
-  color: var(--ink);
-}
-.adm-sort:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: var(--radius-xs);
-}
-.adm-sort span {
-  width: 8px;
-}
 .adm-sub {
   display: block;
   font-size: 12px;
   font-weight: 400;
   color: var(--ink-muted);
-}
-/* A sub line with its button (Partners: the address, the sender): the button goes under the text instead of widening
-   the column, so the row's last column stays in the card. */
-/* A row's actions (Server admin › Partners): they wrap under each other in a narrow column instead of pushing the last
-   one past the card's edge. */
-.adm-row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 4px 8px;
-}
-.adm-sub-action {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 6px;
-  white-space: normal;
-}
-.adm-sub-action > span {
-  white-space: nowrap;
-}
-.adm-sub-action > .k-btn-ghost {
-  margin-left: -11px; /* 10px padding + 1px border: the label lines up with the text when it wraps */
 }
 .adm-muted {
   color: var(--ink-muted);
@@ -174,17 +149,6 @@
   display: block;
 }
 .adm-mono {
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-.adm-notice {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-hover);
-  font-size: 13px;
-}
-.adm-notice code {
   font-family: var(--font-mono);
   font-size: 12px;
 }
@@ -220,6 +184,15 @@
 }
 .adm-head-actions:empty {
   display: none;
+}
+/* On a phone a detail page's actions go under its title, wrapping, so none sits off the edge. */
+@media (max-width: 719px) {
+  .adm-head-row {
+    flex-wrap: wrap;
+  }
+  .adm-head-actions {
+    flex-wrap: wrap;
+  }
 }
 .adm-head h2 {
   margin: 0;
@@ -257,14 +230,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
-.adm-card {
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-1);
-  padding: 18px 20px;
-  display: grid;
-  gap: 14px;
-}
 
 /* Lists: search on top, comfortable rows, a cursor row like the inbox. */
 .adm-listcard {
@@ -276,9 +241,6 @@
 }
 .adm-search .k-kbd {
   opacity: 0.6;
-}
-.adm-list-tools {
-  margin: 0 8px 6px;
 }
 .adm-list {
   display: grid;
@@ -295,12 +257,14 @@
   cursor: pointer;
   outline: none;
 }
-.adm-row-head {
-  min-height: 32px;
+/* The headings (ColumnHeads flat): the list's own grid and padding; the hairline under them is the first row's line. */
+.adm-list > .ib-cols.adm-row-head {
+  min-height: 0;
+  padding: 0 12px;
   cursor: default;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--ink-muted);
+}
+.adm-row-head + .adm-row {
+  background-image: none;
 }
 /* --adm-col2-min: a second column that must never be cut (Workspaces: the number, in full). */
 .adm-row:has(> :nth-child(4):not(.adm-cell-acts)) {
@@ -338,11 +302,9 @@
   gap: 10px;
   min-width: 0;
 }
-.adm-empty {
-  margin: 0;
+/* No rows (ListEmpty): at the rows' inset, where the first row would be. */
+.adm-list > .k-list-empty {
   padding: 20px 12px;
-  font-size: 13px;
-  color: var(--ink-muted);
 }
 /* The shortcut line sits under the card, as under the inbox and Contacts (ShortcutHints). */
 .adm-body > .ib-hint {
@@ -423,13 +385,13 @@
   font-size: 13.5px;
   font-weight: 500;
 }
-.adm-chips {
+.adm-tags {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
-.adm-chip {
+.adm-tag {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -440,10 +402,10 @@
   font-size: 13px;
   white-space: nowrap;
 }
-.adm-chip:has(.adm-chip-x) {
+.adm-tag:has(.adm-tag-x) {
   padding-right: 4px;
 }
-.adm-chip-x {
+.adm-tag-x {
   display: inline-grid;
   place-items: center;
   width: 20px;
@@ -455,20 +417,20 @@
   color: var(--ink-muted);
   cursor: pointer;
 }
-.adm-chip-x:hover {
+.adm-tag-x:hover {
   color: var(--ink);
   background: var(--line);
 }
-.adm-chip-x:focus-visible {
+.adm-tag-x:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
-.adm-chips-empty {
+.adm-tags-empty {
   font-size: 13px;
   color: var(--ink-muted);
   margin-right: 4px;
 }
-.adm-chips-add {
+.adm-tags-add {
   min-width: 170px;
 }
 .adm-risky-actions {
@@ -497,32 +459,21 @@
     text-align: right;
   }
 }
-/* The spending cap: one amount field and Save on a row. */
+/* The spending cap: one amount field; the Save bar under it while it is changed. */
 .adm-cap-form {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  max-width: 420px;
+  display: grid;
+  gap: 12px;
 }
 .adm-cap-form > :first-child {
-  flex: 1;
+  max-width: 420px;
 }
 .adm-cap-note {
   margin-top: 10px;
 }
-/* Actions: a row of buttons under a detail's title; quick icon buttons at the end of a list row
-   (on hover, focus or the cursor), a ⋯ menu instead on touch screens. */
-.adm-actbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-/* Why a button of the row is disabled (Sign in as owner: the owner is a server admin, disabled, or you). */
+/* Why a detail page's action is off (Sign in as owner: the owner is a server admin, disabled, or you): a quiet line
+   on the page, the buttons are in its header (DetailActions). */
 .adm-actbar-why {
-  flex-basis: 100%;
-  font-size: 12.5px;
-  color: var(--ink-muted);
+  margin: 0;
 }
 /*
  * Row actions get a column of their own at the end of the row, so they never cover a cell's text ("Never", a time).
@@ -642,17 +593,6 @@
 .adm-provcat > *,
 .adm-provlists > * {
   min-width: 0;
-}
-/* A group's label: sentence case, 13 px, medium, muted, as every group label in the app (no uppercase eyebrows). */
-.adm-provcat h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 500;
-  color: var(--ink-muted);
 }
 .adm-provcat-note {
   display: inline-flex;
@@ -823,6 +763,14 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* Phones stack the rows, so the headings are hidden, as on every list (ColumnHeads), and with them the line under
+     them (the first row's). */
+  .adm-list > .ib-cols.adm-row-head {
+    display: none;
+  }
+  .adm-list > .adm-row.adm-row-head + .adm-row {
+    background-image: none;
+  }
   /* A row stacks: the first column on its own line at full width, the other columns on one quiet line under it
      ("Last sign-in Nov 18 · Plan Starter"), the ⋯ at the right of the first line. Nothing squeezes the name or the address. */
   .adm-list > .adm-row:not(.adm-row-head),
@@ -871,16 +819,6 @@
   .adm-list-acts > .adm-row:not(.adm-row-head) > .adm-cell:first-child {
     order: -2;
   }
-  /* The head keeps only what sorts: its labels side by side. */
-  .adm-row.adm-row-head,
-  .adm-list-acts > .adm-row.adm-row-head,
-  .adm-list-acts > .adm-row.adm-row-head:has(> :nth-child(4):not(.adm-cell-acts)) {
-    display: flex;
-    gap: 16px;
-  }
-  .adm-row-head > .adm-cell-acts {
-    display: none;
-  }
   .adm-facts > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
@@ -921,20 +859,6 @@
 .adm-stat small {
   font-size: 11.5px;
   color: var(--ink-muted);
-}
-.adm-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.adm-card-head h2 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-.adm-card-head p {
-  margin: 2px 0 0;
 }
 /* "Ready for calls" (StatusCard.tsx): one calm line, the parts as list rows (ui/list.tsx) under it. */
 .adm-ready {
@@ -1043,16 +967,6 @@
   z-index: 1;
   margin-left: 6px;
 }
-/* Phones (the list wraps a row below 560px): a value that no longer fits next to the name keeps to the right edge
-   on the next line, as on wide screens, instead of starting under the mark. */
-@media (max-width: 559px) {
-  .adm-status-row .k-row-aside {
-    margin-left: auto;
-  }
-  .adm-status-row .k-row-main {
-    flex-basis: 110px;
-  }
-}
 /* A command or a docs link in a problem: above the row's stretched link, so they copy and open instead. */
 .adm-status-problem .adm-cmd,
 .adm-status-problem .k-link {
@@ -1155,7 +1069,7 @@
 .adm-sk-rows .sk-row {
   padding: 0 12px;
 }
-.adm-card.load-problem {
+.k-card.load-problem {
   max-width: none;
   margin: 0;
   padding: 28px 20px;
@@ -1174,24 +1088,100 @@
   margin-left: auto;
 }
 
-/* Audit log: filters in one wrapping row above the table, "Show older" below it. */
-.adm-audit-filters {
+/* A list's filters under its search (Audit log: workspace, from, to), and "Show older" under its rows. */
+.adm-list-tools {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 14px;
+  margin: 0 8px 8px;
 }
-.adm-audit-who {
-  flex: 1 1 200px;
-}
-.adm-audit-filters .k-date {
-  flex: 1 1 140px;
-  max-width: 180px;
-}
-.adm-audit-more {
+.adm-list-more {
   display: flex;
   justify-content: center;
-  padding-top: 12px;
+  padding-top: 10px;
+}
+.adm-audit-filters .k-date {
+  flex: 0 1 160px;
+}
+/* The Audit log's kinds as chips above the card (LIN-833); More holds the less used ones in a small menu. */
+.adm-audit-more-kinds {
+  display: inline-flex;
+}
+.adm-audit-more-kinds .k-chip {
+  gap: 4px;
+  padding-right: 8px;
+}
+/* A long kind picked from More ("API keys, webhooks and AI agent setup") is cut with …, the full name in its tooltip. */
+.adm-audit-more-label {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* When, Who, What (wraps: names can be long), Workspace (cut with …, the full name in its tooltip). */
+.adm-audit-list > .adm-row.adm-row {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 1.8fr) minmax(0, 1fr);
+  align-items: start;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.adm-audit-list > .adm-row-head.adm-row-head {
+  padding-top: 0;
+  padding-bottom: 0;
+  align-items: center;
+}
+.adm-audit-list .adm-audit-what {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* On a phone the chips wrap like every chip row (none hides off the edge); the workspace takes a line, the dates
+   share one. A row says what happened first, then when and who on one quiet line under it. */
+@media (max-width: 559px) {
+  .adm-audit-filters > .k-select {
+    flex: 1 1 100%;
+  }
+  .adm-audit-filters .k-date {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+/* A phone's row: what happened on its own line, then "10:58 AM · Mike Brennan · Brightwater" in grey, without the
+   column names the other lists put there (the selectors outweigh the shared stacking rules above). */
+@media (max-width: 719px) {
+  .adm-list.adm-audit-list
+    > .adm-row.adm-row:not(.adm-row-head)
+    > .adm-cell.adm-cell[data-label]:not(.adm-cell-acts)::before {
+    content: none;
+  }
+  .adm-list.adm-audit-list
+    > .adm-row.adm-row:not(.adm-row-head)
+    > .adm-cell.adm-cell[data-label]:is(:nth-child(2), :nth-child(4))::before {
+    content: "\00a0·\00a0";
+  }
+  .adm-audit-list > .adm-row:not(.adm-row-head) > .adm-cell:nth-child(3) {
+    order: -1;
+    flex: 0 0 100%;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .adm-audit-list > .adm-row:not(.adm-row-head) > .adm-cell:first-child {
+    flex: none;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .adm-audit-list > .adm-row:not(.adm-row-head) > .adm-cell:not(:nth-child(3)) .adm-who {
+    display: inline;
+  }
+  .adm-audit-list > .adm-row:not(.adm-row-head) > .adm-cell:not(:nth-child(3)) .adm-sub {
+    display: none;
+  }
+  .adm-audit-list > .adm-row:not(.adm-row-head) > .adm-cell:has(> .adm-none) {
+    display: none;
+  }
+  .adm-list.adm-audit-list > .adm-row:not(.adm-row-head) > .adm-cell:not(:nth-child(3)) .adm-strong {
+    display: inline;
+    font-weight: 400;
+  }
 }
 
 /* Redirect URIs of an OAuth app, each with a copy button (ProviderDialog). */
@@ -1387,11 +1377,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.adm-prov-error-details > summary {
-  width: fit-content;
-  cursor: pointer;
-  color: var(--ink-muted);
-}
 .adm-prov-error-full {
   display: grid;
   gap: 2px;
@@ -1433,9 +1418,9 @@
 }
 .adm-provsub {
   margin: 4px 0 0;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
 }
 .adm-recommended {
   font-size: 11.5px;
@@ -1445,24 +1430,12 @@
   margin: 0;
 }
 /* "How to get a key" in the dialog, "How to set it up" for call audio: open until it works. */
-.adm-guide {
-  padding: 10px 12px;
+.adm-guide .k-fold-body {
+  gap: 6px;
   font-size: 13px;
-  background: var(--bg);
-  border-radius: var(--radius-md);
-}
-.adm-guide summary {
-  cursor: pointer;
-  font-weight: 500;
-}
-.adm-guide[open] summary {
-  margin-bottom: 6px;
-}
-.adm-guide > :last-child {
-  margin-bottom: 0;
 }
 .adm-guide-steps {
-  margin: 0 0 6px;
+  margin: 0;
   padding-left: 18px;
   display: grid;
   gap: 3px;
@@ -1684,12 +1657,18 @@
   display: grid;
   gap: 8px;
 }
-.adm-prompt-toolbar {
-  display: flex;
-  justify-content: flex-end;
+/* The sections in four groups, labelled like the admin's side nav, so the page reads as an outline. */
+.adm-prompt-group {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.adm-prompt-group > .k-line-group {
+  margin-bottom: 2px;
 }
 .adm-prompt-section {
   gap: 2px;
+  scroll-margin-top: 56px;
   padding-top: 4px;
   padding-bottom: 4px;
 }
@@ -1748,14 +1727,25 @@
 }
 .adm-prompt-parts {
   display: grid;
+  gap: 14px;
+  padding: 4px 0 8px;
+}
+/* An open section's parts under their condition, each condition named once. */
+.adm-prompt-when-group {
+  display: grid;
   gap: 2px;
-  padding-bottom: 6px;
+}
+.adm-prompt-when {
+  margin: 0 10px 0 12px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 .adm-prompt-part {
   display: grid;
   gap: 4px;
   margin: 0;
-  padding: 8px 10px;
+  padding: 4px 10px;
   border-radius: var(--radius-sm);
   border-left: 2px solid transparent;
 }
@@ -1773,9 +1763,6 @@
 }
 .adm-prompt-meta:empty {
   display: none;
-}
-.adm-prompt-when {
-  font-style: italic;
 }
 .adm-prompt-tools {
   display: inline-flex;
@@ -1857,82 +1844,19 @@
   user-select: none;
   cursor: default;
 }
-.adm-prompt-default {
-  font-size: 12px;
-  color: var(--ink-muted);
-}
-.adm-prompt-default summary {
-  cursor: pointer;
-}
 .adm-prompt-default .adm-prompt-text {
-  margin-top: 4px;
   font-size: 12px;
 }
 
 /* Server admin › Billing: its own page (one card of part rows, as on Overview), the rules and limits editors (fields
    two a row, one on a phone), and a refund's payments. */
 .adm-billhome {
-  padding: 8px 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
-/* Section tabs (Server admin › Partners): the inbox's tabs, scrolling sideways inside their row on a narrow screen,
-   never the page. */
-.adm-billtabs {
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.adm-billtabs .ib-tabs {
-  flex-wrap: nowrap;
-  width: max-content;
-}
-.adm-billtabs .ib-tab {
-  text-decoration: none;
-  white-space: nowrap;
-}
-.adm-billtabs .ib-tab[aria-current="page"] {
-  color: var(--ink);
-  background: var(--surface-hover);
-}
-.adm-billtabs .ib-tab .n {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--danger);
-}
-/* The bills filter: one chip per status that has bills, with its count. */
-.adm-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.adm-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--control-h-sm);
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-full);
-  background: var(--surface);
-  color: var(--ink-muted);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-.adm-chip:hover {
-  color: var(--ink);
-}
-.adm-chip[aria-pressed="true"] {
-  border-color: var(--ink);
-  color: var(--ink);
-}
-.adm-chip:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.adm-chip .n {
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-muted);
+.adm-billhome > .k-line-group:first-of-type {
+  margin-top: 0;
 }
 .adm-rules {
   display: grid;
@@ -1973,14 +1897,6 @@
   flex: none;
   font-size: 12px;
   color: var(--ink-muted);
-}
-/* A card's first switch row has no line above it. */
-.swrow.adm-swrow-first {
-  padding-top: 0;
-  border-top: 0;
-}
-.swrow b .k-help {
-  vertical-align: middle;
 }
 .adm-checks-row {
   display: flex;
@@ -2025,16 +1941,8 @@
   gap: 14px;
   min-width: 0;
 }
-.adm-form > .k-btn,
-.adm-form > .adm-actbar {
+.adm-form > .k-btn {
   justify-self: start;
-}
-/* Server admin › Partners: the partner's name with its status. */
-.adm-partner-name {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
 }
 
 /* Server admin › Providers › Call quality (CallQuality.tsx): the levels, the default level and the default models. */
@@ -2059,7 +1967,7 @@
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
-.adm-cq-group > .selrow {
+.adm-cq-group > .k-setrow {
   padding-top: 0;
   border-top: 0;
 }
@@ -2070,8 +1978,7 @@
   font-size: 12.5px;
   font-weight: 600;
 }
-.adm-cq > .k-card-head + .swrow,
-.adm-cq > .k-card-head + * > .swrow:first-child {
+.adm-cq > .k-card-head + * > .k-setrow:first-child {
   padding-top: 0;
   border-top: 0;
 }
@@ -2194,6 +2101,10 @@
 .adm-funnel-stats {
   margin-bottom: 14px;
 }
+.adm-funnel-range {
+  display: flex;
+  justify-content: flex-end;
+}
 .adm-funnel-pct {
   display: inline-block;
   min-width: 4ch;
@@ -2226,6 +2137,33 @@
 .adm-usage td {
   min-width: 96px;
 }
+/* Usage in the list frame of All and At risk: the same heading row, row height, type and inset hairlines. */
+.adm-usage-scroll {
+  margin: 0;
+  padding: 0 12px;
+}
+/* Workspaces › At risk: the views on the left, "added more than" on the right; room for the step a workspace stopped at. */
+.adm-risk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+/* On a phone the facts run on one line after the name, as in All: the step without its time. */
+@media (max-width: 719px) {
+  .adm-risk-list .adm-cell:not(:first-child) .adm-who {
+    display: inline;
+  }
+  .adm-risk-list .adm-cell:not(:first-child) .adm-sub {
+    display: none;
+  }
+}
+@media (min-width: 720px) {
+  .adm-risk-list > .adm-row.adm-row {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.1fr);
+  }
+}
 @media (min-width: 560px) {
   .adm-usage tbody th,
   .adm-usage thead th:first-child {
@@ -2242,6 +2180,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
+}
+.adm-listcard > .adm-usage-foot {
+  padding: 4px 20px 0;
 }
 .adm-usage-foot .k-btn-ghost {
   margin-left: -10px;
@@ -2263,72 +2204,77 @@
   margin-top: 0;
 }
 
-/* Audit log: what happened wraps (workspace and owner names can be long); the workspace stays one line and is cut
-   with … (a deleted workspace shows its long id), the full name in its tooltip. So the row stays inside the card.
-   On a phone the table stacks and every cell wraps already (above). */
-@media (min-width: 560px) {
-  .adm-audit-table .adm-audit-what {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    min-width: 160px;
-  }
-  .adm-audit-table .adm-audit-workspace {
-    display: block;
-    max-width: 140px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
-/* Server admin › Workspaces: the views (All, At risk, Usage by month) at the left, New workspace at the right. */
-.adm-views-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-/* Server admin › Features (LIN-810): features under area headings, each one line until Change opens it. */
-.adm-feature-group {
-  margin: 8px 2px -4px;
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--ink-muted);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.adm-feature-group:first-child {
-  margin-top: 0;
-}
-.adm-feature-line {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-.adm-feature-text {
+/* Sign-up limits under their line on Sign-up & access: each group a heading in the one form. */
+.adm-rules-sub {
   display: grid;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
-.adm-feature-text b {
+.adm-rules-sub > b {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
-.adm-feature-body {
-  display: grid;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+.adm-rules-sub > .help {
+  margin-top: -6px;
 }
-@media (max-width: 560px) {
-  .adm-feature-line {
-    flex-wrap: wrap;
+
+/* Server admin › Partners: a list whose rows have no page of their own (AdminList without onOpen). */
+.adm-list-static > .adm-row {
+  cursor: default;
+}
+/* Partner, Owner, Partner bill, Client workspaces, Status, then the row's actions. */
+.adm-list-acts.adm-partner-list > .adm-row:has(> .adm-cell) {
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.4fr) minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 1.2fr) var(
+      --adm-acts-w
+    );
+}
+.adm-partner-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* On a phone the other columns share one quiet line under the partner: the owner without their second line. */
+@media (max-width: 719px) {
+  .adm-partner-list > .adm-row:not(.adm-row-head) > .adm-cell:not(:first-child) .adm-who {
+    display: inline;
   }
-  .adm-feature-text {
-    flex-basis: 100%;
+  .adm-partner-list > .adm-row:not(.adm-row-head) > .adm-cell:not(:first-child) .adm-sub {
+    display: none;
   }
+  /* The hidden Partner bill sits between Owner and Client workspaces: the dot still separates them. */
+  .adm-partner-list > .adm-row:not(.adm-row-head) > .adm-wide + .adm-cell[data-label]:not(.adm-cell-acts)::before {
+    content: "\00a0· " attr(data-label) " ";
+  }
+}
+
+/* What a line with a switch needs said under it (self-serve sign-up closed while on, the terms missing). */
+.adm-line-notes {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+/* The founder's name and address, the help under them, the Save bar while the sender changed. */
+.adm-founder-form {
+  display: grid;
+  gap: 8px;
+}
+.adm-founder-form .k-fields-row > .k-input {
+  flex: 1 1 200px;
+}
+/* On top of Providers, outside a card: no line above it. */
+.adm-body > .adm-agent-line {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+/* Only the buttons (Providers): at the right end, where the page's actions are. */
+.adm-agent-line.is-bare {
+  justify-content: flex-end;
+}
+
+/* A last word and its (?) that wrap together (StatusCard's WithHelp). */
+.adm-nowrap {
+  white-space: nowrap;
 }

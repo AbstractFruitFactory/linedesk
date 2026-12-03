@@ -54,27 +54,33 @@ test('old addresses land where their things moved (LIN-693, LIN-747, the nav gro
   expect(movedHash('#admin/settings/signup')).toBe('#admin/access')
   expect(movedHash('#admin/billing/signup')).toBe('#admin/access')
   expect(movedHash('#admin/call-reviews')).toBe('#admin/call-quality')
-  expect(movedHash('#admin/billing/events')).toBe('#admin/audit?kind=stripe')
-  expect(movedHash('#admin/billing/events?filter=failed')).toBe('#admin/audit?kind=stripe&filter=failed')
+  // LIN-833: Stripe events are under Billing again; the Audit log's old kind goes there, its filter kept.
+  expect(movedHash('#admin/audit?kind=stripe')).toBe('#admin/billing/events')
+  expect(movedHash('#admin/audit?kind=stripe&filter=failed')).toBe('#admin/billing/events?filter=failed')
+  expect(movedHash('#admin/audit')).toBeNull()
+  expect(movedHash('#admin/audit?kind=setup-reports')).toBeNull()
+  expect(movedHash('#admin/billing/events')).toBeNull()
   // Everything that did not move stays.
   expect(movedHash('#admin/billing/bill_1')).toBeNull()
   expect(movedHash('#admin/providers/call-audio')).toBeNull()
   expect(movedHash('#admin/providers/stripe')).toBeNull()
   expect(movedHash('#admin/workspaces')).toBeNull()
   expect(movedHash('#settings/calls')).toBeNull()
-  expect(billingTab('stripe')).toBe('stripe')
+  expect(billingTab('stripe')).toBeNull()
+  // LIN-843: Billing › Stripe's switches are lines on Billing's own page.
+  expect(movedHash('#admin/billing/stripe')).toBe('#admin/billing')
   expect(billingTab('signup')).toBeNull()
-  expect(billingTab('events')).toBeNull()
+  expect(billingTab('events')).toBe('events')
 })
 
-test("Workspaces' views and the Audit log's Stripe events have their own address", () => {
+test("Workspaces' views and Billing's Stripe events have their own address", () => {
   expect(workspaceViewOfHash('#admin/workspaces')).toBe('all')
   expect(workspaceViewOfHash('#admin/workspaces?view=at-risk')).toBe('at-risk')
   expect(workspaceViewOfHash('#admin/workspaces?view=nope')).toBe('all')
   expect(workspacesHref('all')).toBe('#admin/workspaces')
   expect(workspacesHref('usage')).toBe('#admin/workspaces?view=usage')
-  expect(stripeEventsHref()).toBe('#admin/audit?kind=stripe')
-  expect(stripeEventsHref('unhandled')).toBe('#admin/audit?kind=stripe&filter=unhandled')
+  expect(stripeEventsHref()).toBe('#admin/billing/events')
+  expect(stripeEventsHref('unhandled')).toBe('#admin/billing/events?filter=unhandled')
 })
 
 test('Tab and Shift-Tab go round the sections', () => {
@@ -146,4 +152,10 @@ test('Billing sections have their own address; anything else under Billing is a 
   expect(placeUp({ section: 'billing', id: 'rules' })).toEqual({ section: 'billing', id: null })
   expect(placeUp({ section: 'billing', id: null })).toBeNull()
   expect(placeUp({ section: 'workspaces', id: 'ws1' })).toEqual({ section: 'workspaces', id: null })
+})
+
+test('Partners › Waiting for approval is a list of its own: the list keys move in it', () => {
+  expect(isListPlace({ section: 'partners', id: 'waiting' })).toBe(true)
+  expect(isListPlace({ section: 'partners', id: null })).toBe(true)
+  expect(placeUp({ section: 'partners', id: 'waiting' })).toEqual({ section: 'partners', id: null })
 })

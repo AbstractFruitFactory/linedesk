@@ -1,7 +1,15 @@
 // Web Push in the browser: subscribing this browser with the service worker (public/sw.js), knowing
 // whether it gets pushes in the open workspace, and ending its subscription on sign-out. The
 // subscription (endpoint and keys) only goes to the API (push.subscribe); it is never stored here.
-import { pushDeviceId } from '@linedesk/actions'
+import { type NotificationSettingsData, pushDeviceId } from '@linedesk/actions'
+import { isDesktopApp } from './native/desktop/bridge.ts'
+import { isNativeApp, nativePlatform } from './native/mobile/platform.ts'
+import {
+  nativeEndpointHere,
+  onNativePushOpensCall,
+  registerNativePush,
+  unregisterNativePush,
+} from './native/mobile/push.ts'
 import { serviceWorkerSupported } from './serviceWorker.ts'
 import { workspaceHeaders } from './tabWorkspace.ts'
 
@@ -13,9 +21,15 @@ const isInstalled = () =>
   window.matchMedia?.('(display-mode: standalone)').matches ||
   (navigator as { standalone?: boolean }).standalone === true
 
-/** iOS and iPadOS only offer push to an app added to the Home Screen. */
+/**
+ * iOS and iPadOS only offer push to an app added to the Home Screen. The Linedesk app has its own (native/mobile/push.ts).
+ * The desktop app has no push service (Electron has none): it notifies from its own sync while it runs, also with its
+ * window closed (shell/useCallNotifications.ts).
+ */
 export function pushSupport(): PushSupport {
   if (typeof window === 'undefined') return 'unsupported'
+  if (isNativeApp()) return 'supported'
+  if (isDesktopApp()) return 'unsupported'
   if (isIos() && !isInstalled()) return 'ios-needs-install'
   if (!serviceWorkerSupported() || !('PushManager' in window) || !('Notification' in window)) return 'unsupported'
   return 'supported'
@@ -28,10 +42,16 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
   return (await registration?.pushManager.getSubscription()) ?? null
 }
 
-/** This browser's device id (see pushDeviceId), or null without a subscription. */
+/** Where this device gets pushes: the app's registered phone (`apns:…`, `fcm:…`), else the browser's subscription. */
+export async function currentEndpoint(): Promise<string | null> {
+  if (isNativeApp()) return nativeEndpointHere()
+  return (await currentSubscription())?.endpoint ?? null
+}
+
+/** This device's id (see pushDeviceId), or null without a subscription. */
 export async function thisDeviceId(): Promise<string | null> {
-  const subscription = await currentSubscription()
-  return subscription ? pushDeviceId(subscription.endpoint) : null
+  const endpoint = await currentEndpoint()
+  return endpoint ? pushDeviceId(endpoint) : null
 }
 
 /** The VAPID key as the bytes pushManager.subscribe wants. */
@@ -68,26 +88,62 @@ export async function subscribeThisBrowser(publicKey: string): Promise<PushInput
 
 const SIGN_OUT_WAIT_MS = 3000
 
+/** A push action sent at once, outside the outbox: nobody waits for it, and a failure shows nothing (tried again at the next start). */
+const sendQuietly = (name: string, input: object) =>
+  fetch(`/v1/actions/${name}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...workspaceHeaders(), 'content-type': 'application/json', 'idempotency-key': crypto.randomUUID() },
+    body: JSON.stringify(input),
+  }).catch(() => null)
+
+/**
+ * At every start, signed in, in the open workspace: a browser or phone that gets pushes here is registered again, so
+ * its row belongs to this session (push_subscriptions.session_id: its pushes end with the session; a row from before
+ * the column gets one). Never asks for permission and never turns push on: only a device the server lists here.
+ * `settings`: fresh from the server (notifications.get).
+ */
+export async function refreshPushHere(settings: NotificationSettingsData, callsChannelName: string) {
+  const id = await thisDeviceId().catch(() => null)
+  if (!id || !settings.push.devices.includes(id)) return
+  const platform = nativePlatform()
+  if (platform) {
+    if (!settings.push.native?.[platform]) return
+    const device = await registerNativePush(callsChannelName, { ask: false }).catch(() => 'denied' as const)
+    if (device !== 'denied') await sendQuietly('push.registerDevice', device)
+    return
+  }
+  if (!settings.push.publicKey || !('Notification' in window) || Notification.permission !== 'granted') return
+  const subscription = await currentSubscription().catch(() => null)
+  if (!subscription) return
+  const json = subscription.toJSON()
+  await sendQuietly('push.subscribe', {
+    endpoint: subscription.endpoint,
+    keys: { p256dh: json.keys?.p256dh ?? '', auth: json.keys?.auth ?? '' },
+  })
+}
+
 /**
  * On sign-out: the server forgets this browser in all of the member's workspaces (while the session
  * still exists), then the browser ends the subscription, so nothing reaches it any more even if the
  * first step failed (offline): the push service then reports it gone and the server deletes it.
  */
 export async function stopPushOnSignOut() {
-  const subscription = await currentSubscription().catch(() => null)
-  if (!subscription) return
+  const endpoint = await currentEndpoint().catch(() => null)
+  if (!endpoint) return
   await fetch('/v1/actions/push.unsubscribe', {
     method: 'POST',
     credentials: 'include',
     headers: { ...workspaceHeaders(), 'content-type': 'application/json', 'idempotency-key': crypto.randomUUID() },
-    body: JSON.stringify({ endpoint: subscription.endpoint, everywhere: true }),
+    body: JSON.stringify({ endpoint, everywhere: true }),
     signal: AbortSignal.timeout(SIGN_OUT_WAIT_MS),
   }).catch(() => null)
-  await subscription.unsubscribe().catch(() => false)
+  await endBrowserPush()
 }
 
 /** When the session is already gone (removed, another account): only the browser side is left to end. */
 export async function endBrowserPush() {
+  if (isNativeApp()) return unregisterNativePush()
   const subscription = await currentSubscription().catch(() => null)
   await subscription?.unsubscribe().catch(() => false)
 }
@@ -96,6 +152,7 @@ const OPEN_CALL = 'linedesk:open-call'
 
 /** Clicking a push opens its call in an open Linedesk window (the service worker sends this). */
 export function onPushOpensCall(open: (callId: string) => void): () => void {
+  if (isNativeApp()) return onNativePushOpensCall(open)
   if (!serviceWorkerSupported()) return () => {}
   const listener = (event: MessageEvent) => {
     const data = event.data as { type?: string; callId?: unknown } | null

@@ -6,4 +6,7 @@ import { matchLocale } from '@linedesk/i18n'
 import { getT } from '@linedesk/i18n/server'
 
 /** `t()` in the team's language ("es", "pt", "de-AT"): the closest UI language, else English. */
-export const teamT = (language: string | null | undefined) => getT(language ? matchLocale([language]) : 'en').t
+export const teamT = (language: string | null | undefined) => teamWords(language).t
+
+/** `t()` and `format` in the team's language (teamT): the lines the agent writes on the call's transcript. */
+export const teamWords = (language: string | null | undefined) => getT(language ? matchLocale([language]) : 'en')

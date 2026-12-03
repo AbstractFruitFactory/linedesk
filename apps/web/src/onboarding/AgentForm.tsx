@@ -6,6 +6,7 @@ import type { StartForm, StartPlan, StartStep } from '@linedesk/actions'
 import { useState } from 'react'
 import { useT } from '@linedesk/i18n/react'
 import { ClientLink } from '../ui/ClientLink.tsx'
+import { FoldOut } from '../ui/FoldOut.tsx'
 import { Button, Icon } from '../ui/kit.tsx'
 import { CopyButton } from './Frame.tsx'
 import './agent-form.css'
@@ -70,18 +71,15 @@ export function AgentSteps({ plan }: { plan: StartPlan }) {
   )
   // Only for when the step before did not work as expected: folded away below it.
   const fallback = (step: StartStep, i: number) => (
-    <details key={step.text} className="as-other-way as-fallback">
-      <summary>{step.summary ?? step.text}</summary>
-      <div className="as-other-way-body">
-        {step.summary && <span>{step.text}</span>}
-        {step.code && (
-          <div className="as-code">
-            <code>{step.code}</code>
-            <CopyButton text={step.code} variant={lead(i) ? 'primary' : 'secondary'} />
-          </div>
-        )}
-      </div>
-    </details>
+    <FoldOut key={step.text} className="as-fallback" summary={step.summary ?? step.text}>
+      {step.summary && <span>{step.text}</span>}
+      {step.code && (
+        <div className="as-code">
+          <code>{step.code}</code>
+          <CopyButton text={step.code} variant={lead(i) ? 'primary' : 'secondary'} />
+        </div>
+      )}
+    </FoldOut>
   )
   // Steps done one after the other get their number (1, 2, 3), a fallback goes inside the step it belongs to.
   const stepList = numbered ? (
@@ -123,10 +121,7 @@ export function AgentSteps({ plan }: { plan: StartPlan }) {
         <ClientLink href={open.href} label={open.label} title={open.title} variant="primary" size="md" />
         <span className="as-small">{open.text}</span>
       </div>
-      <details className="as-other-way">
-        <summary>{otherWay}</summary>
-        <div className="as-other-way-body">{stepList}</div>
-      </details>
+      <FoldOut summary={otherWay}>{stepList}</FoldOut>
     </div>
   )
 }

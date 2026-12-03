@@ -1,14 +1,13 @@
-// Settings, Export: the calls of a date range as a CSV file (call.export, owners and admins).
+// Workspace settings › General › Export calls (a line under Calls, LIN-837): the calls of a date range as a CSV file
+// (call.export, owners and admins; members don't get the line).
 import type { CallExportData } from '@linedesk/actions'
 import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
-import { DateInput } from '../ui/form.tsx'
+import { DateInput, FormField } from '../ui/form.tsx'
 import { Button } from '../ui/kit.tsx'
-import { Field, Section } from './fields.tsx'
 import { callAction } from './settings-api.ts'
-import './webhooks.css'
 
-type Props = { canEdit: boolean; toast: (text: string) => void }
+type Props = { toast: (text: string) => void }
 
 const isoDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -22,18 +21,7 @@ function download(filename: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function ExportCalls({ canEdit, toast }: Props) {
-  const t = useT()
-  if (!canEdit)
-    return (
-      <Section id="st-export" title={t('settings.export.title')}>
-        <p className="help">{t('settings.export.onlyAdmins')}</p>
-      </Section>
-    )
-  return <ExportForm toast={toast} />
-}
-
-function ExportForm({ toast }: Pick<Props, 'toast'>) {
+export function ExportCalls({ toast }: Props) {
   const t = useT()
   const today = new Date()
   const [from, setFrom] = useState(() => isoDay(new Date(today.getFullYear(), today.getMonth(), 1)))
@@ -56,18 +44,16 @@ function ExportForm({ toast }: Pick<Props, 'toast'>) {
     }
   }
   return (
-    <Section id="st-export" title={t('settings.export.title')} description={t('settings.export.description')}>
-      <div className="cf-export">
-        <Field id="ex-from" label={t('settings.export.from')}>
-          <DateInput id="ex-from" value={from} max={to} onChange={setFrom} />
-        </Field>
-        <Field id="ex-to" label={t('settings.export.to')}>
-          <DateInput id="ex-to" value={to} min={from} onChange={setTo} />
-        </Field>
-        <Button busy={busy} disabled={busy || !from || !to} onClick={run}>
-          {busy ? t('settings.export.exporting') : t('settings.export.button')}
-        </Button>
-      </div>
-    </Section>
+    <div className="k-fields-row">
+      <FormField id="ex-from" label={t('settings.export.from')}>
+        <DateInput id="ex-from" value={from} max={to} onChange={setFrom} />
+      </FormField>
+      <FormField id="ex-to" label={t('settings.export.to')}>
+        <DateInput id="ex-to" value={to} min={from} onChange={setTo} />
+      </FormField>
+      <Button busy={busy} disabled={busy || !from || !to} onClick={run}>
+        {busy ? t('settings.export.exporting') : t('settings.export.button')}
+      </Button>
+    </div>
   )
 }

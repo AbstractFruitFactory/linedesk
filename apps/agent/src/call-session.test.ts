@@ -1,7 +1,7 @@
 import { initializeLogger } from '@livekit/agents'
 import { beforeAll, describe, expect, test, vi } from 'vitest'
 import { DEMO_LINE_LANGUAGES, demoLines, LANGUAGES, spokenLines, voiceSpeaks } from '@linedesk/actions'
-import { announceRecording, callLimitOf, callOrigin, startCall, TEST_CALL_LIMIT_MS, withRecordingNotice } from './call-session.ts'
+import { callLimitOf, callOrigin, startCall, TEST_CALL_LIMIT_MS } from './call-session.ts'
 import { configFromEnv } from './config.ts'
 import { callLanguagesOf, callVoicesOf, createPipeline, deepgramChoice } from './pipeline.ts'
 import { BLOCKED_LINE, BUSY_LINE, OVER_CAP_LINE, unansweredLine } from './busy-line.ts'
@@ -57,6 +57,14 @@ test("a phone call carries what the caller's carrier said: the attestation and t
 
 test('a room that is neither is refused', () => {
   expect(() => callOrigin('', {}, 'room')).toThrow('participant has no sip.trunkPhoneNumber attribute')
+})
+
+test("a number dialled without the plus (a business's own phone system) is the stored number", () => {
+  expect(callOrigin('', { 'sip.trunkPhoneNumber': '493011111111' }, 'call-1')).toMatchObject({
+    kind: 'phone',
+    to: '+493011111111',
+  })
+  expect(callOrigin('', { 'sip.trunkPhoneNumber': '+493011111111' }, 'call-1')).toMatchObject({ to: '+493011111111' })
 })
 
 test('a phone call without a caller ID is registered as anonymous, never under some number', () => {
@@ -161,12 +169,18 @@ test("on an install that bills usage, the call test's pipeline and realtime mode
 
 test("the call test's unreachable realtime model (LIN-634) holds on any install, and only on a test call", async () => {
   const row = { id: 'as_1', greeting: 'Hello.', business_profile: {}, call_quality: 'ultra' }
-  const api = { run: async () => ({ data: { callId: 'c', workspaceId: 'ws_1', assistant: row, contact: {}, usageLevel: 'ultra' } }) } as never
+  const api = {
+    run: async () => ({ data: { callId: 'c', workspaceId: 'ws_1', assistant: row, contact: {}, usageLevel: 'ultra' } }),
+  } as never
   vi.spyOn(console, 'log').mockImplementation(() => {})
   try {
     const test = callOrigin(JSON.stringify({ source: 'test', workspaceId: 'ws_1', realtimeUnreachable: true }), {}, 'r')
     expect((await startCall(api, test)).realtimeUnreachable).toBe(true)
-    const plain = callOrigin(JSON.stringify({ source: 'test', workspaceId: 'ws_1', realtimeUnreachable: 'yes' }), {}, 'r')
+    const plain = callOrigin(
+      JSON.stringify({ source: 'test', workspaceId: 'ws_1', realtimeUnreachable: 'yes' }),
+      {},
+      'r',
+    )
     expect((await startCall(api, plain)).realtimeUnreachable).toBeUndefined()
   } finally {
     vi.restoreAllMocks()
@@ -202,167 +216,35 @@ test('outside business hours the call uses the outside greeting; the call test m
   expect((await startCall(api(null), origin)).assistant?.greeting).toBe('After-hours line.')
 })
 
-test('the recording notice from call.start is said right after the greeting, also outside hours, when the call is recorded', async () => {
-  const row = { id: 'as_1', greeting: 'Hello, this is Maya.', greeting_outside: 'We are closed.', business_profile: {} }
-  const api = (recordingNotice: unknown, hours: unknown = null) =>
-    ({
-      run: async () => ({
-        data: { callId: 'c', workspaceId: 'ws_1', assistant: row, contact: {}, businessHours: hours, recordingNotice },
-      }),
-    }) as never
-  const phone = { kind: 'phone', from: '+15035550191', to: '+15035550142' } as const
-  const notice = 'This call may be recorded and transcribed.'
-  const opening = async (recordingNotice: unknown, hours: unknown = null, canRecord = true) =>
-    announceRecording(await startCall(api(recordingNotice, hours), phone), canRecord).assistant?.greeting
-  expect(await opening(notice)).toBe('Hello, this is Maya. This call may be recorded and transcribed.')
-  expect(await opening(notice, { openNow: false, summary: 'Closed now.' })).toBe(
-    'We are closed. This call may be recorded and transcribed.',
-  )
-  for (const off of [null, undefined, '  ']) expect(await opening(off)).toBe(row.greeting)
-})
-
-test('the notice comes right after the greeting, before its closing question, so the caller answers the question last', () => {
-  const maya = {
+test('the greeting is said as written: the recording notice is part of its text, the agent adds nothing (LIN-819)', async () => {
+  const row = {
     id: 'as_1',
-    greeting: 'Thanks for calling Brightwater Plumbing & Heating. This is Maya. How can I help?',
+    greeting: 'Hello, this is Maya. This call may be recorded and transcribed. How can I help?',
+    greeting_outside: 'We are closed.',
     business_profile: {},
-  } as never
-  expect(withRecordingNotice(maya, 'This call may be recorded and transcribed.')?.greeting).toBe(
-    'Thanks for calling Brightwater Plumbing & Heating. This is Maya. This call may be recorded and transcribed. How can I help?',
-  )
-  const question = { id: 'as_1', greeting: 'How can I help?', business_profile: {} } as never
-  expect(withRecordingNotice(question, 'This call may be recorded and transcribed.')?.greeting).toBe(
-    'How can I help? This call may be recorded and transcribed.',
-  )
-})
-
-test('no recording store on this server: the notice is not said, though the workspace turned it on', async () => {
-  const row = { id: 'as_1', greeting: 'Hello, this is Maya.', greeting_outside: 'We are closed.', business_profile: {} }
-  const api = (hours: unknown = null) =>
+  }
+  const api = (assistant: unknown, hours: unknown = null, workspaceLanguage?: string) =>
     ({
       run: async () => ({
-        data: {
-          callId: 'c',
-          workspaceId: 'ws_1',
-          assistant: row,
-          contact: {},
-          businessHours: hours,
-          recordingNotice: 'This call may be recorded and transcribed.',
-        },
+        data: { callId: 'c', workspaceId: 'ws_1', assistant, contact: {}, businessHours: hours, workspaceLanguage },
       }),
     }) as never
   const phone = { kind: 'phone', from: '+15035550191', to: '+15035550142' } as const
-  const started = await startCall(api(), phone)
-  // Registered without it: the worker adds it only once it knows it records.
-  expect(started.assistant?.greeting).toBe('Hello, this is Maya.')
-  expect(started.recordingNotice).toBe('This call may be recorded and transcribed.')
-  expect(announceRecording(started, false).assistant?.greeting).toBe('Hello, this is Maya.')
-  expect(
-    announceRecording(await startCall(api({ openNow: false, summary: 'Closed now.' }), phone), false).assistant
-      ?.greeting,
-  ).toBe('We are closed.')
-  // Turned on later: the saved notice applies from the next call.
-  expect(announceRecording(started, true).assistant?.greeting).toBe(
-    'Hello, this is Maya. This call may be recorded and transcribed.',
+  expect((await startCall(api(row), phone)).assistant?.greeting).toBe(row.greeting)
+  expect((await startCall(api(row, { openNow: false, summary: 'Closed now.' }), phone)).assistant?.greeting).toBe(
+    'We are closed.',
   )
-})
-
-test('a call that is not recorded does not say the notice: the assistant does not record, or the workspace keeps no recordings', async () => {
-  const row = { id: 'as_1', greeting: 'Hello, this is Maya.', business_profile: {} }
-  const api = (assistant: unknown, keepRecording?: boolean) =>
-    ({
-      run: async () => ({
-        data: {
-          callId: 'c',
-          workspaceId: 'ws_1',
-          assistant,
-          contact: {},
-          recordingNotice: 'This call may be recorded and transcribed.',
-          ...(keepRecording === undefined ? {} : { keepRecording }),
-        },
-      }),
-    }) as never
-  const phone = { kind: 'phone', from: '+15035550191', to: '+15035550142' } as const
-  const opening = async (assistant: unknown, keepRecording?: boolean) =>
-    announceRecording(await startCall(api(assistant, keepRecording), phone), true).assistant?.greeting
-  expect(await opening({ ...row, record_calls: false })).toBe('Hello, this is Maya.')
-  expect(await opening(row, false)).toBe('Hello, this is Maya.')
-  expect(await opening({ ...row, record_calls: true }, true)).toBe(
-    'Hello, this is Maya. This call may be recorded and transcribed.',
-  )
-  expect(await opening(row)).toBe('Hello, this is Maya. This call may be recorded and transcribed.') // an older API sends neither
-})
-
-test('an assistant without a greeting opens with the fallback greeting before the notice, in its main language', async () => {
-  const api = (assistant: unknown) =>
-    ({
-      run: async () => ({
-        data: {
-          callId: 'c',
-          workspaceId: 'ws_1',
-          assistant,
-          contact: {},
-          recordingNotice: 'This call may be recorded and transcribed.',
-        },
-      }),
-    }) as never
-  const phone = { kind: 'phone', from: '+15035550191', to: '+15035550142' } as const
-  const opening = async (assistant: unknown) =>
-    announceRecording(await startCall(api(assistant), phone), true).assistant?.greeting
-  expect(await opening({ id: 'as_1', greeting: '', business_profile: {} })).toBe(
-    'Thanks for calling. This call may be recorded and transcribed. How can I help?',
-  )
-  const es = await opening({
+  // The English default greeting with the default notice, in another main language: both in that language.
+  const english = {
     id: 'as_1',
-    greeting: '',
+    greeting:
+      'Thanks for calling Brightwater. This is Maya, the AI assistant. This call may be recorded and transcribed. How can I help?',
     business_profile: {},
-    languages: { main: 'es', mode: 'english', allowed: [] },
-  })
-  expect(es).toMatch(/ Esta llamada puede ser grabada y transcrita\. \S[^.]*\?$/)
-  expect(es!.startsWith('Esta llamada')).toBe(false)
-})
-
-test("the default notice is said in the call's main language: the assistant's own, else the workspace language", async () => {
-  const row = { id: 'as_1', greeting: 'Hello, this is Maya.', business_profile: {} }
-  const api = (assistant: unknown, workspaceLanguage?: string) =>
-    ({
-      run: async () => ({
-        data: {
-          callId: 'c',
-          workspaceId: 'ws_1',
-          assistant,
-          contact: {},
-          recordingNotice: 'This call may be recorded and transcribed.',
-          workspaceLanguage,
-        },
-      }),
-    }) as never
-  const phone = { kind: 'phone', from: '+15035550191', to: '+15035550142' } as const
-  const opening = async (assistant: unknown, workspaceLanguage?: string) =>
-    announceRecording(await startCall(api(assistant, workspaceLanguage), phone), true).assistant?.greeting
-  expect(await opening({ ...row, languages: { main: 'es', mode: 'english', allowed: [] } })).toBe(
-    'Hello, this is Maya. Esta llamada puede ser grabada y transcrita.',
-  )
-  expect(await opening(row, 'de')).toBe(
-    'Hello, this is Maya. Dieser Anruf wird möglicherweise aufgezeichnet und transkribiert.',
-  )
-  expect(await opening(row, 'en')).toBe('Hello, this is Maya. This call may be recorded and transcribed.')
-  // The owner's own sentence is said as written, in every language.
-  const own = 'Calls are recorded for training.'
-  const ownApi = {
-    run: async () => ({
-      data: {
-        callId: 'c',
-        workspaceId: 'ws_1',
-        assistant: { ...row, languages: { main: 'fr', mode: 'english', allowed: [] } },
-        contact: {},
-        recordingNotice: own,
-      },
-    }),
-  } as never
-  expect(announceRecording(await startCall(ownApi, phone), true).assistant?.greeting).toBe(
-    `Hello, this is Maya. ${own}`,
-  )
+  }
+  const de = (await startCall(api(english, null, 'de'), phone)).assistant?.greeting
+  expect(de).toContain('Dieser Anruf wird möglicherweise aufgezeichnet und transkribiert.')
+  expect(de).not.toContain('This call may be recorded')
+  expect(de).toMatch(/\?$/)
 })
 
 test('every request about the call after call.start goes with the call token it returned', async () => {
@@ -460,14 +342,13 @@ test('a returning phone caller hears the usual greeting; their history reaches t
           assistant,
           contact,
           callerHistory: history,
-          recordingNotice: 'This call may be recorded and transcribed.',
         },
       }),
     }) as never
   const phone = { kind: 'phone', from: '+15035550191', to: '+15035550142' } as const
   const linda = { id: 'ct_1', name: 'Linda Park', name_source: 'member', note: null, phone: phone.from }
-  const known = announceRecording(await startCall(api(row, linda, callerHistory), phone), true)
-  expect(known.assistant?.greeting).toBe('Hello, this is Maya. This call may be recorded and transcribed.')
+  const known = await startCall(api(row, linda, callerHistory), phone)
+  expect(known.assistant?.greeting).toBe('Hello, this is Maya.')
   expect(known.caller).toEqual({
     name: 'Linda Park',
     note: null,
@@ -482,11 +363,11 @@ test('a returning phone caller hears the usual greeting; their history reaches t
     expect(unconfirmed.caller).toMatchObject({ name: 'Linda Park', nameConfirmed: false, history: callerHistory })
   }
   // An assistant row of the release before still carries the old text for returning callers: not said.
-  const older = announceRecording(
-    await startCall(api({ ...row, greeting_known_caller: 'Welcome back, {first_name}!' }, linda, callerHistory), phone),
-    true,
+  const older = await startCall(
+    api({ ...row, greeting_known_caller: 'Welcome back, {first_name}!' }, linda, callerHistory),
+    phone,
   )
-  expect(older.assistant?.greeting).toBe('Hello, this is Maya. This call may be recorded and transcribed.')
+  expect(older.assistant?.greeting).toBe('Hello, this is Maya.')
   const withheld = await startCall(api(row, null, null), { ...phone, from: 'anonymous' })
   expect(withheld.caller).toBeNull()
 })
@@ -585,25 +466,36 @@ describe('a public demo call in the language the visitor picked (mainLanguage in
     expect(sttModel(createPipeline(stages, null, undefined, languages))).toBe(stages.stt.model)
   })
 
-  test.each(DEMO_LINE_LANGUAGES.filter(code => code !== 'en'))('%s: only that language, on flux-general-multi hinted to it alone', async code => {
-    const stages = await configFromEnv(env)
-    const call = await demoCall({ mainLanguage: code })
-    const lines = spokenLines(code)
-    // The default greeting in that language with its AI note (the name once), then the demo line in it.
-    expect(call.assistant?.greeting).toBe(`${lines.greeting('Ridgeline Auto Care', 'Maya', true)} ${demoLines(code).opening}`)
-    expect(callLimitOf(call, lines)).toEqual({ ms: 120_000, line: demoLines(code).limit })
-    const voices = callVoicesOf(stages.tts, call.assistant?.voice)
-    const languages = callLanguagesOf(call.assistant?.languages, voices, stages.stt)
-    expect(languages).toEqual({ main: code, others: [] })
-    expect(deepgramChoice('flux-general-en', languages)).toEqual({ protocol: 'flux', model: 'flux-general-multi', languageHint: [code] })
-    const pipeline = createPipeline(stages, null, undefined, languages)
-    expect(sttModel(pipeline)).toBe('flux-general-multi')
-    expect(pipeline.turnHandling?.turnDetection).toBe('stt')
-    // The default voice model (ElevenLabs Flash v2.5) speaks it; the voice is told the language (createTts: languages.main).
-    expect(voices.every(voice => voiceSpeaks(voice, code))).toBe(true)
-    // The instructions say to speak only that language.
-    expect(buildInstructions(call.assistant, null)).toContain(`Speak ${LANGUAGES[code]} only, whatever language the caller speaks.`)
-  })
+  test.each(DEMO_LINE_LANGUAGES.filter(code => code !== 'en'))(
+    '%s: only that language, on flux-general-multi hinted to it alone',
+    async code => {
+      const stages = await configFromEnv(env)
+      const call = await demoCall({ mainLanguage: code })
+      const lines = spokenLines(code)
+      // The default greeting in that language with its AI note (the name once), then the demo line in it.
+      expect(call.assistant?.greeting).toBe(
+        `${lines.greeting('Ridgeline Auto Care', 'Maya', true)} ${demoLines(code).opening}`,
+      )
+      expect(callLimitOf(call, lines)).toEqual({ ms: 120_000, line: demoLines(code).limit })
+      const voices = callVoicesOf(stages.tts, call.assistant?.voice)
+      const languages = callLanguagesOf(call.assistant?.languages, voices, stages.stt)
+      expect(languages).toEqual({ main: code, others: [] })
+      expect(deepgramChoice('flux-general-en', languages)).toEqual({
+        protocol: 'flux',
+        model: 'flux-general-multi',
+        languageHint: [code],
+      })
+      const pipeline = createPipeline(stages, null, undefined, languages)
+      expect(sttModel(pipeline)).toBe('flux-general-multi')
+      expect(pipeline.turnHandling?.turnDetection).toBe('stt')
+      // The default voice model (ElevenLabs Flash v2.5) speaks it; the voice is told the language (createTts: languages.main).
+      expect(voices.every(voice => voiceSpeaks(voice, code))).toBe(true)
+      // The instructions say to speak only that language.
+      expect(buildInstructions(call.assistant, null)).toContain(
+        `Speak ${LANGUAGES[code]} only, whatever language the caller speaks.`,
+      )
+    },
+  )
 })
 
 test("the team's texts are in the language the call is answered in: the assistant's main language, else the workspace's", async () => {

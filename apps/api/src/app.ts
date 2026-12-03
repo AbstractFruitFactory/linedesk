@@ -29,6 +29,8 @@ import { bodyLimit } from 'hono/body-limit'
 const ACTION_BODY_MAX_BYTES = 4 * 1024 * 1024
 /** feedback.send: a screenshot of up to 3 MB, base64 (4 MB), plus the text and context. */
 const FEEDBACK_BODY_MAX_BYTES = 5 * 1024 * 1024
+/** Every Better Auth request (/api/auth/*): its bodies are a few KB at most (a passkey response is the largest). */
+export const AUTH_MAX_BODY_BYTES = 64 * 1024
 import { setFirstPassword } from './account.ts'
 import { registerDemoCallRoutes } from './demo-call.ts'
 import { API_KEY_REQUESTS_PER_MINUTE, apiKeyWithinLimit, isApiKey, keyOf, tooManyInvalidApiKeys } from './api-keys.ts'
@@ -56,8 +58,10 @@ import { partnersOf, previewPartnerInvitation } from './partners.ts'
 import { MCP_MAX_BODY_BYTES, serveMcp } from './mcp.ts'
 import { serveSetupMcp } from './setup-mcp.ts'
 import { mcpCors, registerOAuthRoutes } from './oauth.ts'
+import { registerAppLinkRoutes } from './app-links.ts'
 import { setsUpByHand } from './install-setup.ts'
 import { authMethods, currentAuthMethods } from './auth-methods.ts'
+import { APPLE_CALLBACK_MAX_BYTES, appleCallbackRedirect } from './apple-sign-in.ts'
 import { browserErrorReporting, errorReportingEnabled, type ReportedUser, reportError } from './error-reporting.ts'
 import { billingRules } from './billing-rules.ts'
 import { accountTrialUsed } from './billing-checkout.ts'
@@ -212,6 +216,16 @@ app.get('/v1/health/host', c => {
   if (!probed) return c.json({ ok: false, error: 'not found' }, 404)
   return c.json({ ok: true, domainId: probed.domainId, proof: probed.proof })
 })
+// Every Better Auth request body (sign-in, sign-up, passkeys, two-factor, the app sign-in hand-back) is a small JSON or
+// form body, a few KB at most (a passkey's attestation is the largest, about 1-2 KB): one limit for all, so no endpoint
+// reads an unbounded body (security review of the mobile app, LIN-874). Apple's callback below keeps its own, lower one.
+app.use('/api/auth/*', bodyLimit({ maxSize: AUTH_MAX_BODY_BYTES, onError: c => c.body(null, 413) }))
+// Apple comes back with a cross-site form POST: answered as the GET every other provider sends (apple-sign-in.ts).
+app.post(
+  '/api/auth/callback/apple',
+  bodyLimit({ maxSize: APPLE_CALLBACK_MAX_BYTES, onError: c => c.body(null, 413) }),
+  async c => c.redirect(appleCallbackRedirect(await c.req.parseBody()), 303),
+)
 app.on(['GET', 'POST'], '/api/auth/*', c => {
   const request = withClientIp(c)
   // Better Auth reads the trusted origins from this Request (auth.ts): the host the middleware resolved for it.
@@ -643,6 +657,8 @@ app.use(
 )
 app.use('/oauth/token', bodyLimit({ maxSize: 16 * 1024, onError: c => c.json({ error: 'invalid_request' }, 413) }))
 registerOAuthRoutes(app)
+// Public: the iOS and Android app's link files (app-links.ts), 404 on an install without an app.
+registerAppLinkRoutes(app)
 
 // MCP for a workspace's own AI tools: API keys only, its own gate (mcp.ts). Any origin may call it (CORS without
 // cookies: the key is the only way in), so browser-based clients work.
@@ -1160,7 +1176,7 @@ app.get('/v1/voices/preview/:voiceId', c => {
 app.get('/v1/calls/:id/recording', c => {
   const signature = c.req.query('signature')
   return signature === undefined
-    ? serveRecording(c.get('actor'), c.req.param('id'), c.req.header('range'))
+    ? serveRecording(c.get('actor'), c.req.param('id'), c.req.header('range'), c.req.query('through') === '1')
     : serveSignedRecording(c.req.param('id'), c.req.query('expires'), signature, c.req.header('range'))
 })
 

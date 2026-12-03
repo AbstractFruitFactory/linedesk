@@ -8,15 +8,14 @@ import type { ShopifySetupRequest, ShopifySetupStatusData } from '@linedesk/acti
 import { useT } from '@linedesk/i18n/react'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
-import { Field } from '../settings/fields.tsx'
 import { callAction, readAction } from '../settings/settings-api.ts'
-import { Dialog, Input } from '../ui/form.tsx'
+import { Dialog, Input, FormField } from '../ui/form.tsx'
 import { brandName } from '../brand.ts'
 import { Button, Note } from '../ui/kit.tsx'
 import { nameKey } from './catalog.ts'
 
 export const SHOPIFY_SETUP = 'shopify.setupStatus'
-const loadSetup = () => readAction<ShopifySetupStatusData>('shopify.setupStatus')
+export const loadShopifySetup = () => readAction<ShopifySetupStatusData>('shopify.setupStatus')
 
 /** The store the installed app opened with (`#integrations/shopify?connect=<shop>`), or null. */
 export function shopToConnect(hash: string): string | null {
@@ -51,7 +50,7 @@ type Props = {
 
 export function ShopifyNotConnected({ canEdit, toast, connect, opening, openShop }: Props) {
   const t = useT()
-  const setup = useQuery(SHOPIFY_SETUP, loadSetup)
+  const setup = useQuery(SHOPIFY_SETUP, loadShopifySetup)
   const [asking, setAsking] = useState(false)
   const started = useRef(false)
   const data = setup.data
@@ -255,13 +254,14 @@ function RequestDialog({
       size="sm"
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button
             type="submit"
             variant="primary"
             busy={sending}
             disabled={!shop.trim()}
-            shortcut={['↵']}
             title={t('settings.integrations.app.shopify.request.submitTip')}
           >
             {t('settings.integrations.app.shopify.request.submit')}
@@ -269,10 +269,10 @@ function RequestDialog({
         </>
       }
     >
-      <Field
+      <FormField
         id="shopify-store"
         label={t('settings.integrations.app.shopify.request.store')}
-        help={t('settings.integrations.app.shopify.request.storeHelp')}
+        description={t('settings.integrations.app.shopify.request.storeHelp')}
         error={error}
       >
         <Input
@@ -284,7 +284,7 @@ function RequestDialog({
           spellCheck={false}
           onChange={e => setShop(e.target.value)}
         />
-      </Field>
+      </FormField>
     </Dialog>
   )
 }

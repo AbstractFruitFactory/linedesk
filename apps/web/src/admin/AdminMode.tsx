@@ -2,34 +2,34 @@
 // (SettingsLayout: title bar, sections at the left, one column), with a back button where the inbox's menu button is.
 // Sections are routes (`#admin/<section>[/<id>]`). Esc steps back: from a detail to its list, from a list out of
 // admin mode to where the user was.
-import { PasskeyStepUpHost } from './PasskeyStepUp.tsx'
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import { Toast } from '../shell/Toast.tsx'
-import { Button, Icon } from '../ui/kit.tsx'
-import { SettingsLayout } from '../ui/SettingsLayout.tsx'
-import { useFormat, useT } from '@linedesk/i18n/react'
+
 import { type MessageKey, msg } from '@linedesk/i18n'
+import { useFormat, useT } from '@linedesk/i18n/react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import type { AdminSecondFactor } from '../auth.ts'
+import { refreshQuery, useQuery } from '../cachedQuery.ts'
 import { i18n } from '../i18n/index.tsx'
+import { Toast } from '../shell/Toast.tsx'
+import { HelpTip } from '../ui/form.tsx'
+import { helpContent } from '../ui/HelpTip.tsx'
+import { Button, Icon, Note } from '../ui/kit.tsx'
 import { Loading, SkeletonRows } from '../ui/LoadStates.tsx'
+import { SettingsLayout } from '../ui/SettingsLayout.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
 import type { ListKeys } from './AdminList.tsx'
-import { ADMIN_HEALTH, type HealthPart, loadHealth, watchAdminSignIn } from './api.ts'
-import type { AdminSecondFactor } from '../auth.ts'
-import { SecondFactorPrompt } from './SecondFactorPrompt.tsx'
-import { SecondPasskeyNote } from './SecondPasskeyNote.tsx'
 import { AuditLog } from './AuditLog.tsx'
-import { Billing, billingPartTitle, SignupAccessPage, useBillTitle } from './Billing.tsx'
-import { refreshQuery, useQuery } from '../cachedQuery.ts'
+import { ADMIN_HEALTH, type HealthPart, loadHealth, watchAdminSignIn } from './api.ts'
+import { Billing, billingPartIntro, billingPartTitle, useBillTitle } from './Billing.tsx'
+import { BrandingSettings } from './Branding.tsx'
+import { Features } from './Features.tsx'
+import { NeedsYou } from './NeedsYou.tsx'
 import { errorText, type Notify } from './notify.ts'
 import { AtRisk } from './Onboarding.tsx'
-import { Funnel } from './Funnel.tsx'
-import { NeedsYou } from './NeedsYou.tsx'
 import { Overview } from './Overview.tsx'
 import { Partners } from './Partners.tsx'
+import { PasskeyStepUpHost } from './PasskeyStepUp.tsx'
 import { Providers } from './Providers.tsx'
 import { useProviderStatus } from './providerStatus.ts'
-import { useAdminData } from './useAdminData.ts'
-import { StatusCard } from './StatusCard.tsx'
 import {
   adminSections,
   isListPlace,
@@ -40,13 +40,22 @@ import {
   tabSwitchesSection,
   useAdminPlace,
 } from './route.ts'
-import { Features } from './Features.tsx'
+import { SecondFactorPrompt } from './SecondFactorPrompt.tsx'
+import { SecondPasskeyNote } from './SecondPasskeyNote.tsx'
 import { CallQualityPage } from './Settings.tsx'
+import { SignupAccessPage } from './SignupAccessPage.tsx'
+import { StatusCard } from './StatusCard.tsx'
 import { SystemPrompt } from './SystemPrompt.tsx'
-import { BrandingSettings } from './Branding.tsx'
 import { Usage } from './Usage.tsx'
 import { UserDetail, UsersList } from './UsersPage.tsx'
-import { useWorkspaceView, WorkspaceDetail, WorkspacesList, WorkspaceViews } from './WorkspacesPage.tsx'
+import { useAdminData } from './useAdminData.ts'
+import {
+  NewWorkspaceButton,
+  useWorkspaceView,
+  WorkspaceDetail,
+  WorkspacesList,
+  WorkspaceViews,
+} from './WorkspacesPage.tsx'
 import './admin.css'
 import { useBrand } from '../brand.ts'
 
@@ -142,7 +151,8 @@ export function AdminMode({ currentUserId, onExit }: Props) {
   const status = useProviderStatus(providers)
   // The session stopped opening Admin while it was open (1 hour without a passkey): sign in again here.
   const [signInAgain, setSignInAgain] = useState<AdminSecondFactor | null>(null)
-  // Where a page puts its own buttons, at the right of its heading (Providers: Show all providers).
+  // Where a page puts its own buttons, at the right of its heading (Providers: Show all providers; Partners, Users,
+  // Workspaces: their primary New/Add button).
   const [headActions, setHeadActions] = useState<HTMLDivElement | null>(null)
   useEffect(() => watchAdminSignIn(setSignInAgain), [])
   // Runs before the app's own key handler, which belongs to the inbox.
@@ -196,6 +206,8 @@ export function AdminMode({ currentUserId, onExit }: Props) {
   // The crumb names where it goes: a bill goes up to Billing › Bills, everything else to its section.
   const up = placeUp(place)
   const crumb = (place.section === 'billing' && billingPartTitle(t, up?.id ?? null)) || t(meta.label)
+  // A part of Billing that is one card (Review, Stripe events) has its line and help here, not as a second title.
+  const intro = place.section === 'billing' ? billingPartIntro(t, place.id) : null
   const viewerWorkspaces = new Set(lists?.users.find(u => u.id === currentUserId)?.workspaces.map(w => w.id))
 
   function page(): ReactNode {
@@ -207,25 +219,28 @@ export function AdminMode({ currentUserId, onExit }: Props) {
           <StatusCard status={status} keys={{ providers, record: status.record, reload, notify }} />
           <NeedsYou />
           <Overview onOpen={section => go({ section, id: null })} />
-          <Funnel />
         </>
       )
     // Workspaces at risk load their own rows.
     if (place.section === 'workspaces' && !place.id && workspaceView === 'at-risk')
       return (
-        <>
-          <WorkspaceViews view={workspaceView} onPick={setWorkspaceView} />
-          <AtRisk />
-        </>
+        <AtRisk
+          views={<WorkspaceViews view={workspaceView} onPick={setWorkspaceView} />}
+          onOpen={id => go({ section: 'workspaces', id })}
+          keysRef={listKeys}
+        />
       )
     // Billing loads its own rows (the bills, the Stripe events), and says itself when a bill is not found.
     if (place.section === 'billing')
-      return <Billing id={place.id} onOpen={open} notify={notify} keysRef={listKeys} data={data} />
+      return (
+        <Billing id={place.id} onOpen={open} notify={notify} keysRef={listKeys} data={data} headActions={headActions} />
+      )
     // Pages that load their own data never wait for the lists or the providers.
     if (place.section === 'branding') return <BrandingSettings />
     if (place.section === 'features') return <Features focus={place.id} />
     if (place.section === 'prompt') return <SystemPrompt />
-    if (place.section === 'partners') return <Partners notify={notify} waiting={place.id === 'waiting'} />
+    if (place.section === 'partners')
+      return <Partners notify={notify} waiting={place.id === 'waiting'} keysRef={listKeys} headActions={headActions} />
     if (place.section === 'call-quality')
       return <CallQualityPage data={data} status={status} reload={reload} notify={notify} />
     if (place.section === 'access') return <SignupAccessPage notify={notify} />
@@ -233,7 +248,7 @@ export function AdminMode({ currentUserId, onExit }: Props) {
     const ready = place.section === 'providers' ? data : lists
     if (!ready)
       return (
-        <div className="adm-card adm-listcard">
+        <div className="k-card adm-listcard">
           <Loading
             what={t('shell.page.admin')}
             loading
@@ -244,8 +259,7 @@ export function AdminMode({ currentUserId, onExit }: Props) {
         </div>
       )
     // Providers' ids are groups and providers (Providers.tsx), not rows.
-    if (place.id && !detailTitle && place.section !== 'providers')
-      return <p className="adm-notice">{t('admin.mode.notFound')}</p>
+    if (place.id && !detailTitle && place.section !== 'providers') return <Note>{t('admin.mode.notFound')}</Note>
     switch (place.section) {
       case 'workspaces':
         return workspace ? (
@@ -255,6 +269,7 @@ export function AdminMode({ currentUserId, onExit }: Props) {
             onDeleted={() => go({ section: 'workspaces', id: null })}
             viewerWorkspaces={viewerWorkspaces}
             currentUserId={currentUserId}
+            headActions={headActions}
             {...shared}
           />
         ) : workspaceView === 'usage' ? (
@@ -274,7 +289,13 @@ export function AdminMode({ currentUserId, onExit }: Props) {
         )
       case 'users':
         return user ? (
-          <UserDetail user={user} workspaces={ready.workspaces} currentUserId={currentUserId} {...shared} />
+          <UserDetail
+            user={user}
+            workspaces={ready.workspaces}
+            currentUserId={currentUserId}
+            headActions={headActions}
+            {...shared}
+          />
         ) : (
           <UsersList
             users={ready.users}
@@ -282,6 +303,7 @@ export function AdminMode({ currentUserId, onExit }: Props) {
             currentUserId={currentUserId}
             onOpen={open}
             keysRef={listKeys}
+            headActions={headActions}
             {...shared}
           />
         )
@@ -297,7 +319,7 @@ export function AdminMode({ currentUserId, onExit }: Props) {
           />
         ) : null
       case 'audit':
-        return <AuditLog workspaces={ready.workspaces} notify={notify} />
+        return <AuditLog workspaces={ready.workspaces} keysRef={listKeys} />
     }
   }
 
@@ -347,12 +369,22 @@ export function AdminMode({ currentUserId, onExit }: Props) {
                   <Icon name="left" size={13} />
                   {crumb}
                 </button>
-                <h2>{detailTitle}</h2>
+                <div className="adm-head-row">
+                  <h2>
+                    {detailTitle}
+                    {intro && <HelpTip {...helpContent(intro.help)} />}
+                  </h2>
+                  <div className="adm-head-actions" ref={setHeadActions} />
+                </div>
+                {intro && <p>{intro.description}</p>}
               </>
             ) : (
               <>
                 <div className="adm-head-row">
-                  <h2>{t(meta.label)}</h2>
+                  <h2>
+                    {t(meta.label)}
+                    {'help' in meta && meta.help && <HelpTip text={t(meta.help)} />}
+                  </h2>
                   <div className="adm-head-actions" ref={setHeadActions} />
                 </div>
                 {meta.description && <p>{t(meta.description)}</p>}
@@ -366,6 +398,10 @@ export function AdminMode({ currentUserId, onExit }: Props) {
           >
             {page()}
           </div>
+          {/* New workspace sits in the header on every view of Workspaces, also while the list loads. */}
+          {place.section === 'workspaces' && !place.id && (
+            <NewWorkspaceButton notify={notify} reload={reload} headActions={headActions} />
+          )}
         </SettingsLayout>
       </div>
       {toast && <Toast toast={{ text: toast.text, undo: !!toast.undo }} onUndo={() => void undo()} />}

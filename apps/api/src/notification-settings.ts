@@ -64,7 +64,7 @@ export async function loadSettingsOf(
     defaults,
     canEditDefaults,
     push: await pushSettings(tx, workspaceId, userId, own?.push_summary ?? null),
-    assignedEmail: own?.assigned_email ?? true,
+    assignedEmail: own?.assigned_email ?? ws?.notify_assigned_default ?? true,
     // Only owners get setup emails (setup-emails.ts).
     setupEmails: of.role === 'owner' && (await setupEmailsOn(tx)) ? (own?.setup_emails ?? true) : null,
     emailReady: emailDelivery(process.env) === 'smtp',
@@ -112,6 +112,15 @@ async function emailDefault(tx: Tx, workspaceId: string): Promise<boolean> {
   return ws?.email ?? DEFAULT_NOTIFICATIONS.email
 }
 
+/** The assigned-call email default a workspace has now (what new teammates start with; on until changed). */
+export async function assignedDefault(tx: Tx, workspaceId: string): Promise<boolean> {
+  const [ws] = await tx
+    .select({ assigned: workspace_settings.notify_assigned_default })
+    .from(workspace_settings)
+    .where(eq(workspace_settings.workspace_id, workspaceId))
+  return ws?.assigned ?? true
+}
+
 /**
  * Before the email default changes: every member who still follows it (no row, or no own email setting) keeps what
  * they get now, as their own setting. So the default is only what a new teammate starts with ("New teammates"), and
@@ -119,6 +128,17 @@ async function emailDefault(tx: Tx, workspaceId: string): Promise<boolean> {
  * the member's own page says nothing about it.
  */
 async function pinEmailFollowers(tx: Tx, workspaceId: string, current: boolean, now: string) {
+  await pinFollowers(tx, workspaceId, 'email', current, now)
+}
+
+/** As pinEmailFollowers, for one column: `email` (every call) or `assigned_email` (calls assigned to them). */
+async function pinFollowers(
+  tx: Tx,
+  workspaceId: string,
+  column: 'email' | 'assigned_email',
+  current: boolean,
+  now: string,
+) {
   const followers = await tx
     .select({ userId: member.userId })
     .from(member)
@@ -132,16 +152,16 @@ async function pinEmailFollowers(tx: Tx, workspaceId: string, current: boolean, 
     .where(
       and(
         eq(member.organizationId, workspaceId),
-        or(isNull(member_notification_settings.user_id), isNull(member_notification_settings.email)),
+        or(isNull(member_notification_settings.user_id), isNull(member_notification_settings[column])),
       ),
     )
   if (!followers.length) return
   await tx
     .insert(member_notification_settings)
-    .values(followers.map(f => ({ workspace_id: workspaceId, user_id: f.userId, email: current, updated_at: now })))
+    .values(followers.map(f => ({ workspace_id: workspaceId, user_id: f.userId, [column]: current, updated_at: now })))
     .onConflictDoUpdate({
       target: [member_notification_settings.workspace_id, member_notification_settings.user_id],
-      set: { email: current },
+      set: { [column]: current },
     })
 }
 
@@ -150,10 +170,17 @@ async function loadCallEmails(
   tx: Tx,
   { workspaceId, userId }: { workspaceId: string; userId: string },
 ): Promise<CallEmailsData> {
-  const [fallback, rows, model] = await Promise.all([
+  const [fallback, assignedFallback, rows, model] = await Promise.all([
     emailDefault(tx, workspaceId),
+    assignedDefault(tx, workspaceId),
     tx
-      .select({ userId: member.userId, name: user.name, email: user.email, own: member_notification_settings.email })
+      .select({
+        userId: member.userId,
+        name: user.name,
+        email: user.email,
+        own: member_notification_settings.email,
+        assigned: member_notification_settings.assigned_email,
+      })
       .from(member)
       .innerJoin(user, eq(user.id, member.userId))
       .leftJoin(
@@ -172,9 +199,11 @@ async function loadCallEmails(
     members: rows.map(r => ({
       userId: r.userId,
       everyCall: r.own ?? fallback,
+      assigned: r.assigned ?? assignedFallback,
       ...(r.name?.trim() ? {} : { email: r.email }),
     })),
     newTeammates: fallback,
+    newTeammatesAssigned: assignedFallback,
     llm: !!model,
   }
 }
@@ -194,14 +223,22 @@ export const notificationHandlers: Record<string, Handler> = {
 
   'callEmails.get': async ({ tx, actor }) => ({ rows: {}, data: await loadCallEmails(tx, memberOf(actor)) }),
 
-  'notifications.setDefaults': async ({ tx, actor, now }, input: { email?: boolean; browser?: boolean }) => {
+  'notifications.setDefaults': async (
+    { tx, actor, now },
+    input: { email?: boolean; browser?: boolean; assignedEmail?: boolean },
+  ) => {
     const { workspaceId } = memberOf(actor)
     if (input.email !== undefined) {
       const current = await emailDefault(tx, workspaceId)
       if (current !== input.email) await pinEmailFollowers(tx, workspaceId, current, now)
     }
+    if (input.assignedEmail !== undefined) {
+      const current = await assignedDefault(tx, workspaceId)
+      if (current !== input.assignedEmail) await pinFollowers(tx, workspaceId, 'assigned_email', current, now)
+    }
     const set = {
       ...(input.email === undefined ? {} : { notify_email_default: input.email }),
+      ...(input.assignedEmail === undefined ? {} : { notify_assigned_default: input.assignedEmail }),
       ...(input.browser === undefined ? {} : { notify_browser_default: input.browser }),
     }
     if (Object.keys(set).length) {

@@ -45,7 +45,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-test.each(['security', 'sessions', 'apiKeys'])('%s: Terms · Privacy at the foot, each in a new tab', section => {
+test.each(['security', 'apiKeys'])('%s: Terms · Privacy at the foot, each in a new tab', section => {
   links = { terms: 'https://linedesk.ai/terms', privacy: 'https://linedesk.ai/privacy', supportEmail: null }
   const html = render(`#account/${section}`)
   expect(html).toContain('<nav class="auth-legal ac-legal" aria-label="Terms and privacy">')

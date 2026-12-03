@@ -1,0 +1,24 @@
+/* IdentityCard (IdentityCard.tsx): mark, name and one line, Edit at the right; the fields under a hairline. */
+.k-identity-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.k-identity-text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.k-identity-text h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+/* The fields under it: the same gaps as every edit form (FormField in .k-fields). */
+.k-identity .k-feature-body {
+  margin-top: 14px;
+  gap: 14px;
+}

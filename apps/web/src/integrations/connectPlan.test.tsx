@@ -31,12 +31,14 @@ describe('Settings › Integrations › MCP: the setup page picker and steps, wi
     expect(cursor).toMatch(
       /<a class="k-btn k-btn-primary k-btn-md" href="cursor:\/\/[^"]+" title="[^"]+">Add to Cursor<\/a>/,
     )
-    expect(cursor).toContain('<details class="as-other-way"><summary>Or add it by hand</summary>')
+    expect(cursor).toMatch(
+      /<details class="k-fold"><summary><svg[^>]*k-fold-chevron[\s\S]*?<\/svg><span class="k-fold-closed">Or add it by hand<\/span><\/summary>/,
+    )
     expect(render('copilot')).toMatch(/href="vscode:[^"]+"[^>]*>Add to VS Code</)
     expect(render('copilot')).toMatch(/href="vscode-insiders:[^"]+"[^>]*>Add to VS Code Insiders</)
     const claude = render('claude')
     expect(claude).toMatch(/k-btn-primary[^>]*href="https:\/\/claude\.ai[^"]+"[^>]*>Open in Claude</)
-    expect(claude).toContain('<summary>Claude Team or Enterprise?</summary>')
+    expect(claude).toContain('<span class="k-fold-closed">Claude Team or Enterprise?</span></summary>')
   })
 
   test('ChatGPT: three numbered steps, its form drawn filled in with the address, OAuth picked', () => {

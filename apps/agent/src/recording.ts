@@ -100,7 +100,12 @@ export const RECORDING_RETRY_MS = 1000
  * The recording's id, or null: off for this assistant or workspace (one that keeps no recordings is not recorded:
  * the transcript and summary come from live speech recognition), or it could not start (tried twice). Never rejects.
  */
-export async function startRecording(recorder: CallRecorder | null, call: CallSession, room: string, retryMs = RECORDING_RETRY_MS): Promise<string | null> {
+export async function startRecording(
+  recorder: CallRecorder | null,
+  call: CallSession,
+  room: string,
+  retryMs = RECORDING_RETRY_MS,
+): Promise<string | null> {
   if (!recorder || !callWantsRecording(call)) return null
   const key = recordingKey(call.workspaceId, call.callId)
   try {
@@ -134,7 +139,14 @@ export async function stopRecordingOrThrow(recorder: CallRecorder | null, record
  * Waits for the file, then reports it with its store; true once reported. If this does not happen in time, the API
  * links the file later by its derived key.
  */
-export async function saveRecording(api: ApiClient, call: CallSession, recorder: CallRecorder | null, recordingId: string | null, waitMs: number, retry?: RetryOptions): Promise<boolean> {
+export async function saveRecording(
+  api: ApiClient,
+  call: CallSession,
+  recorder: CallRecorder | null,
+  recordingId: string | null,
+  waitMs: number,
+  retry?: RetryOptions,
+): Promise<boolean> {
   if (!recorder || !recordingId) return false
   if (!(await recorder.waitUntilFinal(recordingId, waitMs))) {
     console.warn(`recording of call ${call.callId} did not complete in time`)
@@ -147,7 +159,12 @@ export async function saveRecording(api: ApiClient, call: CallSession, recorder:
 /** Where egress finds the recordings directory inside its container (see docker-compose.yml). */
 const EGRESS_RECORDINGS_DIR = '/recordings'
 
-const s3Required = [['endpoint', 'endpoint'], ['bucket', 'bucket'], ['accessKeyId', 'access key ID'], ['secretAccessKey', 'secret access key']] as const
+const s3Required = [
+  ['endpoint', 'endpoint'],
+  ['bucket', 'bucket'],
+  ['accessKeyId', 'access key ID'],
+  ['secretAccessKey', 'secret access key'],
+] as const
 
 /**
  * The file egress writes for `key`, matching the API's store: a path in the shared directory, or an
@@ -156,16 +173,32 @@ const s3Required = [['endpoint', 'endpoint'], ['bucket', 'bucket'], ['accessKeyI
 export function recordingOutput(key: string, recording: RecordingConfig, env: Env = process.env): EncodedFileOutput {
   const fileType = EncodedFileType.OGG
   if (recording.store !== 's3') {
-    return new EncodedFileOutput({ fileType, disableManifest: true, filepath: `${env.RECORDINGS_EGRESS_DIR || EGRESS_RECORDINGS_DIR}/${key}` })
+    return new EncodedFileOutput({
+      fileType,
+      disableManifest: true,
+      filepath: `${env.RECORDINGS_EGRESS_DIR || EGRESS_RECORDINGS_DIR}/${key}`,
+    })
   }
   const { s3 } = recording
   const missing = s3Required.filter(([field]) => !s3[field]).map(([, label]) => label)
-  if (missing.length) throw new Error(`S3 recording storage is missing: ${missing.join(', ')} (Linedesk > Providers > Recording storage, or S3_* in .env)`)
+  if (missing.length)
+    throw new Error(
+      `S3 recording storage is missing: ${missing.join(', ')} (Linedesk > Providers > Recording storage, or S3_* in .env)`,
+    )
   const upload = new S3Upload({
-    endpoint: s3.endpoint, bucket: s3.bucket, accessKey: s3.accessKeyId, secret: s3.secretAccessKey,
-    region: s3.region || 'us-east-1', forcePathStyle: s3.forcePathStyle,
+    endpoint: s3.endpoint,
+    bucket: s3.bucket,
+    accessKey: s3.accessKeyId,
+    secret: s3.secretAccessKey,
+    region: s3.region || 'us-east-1',
+    forcePathStyle: s3.forcePathStyle,
   })
-  return new EncodedFileOutput({ fileType, disableManifest: true, filepath: recordingObjectKey(s3.prefix, key), output: { case: 's3', value: upload } })
+  return new EncodedFileOutput({
+    fileType,
+    disableManifest: true,
+    filepath: recordingObjectKey(s3.prefix, key),
+    output: { case: 's3', value: upload },
+  })
 }
 
 const failed = [EgressStatus.EGRESS_FAILED, EgressStatus.EGRESS_ABORTED, EgressStatus.EGRESS_LIMIT_REACHED]
@@ -178,15 +211,25 @@ export type StartViaApi = () => Promise<string>
  * S3 without the secret in the settings (the API keeps it) is started by the API through `startViaApi`;
  * an older API still sends the secret, and the agent then starts it itself.
  */
-export function livekitRecorder(recording: RecordingConfig, env: Env = process.env, startViaApi?: StartViaApi): CallRecorder | null {
+export function livekitRecorder(
+  recording: RecordingConfig,
+  env: Env = process.env,
+  startViaApi?: StartViaApi,
+): CallRecorder | null {
   if (recording.store === 'off') return null
   const livekit = requireLivekitEnv(env)
-  const egress = new EgressClient(livekitHttpUrl(livekit.LIVEKIT_URL), livekit.LIVEKIT_API_KEY, livekit.LIVEKIT_API_SECRET)
+  const egress = new EgressClient(
+    livekitHttpUrl(livekit.LIVEKIT_URL),
+    livekit.LIVEKIT_API_KEY,
+    livekit.LIVEKIT_API_SECRET,
+  )
   return {
     store: recording.store,
     async start(room, key) {
       if (recording.store === 's3' && !recording.s3.secretAccessKey && startViaApi) return startViaApi()
-      return (await egress.startRoomCompositeEgress(room, { file: recordingOutput(key, recording, env) }, { audioOnly: true })).egressId
+      return (
+        await egress.startRoomCompositeEgress(room, { file: recordingOutput(key, recording, env) }, { audioOnly: true })
+      ).egressId
     },
     async stop(egressId) {
       await egress.stopEgress(egressId)

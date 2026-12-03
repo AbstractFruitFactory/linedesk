@@ -8,14 +8,14 @@ import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { HoursGrid, TimeZoneSelect } from '../settings/BusinessHours.tsx'
 import { type DayHours, hoursProblem, spansOf } from '../settings/businessHoursModel.ts'
-import { Field } from '../settings/fields.tsx'
 import { patchWorkspaceSettings, useWorkspaceSettings, useWriteAction } from '../settings/settings-api.ts'
 import { browserTimeZone } from '../settings/timeZones.ts'
 import { useAssistantName, useRows, useRun } from '../store.tsx'
 import { RadioCard } from '../ui/controls.tsx'
+import { FormField } from '../ui/form.tsx'
 import { Note } from '../ui/kit.tsx'
 import { useClientWord } from './clientWords.tsx'
-import { Foot, StepLoading } from './Frame.tsx'
+import { Foot, StepHead, StepLoading } from './Frame.tsx'
 import {
   firstHoursDraft,
   firstPickup,
@@ -114,8 +114,7 @@ function PickupForm({ saved, onBack, onNext, memory, onMemory }: StepProps & { s
   return (
     <>
       <div className="ob-body">
-        <h1>{t('onboarding.pickup.title', { name })}</h1>
-        <p className="ob-lede">{t(word('onboarding.pickup.lede'))}</p>
+        <StepHead title={t('onboarding.pickup.title', { name })} lede={t(word('onboarding.pickup.lede'))} />
         <div className="k-radios ob-pickup" role="radiogroup" aria-label={t('onboarding.pickup.groupLabel', { name })}>
           {pickupOrder.map(m => (
             <RadioCard
@@ -130,9 +129,9 @@ function PickupForm({ saved, onBack, onNext, memory, onMemory }: StepProps & { s
         </div>
         {needsHours && (
           <>
-            <Field id="ob-tz" label={t('onboarding.pickup.timeZone')}>
+            <FormField id="ob-tz" label={t('onboarding.pickup.timeZone')}>
               <TimeZoneSelect id="ob-tz" value={timeZone} onChange={setTimeZone} />
-            </Field>
+            </FormField>
             <span className="ob-label">{t('onboarding.pickup.businessHours')}</span>
             <HoursGrid days={days} set={set} canEdit />
           </>

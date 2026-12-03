@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
 import { contactsEmptyCopy } from '../contacts/model.ts'
 import { InboxEmptyState } from '../inbox/InboxEmpty.tsx'
-import { PageTitle, SearchButton, SearchField, ShortcutHints, ZeroState } from './listPage.tsx'
+import { PageTitle, SearchButton, SearchEmpty, SearchField, ShortcutHints, ZeroState } from './listPage.tsx'
 
 const noop = () => {}
 
@@ -67,6 +67,12 @@ describe('list page frame', () => {
     expect(contacts).not.toContain('zero-check')
     expect(contacts).toContain('<h2>No contacts yet</h2>')
     expect(contacts).toContain('<p class="zero-greet">Everyone who calls shows up here.</p>')
+  })
+
+  test('a contact search without results: the list line with Clear search, like the inbox', () => {
+    const html = renderToStaticMarkup(<SearchEmpty message={contactsEmptyCopy('sa').title} onClear={() => {}} />)
+    expect(html).toContain('No contact matches “sa”. <button type="button" class="k-link">Clear search</button>')
+    expect(html).not.toContain('zero')
   })
 
   test('a contact search without results says so, with no second line', () => {

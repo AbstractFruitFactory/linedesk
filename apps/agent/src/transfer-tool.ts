@@ -1,7 +1,15 @@
 // The assistant's transfer_call tool: puts the caller through to the transfer contact whose condition
 // fits (warm transfer, transfer-call.ts), tries the next one when the contact says so, and records how
 // each try went with call.transfer.
-import { type CallTransferData, callTakeMessage, callTransfer, isBriefed, type SpokenLines, spokenLines, type TransferResult } from '@linedesk/actions'
+import {
+  type CallTransferData,
+  callTakeMessage,
+  callTransfer,
+  isBriefed,
+  type SpokenLines,
+  spokenLines,
+  type TransferResult,
+} from '@linedesk/actions'
 import { llm, type JobContext } from '@livekit/agents'
 import { type RemoteParticipant, RoomEvent } from '@livekit/rtc-node'
 import { z } from 'zod'
@@ -14,7 +22,13 @@ import { lineAudio } from './busy-line.ts'
 import type { TransferSpeech } from './pipeline.ts'
 import { type OnCallDialer, simulatedDialer, sipDialer } from './on-call-dialer.ts'
 import { findOutboundTrunk, sipClient, TRANSFER_TRUNK_NAME } from './sip-trunks.ts'
-import { ownTransferTrunk, reprovisionTrunk, transferRoute, workspaceTrunkDialer } from './workspace-trunk.ts'
+import {
+  ownTransferTrunk,
+  phoneSystemTrunk,
+  reprovisionTrunk,
+  transferRoute,
+  workspaceTrunkDialer,
+} from './workspace-trunk.ts'
 import {
   briefingText,
   connectingLine as connectingText,
@@ -71,7 +85,8 @@ export async function onCallDialerFor(
   speech: TransferSpeech,
   api: ApiClient,
 ): Promise<OnCallDialer | null> {
-  if (call.simulatedOnCall) return simulatedDialer(call.simulatedOnCall, livekitOf(), speech.onCallVoice, call.simulatedOnCallLine)
+  if (call.simulatedOnCall)
+    return simulatedDialer(call.simulatedOnCall, livekitOf(), speech.onCallVoice, call.simulatedOnCallLine)
   if (!call.businessNumber) return null // a test call never dials a real phone
   if (number === call.businessNumber) {
     // It would ring straight back into this assistant (assistant.update refuses it; older settings may have it).
@@ -88,6 +103,14 @@ export async function onCallDialerFor(
     throw new Error(`could not tell how call ${call.callId} transfers: ${e instanceof Error ? e.message : String(e)}`)
   })
   const { trunkName } = route
+  // A number of the business's own phone system: out through that phone system (its own lines and bill).
+  if (route.carrier === 'sip' && trunkName) {
+    return workspaceTrunkDialer(
+      () => phoneSystemTrunk(api, sip, call, trunkName, from),
+      () => reprovisionTrunk(api, call, from),
+      trunkId => sipDialer({ sip, trunkId, to: number, from }),
+    )
+  }
   if (route.carrier !== 'default' && trunkName) {
     return workspaceTrunkDialer(
       () => ownTransferTrunk(api, sip, call, trunkName, from),
@@ -176,7 +199,7 @@ async function saveNotConnectedMessage(api: ApiClient, call: CallSession, log: C
   try {
     await api.run(callTakeMessage, { callId: call.callId, message }, call)
     log.messages.push(message)
-    log.record('system', 'Took a message', callTakeMessage.name)
+    log.record('system', log.words.t('call.event.messageTaken'), callTakeMessage.name)
   } catch (e) {
     console.error(`could not save the message for call ${call.callId}: ${e instanceof Error ? e.message : String(e)}`)
   }
@@ -218,16 +241,24 @@ export function transferToolDescription(contacts: readonly Pick<Dialable, 'name'
  * condition fits. A contact that cannot be dialled counts as not answered: the next one is tried only when its
  * "if nobody accepts" says so (transferPlan), else the assistant takes a message.
  */
-export function transferTool({ ctx, api, call, log, speech, callerIdentity, contacts, dialerOf, stopRecording, lines }: TransferToolDeps) {
+export function transferTool({
+  ctx,
+  api,
+  call,
+  log,
+  speech,
+  callerIdentity,
+  contacts,
+  dialerOf,
+  stopRecording,
+  lines,
+}: TransferToolDeps) {
   let tried = false
   const names = contacts.map(c => c.name) as [string, ...string[]]
   return llm.tool({
     description: transferToolDescription(contacts),
     parameters: z.object({
-      contacts: z
-        .array(z.enum(names))
-        .min(1)
-        .describe('Every contact whose condition fits this call, by name.'),
+      contacts: z.array(z.enum(names)).min(1).describe('Every contact whose condition fits this call, by name.'),
       caller_name: z.string().nullish().describe("The caller's name, if they gave it."),
       about: z.string().describe('What the call is about, in a few words, e.g. "a question about an open invoice".'),
     }),
@@ -247,7 +278,10 @@ export function transferTool({ ctx, api, call, log, speech, callerIdentity, cont
       const left = callerLeft(ctx, caller)
       // The name the caller gave on this call beats the one on file (a shared or test number has someone else's). Only a
       // name the team gave or confirmed is said as the caller's; any other as who they say they are.
-      const { name: callerName, confirmed: nameConfirmed } = transferCallerName(caller_name ?? log.confirmedName, call.contact && { name: call.contact.name, nameConfirmed: call.caller?.nameConfirmed })
+      const { name: callerName, confirmed: nameConfirmed } = transferCallerName(
+        caller_name ?? log.confirmedName,
+        call.contact && { name: call.contact.name, nameConfirmed: call.caller?.nameConfirmed },
+      )
       // In the business's language, which the consult leg speaks and hears (TransferSpeech.consult).
       const briefing = briefingText(
         { callerName, nameConfirmed, callerNumber: call.contact?.phone ?? null, about },
@@ -262,7 +296,7 @@ export function transferTool({ ctx, api, call, log, speech, callerIdentity, cont
         if (!dialer) {
           // No way to dial it on this call (no outbound trunk, a test call): like no answer, the plan decides what is next.
           console.warn(`transfer of call ${call.callId}: transfer contact ${contact.id} cannot be dialled on this call`)
-          log.record('system', transferLabel('failed', contact.number, contact.name), callTransfer.name)
+          log.record('system', transferLabel('failed', contact.number, contact.name, log.words), callTransfer.name)
           // Awaited: it is recorded before the next contact is dialled, never after (the API ignores a late one).
           await report(api, call, target, 'failed').catch(() => {})
           previous = contact
@@ -271,7 +305,7 @@ export function transferTool({ ctx, api, call, log, speech, callerIdentity, cont
         const started = await startTransfer(api, call, target)
         if (started.refused !== null) {
           console.warn(`transfer of call ${call.callId} not started: ${started.refused}`)
-          log.record('system', transferLabel('failed', contact.number, contact.name), callTransfer.name)
+          log.record('system', transferLabel('failed', contact.number, contact.name, log.words), callTransfer.name)
           await report(api, call, target, 'failed').catch(() => {})
           if (started.destination) {
             // A country the workspace may not call (any more): like no answer, the plan decides what is next.
@@ -308,7 +342,7 @@ export function transferTool({ ctx, api, call, log, speech, callerIdentity, cont
             onConnecting: stopRecording,
           },
         )
-        log.record('system', transferLabel(result, contact.number, contact.name), callTransfer.name)
+        log.record('system', transferLabel(result, contact.number, contact.name, log.words), callTransfer.name)
         await report(api, call, target, result).catch(e =>
           console.error(
             `could not record the transfer of call ${call.callId}: ${e instanceof Error ? e.message : String(e)}`,
@@ -324,7 +358,13 @@ export function transferTool({ ctx, api, call, log, speech, callerIdentity, cont
         if (left.aborted) break
         previous = contact
       }
-      if (triedNames.length) await saveNotConnectedMessage(api, call, log, notConnectedMessage({ callerName, nameConfirmed, about, tried: triedNames }))
+      if (triedNames.length)
+        await saveNotConnectedMessage(
+          api,
+          call,
+          log,
+          notConnectedMessage({ callerName, nameConfirmed, about, tried: triedNames }, log.words),
+        )
       session.input.setAudioEnabled(true)
       log.onHold = false
       return notConnectedReply()

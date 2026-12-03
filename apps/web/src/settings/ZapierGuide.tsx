@@ -67,7 +67,7 @@ export function ZapierGuide({ appUrl, connected, createKey, toast }: Props) {
           </span>
           {key && (
             <>
-              <div className="dev-secret">
+              <div className="k-secret-row">
                 <Input
                   readOnly
                   value={key}
@@ -108,7 +108,7 @@ export function ZapierGuide({ appUrl, connected, createKey, toast }: Props) {
         </li>
         <li>
           {t('settings.developers.zapier.connect')}
-          <div className="dev-secret">
+          <div className="k-secret-row">
             <Input
               readOnly
               value={address}

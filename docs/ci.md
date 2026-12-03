@@ -7,7 +7,7 @@ always runs GitHub-hosted. Deploys to the hosted service are not part of the pub
 | Workflow | Trigger | Jobs |
 | --- | --- | --- |
 | `ci.yml` | every pull request, every push to `main`, by hand (Actions → CI → Run workflow) | `check`: install, typecheck, lint, `pnpm i18n:check` (missing translations allowed), the scrub tests, `pnpm db:check-journal` (the migrations journal's `idx` and `when` strictly increase) and the Zapier app's checks. `images`: builds the api, web and proxy images (self-hosting must work at every commit). `secrets`: gitleaks over the history of the tested commit. The maintainers' release pull requests run two more checks in their own copy (see "Branches"). |
-| `tests.yml` | every push to `main`, pull requests from `autopilot/` branches (automated updates, which merge only when it passed), by hand (Actions → Tests → Run workflow) | `test`: the full test suite with Postgres, in four parallel parts. `report`: a red run on the default branch comments on the merged pull request (or the commit). |
+| `tests.yml` | every push to `main`, pull requests from `autopilot/` branches (automated updates, which merge only when it passed), by hand (Actions → Tests → Run workflow) | `test`: the full test suite with Postgres, in four parallel parts. `agent ui`: the web app driven like a browser agent drives it. `report`: a red run on the default branch comments on the merged pull request (or the commit). |
 | `dco.yml` | every pull request (public repository) | `sign-off`: every commit of the pull request has a `Signed-off-by:` line (CONTRIBUTING.md, "Developer Certificate of Origin"). |
 
 ## Branches
@@ -31,6 +31,11 @@ container: `docker run -d --name <unique> -p 127.0.0.1:<free port>:5432 -e POSTG
 POSTGRES_PASSWORD=linedesk -e POSTGRES_DB=linedesk_test <image of docker-compose.yml> postgres -c
 max_locks_per_transaction=1024`, then `CI=true TEST_DATABASE_URL=postgres://linedesk:linedesk@127.0.0.1:<port>/linedesk_test
 pnpm --filter @linedesk/api exec vitest run --shard=1/3`.
+
+The `agent ui` job starts the dev stack with the demo data and runs `apps/web/e2e` in Chromium (Playwright): it opens
+calls and contacts, runs row actions and reads their result, only by roles, names and addresses, the way a browser
+agent or a screen reader finds them (docs/design-principles.md, rule 20), and checks the page's WebMCP tools. Locally:
+docs/commands.md, "Agent-style browser test".
 
 ## Secret scanning
 

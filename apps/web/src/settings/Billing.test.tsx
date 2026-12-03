@@ -218,6 +218,12 @@ test('a recharge refused for a missing billing address says so, not "declined" (
 })
 
 test('the trial says each fact once (LIN-780): the days in the badge, one line with the first charge, Cancel trial', () => {
+  // A fixed "now" eight days before the trial's end: the badge says "8 days left" on any day the suite runs.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(Date.UTC(2026, 10, 25, 12)))
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
   const trialEndsAt = new Date(Date.UTC(2026, 11, 3, 12)).toISOString()
   const trial = (over: Partial<BillingOverviewBill> = {}) =>
     render(
@@ -513,7 +519,7 @@ test('a plan that ended: since when, Start plan again with its price, the number
   expect(html).toContain('k-note-warning')
   expect(html).toContain('Your numbers are kept until Dec 14, 2026')
   expect(html).toMatch(/href="#workspace\/phone"[^>]*>port them to another carrier/)
-  expect(html).toMatch(/href="#workspace\/export"[^>]*>export your calls/)
+  expect(html).toMatch(/href="#workspace\/general\/export"[^>]*>export your calls/)
   expect(html).toContain('until Feb 12, 2027')
   expect(html).not.toContain('Your plan is canceled')
   // No plan: no auto-recharge, no usage of a period, no calls at the same time; the balance is kept.
@@ -674,7 +680,7 @@ test('a partner bill speaks of client workspaces: numbers, calls at the same tim
   expect(pastDue).toContain('Each 5 more cost $5 a month; you can add them once your plan is paid.')
   expect(pastDue).not.toContain('after the trial')
   expect(html).not.toContain('Your assistant answers')
-  expect(html).toContain('<b>Brightwater Plumbing &amp; Heating</b>')
+  expect(html).toContain('<b class="k-setrow-title">Brightwater Plumbing &amp; Heating</b>')
   expect(html).toContain('Calls at the same time in Brightwater Plumbing &amp; Heating')
   // Free of charge: counted in client workspaces.
   const comped = render({ billingOn: true, bill: partner({ status: 'comped', workspaces: 2 }) })

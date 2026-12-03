@@ -1,0 +1,200 @@
+/* Settings (SettingsHome.tsx): three groups (Assistants, Workspace, You), each a LineGroup label over a raised card of
+   rows. A row is a SettingRow wrapped in a link (or New assistant's button) with the chevron, so the whole row opens
+   and its hover reaches the card's edges: the card has no padding of its own, the row carries it. */
+.page-in.sh-page {
+  max-width: 680px;
+  gap: 24px;
+}
+.sh-group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.sh-group > .k-line-group {
+  margin: 0 2px;
+}
+.sh-card {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.sh-card .k-setrows {
+  gap: 0;
+}
+
+.sh-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px;
+  color: var(--ink);
+  text-decoration: none;
+  text-align: left;
+  font: inherit;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  transition: background-color 120ms;
+}
+.sh-row:first-child {
+  border-top: 0;
+}
+a.sh-row:hover,
+button.sh-row:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.sh-row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+button.sh-row {
+  cursor: pointer;
+}
+button.sh-row:disabled {
+  cursor: progress;
+}
+/* The SettingRow inside: the row around it draws the line and the padding. */
+.sh-row > .k-setrow {
+  flex: 1;
+  padding-top: 0;
+  border-top: 0;
+}
+.sh-row .k-setrow-title {
+  font-size: 14px;
+  line-height: 20px;
+}
+.sh-row .k-setrow-aside {
+  margin-left: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.sh-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One 32px mark for all: the assistant's square, the workspace's square, your round picture, New's plus. */
+.sh-lead {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.sh-lead .ws-initial.is-lg {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+.sh-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: var(--signal);
+  color: var(--on-signal);
+}
+.sh-mark-sk {
+  border-radius: var(--radius-md);
+}
+.sh-add .sh-lead,
+.sh-add .k-setrow-title {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.sh-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.sh-go {
+  flex: none;
+  color: var(--ink-muted);
+}
+.sh-go-sk {
+  flex: none;
+  width: 16px;
+}
+
+/* Phone: the state goes under the name, so the name and its number keep the width. */
+@media (max-width: 560px) {
+  .sh-row {
+    padding: 10px 14px;
+  }
+  .sh-row > .k-setrow {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .sh-row > .k-setrow > .k-setrow-text {
+    flex-basis: calc(100% - 44px);
+  }
+  .sh-row > .k-setrow > .k-setrow-end {
+    flex-basis: 100%;
+    padding-left: 44px;
+  }
+}
+
+/* A row whose state opens another place (Forwarding not checked → Phone numbers): the row's link lies over the whole
+   row, the words let clicks through to it, and the state's own link sits above (SettingsHome.tsx, Row). */
+.sh-row-split {
+  position: relative;
+}
+.sh-row-split:has(.sh-cover:hover) {
+  background: var(--surface-hover);
+}
+.sh-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.sh-cover:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.sh-row-split > .k-setrow,
+.sh-row-split > .sh-go {
+  pointer-events: none;
+}
+.sh-state-link {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  text-decoration: none;
+  border-radius: var(--radius-xs);
+}
+.sh-state-link:hover > span:last-child {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sh-state-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* A page of Workspace settings or User settings (LIN-858): one line, its small icon in the same 32px column as the
+   assistants' marks, so every name starts at one edge. */
+.sh-row-compact {
+  min-height: 44px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.sh-lead-icon {
+  color: var(--ink-muted);
+}
+/* The workspace's name and your email beside the group's label. */
+.sh-context {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

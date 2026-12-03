@@ -1,28 +1,10 @@
-/* Server admin › Partners › Brands (PartnerBrands.tsx): each partner's brand, the change to review next to what clients see now. */
-.apb-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.apb-item {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-.apb-item:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
+/* Server admin › Partners, Review brand… (PartnerBrands.tsx): a partner's brand, the change to review next to what clients see now. */
 .apb-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-bottom: 12px;
 }
 .apb-versions {
   display: grid;

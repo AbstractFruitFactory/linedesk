@@ -7,7 +7,11 @@
 export type RealtimeUsageMetrics = {
   type: string
   inputTokens?: number
-  inputTokenDetails?: { audioTokens: number; textTokens: number; cachedTokensDetails?: { audioTokens: number; textTokens: number } }
+  inputTokenDetails?: {
+    audioTokens: number
+    textTokens: number
+    cachedTokensDetails?: { audioTokens: number; textTokens: number }
+  }
   outputTokenDetails?: { audioTokens: number; textTokens: number }
 }
 
@@ -32,7 +36,15 @@ export type RealtimeUsage = {
 export const TRUNCATION_SHRINK = 0.7
 
 const empty = (): RealtimeUsage => ({
-  responses: 0, inputAudio: 0, inputText: 0, cachedAudio: 0, cachedText: 0, outputAudio: 0, outputText: 0, truncations: 0, historyBatches: 0,
+  responses: 0,
+  inputAudio: 0,
+  inputText: 0,
+  cachedAudio: 0,
+  cachedText: 0,
+  outputAudio: 0,
+  outputText: 0,
+  truncations: 0,
+  historyBatches: 0,
 })
 
 /** The share of input tokens read from the cache, in whole percent (null: no input yet). */

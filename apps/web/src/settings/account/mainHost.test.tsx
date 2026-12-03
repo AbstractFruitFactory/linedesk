@@ -32,7 +32,7 @@ const render = (hash: string) => {
 }
 afterEach(() => vi.unstubAllGlobals())
 
-test.each(['security', 'sessions', 'apiKeys'])('%s: a note and a link to the install’s own address', section => {
+test.each(['security', 'apiKeys'])('%s: a note and a link to the install’s own address', section => {
   const html = render(`#account/${section}`)
   expect(html).toContain('Done at the standard sign-in page')
   expect(html).toContain(`href="https://app.linedesk.ai/#account/${section}"`)

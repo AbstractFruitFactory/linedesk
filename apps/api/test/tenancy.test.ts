@@ -171,6 +171,7 @@ describe('agent-facing actions', () => {
         ...onCall('x').map(([name]) => name),
         'call.start',
         'call.startTest',
+        'call.startOutbound',
         'call.findForTest',
         'call.listNumbers',
         'call.newCallerForTest',
@@ -222,6 +223,19 @@ describe('handler actions for members', () => {
     expect(await act(b.owner, 'calendar.findSlots', { appointmentTypeId: id })).toMatchObject({
       status: 200,
       body: { data: { appointmentTypeId: id } },
+    })
+  })
+
+  test("call.cancelRetry cannot stop the tries of another workspace's call, whatever id it is sent", async () => {
+    const before = await getCall(b.call.id)
+    expect(await act(a.owner, 'call.cancelRetry', { callId: b.call.id })).toMatchObject({
+      status: 409,
+      body: { error: 'call not found' },
+    })
+    expect(await getCall(b.call.id)).toEqual(before)
+    expect(await act(b.owner, 'call.cancelRetry', { callId: b.call.id })).toMatchObject({
+      status: 200,
+      body: { data: { cancelled: false } },
     })
   })
 

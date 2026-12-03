@@ -104,6 +104,7 @@ export * from './oauth.ts'
 export * from './onboarding.ts'
 export * from './openapi.ts'
 export * from './outbound.ts'
+export * from './outbound-retry.ts'
 export * from './partner.ts'
 export * from './partner-brand.ts'
 export * from './partner-domain.ts'
@@ -164,6 +165,11 @@ const all = [
   calls.callTakeMessage,
   calls.callFlagUrgent,
   calls.callStartTest,
+  calls.callDial,
+  calls.workspaceSetOutboundCalls,
+  calls.callGuide,
+  calls.callCancelRetry,
+  calls.callStartOutbound,
   calls.callFindForTest,
   calls.callListNumbers,
   calls.callNewCallerForTest,
@@ -222,6 +228,11 @@ const all = [
   carrier.carrierTest,
   carrier.carrierTransferTrunk,
   carrier.carrierProvisionTransferTrunk,
+  carrier.sipTrunkGet,
+  carrier.sipTrunkConnectNumber,
+  carrier.sipTrunkNewPassword,
+  carrier.sipTrunkSetOutbound,
+  carrier.sipTrunkTestCall,
   settings.assistantStartTestCall,
   settings.workspaceGetSettings,
   settings.workspaceUpdateSettings,
@@ -246,6 +257,7 @@ const all = [
   notifications.notificationsUpdate,
   notifications.notificationsSetDefaults,
   notifications.pushSubscribe,
+  notifications.pushRegisterDevice,
   notifications.pushUnsubscribe,
   star.starPromptAnswer,
   feedback.feedbackSend,
@@ -383,15 +395,12 @@ const all = [
   partner.partnerCreate,
   partner.partnerApprove,
   partner.partnerSuspend,
-  partner.partnerSetClientLimit,
   partner.partnerAdminMoveClient,
   partner.partnerListClients,
   partner.partnerSetClientUsageLimit,
   partner.partnerSetClientCallQuality,
   partnerBrand.partnerBrandGet,
   partnerBrand.partnerBrandSet,
-  partnerBrand.partnerBrandProtectedNames,
-  partnerBrand.partnerBrandSetProtectedNames,
   partnerBrand.partnerBrandReviews,
   partnerBrand.partnerBrandApprove,
   partnerBrand.partnerBrandReset,

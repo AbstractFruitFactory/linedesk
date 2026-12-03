@@ -53,6 +53,27 @@ test('reports how long ago the call ended: the summary and each retry are not pa
   expect(sent[1]).toBeGreaterThanOrEqual(sent[0]!)
 })
 
+test("an outbound call that did not reach the person says so, so call.dial's retry may call again", async () => {
+  const call = fakeCall()
+  const log = new CallLog(call)
+  log.record('system', 'Outbound call not answered: SIP call failed: 486 User Busy')
+  log.notReached = 'busy'
+  await finishCall(call, log, async () => answer, noWait)
+  expect(call.finish).toHaveBeenCalledWith(expect.objectContaining({ notReached: true, notReachedReason: 'busy' }))
+  // A call that reached the person never says it.
+  const reached = fakeCall(undefined, '+15035550142')
+  await finishCall(reached, talkedCall(reached), async () => answer, noWait)
+  expect(reached.finish).toHaveBeenCalledWith(expect.not.objectContaining({ notReached: expect.anything() }))
+  // A voicemail is not the person either (Tim, 2026-11-28): the next try still rings.
+  const voicemail = fakeCall(undefined, '+15035550142')
+  const left = talkedCall(voicemail)
+  left.voicemail = true
+  await finishCall(voicemail, left, async () => answer, noWait)
+  expect(voicemail.finish).toHaveBeenCalledWith(
+    expect.objectContaining({ notReached: true, notReachedReason: 'voicemail' }),
+  )
+})
+
 test('finishes with the summary; messages taken and the urgent flag are kept', async () => {
   const call = fakeCall(undefined, '+15035550142')
   const complete = vi.fn<CompleteJson>(async () => answer)

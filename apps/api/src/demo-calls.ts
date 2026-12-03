@@ -20,7 +20,7 @@ export type SeedCall = {
   lines: [speaker: 'agent' | 'caller' | 'human' | 'system', text: string][]
 }
 
-export const GREETING = `Thanks for calling ${DEMO_BUSINESS}. This is ${DEMO_ASSISTANT}, the AI assistant. How can I help?`
+export const GREETING = `Thanks for calling ${DEMO_BUSINESS}. This is ${DEMO_ASSISTANT}, the AI assistant. This call may be recorded and transcribed. How can I help?`
 const greet: SeedCall['lines'][number] = ['agent', GREETING]
 
 // v1: the assistant takes a message and flags urgent calls; it never books, quotes or transfers.

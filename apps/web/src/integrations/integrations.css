@@ -1,75 +1,15 @@
-/* Integrations (#integrations): search and category chips, then a list of lines per category; detail views below. */
-/* Wider than other settings pages: a line has room for the name, its line and the state side by side. */
+/* Integrations (#integrations): category chips (FilterChips), then a list of lines per category; detail views below. */
+/* The catalog is wider than other settings pages: a line has room for the name, its line and the state side by side. */
 .page-in.ig-page {
   max-width: 960px;
 }
-.ig-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.ig-search {
-  flex: 1 1 240px;
-  max-width: 320px;
-}
-.ig-search input {
-  min-width: 0;
-}
-/* Phone: the search takes the whole line, like the chips under it. */
-@media (max-width: 560px) {
-  .ig-search {
-    max-width: none;
-  }
-}
-.ig-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.ig-chip {
-  height: 28px;
-  padding: 0 10px;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ink-muted);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-full);
-  cursor: pointer;
-}
-.ig-chip:hover {
-  color: var(--ink);
-  background: var(--surface-hover);
-}
-.ig-chip[aria-pressed="true"] {
-  color: var(--surface);
-  background: var(--ink);
-  border-color: var(--ink);
-}
-.ig-chip:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.ig-empty {
-  margin: 8px 0;
-  color: var(--ink-muted);
+/* A detail view reads at the width of every settings page (settings-layout.css, .sl-content). */
+.page-in.ig-page.is-detail {
+  max-width: 680px;
 }
 .ig-group {
   display: grid;
   gap: 8px;
-}
-.ig-group h2 {
-  margin: 4px 0 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-/* The suggested group's way to change the kind of business: quiet, after its heading. */
-.ig-group-change {
-  margin-left: 8px;
-  font-weight: 400;
 }
 /* The ones this server does not offer: one quiet line at the end, Show lists them. */
 .ig-folded {
@@ -138,6 +78,18 @@
   justify-items: end;
   gap: 12px;
 }
+/* Connected, "2 Zaps", Needs attention: the StatusMark with its words; red words only next to the failing mark. */
+.ig-row-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.ig-row-state.is-bad {
+  color: var(--danger);
+}
 /* The one thing on a line that acts. */
 .ig-row-action {
   grid-column: 2;
@@ -193,16 +145,12 @@
 }
 
 /* Detail views. */
-.ig-back {
-  margin: 0;
-  font-size: 12.5px;
-}
 .ig-detail-head {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-/* The name shows here: the page bar names only the page (Integrations), and .page-head h1 is hidden app-wide. */
+/* The name, big, under the title bar's breadcrumb (Integrations › Zapier). */
 .ig-detail-head h1 {
   margin: 0;
   font-size: 16px;
@@ -286,13 +234,6 @@
 .ig-mcp-key-body {
   display: grid;
   gap: 12px;
-  margin-top: 12px;
-}
-.ig-mcp-key > summary {
-  cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 500;
-  width: fit-content;
 }
 .ig-mcp-key-body > .help {
   margin: 0;
@@ -314,7 +255,7 @@
 .ig-swgroup > .help {
   margin: 0 0 10px;
 }
-.ig-swgroup > h3 + .st-swlist {
+.ig-swgroup > h3 + .k-setrows {
   margin-top: 8px;
 }
 
@@ -441,7 +382,6 @@
 
 /* Every integration's detail view ends with Done (bottom right): back to all integrations, no way back by hand (LIN-734). */
 .ig-detail-foot {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 24px;
+  margin: 12px 0 0;
+  font-size: 12.5px;
 }

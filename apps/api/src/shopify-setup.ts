@@ -24,6 +24,7 @@ import {
 import { shopDomain, verifyShopifyQuery } from '@linedesk/connectors'
 import {
   app_connections,
+  app_credentials,
   app_setup_requests,
   member,
   organization,
@@ -118,12 +119,32 @@ async function appStoreListing(tx: Tx, workspaceId: string): Promise<string | nu
   return (await hasOwnApp(tx, workspaceId)) ? null : url
 }
 
+/** A scope the app asks for now that a store connected before may not have granted yet (LIN-899). */
+const NEWER_SCOPES = ['read_all_orders'] as const
+
+/**
+ * Whether the workspace's connected store has not yet granted a scope the app asks for now: Integrations › Shopify then
+ * offers Connect again, which keeps the connection and its settings and only asks Shopify for the new permission. A
+ * grant without scopes named (an older row) is not flagged.
+ */
+async function newPermissionWaiting(tx: Tx, workspaceId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ scope: app_credentials.scope })
+    .from(app_credentials)
+    .innerJoin(app_connections, eq(app_connections.id, app_credentials.connection_id))
+    .where(and(eq(app_connections.workspace_id, workspaceId), eq(app_connections.provider, 'shopify')))
+  if (!row?.scope) return false
+  const granted = row.scope.split(/[\s,]+/)
+  return NEWER_SCOPES.some(scope => !granted.includes(scope))
+}
+
 async function statusData(tx: Tx, workspaceId: string): Promise<ShopifySetupStatusData> {
   const row = await openRequest(tx, workspaceId)
   const request = row ? shown(row) : null
+  const newPermission = (await newPermissionWaiting(tx, workspaceId)) ? { newPermission: true as const } : {}
   const appStoreUrl = await appStoreListing(tx, workspaceId)
-  if (appStoreUrl) return { way: 'app_store', request, appStoreUrl }
-  return { way: (await shopifyConnectOpen(tx, workspaceId)) ? 'connect' : 'request', request }
+  if (appStoreUrl) return { way: 'app_store', request, appStoreUrl, ...newPermission }
+  return { way: (await shopifyConnectOpen(tx, workspaceId)) ? 'connect' : 'request', request, ...newPermission }
 }
 
 /** The connect of this store finished: the workspace's open request for it is done (app.connectFinish). */

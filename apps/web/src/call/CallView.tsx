@@ -16,6 +16,7 @@ import {
 import { useCallAssistantName, useContact } from '../store.tsx'
 import { firstName, memberAvatar, memberLabel, useMember } from '../team/members.ts'
 import { clock, dateTimeLabel, callDuration, parseTs, whenLabel } from '../time.ts'
+import { Card } from '../ui/form.tsx'
 import { Avatar, Button, Icon } from '../ui/kit.tsx'
 import { LiveIndicator } from '../ui/LiveIndicator.tsx'
 import { registerContactPanel } from './contactPanel.ts'
@@ -76,10 +77,16 @@ function Bar({ call, index, count, menu, ...on }: BarProps) {
   return (
     <div className="cv-bar" role="toolbar" aria-label={t('call.bar.label')}>
       {menu}
+      {/* Phones: the call is a page pushed over the inbox, so the way back is "‹ Inbox" at the top left (mobile.css). */}
+      <button type="button" className="cv-back-phone" aria-label={t('call.bar.back')} onClick={on.onBack}>
+        <Icon name="left" size={22} />
+        <span>{t('shell.nav.inbox')}</span>
+      </button>
       <Button
         size="sm"
         variant="ghost"
         icon="left"
+        className="cv-back"
         title={t('common.withKey', { label: t('call.bar.back'), key: 'esc' })}
         aria-label={t('call.bar.back')}
         onClick={on.onBack}
@@ -88,6 +95,7 @@ function Bar({ call, index, count, menu, ...on }: BarProps) {
         size="sm"
         variant="ghost"
         icon="up"
+        className="cv-step"
         title={t('common.withKey', { label: t('call.bar.previous'), key: 'K' })}
         aria-label={t('call.bar.previous')}
         disabled={index <= 0}
@@ -97,6 +105,7 @@ function Bar({ call, index, count, menu, ...on }: BarProps) {
         size="sm"
         variant="ghost"
         icon="down"
+        className="cv-step"
         title={t('common.withKey', { label: t('call.bar.next'), key: 'J' })}
         aria-label={t('call.bar.next')}
         disabled={index >= count - 1}
@@ -187,8 +196,9 @@ function Bar({ call, index, count, menu, ...on }: BarProps) {
 
 /**
  * A phone's bottom bar (below 720 px, app.css): the next thing to do with the call within thumb's reach, Call <name>
- * back (only when the number is known and not spam or blocked, callBackNumber) and Done. The top bar's Done then
- * hides. Not for a live call or one that is done.
+ * back (only when the number is known and not spam or blocked, callBackNumber; outlined, in the wide slot) and Done
+ * (the black primary, as in the top bar on wide windows). The top bar's Done then hides. Not for a live call or one
+ * that is done.
  */
 function PhoneFoot({
   call,
@@ -207,7 +217,7 @@ function PhoneFoot({
     <div className="cv-foot" role="toolbar" aria-label={t('call.foot.label')}>
       {canCall && (
         <Button
-          variant="primary"
+          variant="secondary"
           icon="phone-out"
           className="cv-foot-call"
           title={t('common.withKey', { label: t('inbox.row.callBackTitle'), key: 'C' })}
@@ -217,7 +227,7 @@ function PhoneFoot({
         </Button>
       )}
       <Button
-        variant={canCall ? 'secondary' : 'primary'}
+        variant="primary"
         className="cv-foot-done"
         title={t('common.withKey', { label: t('shell.command.markDone'), key: 'E' })}
         onClick={onDone}
@@ -456,9 +466,15 @@ export function CallView({ call, segments, search, side, repeatCount = 1, canRev
                 onOpenContact={openContact}
               />
               {live && <LiveCard call={call} segments={segments} assistantName={assistant} />}
-              {!live && call.recording_key && <RecordingPlayer callId={call.id} callDurationSec={call.duration_sec} />}
               {!live && !call.recording_key && call.source !== 'sample' && <RecordingNotKept />}
-              <SummaryCard call={call} />
+              {/* Player and summary are one raised card, the player on top with a hairline under it; a call with only
+                  one of them shows that part alone, with neither the card is not drawn (.cv-sum:empty, app.css). */}
+              <Card className="cv-sum">
+                {!live && call.recording_key && (
+                  <RecordingPlayer key={call.id} callId={call.id} callDurationSec={call.duration_sec} />
+                )}
+                <SummaryCard call={call} />
+              </Card>
               {canReview && <EvaluationCard call={call} />}
               <BookingCards callId={call.id} />
               {turns ? (

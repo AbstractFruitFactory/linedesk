@@ -126,6 +126,13 @@ const IMPERSONATION_ALWAYS_REFUSED: ReadonlySet<string> = new Set([
   'invitation.accept',
   'partnerInvitation.accept',
   'partnerInvitation.acceptMine',
+  // Both answer with the password of the workspace's own phone system, which would outlast the support session.
+  'sipTrunk.connectNumber',
+  'sipTrunk.newPassword',
+  // Where the assistant's transfers are dialled: a change would outlast the support session.
+  'sipTrunk.setOutbound',
+  // A real call on the business's own lines (read-only for the runner, so named here).
+  'sipTrunk.testCall',
 ])
 
 /**

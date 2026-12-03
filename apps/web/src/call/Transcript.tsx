@@ -15,7 +15,7 @@ type Props = {
   start: { time: string; label: string }
   end: { time: string; label: string } | null
   /** Lines still being spoken on a live call, after the written ones (the test call shows them). */
-  pending?: readonly { id: string; speaker: 'caller' | 'agent'; text: string }[]
+  pending?: readonly { id: string; speaker: 'caller' | 'agent' | 'unknown'; text: string }[]
 }
 
 const toolIcons: Record<string, IconName> = { 'call.flagUrgent': 'spark', 'call.takeMessage': 'message' }
@@ -35,13 +35,22 @@ function CallEvent({ segment }: { segment: TranscriptSegment }) {
   return <EventLine icon={icon} label={segment.tool_event?.label ?? segment.text} time={clock(segment.at_ms / 1000)} />
 }
 
-type BubbleProps = { fromCaller: boolean; author: string | null; time: string | null; pending?: boolean; children: ReactNode }
+type BubbleProps = {
+  /** The caller's lines on the left, the assistant's on the right; a line whose speaker is not known yet in the middle. */
+  side: 'caller' | 'agent' | 'unknown'
+  author: string | null
+  time: string | null
+  pending?: boolean
+  children: ReactNode
+}
 
-function Bubble({ fromCaller, author, time, pending, children }: BubbleProps) {
+const sideClass = { caller: 'k-msg-them', agent: 'k-msg-me', unknown: 'k-msg-unknown' } as const
+
+function Bubble({ side, author, time, pending, children }: BubbleProps) {
   const t = useT()
   return (
-    <div className={cx('k-msg', fromCaller ? 'k-msg-them' : 'k-msg-me', author && 'k-msg-tail', pending && 'k-msg-pending')}>
-      <div className={cx('k-bubble', fromCaller ? 'k-tone-signal' : 'k-tone-neutral')}>
+    <div className={cx('k-msg', sideClass[side], author && 'k-msg-tail', pending && 'k-msg-pending')}>
+      <div className={cx('k-bubble', side === 'caller' ? 'k-tone-signal' : 'k-tone-neutral')}>
         {author && <div className="k-msg-author">{author}</div>}
         <span className="k-msg-text">{children}</span>
         <span className="k-meta-space" aria-hidden="true" />
@@ -64,16 +73,17 @@ export function Transcript({ segments, callerName, assistantName, search, start,
         const speakerChanged = previous !== s.speaker
         previous = s.speaker
         return (
-          <Bubble key={s.id} fromCaller={s.speaker === 'caller'} author={speakerChanged ? names[s.speaker]! : null} time={clock(s.at_ms / 1000)}>
+          <Bubble key={s.id} side={s.speaker === 'caller' ? 'caller' : 'agent'} author={speakerChanged ? names[s.speaker]! : null} time={clock(s.at_ms / 1000)}>
             {highlight(s.text, search)}
           </Bubble>
         )
       })}
       {pending.map(line => {
         const speakerChanged = previous !== line.speaker
-        previous = line.speaker
+        previous = line.speaker === 'unknown' ? null : line.speaker
+        const author = speakerChanged ? (names[line.speaker] ?? null) : null
         return (
-          <Bubble key={line.id} fromCaller={line.speaker === 'caller'} author={speakerChanged ? names[line.speaker]! : null} time={null} pending>
+          <Bubble key={line.id} side={line.speaker} author={author} time={null} pending>
             {line.text}
           </Bubble>
         )

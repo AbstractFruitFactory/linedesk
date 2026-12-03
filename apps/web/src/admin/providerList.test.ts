@@ -37,6 +37,7 @@ test('the pinned providers come first in their order (recommended first), then t
     'google',
     'oidc',
     'microsoft',
+    'apple',
     'calendly',
     'calcom',
     'github',

@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { defineAction, type PatchSpec } from './define.ts'
 import { behaviourOn } from './assistant-prompt.ts'
 import type { Call } from '@linedesk/db/types'
+import { type Language, languageCodes } from './languages.ts'
+import { retryDelays } from './outbound-retry.ts'
 
 const callId = z.object({ callId: z.string().min(1) })
 type CallId = z.infer<typeof callId>
@@ -247,6 +249,129 @@ export const callStartTest = defineAction({
   permission: 'agent',
   secretResult: ['callToken'],
 })
+/** Most a `call.dial` goal may hold: the assistant reads it with its instructions for that one call. */
+export const DIAL_GOAL_MAX = 4000
+/** Most the first sentence of a dialled call may hold. */
+export const DIAL_FIRST_SENTENCE_MAX = 500
+
+/**
+ * An outbound AI call: the assistant phones `to` from its own Linedesk number and works towards `goal`. The call is
+ * filed like any other (direction out). Owners and admins only: it costs money and reaches people outside the business.
+ */
+export const callDial = defineAction({
+  name: 'call.dial',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    "Have the assistant phone someone now: it calls `to` (E.164, in a country the workspace may call, see outbound.countries) from its own Linedesk number and works towards `goal` (what to find out, pass on or arrange, and when to end the call; in full sentences). `first_sentence`: the first thing it says when the person picks up, in the call's language (e.g. \"Hello, this is Maya from Brightwater Plumbing, I'm calling about your appointment tomorrow.\"). `language`: the language it speaks on this call (a language code, e.g. de or en; missing: the assistant's main language). `assistantId`: which assistant calls (missing: the one answering the workspace's first number). The answer has the call's `room`; the call shows up in calls_list (direction out) once it rings, with its transcript and summary after it ends, and the call-end webhook is sent like for every call. `retry`: when the person is not reached (no answer, busy, the call failed to connect, or a voicemail), call again after these delays, one try per delay: `10m`, `1h`, `1d` (`d`: that many days later at the time of day of this call); at most 5, each 5 minutes to 7 days. No try rings between 21:00 and 08:00 in the workspace's time zone (it moves to 08:00); each try is checked like a new call.dial and the tries stop once the person answers. A voicemail counts as not reached: the assistant leaves its message and the next try still rings. calls_get shows `retry` (next_at, remaining); call_cancelRetry stops them.",
+  input: z.object({
+    to: z.string().trim().min(3).max(20),
+    goal: z.string().trim().min(10).max(DIAL_GOAL_MAX),
+    first_sentence: z.string().trim().min(1).max(DIAL_FIRST_SENTENCE_MAX),
+    language: z.enum(languageCodes as [Language, ...Language[]]).optional(),
+    assistantId: z.string().min(1).optional(),
+    retry: retryDelays.optional(),
+  }),
+  permission: 'call:dial',
+  public: true,
+  // It reaches a person outside the business: MCP clients ask first, and only admin keys get it.
+  destructive: true,
+  logged: 'ids',
+})
+
+/**
+ * Stop the tries still to come of an outbound call nobody answered (call.dial with `retry`): a try already ringing
+ * goes on, nothing rings after it. Owners and admins only, like call.dial.
+ */
+export const callCancelRetry = defineAction({
+  name: 'call.cancelRetry',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    'Stop the tries still to come of an outbound call that did not reach the person (call.dial with `retry`). `callId`: any call of those tries (calls_get shows `retry`). A try that is ringing goes on; no further try is made. Answers `data: { cancelled }` (false: no try was waiting).',
+  input: callId,
+  permission: 'call:dial',
+  public: true,
+  destructive: true,
+  logged: 'ids',
+})
+
+/** Most one `call.guide` instruction may hold. */
+export const CALL_GUIDE_MAX = 1000
+/** The LiveKit data topic the API sends `call.guide` instructions on (apps/api/src/call-guide.ts). */
+export const CALL_GUIDE_TOPIC = 'linedesk.guide'
+
+/**
+ * Steer a running phone call (LIN-873): the API sends `instruction` to the voice agent in the call's room, and the
+ * assistant follows it from then on. For an AI agent that watches the call over MCP (calls_get with since_ms). Owners
+ * and admins only, like call.dial: what the assistant says reaches a person outside the business.
+ */
+export const callGuide = defineAction({
+  name: 'call.guide',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    'Give the assistant a new instruction during a running phone call (one that has not ended; see calls_get, `live`). It follows it from then on, over the call\'s goal where they differ, and acts on it at once when it is not speaking. `instruction`: in full sentences, as you would tell a colleague on the call (e.g. "Offer Thursday at 2 pm instead; Monday is taken."). The call\'s transcript shows it as an instruction line. A call keeps the last 10 instructions.',
+  input: z.object({
+    callId: z.string().min(1),
+    instruction: z.string().trim().min(1).max(CALL_GUIDE_MAX),
+  }),
+  permission: 'call:dial',
+  public: true,
+  logged: 'ids',
+})
+
+/**
+ * What the API sends the voice agent for `call.guide`, as JSON on CALL_GUIDE_TOPIC. `by`: who sent it (a member's or
+ * an API key's name; null: unknown). `sig`: HMAC-SHA256 with the install's LiveKit secret over callGuideSigned, so a
+ * packet from anyone else in the room (a browser test call) is ignored.
+ */
+export type CallGuidePacket = { instruction: string; at: string; by: string | null; sig: string }
+
+/** The text `CallGuidePacket.sig` signs: the room binds it to one call. */
+export const callGuideSigned = (room: string, packet: Omit<CallGuidePacket, 'sig'>) =>
+  JSON.stringify([room, packet.at, packet.by, packet.instruction])
+
+/** Outbound AI calls for one workspace on or off (LIN-873): only server admins; off for every new workspace. */
+export const workspaceSetOutboundCalls = defineAction({
+  name: 'workspace.setOutboundCalls',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    'Turn outbound AI calls (call.dial, call.guide, the Outbound calls page) on or off for a workspace. Server admins only; every workspace starts with them off. `extraCountries`: countries (ISO codes, e.g. ["CH"]) its calls may reach besides the calling number\'s own; missing: unchanged, []: none.',
+  input: z.object({
+    workspaceId: z.string().min(1),
+    enabled: z.boolean(),
+    extraCountries: z
+      .array(z.string().regex(/^[A-Z]{2}$/))
+      .max(10)
+      .optional(),
+  }),
+  permission: 'instance:admin',
+})
+
+/** What the voice agent reads from the job metadata of a room `call.dial` started (apps/api/src/outbound-call.ts). */
+export type OutboundDialMetadata = {
+  source: 'outbound'
+  workspaceId: string
+  assistantId: string
+  to: string
+  from: string
+  goal: string
+  firstSentence: string
+  language?: Language
+}
+
+export const callStartOutbound = defineAction({
+  name: 'call.startOutbound',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    "Register an outbound call that call.dial started, before the agent dials. The workspace is the agent's x-workspace-id, the assistant and the numbers come from the dispatch the API signed; a room is one call.",
+  input: z.object({
+    room: z.string().min(1).max(128),
+    assistantId: z.string().min(1),
+    to: z.string().min(3),
+  }),
+  permission: 'agent',
+  secretResult: ['callToken'],
+  logged: 'ids',
+})
 /** For the phone-to-phone call test: the newest call from `from` to `to` since a moment, and how far it got. */
 export const callFindForTest = defineAction({
   name: 'call.findForTest',
@@ -434,6 +559,16 @@ export const callFinish = defineAction({
      * the retries come after the hang-up and are not part of the call. Missing: the call ends when this arrives.
      */
     endedAgoMs: z.number().int().nonnegative().optional(),
+    /**
+     * An outbound call that did not reach the person: nobody answered, the line was busy, the call failed to connect,
+     * or a voicemail answered (LIN-873). A try of call.dial's `retry` is queued then; never after the person answered.
+     */
+    notReached: z.boolean().optional(),
+    /**
+     * Why it did not reach the person. `declined`: the person rejected the call (SIP 603), so the tries end; every other
+     * reason queues the next try. Missing (an older agent): a try is queued.
+     */
+    notReachedReason: z.enum(['busy', 'noAnswer', 'declined', 'failed', 'voicemail']).optional(),
   }),
   permission: 'agent',
   logged: 'ids',

@@ -9,13 +9,14 @@ import { useFormat, useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import type { Activation, Me } from '../auth.ts'
 import { goToCheckout } from '../checkout.ts'
+import { isNativeApp } from '../native/mobile/platform.ts'
 import { askTermsAgain } from '../shell/TermsUpdate.tsx'
 import { useAssistantName } from '../store.tsx'
 import { IntervalSwitch } from '../ui/IntervalSwitch.tsx'
 import { Note } from '../ui/kit.tsx'
 import { PlanCard, usePlanPrice } from '../ui/PlanCard.tsx'
 import { type BillingInterval, usePrice } from '../ui/price.tsx'
-import { Foot, StepLoading } from './Frame.tsx'
+import { Foot, StepHead, StepLoading } from './Frame.tsx'
 import { activationTimeline, type TimelineEntry } from './flow.ts'
 import { rememberOwnerByHand } from './setup-choice.ts'
 import './onboarding.css'
@@ -23,9 +24,10 @@ import { useSetupKeys } from './setup-keys.ts'
 
 type Props = { me: Me; onBack: () => void; onTermsChanged: () => void }
 
-export function ActivateStep({ me, onBack, onTermsChanged }: Props) {
+export function ActivateStep({ me, onBack, onTermsChanged, onReload }: Props & { onReload?: () => void }) {
   const t = useT()
   const activation = me.workspace?.activation
+  if (isNativeApp()) return <PlanOnWeb onBack={onBack} onReload={onReload} />
   if (activation) return <Activate me={me} activation={activation} onBack={onBack} onTermsChanged={onTermsChanged} />
   return (
     <StepLoading title={t('onboarding.activate.title')} what={t('onboarding.activate.loading')} foot={{ onBack }} />
@@ -42,12 +44,14 @@ function Activate({ me, activation: a, onBack, onTermsChanged }: Props & { activ
   return (
     <>
       <div className="ob-body">
-        <h1>{trial.title}</h1>
-        <p className="ob-lede">
-          {trial.trial
-            ? t('onboarding.activate.lede', { assistant, days: a.trialDays })
-            : t('onboarding.activate.ledeNoTrial', { assistant })}
-        </p>
+        <StepHead
+          title={trial.title}
+          lede={
+            trial.trial
+              ? t('onboarding.activate.lede', { assistant, days: a.trialDays })
+              : t('onboarding.activate.ledeNoTrial', { assistant })
+          }
+        />
         <ActivatePlan activation={a} trial={trial} />
       </div>
       <Foot
@@ -57,6 +61,42 @@ function Activate({ me, activation: a, onBack, onTermsChanged }: Props & { activ
         busy={trial.busy}
         label={trial.label}
         hint={t('onboarding.activate.cardHint')}
+      />
+    </>
+  )
+}
+
+/**
+ * The step in the iOS and Android app (LIN-874): nothing is bought there (App Store 3.1.3(b), Google Play payments
+ * policy), so no plan, price or button that starts one, and no link to where it is started: one neutral line. The
+ * server opens nothing else before the plan runs (apps/api/src/onboarding.ts), so the step stays; Back goes through
+ * the free steps, and "Check again" reads the workspace again (once the plan runs, the onboarding goes on with the
+ * phone number).
+ */
+function PlanOnWeb({ onBack, onReload }: { onBack: () => void; onReload?: () => void }) {
+  const t = useT()
+  const [checking, setChecking] = useState(false)
+  const check = onReload
+    ? () => {
+        setChecking(true)
+        onReload()
+        // The flow starts again once the plan runs (Onboarding is keyed on the billing state); else it stays here.
+        window.setTimeout(() => setChecking(false), 1500)
+      }
+    : undefined
+  useSetupKeys({ onEnter: () => check?.(), onEscape: onBack })
+  return (
+    <>
+      <div className="ob-body">
+        <StepHead title={t('onboarding.activate.app.title')} lede={t('onboarding.activate.app.text')} />
+      </div>
+      <Foot
+        onBack={onBack}
+        onContinue={check}
+        canContinue={Boolean(check)}
+        busy={checking}
+        label={t('onboarding.activate.app.check')}
+        variant="secondary"
       />
     </>
   )
@@ -74,8 +114,10 @@ export function ActivatedStep({ trial, onBack, onNext }: { trial: boolean; onBac
   return (
     <>
       <div className="ob-body">
-        <h1>{trial ? t('auth.checkout.trialTitle') : t('auth.checkout.planTitle')}</h1>
-        <p className="ob-lede">{trial ? t('auth.checkout.trialText') : t('auth.checkout.planText')}</p>
+        <StepHead
+          title={trial ? t('auth.checkout.trialTitle') : t('auth.checkout.planTitle')}
+          lede={trial ? t('auth.checkout.trialText') : t('auth.checkout.planText')}
+        />
       </div>
       <Foot onBack={onBack} onContinue={onNext} />
     </>

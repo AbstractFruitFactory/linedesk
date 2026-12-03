@@ -6,17 +6,21 @@ import {
   forwardingGuideById,
   type LineLookupData,
   onCallNumberProblem,
+  phoneChecklist,
 } from '@linedesk/actions'
 import type { PhoneNumber } from '@linedesk/db/types'
-import { useT } from '@linedesk/i18n/react'
+import { T, useT } from '@linedesk/i18n/react'
 import { i18n } from '../i18n/index.tsx'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { callAction, readAction, useWriteAction } from '../settings/settings-api.ts'
-import { Field } from '../settings/fields.tsx'
 import { refreshGoLiveChecklist } from '../inbox/GoLiveChecklist.tsx'
 import { codeOf, rejectionText } from '../shell/rejections.ts'
 import { useAssistantName, useRun } from '../store.tsx'
-import { Button, cx, Icon, Note } from '../ui/kit.tsx'
+import { LinkButton } from '../ui/AppLink.tsx'
+import { ListLine } from '../ui/FeatureLine.tsx'
+import { HelpTip } from '../ui/HelpTip.tsx'
+import { Button, Note } from '../ui/kit.tsx'
+import { SettingRow, SettingRows } from '../ui/SettingRow.tsx'
 import { PhoneInput } from '../ui/PhoneInput.tsx'
 import {
   checkResultText,
@@ -25,11 +29,13 @@ import {
   lookupGuide,
   noCheckText,
   simulatedMark,
+  simulatedNothingDialed,
 } from './forwarding-check.ts'
 import { formatNumber, outboundE164 } from './flow.ts'
 import { useClientWord } from './clientWords.tsx'
 import { useOutboundCountries } from './outbound-number.ts'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
+import { Card, FormField } from '../ui/form.tsx'
 
 const POLL_MS = 2000
 /** Reads that fail in a row before the check says so and offers to try again; until then it backs off. */
@@ -56,6 +62,15 @@ type Props = {
   lookupOnOpen?: boolean
   /** Owners and admins only (settings:write); others see the last result. */
   canCheck?: boolean
+  /**
+   * The phone step: a known business number and the assistant's number as two rows of one card, with Change opening
+   * the number field and `pickers` in place (said once, not asked again). No number known yet: the field as before.
+   */
+  rows?: boolean
+  /** The carrier and phone system pickers: in the Change area of `rows`, or under the field. */
+  pickers?: ReactNode
+  /** The name of the guide picked (Verizon): the number row says it when the lookup found no carrier. */
+  carrierName?: string | null
 }
 
 export function ForwardingCheck({
@@ -66,6 +81,9 @@ export function ForwardingCheck({
   pickedByOwner = null,
   lookupOnOpen = false,
   canCheck = true,
+  rows = false,
+  pickers,
+  carrierName = null,
 }: Props) {
   const t = useT()
   const word = useClientWord()
@@ -77,6 +95,11 @@ export function ForwardingCheck({
     return known ? formatNumber(known) : ''
   })
   const [edited, setEdited] = useState(false)
+  // `rows`: the number row's Change area is open; or the owner typed a first number in the plain field (it stays).
+  const [changing, setChanging] = useState(false)
+  const [typedPlain, setTypedPlain] = useState(false)
+  // A carrier lookup is on its way: the pickers wait for it instead of showing and then going away.
+  const [looking, setLooking] = useState(false)
   const [check, setCheck] = useState<ForwardingCheckView | null>(null)
   // Whether this server can run a check (null until known): when it cannot, no button, only how to test by hand.
   const [available, setAvailable] = useState<boolean | null>(null)
@@ -165,10 +188,12 @@ export function ForwardingCheck({
     setLookupNote(null)
     let found = lookedUp.get(e164)
     if (!found) {
+      setLooking(true)
       try {
         found = await callAction<LineLookupData>('phoneNumber.lookupLine', { number: e164 })
       } catch (e) {
         if (looked.current !== e164) return
+        setLooking(false)
         // Nothing from a failed lookup: no line, no carrier picked. The owner picks it from the list.
         setLine(null)
         setFound(null)
@@ -177,6 +202,7 @@ export function ForwardingCheck({
       }
     }
     if (looked.current !== e164) return
+    setLooking(false)
     lookedUp.set(e164, found)
     const text = lineText(found)
     setLine(text ? { text, simulated: found.simulated } : null)
@@ -219,55 +245,111 @@ export function ForwardingCheck({
   const suggest = onCarrier ? lookupGuide(found, pickedByOwner) : null
   const suggested = suggest && 'suggest' in suggest ? forwardingGuideById(suggest.suggest) : undefined
   const fieldId = `fc-number-${number.id}`
+  // The phone step with a number known (step 1, a check, or typed in the Change area): rows instead of the field.
+  const asRows = rows && canCheck && !typedPlain && (changing || Boolean(typed))
+  const numberField = canCheck && (
+    <FormField
+      id={fieldId}
+      label={t(word('onboarding.forwardingCheck.numberLabel'))}
+      help={asRows ? undefined : t(word('onboarding.forwardingCheck.numberTip'))}
+    >
+      <PhoneInput
+        id={fieldId}
+        value={typed}
+        defaultCountry={phoneCountry}
+        invalid={!!policyProblem}
+        autoComplete="off"
+        onChange={value => {
+          setTyped(value)
+          setEdited(true)
+          if (!asRows) setTypedPlain(true)
+          setProblem(null)
+        }}
+        onKeyDown={e => {
+          if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+          // Enter here looks the number up at once; it does not also go on to the next step.
+          e.preventDefault()
+          if (businessNumber) void lookUp(businessNumber)
+        }}
+      />
+    </FormField>
+  )
+  const policyNote = canCheck && policyProblem && <Note tone="danger">{policyProblem}</Note>
+  const lookupLine = lookupNote && <p className="help">{lookupNote}</p>
+  const suggestion = suggested && (
+    <p className="help fc-suggest">
+      {t('onboarding.forwardingCheck.suggestCarrier', { carrier: suggested.name })}{' '}
+      <LinkButton onClick={() => onCarrier?.(suggested.id, 'owner')}>
+        {t('onboarding.forwardingCheck.switchGuide')}
+      </LinkButton>
+    </p>
+  )
+  // "(503) 555-0177 · Verizon Wireless · mobile · Simulated": the number with what the lookup (or the pick) says.
+  const detail = line?.text ?? carrierName
+  const numberLine = (
+    <>
+      {businessNumber ? formatNumber(businessNumber) : typed}
+      {detail && ` · ${detail}`}
+      {line?.simulated && <span className="k-value"> · {simulatedMark()}</span>}
+    </>
+  )
+  const simulatedText = check?.simulated
+    ? check.status === 'works'
+      ? simulatedNothingDialed()
+      : simulatedMark()
+    : null
   return (
     <div className="fc">
-      {canCheck && (
-        <Field
-          id={fieldId}
-          label={t(word('onboarding.forwardingCheck.numberLabel'))}
-          tip={t(word('onboarding.forwardingCheck.numberTip'))}
-        >
-          <PhoneInput
-            id={fieldId}
-            value={typed}
-            defaultCountry={phoneCountry}
-            invalid={!!policyProblem}
-            autoComplete="off"
-            onChange={value => {
-              setTyped(value)
-              setEdited(true)
-              setProblem(null)
-            }}
-            onKeyDown={e => {
-              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
-              // Enter here looks the number up at once; it does not also go on to the next step.
-              e.preventDefault()
-              if (businessNumber) void lookUp(businessNumber)
-            }}
-          />
-        </Field>
-      )}
-      {canCheck && policyProblem && <Note tone="danger">{policyProblem}</Note>}
-      {line && (
-        <p className="ob2-note">
-          {line.text}
-          {line.simulated && <span className="fc-sim">{simulatedMark()}</span>}
-        </p>
-      )}
-      {lookupNote && <p className="ob2-note">{lookupNote}</p>}
-      {suggested && (
-        <p className="ob2-note fc-suggest">
-          {t('onboarding.forwardingCheck.suggestCarrier', { carrier: suggested.name })}{' '}
-          <button type="button" className="fc-switch" onClick={() => onCarrier?.(suggested.id, 'owner')}>
-            {t('onboarding.forwardingCheck.switchGuide')}
-          </button>
-        </p>
+      {asRows ? (
+        <>
+          <Card className="fc-known">
+            <SettingRows>
+              <ListLine
+                title={t(word('onboarding.forwardingCheck.numberLabel'))}
+                description={numberLine}
+                open={changing}
+                onToggle={() => setChanging(open => !open)}
+              >
+                <div className="fc-change">
+                  {numberField}
+                  {policyNote}
+                  {lookupLine}
+                  {suggestion}
+                  {pickers}
+                </div>
+              </ListLine>
+              <SettingRow
+                title={t('onboarding.forwardingCheck.assistantNumber', { name })}
+                description={formatNumber(number.e164)}
+              />
+            </SettingRows>
+          </Card>
+          {!changing && policyNote}
+          {!changing && lookupLine}
+          {/* No carrier picked yet (none found, or the lookup failed): the pickers under the card, once it is done. */}
+          {!changing && !carrierName && !looking && pickers}
+        </>
+      ) : (
+        <>
+          {numberField}
+          {policyNote}
+          {line && (
+            <p className="help">
+              {line.text}
+              {line.simulated && <span className="k-value"> · {simulatedMark()}</span>}
+            </p>
+          )}
+          {lookupLine}
+          {suggestion}
+          {pickers}
+        </>
       )}
       {children}
-      {canCheck && available === false && !dialing && <p className="ob2-note">{noCheckText(name)}</p>}
+      {canCheck && available === false && !dialing && <p className="help">{noCheckText(name)}</p>}
       {canCheck && available && (
-        <div className="ob2-row">
+        <div className="ob2-row fc-check">
           <Button
+            size="lg"
             busy={starting || dialing}
             variant="secondary"
             onClick={() => void start()}
@@ -276,47 +358,58 @@ export function ForwardingCheck({
           >
             {t('onboarding.forwardingCheck.check')}
           </Button>
+          <span className="help fc-screening">
+            {t('onboarding.forwardingCheck.screeningFirst')}
+            <HelpTip text={t('onboarding.forwarding.checklist', { checklist: phoneChecklist.join(' ') })} />
+          </span>
         </div>
       )}
       {problem && <Note tone="danger">{problem}</Note>}
       {lost && (
         <Note tone="danger" className="fc-lost">
           {dialing ? t('onboarding.forwardingCheck.lostResult') : t('onboarding.forwardingCheck.lostLast')}{' '}
-          <button
-            type="button"
-            className="fc-switch"
+          <LinkButton
             onClick={() => {
               setLost(false)
               setReread(n => n + 1)
             }}
           >
             {t('onboarding.forwardingCheck.checkAgain')}
-          </button>
+          </LinkButton>
         </Note>
       )}
       {result && (
-        <div className={cx('fc-result', result.ok && 'ok')} role="status" aria-live="polite">
-          {result.ok && <Icon name="check" size={16} />}
-          <span>
-            <b>{result.title}</b>
-            {result.next && <span className="fc-next">{result.next}</span>}
-            {check.simulated && <span className="fc-sim">{simulatedMark()}</span>}
-            {result.fixes && canCheck && (
-              <span className="ob2-row fc-fixes">
-                {result.fixes.includes('forward_all') && (
-                  <Button size="sm" variant="secondary" onClick={() => switchTo('forward_all')}>
-                    {t('onboarding.forwardingCheck.forwardAllInstead')}
-                  </Button>
-                )}
-                {result.fixes.includes('new') && (
-                  <Button size="sm" variant="ghost" onClick={() => switchTo('new')}>
-                    {t('onboarding.forwardingCheck.giveOutInstead', { number: formatNumber(number.e164) })}
-                  </Button>
-                )}
-              </span>
-            )}
-          </span>
-        </div>
+        <Note
+          tone={result.tone}
+          role="status"
+          className="fc-result"
+          // A real success: "Forwarding works" over what reaches the assistant. A problem: what happened over what to do.
+          title={
+            result.tone === 'success' ? t('onboarding.forwardingCheck.works') : result.next ? result.title : undefined
+          }
+          action={
+            result.fixes?.includes('forward_all') && canCheck ? (
+              <Button size="sm" variant="secondary" onClick={() => switchTo('forward_all')}>
+                {t('onboarding.forwardingCheck.forwardAllInstead')}
+              </Button>
+            ) : undefined
+          }
+        >
+          {result.fixes?.includes('new') && canCheck ? (
+            <T
+              k="onboarding.forwardingCheck.rangThroughTryLink"
+              values={{
+                assistant: name,
+                link: chunks => <LinkButton onClick={() => switchTo('new')}>{chunks}</LinkButton>,
+              }}
+            />
+          ) : result.tone === 'success' || !result.next ? (
+            result.title
+          ) : (
+            result.next
+          )}
+          {simulatedText && <span className="k-value"> {simulatedText}</span>}
+        </Note>
       )}
     </div>
   )

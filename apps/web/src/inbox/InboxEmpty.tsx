@@ -3,7 +3,7 @@ import type { InboxTab } from '../inbox-model.ts'
 import { useRows } from '../store.tsx'
 import { appLink } from '../ui/AppLink.tsx'
 import { Kbd } from '../ui/kit.tsx'
-import { ZeroState, type ZeroMark } from '../ui/listPage.tsx'
+import { SearchEmpty, ZeroState, type ZeroMark } from '../ui/listPage.tsx'
 import { T } from '@linedesk/i18n/react'
 import { i18n } from '../i18n/index.tsx'
 import { CONNECT_NUMBER } from './goLive.ts'
@@ -27,6 +27,8 @@ export type InboxEmptyProps = {
   /** The first-call line above the list already says what happens when a call comes in. */
   quiet?: boolean
   setup?: NoCallsStep
+  /** Clear search on the line of a search without hits. */
+  onClearSearch?: () => void
 }
 
 /**
@@ -93,11 +95,13 @@ export function emptyCopy({
 }
 
 /**
- * The one empty state of every inbox view and of search: the same picture, in the same place (the middle
- * of the list, below the column headings), with the view's own words.
+ * The one empty state of every inbox view: the same picture, in the same place (the middle of the list, below the
+ * column headings), with the view's own words. A search without hits is no empty view: one grey line under the
+ * headings with Clear search (SearchEmpty).
  */
 export function InboxEmptyState(props: InboxEmptyProps) {
   const { title, line, mark } = emptyCopy(props)
+  if (props.search) return <SearchEmpty message={title} onClear={props.onClearSearch ?? (() => {})} />
   return <ZeroState title={title} line={line} mark={mark} />
 }
 

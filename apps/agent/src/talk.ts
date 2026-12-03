@@ -58,8 +58,10 @@ async function main() {
   createServer(async (_req, res) => {
     const { room, token } = await createToken(env)
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page(env.LIVEKIT_URL, room, token))
-  // Loopback only: this page hands out room tokens without any sign-in.
-  }).listen(PORT, '127.0.0.1', () => console.log(`Open http://localhost:${PORT} and press "Start call" (the agent worker must be running).`))
+    // Loopback only: this page hands out room tokens without any sign-in.
+  }).listen(PORT, '127.0.0.1', () =>
+    console.log(`Open http://localhost:${PORT} and press "Start call" (the agent worker must be running).`),
+  )
 }
 
 runScript(main)

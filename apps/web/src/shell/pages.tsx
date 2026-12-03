@@ -6,10 +6,12 @@ import type { ReactNode } from 'react'
 import { AdminNotice } from '../admin/AdminMode.tsx'
 import { Contacts } from '../contacts/Contacts.tsx'
 import { Insights } from '../insights/Insights.tsx'
+import { Outbound } from '../outbound/Outbound.tsx'
 import { Integrations } from '../integrations/Integrations.tsx'
 import { AccountSettings } from '../settings/account/index.tsx'
 import type { PhoneSetupStatus } from '../auth.ts'
 import { AssistantSettings } from '../settings/AssistantSettings.tsx'
+import { SettingsHome } from '../settings/SettingsHome.tsx'
 import { WorkspaceSettings } from '../settings/WorkspaceSettings.tsx'
 import { i18n } from '../i18n/index.tsx'
 
@@ -45,9 +47,16 @@ export type PageProps = {
 }
 /**
  * `ownHeader`: the page draws its own header (with `menu`) instead of the title bar. `sections`: the
- * page shows one section at a time, named in the hash after the page (`#workspace/recordings`).
+ * page shows one section at a time, named in the hash after the page (`#workspace/recordings`). `inSettings`: an area
+ * of Settings (#settings): its title bar says Settings › title, and the navigation's Settings entry is current.
  */
-export type Page = { title: string; render: (props: PageProps) => ReactNode; ownHeader?: boolean; sections?: true }
+export type Page = {
+  title: string
+  render: (props: PageProps) => ReactNode
+  ownHeader?: boolean
+  sections?: true
+  inSettings?: true
+}
 
 export const pages = {
   contacts: {
@@ -57,17 +66,43 @@ export const pages = {
     ownHeader: true,
     render: p => <Contacts menu={p.menu} toast={p.toast} openCall={p.openCall} runUndoable={p.runUndoable} />,
   },
+  // Outbound calls (LIN-873): owners and admins, once a server admin turned them on (outbound/model.ts
+  // outboundAccess; Workspace.tsx shows "not found" otherwise). One call open: `#outbound/<call id>`.
+  outbound: {
+    get title() {
+      return i18n().t('shell.page.outbound')
+    },
+    ownHeader: true,
+    sections: true,
+    render: p => <Outbound menu={p.menu} toast={p.toast} workspaceName={p.workspaceName} />,
+  },
   insights: {
     get title() {
       return i18n().t('shell.page.insights')
     },
     render: p => <Insights canEdit={p.canEditSettings} toast={p.toast} />,
   },
+  // Every setting starts here: three groups, the assistants, the workspace and you (G S).
+  settings: {
+    get title() {
+      return i18n().t('shell.page.settings')
+    },
+    render: p => (
+      <SettingsHome
+        billing={!!p.billing}
+        workspaceName={p.workspaceName}
+        isInstanceAdmin={p.isInstanceAdmin}
+        canEdit={p.canEditSettings}
+        toast={p.toast}
+      />
+    ),
+  },
   assistant: {
     get title() {
       return i18n().t('shell.page.assistant')
     },
     sections: true,
+    inSettings: true,
     render: p => (
       <AssistantSettings
         canEdit={p.canEditSettings}
@@ -75,6 +110,8 @@ export const pages = {
         toast={p.toast}
         undoable={p.undoable}
         isInstanceAdmin={p.isInstanceAdmin}
+        phoneSetup={p.phoneSetup}
+        extraNumberCents={p.extraNumberCents}
       />
     ),
   },
@@ -85,7 +122,9 @@ export const pages = {
       return i18n().t('shell.page.integrations')
     },
     sections: true,
-    render: p => <Integrations canManageKeys={p.canManageKeys} toast={p.toast} />,
+    // Its own header: the catalog's title and Search (/), a detail view's breadcrumb (Integrations › Zapier).
+    ownHeader: true,
+    render: p => <Integrations menu={p.menu} canManageKeys={p.canManageKeys} toast={p.toast} />,
   },
   // Everything about the workspace that is not the assistant: its name, the team, numbers, recordings, export
   // and leaving it (#workspace/<section>). Old #settings and #team links are rewritten (useRoute.ts).
@@ -94,6 +133,7 @@ export const pages = {
       return i18n().t('shell.page.workspace')
     },
     sections: true,
+    inSettings: true,
     render: p => (
       <WorkspaceSettings
         canEdit={p.canEditSettings}
@@ -115,6 +155,7 @@ export const pages = {
       return i18n().t('shell.page.account')
     },
     sections: true,
+    inSettings: true,
     render: () => <AccountSettings hasWorkspace />,
   },
   // Shown in the navigation and ⌘K to instance admins only; the API refuses everyone else.
@@ -132,3 +173,6 @@ export type Route = 'calls' | PageRoute
 export const isPageRoute = (value: string): value is PageRoute => Object.hasOwn(pages, value)
 /** A page whose sections have their own hash (`#workspace/recordings`). */
 export const hasSections = (route: PageRoute) => 'sections' in pages[route]
+/** Settings itself or one of its areas (Assistant, Workspace settings, User settings). */
+export const isSettingsRoute = (route: Route) =>
+  route === 'settings' || (route !== 'calls' && 'inSettings' in pages[route])

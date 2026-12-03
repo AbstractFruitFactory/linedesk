@@ -137,7 +137,9 @@ describe('the review draft', () => {
     expect(draftFrom(p).useCases).toBe('')
     const chosen = switchKind(draftFrom(p), 'dental')
     expect(chosen.useCases.split('\n')).toEqual([...businessTemplates.dental_medical.useCases])
-    expect(p.greeting).toBe('Thanks for calling Lakeside Dental. This is Ava, the AI assistant. How can I help?')
+    expect(p.greeting).toBe(
+      'Thanks for calling Lakeside Dental. This is Ava, the AI assistant. This call may be recorded and transcribed. How can I help?',
+    )
   })
 
   test('renaming the business renames it in the greeting', () => {
@@ -255,7 +257,7 @@ describe('a German workspace (texts approved by Janik on 2026-11-20, rule 11)', 
     const german = draftInLanguage(english, 'de', 'Maya')
     expect(german.useCases).toBe(de().useCases)
     expect(german.greeting).toBe(
-      'Danke für Ihren Anruf bei Brightwater Plumbing & Heating. Hier ist Maya, die KI-Assistenz. Wie kann ich helfen?',
+      'Danke für Ihren Anruf bei Brightwater Plumbing & Heating. Hier ist Maya, die KI-Assistenz. Dieser Anruf wird möglicherweise aufgezeichnet und transkribiert. Wie kann ich helfen?',
     )
     expect(draftInLanguage(german, 'en', 'Maya')).toMatchObject({
       useCases: english.useCases,

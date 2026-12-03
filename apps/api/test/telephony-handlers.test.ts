@@ -131,6 +131,15 @@ describe('telephony handlers', () => {
       }
     })
 
+    // The carrier's search can list a number the account already holds (one released here, kept at the carrier):
+    // an owner's purchase passes it over and buys the next one, rather than being refused as an attach (LIN-818).
+    test("a searched number already in the account is passed over by an owner's purchase", () => withSipEndpoint(async tx => {
+      const install = { ...carrier(['+15035550100']), name: 'telnyx' as const }
+      const { rows } = await setup(tx, { areaCode: '503', purchase: true }, install)
+      expect(rows.phone_numbers?.[0]).toMatchObject({ e164: '+15035550101', purchased: true })
+      expect(install.buyNumber.mock.calls.map(c => c[0])).toEqual(['+15035550101'])
+    }))
+
     test('only by area code for owners; instance admins may name a number; every purchase is logged', () => withSipEndpoint(async tx => {
       const install = installCarrier()
       await expect(setup(tx, { e164: '+442071234567', purchase: true }, install)).rejects.toThrow(BY_AREA_CODE_ONLY)

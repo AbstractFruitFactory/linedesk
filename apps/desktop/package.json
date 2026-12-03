@@ -1,0 +1,32 @@
+{
+  "name": "@linedesk/desktop",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "version": "1.0.0",
+  "productName": "Linedesk",
+  "description": "Linedesk for macOS and Windows",
+  "author": "Linedesk",
+  "homepage": "https://linedesk.ai",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/build.mjs && electron .",
+    "electron:install": "node node_modules/electron/install.js",
+    "dist:mac": "node scripts/build.mjs && electron-builder --mac --publish never",
+    "dist:win": "node scripts/build.mjs && electron-builder --win --publish never",
+    "dist:linux": "node scripts/build.mjs && electron-builder --linux dir --publish never",
+    "icons": "sh scripts/icons.sh",
+    "test": "node --disable-warning=ExperimentalWarning --test src/*.test.ts",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "typecheck": "tsc -p . --checkers 1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "^26.6.6",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "electron-updater": "6.8.11",
+    "esbuild": "0.28.2"
+  }
+}

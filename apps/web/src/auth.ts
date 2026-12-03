@@ -13,6 +13,8 @@ import { readLastUsedMethod } from './sign-in-methods.ts'
 import { announceSwitch } from './tabWorkspace.ts'
 import { brandName } from './brand.ts'
 import { i18n } from './i18n/index.tsx'
+import { desktopApp, isDesktopApp } from './native/desktop/bridge.ts'
+import { isNativeApp } from './native/mobile/platform.ts'
 
 export type { AuthMethods, LegalLinks, SsoMethod }
 
@@ -329,8 +331,13 @@ export function signInWithCode(email: string, otp: string) {
   return auth.signIn.emailOtp({ email, otp })
 }
 
-/** Whether this browser can use passkeys: WebAuthn, on https or localhost. */
+/**
+ * Whether this browser can use passkeys: WebAuthn, on https or localhost. Not in the macOS desktop app yet: Electron
+ * offers passkeys there only to a signed app with the server as its associated domain (app.configureWebAuthn), which
+ * the app does not have before its first signed release.
+ */
 export function passkeySupported(): boolean {
+  if (desktopApp()?.platform === 'mac') return false
   return typeof window !== 'undefined' && window.isSecureContext && typeof window.PublicKeyCredential === 'function'
 }
 
@@ -339,12 +346,34 @@ export function signInWithPasskey() {
   return auth.signIn.passkey()
 }
 
-/** Leaves the page for the provider; the session exists when the browser comes back. */
-export function startSso(method: SsoMethod) {
-  return auth.signIn.social({ provider: method.id, ...back() })
+/**
+ * Leaves the page for the provider; the session exists when the browser comes back. In the Linedesk app (phone or
+ * desktop) the provider page opens in the system's sign-in browser instead and the session comes back by a one-use code (native/sign-in/appSignIn.ts):
+ * Google refuses sign-ins inside an app's web view. `cancelled`: the person closed that browser, nothing to say.
+ */
+export async function startSso(
+  method: SsoMethod,
+): Promise<{ error: { code?: string; message?: string } | null; cancelled?: true }> {
+  if (!isNativeApp() && !isDesktopApp()) {
+    const res = await auth.signIn.social({ provider: method.id, ...back() })
+    return { error: res.error }
+  }
+  const { nativeProviderSignIn } = await import('./native/sign-in/appSignIn.ts')
+  const { error } = await nativeProviderSignIn(method.id)
+  if (error === 'cancelled' || error === 'user_cancelled_authorize' || error === 'access_denied')
+    return { error: null, cancelled: true }
+  if (error) return { error: { code: error, message: redirectErrorMessage(error, method.id) } }
+  // Signed in: the app starts again on the session (like a provider's redirect back on the web).
+  window.location.reload()
+  return { error: null }
 }
 
-const providerNames: Record<string, string> = { google: 'Google', microsoft: 'Microsoft', github: 'GitHub' }
+const providerNames: Record<string, string> = {
+  google: 'Google',
+  apple: 'Apple',
+  microsoft: 'Microsoft',
+  github: 'GitHub',
+}
 
 /** The provider didn't prove the address, so it signs nobody in (the API's account-linking rule). */
 const unprovenEmail = (provider: string | null) => {
@@ -361,6 +390,8 @@ const redirectErrors: Record<string, (provider: string | null) => string> = {
   account_not_linked: unprovenEmail,
   email_not_found: unprovenEmail,
   SIGNUP_CLOSED: noAccountText,
+  // The app's hand-back code was used, too old, or the app that redeemed it did not start the sign-in.
+  APP_SIGN_IN_REFUSED: () => i18n().t('auth.redirect.appSignInRefused'),
 }
 
 /** The words for a `?error=` code a provider sign-in came back with; unknown codes never show as such. */

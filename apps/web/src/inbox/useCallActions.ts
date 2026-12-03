@@ -114,7 +114,8 @@ export function useCallActions({ list, tab, searching, openId, setTab, setCursor
       .map(c => ({ call: c, change: make(c) }))
       .filter((x): x is { call: Call; change: Change } => !!x.change && !isNoOp(x.call, x.change.steps))
       .filter(x => x.call.status !== 'live' || x.change.onLive)
-    if (!changes.length) return toaster.show(calls.some(c => c.status === 'live') ? liveNote() : i18n().t('inbox.toast.nothingToChange'))
+    if (!changes.length)
+      return toaster.show(calls.some(c => c.status === 'live') ? liveNote() : i18n().t('inbox.toast.nothingToChange'))
     for (const { change } of changes) runAll(change.steps)
     const leaving = new Set(
       changes
@@ -175,13 +176,16 @@ export function useCallActions({ list, tab, searching, openId, setTab, setCursor
     toaster.show(toaster.withTip(label, key), true)
   }
 
-  /** A change made elsewhere that undoes itself (`revert`): one toast with Undo, undone with Z like the rest. */
+  /**
+   * A change made elsewhere that undoes itself (`revert`): one toast with Undo, undone with Z like the rest. `key`: the
+   * change's own shortcut for the tip; '' for one without (a switch).
+   */
   function undoable(label: string, key: string, revert: () => void) {
     undoStack.current = [
       ...undoStack.current,
       { steps: [], callId: '', tab, wasOpen: false, cancelWrite: () => false, page: true as const, revert },
     ].slice(-UNDO_DEPTH)
-    toaster.show(toaster.withTip(label, key), true)
+    toaster.show(key ? toaster.withTip(label, key) : label, true)
   }
 
   return {
@@ -197,7 +201,9 @@ export function useCallActions({ list, tab, searching, openId, setTab, setCursor
     toggleUnread: (call: Call) => act(call, unreadChange(call)),
     remind: (call: Call, option: ReminderOption) => act(call, remindChange(call, option)),
     clearReminder: (call: Call) =>
-      tabOf(call) === 'reminders' ? act(call, clearReminderChange(call)) : toaster.show(i18n().t('inbox.toast.noReminder')),
+      tabOf(call) === 'reminders'
+        ? act(call, clearReminderChange(call))
+        : toaster.show(i18n().t('inbox.toast.noReminder')),
     remove: (call: Call) => act(call, deleteChange(call)),
     /** Delete permanently now (owners and admins, call:erase): no undo. */
     erase: (call: Call) => act(call, eraseChange(call)),
@@ -245,8 +251,7 @@ export function useCallActions({ list, tab, searching, openId, setTab, setCursor
           n => i18n().t('inbox.many.reminderCleared', { count: n }),
         ),
       remove: (list: Call[]) => actMany(list, deleteChange, n => i18n().t('inbox.many.deleted', { count: n })),
-      erase: (list: Call[]) =>
-        actMany(list, eraseChange, n => i18n().t('inbox.many.deletedPermanently', { count: n })),
+      erase: (list: Call[]) => actMany(list, eraseChange, n => i18n().t('inbox.many.deletedPermanently', { count: n })),
       assign: (list: Call[], userId: string | null, who: string) =>
         actMany(
           list,

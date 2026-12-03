@@ -1,27 +1,30 @@
 // Server admin › Billing: dollars typed by the admin, the reason rule and the rules editor's form.
-import { expect, test } from 'vitest'
-import type { AdminBillRow } from '@linedesk/actions'
+
+import type { AdminBillingSummary, AdminBillRow } from '@linedesk/actions'
 import { BILLING_DEFAULTS, SIGNUP_DEFAULTS } from '@linedesk/db/types'
+import { expect, test } from 'vitest'
 import {
   ago,
   billFilterOfHash,
   billsHref,
+  changedFields,
   customFields,
   domainList,
   eventFilterOfHash,
   eventsHref,
+  filterBills,
+  hubGroups,
+  parseCount,
+  parseDollars,
+  RULE_FIELDS,
   RULE_GROUPS,
+  reasonProblem,
+  rulesFloorText,
+  rulesForm,
+  rulesFromForm,
   ruleUnit,
   SIGNUP_COUNT_FIELDS,
   SIGNUP_GROUPS,
-  filterBills,
-  parseCount,
-  parseDollars,
-  planFloorText,
-  RULE_FIELDS,
-  reasonProblem,
-  rulesForm,
-  rulesFromForm,
   signupDirty,
   signupForm,
   signupFromForm,
@@ -129,9 +132,11 @@ test('the plan prices and the trial are dollars and days in the form, cents and 
 })
 
 test('the plan fees show the server floor: a month, and 12 of it a year (security review of #1040, L-6)', () => {
-  expect(planFloorText('workspaceMonthlyCents', 250)).toBe('At least $2.50 on this server')
-  expect(planFloorText('partnerYearlyCents', 250)).toBe('At least $30.00 on this server, and at most 12 monthly fees')
-  expect(planFloorText('trialDays', 250)).toBeUndefined()
+  expect(rulesFloorText('plans', 250, 0)).toBe(
+    'Plan fees here are at least $2.50 a month and $30.00 a year, and a yearly fee at most 12 monthly ones.',
+  )
+  expect(rulesFloorText('minutes', 250, 0)).toBeUndefined()
+  expect(rulesFloorText('trial', 250, 20_000)).toBeUndefined()
 })
 
 test('included minutes and the longest transfer are typed in minutes and stored in seconds', () => {
@@ -227,8 +232,10 @@ test('the rules and sign-up groups hold every field exactly once', () => {
   expect(signupFields.toSorted()).toEqual([...SIGNUP_COUNT_FIELDS].toSorted())
 })
 
-test('units go inside the field: dollars, dollars per minute for a level price, none for a factor', () => {
-  expect(ruleUnit('workspaceMonthlyCents')).toBe('usd')
+test('units go inside the field: dollars (a month, a year), dollars per minute for a level price, none for a factor', () => {
+  expect(ruleUnit('workspaceMonthlyCents')).toBe('usdPerMonth')
+  expect(ruleUnit('workspaceYearlyCents')).toBe('usdPerYear')
+  expect(ruleUnit('balanceBufferMicros')).toBe('usd')
   expect(ruleUnit('trialDays')).toBe('days')
   expect(ruleUnit('levels.premium.price')).toBe('usdPerMinute')
   expect(ruleUnit('levels.premium.factor')).toBe('times')
@@ -269,8 +276,8 @@ test('filters live in the address, so a link or a reload keeps them', () => {
   expect(billsHref('all')).toBe('#admin/billing/bills?status=all')
   expect(eventFilterOfHash('#admin/billing/events?filter=failed')).toBe('failed')
   expect(eventFilterOfHash('#admin/billing/events?filter=x')).toBe('all')
-  expect(eventsHref('all')).toBe('#admin/audit?kind=stripe')
-  expect(eventsHref('failed')).toBe('#admin/audit?kind=stripe&filter=failed')
+  expect(eventsHref('all')).toBe('#admin/billing/events')
+  expect(eventsHref('failed')).toBe('#admin/billing/events?filter=failed')
 })
 
 test('times read as how long ago, in the largest unit that fits', () => {
@@ -279,4 +286,57 @@ test('times read as how long ago, in the largest unit that fits', () => {
   expect(ago('2026-11-17T11:55:00.000Z', now)).toBe('5 minutes ago')
   expect(ago('2026-11-16T12:00:00.000Z', now)).toBe('yesterday')
   expect(ago('2026-11-14T12:00:00.000Z', now)).toBe('3 days ago')
+})
+
+const summary = (over: Partial<AdminBillingSummary> = {}): AdminBillingSummary =>
+  ({
+    billing: { connected: true, mode: 'live', liveAllowed: true, guardsOk: true, on: true },
+    selfServe: { on: true, open: true, closedBecause: null, termsMissing: [] },
+    bills: { pending_payment: 0, trialing: 0, active: 2, past_due: 0, suspended: 0, canceled: 0, comped: 0 },
+    held: 0,
+    newTrials: 0,
+    events: { waiting: 0, failed: 0, unhandled: 0 },
+    automaticTax: true,
+    ...over,
+  }) as AdminBillingSummary
+const line = (s: AdminBillingSummary, id: string) =>
+  hubGroups(s)
+    .flatMap(g => g.lines)
+    .find(l => l.id === id)!
+
+test("Billing's hub: Operations (Bills, Review, Stripe events), then Setup (Prices and rules after the two switches)", () => {
+  expect(hubGroups(summary()).map(g => [g.label, g.lines.map(l => l.id)])).toEqual([
+    ['Operations', ['bills', 'review', 'events']],
+    ['Setup', ['rules']],
+  ])
+  // All fine: the values as grey text (no badge), the parts' own summaries, Open everywhere but Prices and rules (Change, no state).
+  const s = summary()
+  expect(line(s, 'bills').state).toEqual({ text: '2, none owing', on: true, value: true })
+  expect(line(s, 'review').state).toEqual({ text: 'Nothing held', on: true, value: true })
+  expect(line(s, 'events').state).toEqual({ text: 'All processed', on: true, value: true })
+  expect(line(s, 'rules')).toMatchObject({ state: undefined, action: 'Change', href: '#admin/billing/rules' })
+})
+
+test("Billing's hub: what needs the admin is danger, what needs a look a warning, with the detail as the summary", () => {
+  const s = summary({
+    bills: { pending_payment: 0, trialing: 0, active: 0, past_due: 2, suspended: 0, canceled: 0, comped: 0 },
+    held: 1,
+    newTrials: 3,
+    events: { waiting: 0, failed: 0, unhandled: 1 },
+  })
+  expect(line(s, 'bills')).toMatchObject({
+    summary: '2 past due, 0 suspended.',
+    state: { warning: true },
+    href: '#admin/billing/bills?status=past_due',
+  })
+  expect(line(s, 'review')).toMatchObject({ summary: '3 new trials in the last 7 days.', state: { warning: true } })
+  expect(line(s, 'events').state).toMatchObject({ danger: false, warning: true })
+})
+
+test('dollar amounts show both cents digits ("0.10", never "0.1"); the same value typed shorter is no change', () => {
+  const form = rulesForm(BILLING_DEFAULTS)
+  expect(form['levels.premium.price']).toMatch(/^\d+\.\d\d+$/)
+  expect(
+    changedFields({ ...form, 'levels.premium.price': String(Number(form['levels.premium.price'])) }, form),
+  ).toEqual([])
 })

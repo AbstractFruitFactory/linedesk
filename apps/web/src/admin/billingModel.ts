@@ -1,11 +1,12 @@
 // Server admin › Billing: the page's arithmetic, kept out of the components so it is
 // tested on its own. Money crosses the API in cents (actions) and micros (ledger); the page shows and takes dollars.
-import type { AdminBillRow, AdminBillStatus, BillingEventFilter } from '@linedesk/actions'
+import type { AdminBillingSummary, AdminBillRow, AdminBillStatus, BillingEventFilter } from '@linedesk/actions'
 import { BILLING_EVENT_FILTERS } from '@linedesk/actions'
 import type { BillingRules, SignupCountRule, SignupRules } from '@linedesk/db/types'
 import { SIGNUP_RULE_RANGES } from '@linedesk/db/types'
 import { fmt, intlLocale } from '../i18n/format.ts'
 import { i18n } from '../i18n/index.tsx'
+import type { LineState } from '../ui/FeatureLine.tsx'
 import { formatUsd } from './model.ts'
 import { stripeEventsHref } from './route.ts'
 
@@ -97,14 +98,20 @@ export type RuleField = (typeof RULE_FIELDS)[number][0]
 export type RulesForm = Record<string, string>
 
 const DIVISOR: Record<Unit, number> = { seconds: 1, minutes: 60, count: 1, cents: 100, micros: 1_000_000 }
-const shown = (value: number, unit: Unit) => String(value / DIVISOR[unit])
+/** An amount of dollars as the field shows it: whole dollars as they are ("11"), cents with both digits ("0.10"). */
+const dollars = (value: number) => {
+  const text = String(value)
+  return /\.\d$/.test(text) ? `${text}0` : text
+}
+const shown = (value: number, unit: Unit) =>
+  unit === 'cents' || unit === 'micros' ? dollars(value / DIVISOR[unit]) : String(value / DIVISOR[unit])
 
 /** The form for the rules in effect. */
 export function rulesForm(rules: BillingRules): RulesForm {
   const form: RulesForm = {}
   for (const [field, unit] of RULE_FIELDS) form[field] = shown(rules[field], unit)
   for (const [name, level] of Object.entries(rules.levels)) {
-    form[`levels.${name}.price`] = String(level.microsPerMinute / 1_000_000)
+    form[`levels.${name}.price`] = dollars(level.microsPerMinute / 1_000_000)
     form[`levels.${name}.factor`] = level.allowanceFactor === null ? '' : String(level.allowanceFactor)
   }
   return form
@@ -117,13 +124,19 @@ const stored = (text: string, unit: Unit): number | null => {
   return Number.isInteger(Math.round(out * 1e6) / 1e6) ? Math.round(out) : null
 }
 
-/** Under a plan fee in the rules editor: the server's floor (a yearly fee: 12 times it, and at most 12 monthly fees). */
-export function planFloorText(field: string, minPlanCents: number): string | undefined {
+/**
+ * After a rules card's lede: the server's floor that Save refuses to go under, once for the card instead of under each
+ * field. Plans: a month, 12 of it a year, and at most 12 monthly fees; call minutes: a minute, when there is one.
+ */
+export function rulesFloorText(group: string, minPlanCents: number, minMicrosPerMinute: number): string | undefined {
   const { t } = i18n()
-  if (field === 'workspaceMonthlyCents' || field === 'partnerMonthlyCents')
-    return t('admin.bills.rules.minPrice', { amount: usdOfCents(minPlanCents) })
-  if (field === 'workspaceYearlyCents' || field === 'partnerYearlyCents')
-    return t('admin.bills.rules.minYearly', { amount: usdOfCents(12 * minPlanCents) })
+  if (group === 'plans')
+    return t('admin.bills.rules.planFloor.line', {
+      monthly: usdOfCents(minPlanCents),
+      yearly: usdOfCents(12 * minPlanCents),
+    })
+  if (group === 'minutes' && minMicrosPerMinute > 0)
+    return t('admin.bills.rules.minuteFloor.line', { amount: rateOfMicros(minMicrosPerMinute) })
   return undefined
 }
 
@@ -197,14 +210,23 @@ export const RULE_GROUPS = [
 export type RuleGroupId = (typeof RULE_GROUPS)[number]['id']
 
 /** A rule's unit, as the editor shows it inside the field: money is in dollars, time in the unit the field takes. */
-export type FieldUnit = 'usd' | 'usdPerMinute' | 'minutes' | 'days' | 'seconds' | 'calls' | 'times'
+export type FieldUnit =
+  | 'usd'
+  | 'usdPerMonth'
+  | 'usdPerYear'
+  | 'usdPerMinute'
+  | 'minutes'
+  | 'days'
+  | 'seconds'
+  | 'calls'
+  | 'times'
 const RULE_UNITS: Record<RuleField, FieldUnit> = {
-  workspaceMonthlyCents: 'usd',
-  workspaceYearlyCents: 'usd',
-  partnerMonthlyCents: 'usd',
-  partnerYearlyCents: 'usd',
-  extraNumberCents: 'usd',
-  extraCallCents: 'usd',
+  workspaceMonthlyCents: 'usdPerMonth',
+  workspaceYearlyCents: 'usdPerYear',
+  partnerMonthlyCents: 'usdPerMonth',
+  partnerYearlyCents: 'usdPerYear',
+  extraNumberCents: 'usdPerMonth',
+  extraCallCents: 'usdPerMonth',
   balanceBufferMicros: 'usd',
   rechargeCapPerWorkspaceCents: 'usd',
   includedStandardSeconds: 'minutes',
@@ -237,7 +259,7 @@ export function usdSymbol(): string {
 export function defaultText(key: string, text: string): string {
   const unit = ruleUnit(key)
   if (!text.trim()) return text
-  if (unit === 'usd') return formatUsd(Number(text))
+  if (unit === 'usd' || unit === 'usdPerMonth' || unit === 'usdPerYear') return formatUsd(Number(text))
   if (unit === 'usdPerMinute') return rateOfMicros(Math.round(Number(text) * 1_000_000))
   return fmt().number(Number(text))
 }
@@ -250,7 +272,11 @@ export const blankIsNone = (key: string) => key.endsWith('.factor')
 
 /** Whether a field's text is the install's own value: it differs from the default, and an empty field is the default. */
 export const isOwnValue = (key: string, text: string, fallback: string) =>
-  (text.trim() !== '' || blankIsNone(key)) && text.trim() !== fallback.trim()
+  (text.trim() !== '' || blankIsNone(key)) && !sameText(text, fallback)
+
+/** The same value typed two ways ("0.1" and "0.10") is no change. */
+export const sameText = (a: string, b: string) =>
+  a.trim() === b.trim() || (/^\d+(\.\d+)?$/.test(a.trim()) && Number(a.trim()) === Number(b.trim()) && b.trim() !== '')
 
 /** The fields whose text differs from the defaults: the install's own values. */
 export const customFields = (form: RulesForm, defaults: RulesForm) =>
@@ -258,7 +284,7 @@ export const customFields = (form: RulesForm, defaults: RulesForm) =>
 
 /** The fields whose form text differs from `before`: what Save would change. */
 export const changedFields = (form: RulesForm, before: RulesForm) =>
-  Object.keys(form).filter(key => form[key]!.trim() !== (before[key] ?? '').trim())
+  Object.keys(form).filter(key => !sameText(form[key]!, before[key] ?? ''))
 
 // ---- The bills list ----
 
@@ -310,8 +336,104 @@ export function eventFilterOfHash(hash: string): BillingEventFilter {
   return (BILLING_EVENT_FILTERS as readonly string[]).includes(filter ?? '') ? (filter as BillingEventFilter) : 'all'
 }
 
-/** The address of the Stripe events, filtered: in the Audit log (LIN-747). */
+/** The address of the Stripe events, filtered: a part of Billing (`#admin/billing/events`, LIN-833). */
 export const eventsHref = (filter: BillingEventFilter) => stripeEventsHref(filter)
+
+// ---- Billing's own page: a line per part, under Operations and Setup ----
+
+/** One part of Billing as a line: what it is, its state, and the page its button opens. */
+export type HubLine = {
+  id: 'bills' | 'review' | 'events' | 'rules'
+  title: string
+  summary: string
+  /** `undefined`: a part with no state of its own (Prices and rules). */
+  state: LineState | undefined
+  href: string
+  /** The button's word. */
+  action: string
+}
+export type HubGroup = { id: 'operations' | 'setup'; label: string; lines: HubLine[] }
+
+/** Bills that owe money (past due or stopped) need a look; the line then says how many of each. */
+function billsLine(s: AdminBillingSummary): HubLine {
+  const { t } = i18n()
+  const owing = s.bills.past_due + s.bills.suspended
+  const total = Object.values(s.bills).reduce((sum, n) => sum + n, 0)
+  return {
+    id: 'bills',
+    title: t('admin.bills.tab.bills'),
+    summary: owing
+      ? t('admin.bills.summary.owingLine', { pastDue: s.bills.past_due, suspended: s.bills.suspended })
+      : t('admin.bills.hub.bills'),
+    state: owing
+      ? { text: t('admin.bills.summary.owing', { count: owing }), on: false, warning: true }
+      : { text: t('admin.bills.summary.billCount', { count: total }), on: total > 0, value: true },
+    href: owing ? billsHref(s.bills.past_due ? 'past_due' : 'suspended') : billsHref('current'),
+    action: t('admin.bills.hub.open'),
+  }
+}
+
+/** Bills held for review need the admin's decision; new trials of the last 7 days are the list's second part. */
+function reviewLine(s: AdminBillingSummary): HubLine {
+  const { t } = i18n()
+  return {
+    id: 'review',
+    title: t('admin.bills.tab.review'),
+    summary: s.newTrials ? t('admin.bills.summary.newTrials', { count: s.newTrials }) : t('admin.bills.hub.review'),
+    state: s.held
+      ? { text: t('admin.bills.summary.held', { count: s.held }), on: false, warning: true }
+      : { text: t('admin.bills.summary.nothingHeld'), on: true, value: true },
+    href: '#admin/billing/review',
+    action: t('admin.bills.hub.open'),
+  }
+}
+
+/** Stripe events that failed need the admin; unhandled ones a look. */
+function eventsLine(s: AdminBillingSummary): HubLine {
+  const { t } = i18n()
+  const stuck = s.events.failed + s.events.unhandled
+  return {
+    id: 'events',
+    title: t('admin.bills.tab.events'),
+    summary: s.events.waiting
+      ? t('admin.bills.summary.eventsWaiting', { count: s.events.waiting })
+      : t('admin.bills.hub.events'),
+    state: stuck
+      ? {
+          text: t('admin.bills.summary.eventsStuck', { count: stuck }),
+          on: false,
+          danger: s.events.failed > 0,
+          warning: true,
+        }
+      : { text: t('admin.bills.summary.eventsOk'), on: true, value: true },
+    href: eventsHref(s.events.failed ? 'failed' : s.events.unhandled ? 'unhandled' : 'all'),
+    action: t('admin.bills.hub.open'),
+  }
+}
+
+/** Billing's own page: the day's work (Money), then how billing is set up (Setup). */
+export function hubGroups(s: AdminBillingSummary): HubGroup[] {
+  const { t } = i18n()
+  return [
+    { id: 'operations', label: t('admin.bills.hub.operations'), lines: [billsLine(s), reviewLine(s), eventsLine(s)] },
+    // Setup's switches (billing through Stripe, Stripe Tax) are lines of their own on the page (Billing.tsx BillingHome);
+    // Stripe's keys are under Providers › Billing, self-serve sign-up under Sign-up & access.
+    {
+      id: 'setup',
+      label: t('admin.bills.hub.setup'),
+      lines: [
+        {
+          id: 'rules',
+          title: t('admin.bills.tab.rules'),
+          summary: t('admin.bills.hub.rules'),
+          state: undefined,
+          href: '#admin/billing/rules',
+          action: t('admin.features.change'),
+        },
+      ],
+    },
+  ]
+}
 
 /**
  * How long ago (or until) a moment, in the page's language: "now", "5 minutes ago", "yesterday", "3 days ago". The

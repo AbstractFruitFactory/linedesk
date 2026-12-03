@@ -13,7 +13,7 @@ import { TimedOut, within } from '../settings/testCallModel.ts'
 import { workspaceHeaders } from '../tabWorkspace.ts'
 import { type LiveKit, loadFailed, loadLiveKit } from './livekit.ts'
 import { microphoneAllowed } from './microphone.ts'
-import { transcribesOthers } from './useLiveLines.ts'
+import { streamSpeaker } from './useLiveLines.ts'
 import { i18n } from '../i18n/index.tsx'
 
 export type LivePhase = 'idle' | 'joining' | 'listening' | 'handingOff' | 'talking'
@@ -90,7 +90,7 @@ async function connect(join: LiveCallJoin, { Room, RoomEvent, Track }: LiveKit):
     for (const element of track.detach()) element.remove()
   })
   next.registerTextStreamHandler(TRANSCRIPTION_TOPIC, (reader, from) =>
-    streamSink?.(reader, transcribesOthers(reader, from, next) ? 'caller' : 'agent'),
+    streamSink?.(reader, streamSpeaker(reader, from, next)),
   )
   // The call ended (the room closed) or the connection is gone for good.
   next.on(RoomEvent.Disconnected, () => {

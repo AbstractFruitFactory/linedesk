@@ -114,10 +114,17 @@ export async function endPlanWithDelete(
   prepared: EndingPlan | null | undefined,
   now: string,
 ): Promise<boolean> {
-  const [row] = await tx
-    .select({ billId: organization.billingAccountId })
-    .from(organization)
-    .where(eq(organization.id, workspaceId))
+  const read = (lock: boolean) => {
+    const q = tx
+      .select({ billId: organization.billingAccountId })
+      .from(organization)
+      .where(eq(organization.id, workspaceId))
+    return lock ? q.for('update') : q
+  }
+  let [row] = await read(false)
+  // A workspace on no bill: its row locked, so a move onto a bill (billing.moveWorkspace, which locks the row after the
+  // target's balance) waits for the delete and then finds it gone; or it committed first and the bill is seen here.
+  if (!row?.billId) [row] = await read(true)
   if (!row?.billId) return false
   // The bill's lock order (ledger.ts): its balance row first, so a workspace moved onto it waits or is seen here.
   await lockBalance(tx, row.billId)

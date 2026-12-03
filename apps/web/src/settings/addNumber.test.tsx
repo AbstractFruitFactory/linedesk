@@ -90,12 +90,12 @@ describe('step 1: a new number', () => {
   })
 
   test('the link to a number already in the carrier account only where the server allows it (canAttach)', () => {
-    expect(render({ canAttach: true })).toContain('Already have a number in Telnyx? Use it')
-    expect(render({ canAttach: false })).not.toContain('Already have a number in Telnyx? Use it')
-    expect(render({ canAttach: false, extraNumberCents: 300 })).not.toContain('Use it')
+    expect(render({ canAttach: true })).toContain('Use a number you already have in Telnyx')
+    expect(render({ canAttach: false })).not.toContain('Use a number you already have in Telnyx')
+    expect(render({ canAttach: false, extraNumberCents: 300 })).not.toContain('already have')
     // Any install carrier: the link names it, and is hidden the same way for whoever is not an instance admin.
-    expect(render({ provider: 'twilio', canAttach: true })).toContain('Already have a number in Twilio? Use it')
-    expect(render({ provider: 'twilio', canAttach: false })).not.toContain('Use it')
+    expect(render({ provider: 'twilio', canAttach: true })).toContain('Use a number you already have in Twilio')
+    expect(render({ provider: 'twilio', canAttach: false })).not.toContain('already have')
   })
 })
 

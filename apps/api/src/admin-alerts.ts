@@ -12,8 +12,15 @@ import { db } from './db.ts'
 import { type EmailSender, emailSender, sendNotice } from './email.ts'
 import { withoutEmailBrand } from './email-brand.ts'
 import { localeForEmail } from './email-locale.ts'
-import { type AdminAlertText, adminAlertEmail, adminSignInAlert, type BrowserGuess } from './emails/alerts.ts'
+import {
+  type AdminAlertText,
+  type AlertActor,
+  adminAlertEmail,
+  adminSignInAlert,
+  type BrowserGuess,
+} from './emails/alerts.ts'
 import { instanceAdminEmails, isInstanceAdmin } from './instance-admin.ts'
+import { withoutActor } from './admin-alert-actor.ts'
 import { takeSetupSignIn } from './setup.ts'
 
 /**
@@ -21,22 +28,32 @@ import { takeSetupSignIn } from './setup.ts'
  * (emails/alerts.ts). Resolves once the list and their languages are read; the sends run on their own, unless `wait`
  * (a job, so its retries can help): then it resolves once every email went out and throws when one did not. Without
  * email set up: skipped with one log line (no stack, nothing to retry).
+ *
+ * `actor`: the admin who made the change this alert is about. They are left out when another admin gets it (LIN-900:
+ * no email about your own change; it stays in the audit log). With no other admin, they get it too: then it is the
+ * only sign of a change made with their account by someone else.
  */
+export { ownChange } from './admin-alert-actor.ts'
+
 export function alertInstanceAdmins(
   alert: AdminAlertText,
   sender: EmailSender = emailSender,
-  options: { wait?: boolean } = {},
+  options: { wait?: boolean; actor?: AlertActor } = {},
 ): Promise<void> {
   // The install's alert to its own admins: never in a partner's brand, wherever it was started (email-brand.ts).
   return withoutEmailBrand(() => sendAlert(alert, sender, options))
 }
 
-async function sendAlert(alert: AdminAlertText, sender: EmailSender, { wait = false }: { wait?: boolean }) {
+async function sendAlert(
+  alert: AdminAlertText,
+  sender: EmailSender,
+  { wait = false, actor }: { wait?: boolean; actor?: AlertActor },
+) {
   if (sender.kind === 'none') {
     console.log(`Admin alert not sent (email is not set up): ${alert(SOURCE).subject}`)
     return
   }
-  const admins = await instanceAdminEmails()
+  const admins = withoutActor(await instanceAdminEmails(), actor)
   const locales = await Promise.all(admins.map(to => localeForEmail(db, to).catch(() => SOURCE)))
   const emails = admins.map((to, i) => ({ to, ...adminAlertEmail(alert(locales[i]), undefined, locales[i]) }))
   if (!wait) {

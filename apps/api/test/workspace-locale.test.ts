@@ -145,11 +145,11 @@ describe('the country at sign-up: set in New workspace, with a hint of where it 
       (await db.select().from(assistants).where(eq(assistants.workspace_id, id)))[0]!.greeting
     const de = await created({ country: 'DE', timeZone: 'Europe/Berlin' })
     expect(await greetingOf(de.id)).toBe(
-      `Danke für Ihren Anruf bei ${de.name}. Hier ist Maya, die KI-Assistenz. Wie kann ich helfen?`,
+      `Danke für Ihren Anruf bei ${de.name}. Hier ist Maya, die KI-Assistenz. Dieser Anruf wird möglicherweise aufgezeichnet und transkribiert. Wie kann ich helfen?`,
     )
     const us = await created({ country: 'US', timeZone: 'America/New_York' })
     expect(await greetingOf(us.id)).toBe(
-      `Thanks for calling ${us.name}. This is Maya, the AI assistant. How can I help?`,
+      `Thanks for calling ${us.name}. This is Maya, the AI assistant. This call may be recorded and transcribed. How can I help?`,
     )
   })
 

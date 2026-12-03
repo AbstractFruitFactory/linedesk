@@ -68,6 +68,7 @@ export const icons = {
     ['circle', { cx: 12, cy: 11, r: 3 }],
   ],
   left: [['path', { d: 'M15 5l-7 7 7 7' }]],
+  right: [['path', { d: 'M9 5l7 7-7 7' }]],
   'arrow-up-right': [['path', { d: 'M7 17L17 7M8 7h9v9' }]],
   chart: [
     ['path', { d: 'M4 20h16' }],
@@ -119,6 +120,10 @@ export const icons = {
   archive: [
     ['rect', { x: 3, y: 4, width: 18, height: 5, rx: 1 }],
     ['path', { d: 'M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4' }],
+  ],
+  building: [
+    ['path', { d: 'M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M15 9h3a1 1 0 0 1 1 1v11M3 21h18' }],
+    ['path', { d: 'M8.5 8h3M8.5 11.5h3M8.5 15h3' }],
   ],
   user: [
     ['circle', { cx: 12, cy: 8, r: 4 }],
@@ -187,9 +192,9 @@ export const icons = {
     ],
   ],
   server: [
-    ['rect', { x: 2, y: 2, width: 20, height: 8, rx: 2 }],
-    ['rect', { x: 2, y: 14, width: 20, height: 8, rx: 2 }],
-    ['path', { d: 'M6 6h.01M6 18h.01' }],
+    ['rect', { x: 3.5, y: 3.5, width: 17, height: 7, rx: 2 }],
+    ['rect', { x: 3.5, y: 13.5, width: 17, height: 7, rx: 2 }],
+    ['path', { d: 'M7.5 7h.01M7.5 17h.01' }],
   ],
   // pencil and copy follow Lucide (pencil, copy; ISC license).
   pencil: [
@@ -237,6 +242,12 @@ export const icons = {
         d: 'M22 12H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.4-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.8 1.1zM6 16h.01M10 16h.01',
       },
     ],
+  ],
+  // Billing (LIN-837): a banknote, after Lucide's banknote (ISC license).
+  money: [
+    ['rect', { x: 2, y: 6, width: 20, height: 12, rx: 2 }],
+    ['circle', { cx: 12, cy: 12, r: 2 }],
+    ['path', { d: 'M6 12h.01M18 12h.01' }],
   ],
   // The exclamation mark of a status mark (StatusMark's MarkGlyph): its ink runs from the top of the bar to the bottom
   // of the dot, 5 - w/2 to 19 + w/2 for any stroke width w, so it is centred on 12 like check and close.

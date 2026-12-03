@@ -24,6 +24,10 @@ body,
   align-items: center;
   gap: 24px;
 }
+/* A card that waits for data (sign-in link) keeps the column's width instead of shrinking to its text. */
+.auth-column > .ld {
+  align-self: stretch;
+}
 .auth-mark {
   width: 40px;
   height: 40px;
@@ -84,28 +88,6 @@ body,
   font-size: 12.5px;
   color: var(--ink-muted);
 }
-/* Sign-in controls take the large control height, like onboarding (docs/design-principles.md, control heights). */
-.auth-card input {
-  box-sizing: border-box;
-  width: 100%;
-  height: var(--control-h-lg);
-  padding: 0 12px;
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-sm);
-}
-.auth-card input::placeholder {
-  color: var(--ink-muted);
-  opacity: 1;
-}
-.auth-card input:focus {
-  outline: none;
-  border-color: var(--focus);
-  box-shadow: 0 0 0 1px var(--focus);
-}
 .auth-card .auth-field {
   display: flex;
   flex-direction: column;
@@ -119,21 +101,10 @@ body,
   height: var(--control-h-lg);
   font-size: 14px;
 }
-.auth-card input.k-ssel-search {
-  width: auto;
-  height: auto;
-  margin: 4px;
-  padding: 6px 8px;
-  font-size: 13px;
-  border-radius: var(--radius-xs);
-}
-.auth-card input.k-ssel-search:focus {
-  box-shadow: none;
-}
+/* Sign-in controls are lg (Button and Input size="lg", docs/design-principles.md, control heights); full-width
+   buttons centre their label. */
 .auth-card .k-btn {
   justify-content: center;
-  height: var(--control-h-lg);
-  font-size: 14px;
 }
 /* "Continue with ...": the mark at the left edge, the label centred, "Last used" at the right edge.
    Three columns: the label stays centred while the outer two can be equal; when "Last used" needs
@@ -227,8 +198,7 @@ body,
 a.auth-switch {
   text-decoration: none;
 }
-.auth-switch:focus-visible,
-.auth-inline:focus-visible {
+.auth-switch:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
   border-radius: 2px;
@@ -263,17 +233,6 @@ a.auth-switch {
   gap: 12px;
   text-align: center;
 }
-.auth-inline {
-  border: 0;
-  padding: 0;
-  background: none;
-  font: inherit;
-  color: var(--ink);
-  font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
 
 /* Offline bar: the last row of the app, so it never covers the list; the toast moves up while it shows. */
 .sync-bar {
@@ -302,14 +261,26 @@ a.auth-switch {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Call back on the selected row (LIN-774): right after the next step, which gives way (ellipsis) before it does. */
+/* Call back on the selected row (LIN-774): pinned to the end of the status column, so it sits in the same place on
+   every row however long the next step is; the next step gives way (ellipsis) before it does. */
+.r-status:has(.r-callback) {
+  column-gap: 8px;
+}
+/* A badge (Urgent callback…) gives way too: it ends in … instead of pushing the pill under the row's actions. */
+.r-status:has(.r-callback) > .k-badge {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 18px;
+}
 .r-callback {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 24px;
-  margin-left: 8px;
+  margin-left: auto;
   padding: 0 4px 0 8px;
   border: 1px solid var(--line-control);
   border-radius: var(--radius-sm);
@@ -337,13 +308,26 @@ a.auth-switch {
 }
 /* The row's actions float over the duration and the status column's end (right: 14px). With Call back shown, the
    status column ends 6px before them, so the pill and its key stay whole and the next step gives way (ellipsis):
-   actions (24px each, 2px apart, 8px lead) + 14px + 6px, less the duration column, its gap and the gutter. */
-.ib-list .row:not(.cust-row) .r-status:has(.r-callback) {
-  --r-acts-w: calc(3 * 24px + 2 * 2px + 8px);
-  padding-right: calc(var(--r-acts-w) + 14px + 6px - 56px - 14px - var(--gutter));
+   actions (24px each, 2px apart, 8px lead) + 14px + 6px, less the duration column, its gap and the gutter.
+   The number of actions comes from the row itself (Done, Read, Assign, Remind, All commands; fewer in some tabs). */
+.ib-list .row:not(.cust-row) {
+  --r-acts-n: 1;
 }
-.ib-list .row:not(.cust-row):has(.r-act-assign) .r-status:has(.r-callback) {
-  --r-acts-w: calc(4 * 24px + 3 * 2px + 8px);
+.ib-list .row:not(.cust-row):has(.r-acts > :nth-child(2)) {
+  --r-acts-n: 2;
+}
+.ib-list .row:not(.cust-row):has(.r-acts > :nth-child(3)) {
+  --r-acts-n: 3;
+}
+.ib-list .row:not(.cust-row):has(.r-acts > :nth-child(4)) {
+  --r-acts-n: 4;
+}
+.ib-list .row:not(.cust-row):has(.r-acts > :nth-child(5)) {
+  --r-acts-n: 5;
+}
+.ib-list .row:not(.cust-row) .r-status:has(.r-callback) {
+  --r-acts-w: calc(var(--r-acts-n) * 24px + (var(--r-acts-n) - 1) * 2px + 8px);
+  padding-right: calc(var(--r-acts-w) + 14px + 6px - 56px - 14px - var(--gutter));
 }
 /* Phones: a tap opens the call (its Call button) and the row's ⋯ lists Call back, so the row stays two short lines. */
 @media (max-width: 719px) {
@@ -502,6 +486,27 @@ a.auth-switch {
   height: 100%;
   background: var(--ink);
 }
+/* The waveform (reference UI: thin, tight bars), in place of the line once the recording's levels are in. */
+.vn-bars {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1px;
+}
+.vn-bars i {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 3px;
+  border-radius: 1.5px;
+  background: var(--ink-muted);
+  opacity: 0.38;
+}
+.vn-bars i.p {
+  background: var(--ink);
+  opacity: 0.9;
+}
 .vn-track:hover .vn-knob {
   transform: scale(1.35);
 }
@@ -536,7 +541,7 @@ a.auth-switch {
   padding-top: 14px;
   border-top: 1px solid var(--line);
 }
-/* Sign-in & security: one block per method, its name and state at the left, its one button at the right (LIN-766). */
+/* Sign-in & security: one block per method, its SettingRow on top and what it opens below it (LIN-766). */
 .ac-methods {
   display: grid;
   gap: 14px;
@@ -544,49 +549,6 @@ a.auth-switch {
 .ac-methods > .ac-divided:first-child {
   padding-top: 0;
   border-top: 0;
-}
-.ac-method-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 32px;
-}
-.ac-method-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.ac-method-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.ac-method-title h3 {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-}
-.ac-method-head > .ac-actions {
-  flex: none;
-}
-/* The passkeys under their header: quiet grey rows, Remove as a ghost button. */
-.ac-quiet-list {
-  gap: 4px;
-}
-.ac-quiet-list .ac-session,
-.ac-quiet-list .ac-session:first-child {
-  min-height: 0;
-  padding: 8px 6px 8px 12px;
-  border-top: 0;
-  border-radius: var(--radius-sm);
-  background: var(--surface-hover);
-}
-@media (max-width: 640px) {
-  .ac-method-head {
-    flex-wrap: wrap;
-  }
 }
 .ac-inline {
   display: flex;
@@ -610,8 +572,7 @@ a.auth-switch {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ac-actions,
-.ac-row-actions {
+.ac-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -627,28 +588,7 @@ a.auth-switch {
   margin: 0;
   padding: 0;
   display: grid;
-}
-.ac-session {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 48px;
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
-}
-.ac-session:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-.ac-session > div:first-child {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.ac-session b {
-  font-size: 13.5px;
-  font-weight: 500;
+  gap: 10px;
 }
 /* "Show N more" under the sessions: the ghost button's label starts at the list's left edge. */
 #ac-sessions > div:not([class]) > .k-btn-ghost:only-child {
@@ -746,11 +686,10 @@ a.auth-switch {
 }
 /* The same quiet line at the foot of Account settings (settings/account), under the open section's card. */
 /* Preferences: the member's notifications below Language, set off by a line (settings/Notifications.tsx). */
+/* User settings › Profile › Notifications (LIN-837): the switches in a card of their own under the group heading. */
 .ac-notify {
   display: grid;
   gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
 }
 .ac-legal {
   padding: 4px 2px 0;
@@ -825,19 +764,6 @@ a.auth-switch {
   margin-left: 6px;
   vertical-align: middle;
 }
-.team-leave {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-/* Phone: what the step does at full width, its button under it (beside it the text was a narrow column). */
-@media (max-width: 560px) {
-  .team-leave {
-    flex-direction: column-reverse;
-    align-items: flex-start;
-    gap: 10px;
-  }
-}
 .team-inv-actions {
   display: flex;
   gap: 2px;
@@ -886,9 +812,8 @@ a.auth-switch {
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: 6px;
-  min-height: var(--control-h);
-  align-content: center;
-  font-size: 13.5px;
+  font-size: 13px;
+  line-height: 18px;
 }
 .ws-value-source {
   color: var(--ink-muted);
@@ -1003,6 +928,14 @@ a.auth-switch {
 /* Sign-in code: one field for six digits, large and spaced so it reads like the code in the email. The indent of one
    letter space balances the space after the last digit, so the digits sit in the middle. */
 .auth-card input.auth-code {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  padding: 0 12px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-sm);
   height: 48px;
   font-family: var(--font-mono);
   font-size: 24px;
@@ -1013,6 +946,15 @@ a.auth-switch {
 /* "Code from the email" in the empty field: the card's own text, not the code's large spaced digits. Set on the empty
    field itself, not only on ::placeholder: browsers put a smaller placeholder on the large text's baseline, so it sat
    off the middle. */
+.auth-card input.auth-code::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+.auth-card input.auth-code:focus {
+  outline: none;
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
 .auth-card input.auth-code:placeholder-shown {
   font-family: var(--font-sans);
   font-size: 14px;
@@ -1178,6 +1120,15 @@ a.auth-switch {
   grid-template-columns: var(--ib-columns);
   white-space: nowrap;
 }
+/* A search without hits (SearchEmpty, ui/listPage.tsx): the list's grey line right under the headings, where the
+   first column starts. */
+.ib-list .ib-search-none {
+  width: 100%;
+  max-width: var(--w-list);
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 10px var(--gutter) 0 var(--row-lead);
+}
 .ib-cols > span {
   min-width: 0;
   overflow: hidden;
@@ -1282,13 +1233,6 @@ h1.ib-title {
 /* One call: the reading width. */
 .cv-col {
   max-width: var(--w-read);
-}
-/* Contact panel actions: Call, Block, and the Blocked badge on one line. */
-.side-acts {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
 }
 /* A link drawn as a button (Call) reads as a button. */
 a.k-btn {
@@ -1563,42 +1507,21 @@ a.k-btn {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
-/* Reminders · N and Not needed · N under the open steps, collapsed; one click on a step brings it back. */
+/* Reminders · N and Not needed · N under the open steps, each a FoldOut, one open at a time; one click on a step
+   brings it back. */
 .golive-set {
   display: none;
   padding: 2px 0 4px;
 }
 .golive.is-open .golive-set {
   display: grid;
-  gap: 2px;
+  gap: 8px;
 }
-.golive-more {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
-  margin-left: -6px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--ink-muted);
-  font: inherit;
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-}
-.golive-more:hover,
 .golive-back:hover {
   background: var(--surface-hover);
 }
-.golive-more[aria-expanded="false"] .k-icon {
-  transform: rotate(-90deg);
-}
-.golive-more span {
-  color: var(--ink-muted);
-}
 .golive-set ul {
-  margin: 0 0 4px;
+  margin: 0;
   padding: 0 0 0 18px;
   list-style: none;
 }
@@ -1631,7 +1554,6 @@ a.k-btn {
   grid-column: 2;
   color: var(--ink-muted);
 }
-.golive-more:focus-visible,
 .golive-back:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
@@ -1723,39 +1645,63 @@ a.k-btn {
   font-size: 13px;
   color: var(--ink-muted);
 }
-/* Settings, Phone numbers: one list row per number (ui/list.css), Manage opens the rest. */
-.pn-status {
+/* Settings, Phone numbers: one card per number (settings/NumberCard.tsx), the page's label with Add number above. */
+.pn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+.pn-head > .k-line-group {
+  margin: 0 2px;
+}
+.pn-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.pn-card .k-card-title h2 {
+  overflow-wrap: anywhere;
+}
+.pn-card-sk {
+  display: grid;
+  gap: 6px;
+}
+/* Forwarding's state: the mark and its words, like the other rows' grey values. */
+.pn-forwarding {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
   color: var(--ink-muted);
+  white-space: nowrap;
 }
-.pn-status::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--ink-disabled);
+/* Assistant › Phone: the empty card with Add a number, and the line to the full list with Add a number below. */
+.pn-empty {
+  justify-items: start;
 }
-.pn-status.is-on {
-  color: var(--ink);
+.pn-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0 2px;
 }
-.pn-status.is-on::before {
-  background: var(--live-dot, var(--ink));
+.pn-foot .help {
+  margin: 0;
 }
-/* Forwarding not verified yet: the status opens the number, where the check is. */
-.pn-status-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  cursor: pointer;
+/* Your number, asked for under the Forwarding row when none is saved yet. */
+.pn-ask {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0 8px;
 }
-.pn-status-link:hover {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.pn-ask-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 /* The "?" next to "How calls reach <assistant>": every mode with its explanation (settings/NumberMode.tsx). */
 .pn-mode-help {
@@ -1775,45 +1721,68 @@ a.k-btn {
 .pn-release {
   color: var(--danger);
 }
-.pn-carrier {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: -6px 0 0;
-  font-size: 12.5px;
-  line-height: 18px;
-  color: var(--ink-muted);
-}
-.pn-carrier-value {
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The carrier's skeleton (or its problem) sits in the line, after "Carrier:". */
-.pn-carrier-loading .sk-text {
-  margin: 4px 0;
-}
-.pn-carrier-change {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: var(--ink-muted);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-.pn-carrier-change:hover {
-  color: var(--ink);
-}
-.pn-carrier-change:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
 .pn-carrier-form {
   display: grid;
   gap: 16px;
+}
+/* Own phone system (SIP trunk): the values to type into the phone system, each with Copy. */
+.pn-sip,
+.pn-sip-add {
+  display: grid;
+  gap: 16px;
+}
+.pn-sip-values {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.pn-sip-row dt {
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.pn-sip-row dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+.pn-sip-value {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-hover);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.pn-sip-hidden {
+  flex: 1;
+  color: var(--ink-muted);
+}
+.pn-sip-guide {
+  display: grid;
+  gap: 8px;
+}
+.pn-sip-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 19px;
+}
+.pn-sip-actions {
+  display: flex;
+  gap: 8px;
+}
+.pn-sip-transfer {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-xs);
 }
 .pn-release:hover {
   color: var(--danger);
@@ -1857,7 +1826,6 @@ a.k-btn {
   background: var(--line-control);
 }
 /* The one link inside text (ui/AppLink.tsx: AppLink, LinkButton; docs/design-principles.md, rule 18). */
-.ib-maya-fix,
 .k-link {
   color: var(--ink);
   text-decoration: underline;
@@ -1870,6 +1838,10 @@ button.k-link {
   background: none;
   font: inherit;
   cursor: pointer;
+}
+button.k-link:disabled {
+  color: var(--ink-disabled);
+  cursor: not-allowed;
 }
 .k-link:focus-visible {
   outline: 2px solid var(--focus);
@@ -2192,8 +2164,9 @@ button.k-link {
   min-width: 0;
 }
 
-/* Very wide windows: the menu is docked beside the content (Workspace, NAV_DOCKED_QUERY). */
-@media (min-width: 1600px) {
+/* Every window but a narrow one: the menu is docked beside the content (Workspace, NAV_DOCKED_QUERY). Its ‹ button
+   (or M) folds it to a rail of icons; labels, numbers and keys are then in the tooltips. */
+@media (min-width: 900px) {
   .app.nav-docked {
     grid-template-columns: 252px minmax(0, 1fr);
   }
@@ -2209,6 +2182,69 @@ button.k-link {
   .app.nav-docked .scrim,
   .app.nav-docked .menu-btn {
     display: none;
+  }
+  .app.nav-docked .nav-fold {
+    color: var(--ink-muted);
+  }
+
+  .app.nav-collapsed {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  .app.nav-collapsed .nav {
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+    padding-right: 8px;
+    overflow-x: hidden;
+  }
+  .app.nav-collapsed .ws-top {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .app.nav-collapsed .ws-wrap {
+    flex: none;
+  }
+  .app.nav-collapsed .ws-btn {
+    justify-content: center;
+    width: 36px;
+    padding: 0;
+  }
+  .app.nav-collapsed .ws-name,
+  .app.nav-collapsed .me-chevron,
+  .app.nav-collapsed .nav .lbl,
+  .app.nav-collapsed .nav .nav-n,
+  .app.nav-collapsed .nav .nav-stars,
+  .app.nav-collapsed .nav .k-kbds {
+    display: none;
+  }
+  .app.nav-collapsed .nav-item,
+  .app.nav-collapsed .nav-sub {
+    position: relative;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+  /* The sub-views keep their smaller icon, so the inbox group still reads as one. */
+  .app.nav-collapsed .nav-item:hover .k-kbds {
+    display: none;
+  }
+  .app.nav-collapsed .nav-item .r-dot {
+    position: absolute;
+    top: 5px;
+    right: 7px;
+  }
+  .app.nav-collapsed .nav-sep {
+    margin: 6px 4px;
+  }
+  .app.nav-collapsed .nav-foot-row {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .app.nav-collapsed .nav-foot-row > a.nav-item {
+    flex: none;
+  }
+  .app.nav-collapsed .nav-keys {
+    width: 100%;
+    height: 30px;
+    margin: 0;
   }
 }
 
@@ -2385,66 +2421,6 @@ button.k-link {
   padding: 6px 8px;
 }
 
-/* Settings, Recordings: the caller privacy notice template, folded away by default ("Show text"), then as it will be
-   pasted (paragraphs, wrapped). */
-.st-privacy-disclaimer {
-  margin: 0;
-  color: var(--ink-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-.st-privacy-more > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  list-style: none;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ink-muted);
-}
-.st-privacy-more > summary::-webkit-details-marker {
-  display: none;
-}
-.st-privacy-more > summary:hover {
-  color: var(--ink);
-}
-.st-privacy-more > summary:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-  border-radius: var(--radius-sm);
-}
-.st-privacy-chevron {
-  transform: rotate(-90deg);
-  transition: transform 120ms ease;
-}
-.st-privacy-more[open] .st-privacy-chevron {
-  transform: none;
-}
-.st-privacy-body {
-  margin-top: 10px;
-}
-.st-privacy-fill {
-  margin: 0 0 8px;
-  color: var(--ink-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-.st-privacy-text {
-  margin: 0;
-  padding: 10px 12px;
-  max-height: 320px;
-  overflow-y: auto;
-  font: inherit;
-  font-size: 13px;
-  line-height: 20px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: var(--ink);
-  background: var(--surface-hover);
-  border-radius: var(--radius-sm);
-}
-
 /* How <assistant> did on this call (owners and admins): a quiet card under the summary, the score in words, at most
    three issues, the questions it could not answer and Done. */
 .evc {
@@ -2452,8 +2428,8 @@ button.k-link {
   gap: 8px;
   padding: 12px 16px;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
 }
 .evc-empty {
   display: flex;
@@ -2758,6 +2734,26 @@ button.k-link {
   color: var(--ink-muted);
 }
 
+/* Call view: the recording player and the summary as one raised card (CallView), the player on top with one hairline
+   under it. The parts lose their own card look; a call with neither draws no card. */
+.cv-sum.k-card {
+  padding: 0;
+  gap: 0;
+}
+.cv-sum:empty {
+  display: none;
+}
+.cv-sum > .vn,
+.cv-sum > .sumcard {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+}
+.cv-sum > .vn + .sumcard {
+  border-top: 1px solid var(--line);
+}
+
 /* Call view: where the player would be, when the workspace keeps no recordings. */
 .cv-no-recording {
   margin: 0;
@@ -2903,4 +2899,14 @@ button.k-link {
   .app:has(.cv-foot) .toast {
     bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
+}
+
+/* Workspace settings › General and User settings › Profile (LIN-837): the identity card (ui/IdentityCard.tsx), then
+   their lines in Server admin › Features' look. */
+.ws-general {
+  display: grid;
+  gap: 12px;
+}
+.ws-general > .k-line-group {
+  margin-top: 12px;
 }

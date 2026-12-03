@@ -5,12 +5,17 @@ import { SetUpYourself, StartAgent } from './AgentSetup.tsx'
 
 const URL = 'https://desk.example.com/mcp/setup/lds_abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG'
 const render = (client: AgentClient) => renderToStaticMarkup(<StartAgent client={client} url={URL} />)
+/** The shared FoldOut (ui/FoldOut.tsx), closed, with these words on its line. */
+const foldOut = (summary: string, className = 'k-fold') =>
+  new RegExp(
+    `<details class="${className}"><summary><svg[^>]*k-fold-chevron[\\s\\S]*?</svg><span class="k-fold-closed">${summary}</span></summary>`,
+  )
 /** Where the first match sits in the markup: earlier means higher on the page. */
 const at = (html: string, pattern: RegExp) => html.search(pattern)
 
 describe('StartAgent: the open link first where there is one', () => {
   const opens: [AgentClient, string, string][] = [
-    ['claude_code', 'Open in Claude Code', 'Or copy the command for a terminal'],
+    ['claude_code', 'Open in Claude Code', 'Or copy the prompt or a command'],
     ['copilot', 'Open in VS Code', 'Or add the setup server first'],
     ['cursor', 'Open in Cursor', 'Or copy the prompt'],
   ]
@@ -24,7 +29,7 @@ describe('StartAgent: the open link first where there is one', () => {
       // One line on what happens, right after the button.
       expect(html).toMatch(new RegExp(`${label}</a><span class="as-small">Opens [^<]+</span>`))
       // The other way: below the button, in a disclosure that starts closed, with nothing primary in it.
-      expect(html).toContain(`<details class="as-other-way"><summary>${otherWay}</summary>`)
+      expect(html).toMatch(foldOut(otherWay))
       expect(html).not.toMatch(/<details[^>]* open/)
       expect(at(html, /<details/)).toBeGreaterThan(button)
       expect(html.match(/k-btn-primary/g)).toHaveLength(1)
@@ -32,12 +37,15 @@ describe('StartAgent: the open link first where there is one', () => {
     },
   )
 
-  test('Claude Code: the terminal command is still there to copy, behind "Or copy the command for a terminal"', () => {
+  test('Claude Code: the same prompt to paste and the terminal command, behind "Or copy the prompt or a command"', () => {
     const html = render('claude_code')
     const other = html.slice(at(html, /<details/))
-    expect(other).toContain('Run this in a terminal')
-    expect(other).toMatch(/<code>claude &#x27;/)
-    expect(at(html, /Run this in a terminal/)).toBeGreaterThan(at(html, /Open in Claude Code/))
+    expect(other).toContain('Claude Code session that is already open')
+    expect(other).toContain('Copy prompt')
+    expect(other).toContain('start Claude Code with it in a terminal')
+    expect(other).toMatch(/<code>claude &#x27;You are helping me/)
+    expect(other).not.toContain('--mcp-config')
+    expect(at(html, /in a terminal/)).toBeGreaterThan(at(html, /Open in Claude Code/))
   })
 
   test('Cursor: the prompt to copy is the other way, its text folded behind Show prompt', () => {
@@ -52,7 +60,7 @@ describe('StartAgent: the open link first where there is one', () => {
     expect(without).toEqual(['claude', 'chatgpt', 'codex', 'gemini', 'other'])
     for (const client of without) {
       const html = render(client)
-      expect(html.replaceAll('<details class="as-other-way as-fallback">', ''), client).not.toContain('<details')
+      expect(html.replaceAll('<details class="k-fold as-fallback">', ''), client).not.toContain('<details')
       expect(html, client).not.toContain('as-open')
       // At most one primary: the first step's copy or link (Claude and ChatGPT start with a step to do in their app).
       expect((html.match(/k-btn-primary/g) ?? []).length, client).toBeLessThanOrEqual(1)
@@ -93,7 +101,7 @@ describe("StartAgent: direct links to the cloud apps' own settings", () => {
     // The address to copy stays, below the link, in case the link did not fill it in.
     // Folded away: only for when the link did not fill it in.
     expect(settings).toBeLessThan(
-      at(claude, /<details class="as-other-way as-fallback"><summary>Link didn&#x27;t fill in the URL\? Copy it here</),
+      at(claude, foldOut('Link didn&#x27;t fill in the URL\\? Copy it here', 'k-fold as-fallback')),
     )
     expect(claude).toContain(`<code>${URL}</code>`)
     // Numbered: 1 the connector, 2 the chat.

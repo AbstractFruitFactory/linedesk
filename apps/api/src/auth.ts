@@ -3,6 +3,8 @@ import { betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { emailOTP, genericOAuth, organization } from 'better-auth/plugins'
+import { appSignIn } from './app-sign-in.ts'
+import { appleProvider } from './apple-sign-in.ts'
 import { authConfig, emailCodesOn } from './auth-methods.ts'
 import { accountLinkingHooks, mapGoogleProfile, mapMicrosoftProfile, mapOidcProfile } from './account-linking.ts'
 import { auditHooks, recordAuthEndpoint } from './audit.ts'
@@ -50,7 +52,7 @@ import { clearProfileChangeAfterOwnUpdate } from './user-avatar.ts'
 import { releaseWorkspaceClones } from './voices.ts'
 import { localeForEmail } from './email-locale.ts'
 
-const { google, microsoft, github, oidc, trustedProviders, methods } = authConfig
+const { google, apple, microsoft, github, oidc, trustedProviders, methods } = authConfig
 
 /** Where the web app is served from; the only origin browser requests are accepted from. */
 export const WEB_ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:5173'
@@ -310,6 +312,8 @@ export const auth = betterAuth({
   socialProviders: {
     // A sign-in whose email the provider does not prove has no email and signs nobody in (account-linking.ts).
     ...(google && { google: { ...google, mapProfileToUser: mapGoogleProfile } }),
+    // Like Google, Apple says whether it verified the address (`email_verified`, also for its private relay addresses).
+    ...(apple && { apple: appleProvider(apple, mapGoogleProfile) }),
     ...(microsoft && { microsoft: { ...microsoft, mapProfileToUser: mapMicrosoftProfile } }),
     ...(github && { github: githubProvider(github) }),
   },
@@ -331,7 +335,12 @@ export const auth = betterAuth({
   // expires: at most PASSKEY_CHALLENGE_LIMIT per minute per address (expired ones are deleted daily, verifications.ts).
   rateLimit: { enabled: true, customRules: { [PASSKEY_CHALLENGE_PATH]: PASSKEY_CHALLENGE_LIMIT } },
   // The client address comes from our own header (client-ip.ts), never from one the client sets.
-  advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
+  // The origin check is on: Better Auth turns it off by itself when NODE_ENV is `test` or a TEST variable is set, and a
+  // stray TEST on a server must not do that. Only the API tests (NODE_ENV=test) keep Better Auth's default.
+  advanced: {
+    ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+    ...(process.env.NODE_ENV === 'test' ? {} : { disableOriginCheck: false }),
+  },
   // Members and invitations change only through the team.* actions (team.ts), which apply the
   // workspace's rules (last owner, who may change an owner). Accepting stays Better Auth's endpoint.
   disabledPaths: [
@@ -397,6 +406,8 @@ export const auth = betterAuth({
       rateLimit: { window: 60, max: 3 },
       changeEmail: { enabled: true },
     }),
+    // The app's provider sign-ins run in the system browser and come back with a one-use code (app-sign-in.ts).
+    appSignIn(),
     // Passkeys sign in existing accounts only; they are added in Account settings (passkeys.ts).
     ...(methods.passkey ? [passkeyPlugin(process.env)] : []),
     // Like Google: no email unless the provider says it is verified (`email_verified`) or the address is on a domain listed in OIDC_TRUST_EMAIL_DOMAINS, so an unproven address creates nobody.

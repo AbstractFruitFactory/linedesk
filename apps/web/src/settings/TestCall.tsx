@@ -10,10 +10,11 @@ import { useAssistantName, useRows } from '../store.tsx'
 import { useSupportAccess } from '../supportAccess.ts'
 import { workspaceHeaders } from '../tabWorkspace.ts'
 import { Button } from '../ui/kit.tsx'
-import '../ui/settings-layout.css'
+import './test-call-panel.css'
 import { loadLiveKit, preloadNow } from '../call/livekit.ts'
 import { microphoneAllowed } from '../call/microphone.ts'
 import { useLiveLines } from '../call/useLiveLines.ts'
+import { TRACK_ATTRIBUTE } from './liveTranscript.ts'
 import {
   agentLeftText,
   noJoinText,
@@ -179,11 +180,11 @@ export function useTestCall(canStart: boolean, assistant?: { id: string; name: s
           })
           // The browser is the caller here: its own speech is the stream about its own track.
           live.listen(next, (reader, from, room) => {
-            const track = reader.info.attributes?.['lk.transcribed_track_id']
-            return (
+            const track = reader.info.attributes?.[TRACK_ATTRIBUTE]
+            const mine =
               from.identity === room.localParticipant.identity ||
               (!!track && room.localParticipant.trackPublications.has(track))
-            )
+            return mine ? 'caller' : 'agent'
           })
           next.on(RoomEvent.Disconnected, () => {
             watch.stop()
@@ -249,7 +250,7 @@ export function useTestCall(canStart: boolean, assistant?: { id: string; name: s
     blockedReason: !canStart
       ? t(supportAccess ? 'settings.testCall.supportAccess' : 'settings.testCall.onlyAdmins')
       : voiceDown
-        ? t(operator ? 'settings.testCall.voiceDownOperator' : 'settings.testCall.voiceDown', { name })
+        ? t(operator ? 'settings.testCall.serverDownOperator' : 'settings.testCall.serverDown')
         : null,
     /** Start is off only because the voice service isn't set up, and this viewer can set it up: a line may link there. */
     voiceFixable: canStart && voiceDown && operator,

@@ -29,9 +29,16 @@ const SENT_CLOSE_MS = 1600
 /** What a member wrote and did not send yet, per kind: closing by accident loses nothing. */
 const drafts: Record<ReportKind, string> = { bug: '', feature: '' }
 
-/** The open report, if any (Workspace.tsx renders it once). */
+/** The open report, if any (Workspace.tsx renders it once). It closes when the page changes (the back button, a
+ * link): it describes the page it was opened on, and the draft stays for the next time. */
 export function ReportHost() {
   const report = useOpenReport()
+  const open = !!report
+  useEffect(() => {
+    if (!open) return
+    window.addEventListener('hashchange', closeReport)
+    return () => window.removeEventListener('hashchange', closeReport)
+  }, [open])
   if (!report) return null
   return <ReportDialog key={report.key} report={report} onClose={closeReport} />
 }
@@ -362,6 +369,9 @@ function Popover({ r }: { r: Report }) {
             <Failure r={r} />
           </div>
           <footer className="fb-pop-foot">
+            <Button variant="ghost" onClick={r.onClose}>
+              {r.t('common.action.cancel')}
+            </Button>
             <SendButton r={r} />
           </footer>
         </>

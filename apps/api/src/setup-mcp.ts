@@ -45,6 +45,7 @@ import {
   type ForwardingMode,
   forwardingCountries,
   forwardingInstructions,
+  systemExtras,
   type GroupStatus,
   groupText,
   guidesForCountry,
@@ -523,6 +524,7 @@ type WorkspaceStatus = {
   id: string | null
   name: string | null
   role?: ManagedWorkspace['role']
+  assistants?: { id: string; name: string }[]
   known?: KnownBusiness
   steps: Step[]
 }
@@ -848,6 +850,12 @@ async function workspaceStatus(actor: Actor, ws: ManagedWorkspace, advance: bool
     id: ws.id,
     name: ws.name,
     role: ws.role,
+    // Its assistants (oldest first: the one calls use first); pass the id as assistantId to assistant_update.
+    assistants: await db
+      .select({ id: assistants.id, name: assistants.name })
+      .from(assistants)
+      .where(eq(assistants.workspace_id, ws.id))
+      .orderBy(asc(assistants.created_at)),
     known: await knownBusiness(ws),
     steps: inGroup('business', steps, names),
   }
@@ -940,6 +948,7 @@ function redirectUris(provider: ProviderName): string[] {
     ]
   if (provider === 'google_mail') return [`${app}/v1/mail/callback/google`]
   if (provider === 'github') return [`${app}/api/auth/callback/github`]
+  if (provider === 'apple') return [`${app}/api/auth/callback/apple`]
   if (provider === 'oidc') return [`${app}/api/auth/oauth2/callback/oidc`]
   if (provider === 'calendly' || provider === 'calcom') return [`${app}/v1/calendar/callback/${provider}`]
   if (
@@ -977,6 +986,8 @@ function optionalSteps(groups: GroupStatus[]) {
     business: guideLines(recommendedProviders.business),
     // White-label partners' own addresses (Partner › Domain): off until this provider is set up.
     domains: [english.t('server.setupAgent.optional.domains'), ...guideLines(recommendedProviders.domains)],
+    // Push for the install's own iOS and Android app (LIN-874): Apple's key and Google's, each with its guide.
+    mobile: [...guideLines('apns'), ...guideLines('fcm')],
     apps: [
       ...guideLines(recommendedProviders.apps),
       'The OAuth app needs the redirect URI that providers_list gives (redirect_uris).',
@@ -1673,10 +1684,11 @@ export function instructionsBeforeNumber(guide: ForwardingGuide, mode: Forwardin
     on: [...steps.on],
     off: [...steps.off],
     check: guide.check ?? null,
+    ...systemExtras(guide, '{number}'),
   }
 }
 
-function registerTools(server: McpServer, actor: Actor) {
+function registerTools(server: McpServer, actor: Actor, plainHttp = false) {
   const read = { readOnlyHint: true }
   const who = personOf(actor)
   // A workspace owner's or a partner owner's link: no server tools at all, only the workspace's (agent-setup.ts).
@@ -1697,7 +1709,11 @@ function registerTools(server: McpServer, actor: Actor) {
       guard(actor, 'setup_status', async () => {
         // The link's agent connected (agent-setup-counts.ts): counted once per link, never in the way of the answer.
         await countLinkConnected(actor.setupKeyId)
-        return answer(await setupStatus(actor, { advance: !input?.read_only }), actor)
+        const status = await setupStatus(actor, { advance: !input?.read_only })
+        // An agent calling over plain HTTP (the prompt's curl way) never sent initialize, so it never got the server's
+        // instructions: they come with setup_status instead. An MCP client has them already (serveSetupMcp).
+        const instructions = plainHttp ? instructionsFor(actor) : null
+        return answer(instructions ? { instructions, ...status } : status, actor)
       }),
   )
   if (serverTools)
@@ -1705,46 +1721,72 @@ function registerTools(server: McpServer, actor: Actor) {
       'providers_list',
       {
         description:
-          'The providers this install can use, by category (telephony, stt, llm, tts, realtime, email, sign_in, recording, business, apps; billing keys are set only in the app): their fields (name, whether secret, optional), which one is picked, which fields are set (never a value) and help text. Use the field names with provider_setKeys.',
+          'The providers this install can use, by category (telephony, stt, llm, tts, realtime, email, sign_in, recording, business, apps; billing keys are set only in the app). Without input: a short list, each provider with its category, whether it is picked and whether its required fields are set. With category or provider: the full details for those: their fields (name, whether secret, optional), which fields are set (never a value), help text and, for sign-in and apps, the redirect URIs. Use the field names with provider_setKeys.',
         inputSchema: z.object({
           category: z
             .enum(
               [...categoryNames].filter(c => !moneyCategories.includes(c as ProviderCategory)) as [ProviderCategory],
             )
             .optional(),
+          provider: z.string().optional().describe('One provider id from the short list: only its details'),
         }),
         annotations: read,
       },
-      async ({ category }) =>
+      async ({ category, provider }) =>
         guard(actor, 'providers_list', async () => {
           const status = await providerStatus(db)
-          const rows = status.providers
-            .filter(p => (!category || p.category === category) && !moneyCategories.includes(p.category))
-            .map(p => {
-              const spec = providerSpec(p.provider)
-              const fieldSpec = (field: string) =>
-                (spec.fields as Record<string, { optional?: true; hint?: string }>)[field]
-              return {
-                provider: p.provider,
-                label: p.label,
-                category: p.category,
-                picked: isMultiCategory(p.category) ? null : status.active[p.category]?.provider === p.provider,
-                fields: p.fields.map(f => ({
-                  field: f.field,
-                  label: f.label,
-                  secret: f.secret,
-                  optional: Boolean(fieldSpec(f.field)?.optional),
-                  set: Boolean(f.source),
-                  hint: fieldSpec(f.field)?.hint ?? null,
-                })),
-                help: providerHelp(p.provider),
-                ...(spec.category === 'sign_in' || spec.category === 'apps'
-                  ? { redirect_uris: redirectUris(p.provider) }
-                  : {}),
-              }
+          const listed = status.providers.filter(
+            p =>
+              (!category || p.category === category) &&
+              (!provider || p.provider === provider) &&
+              !moneyCategories.includes(p.category),
+          )
+          const picked = (p: (typeof listed)[number]) =>
+            isMultiCategory(p.category) ? null : status.active[p.category]?.provider === p.provider
+          // No input: the short list (a few KB, not the whole catalogue with every help text); details on request.
+          if (!category && !provider)
+            return answer({
+              providers: listed.map(p => {
+                const spec = providerSpec(p.provider)
+                const optional = (field: string) =>
+                  Boolean((spec.fields as Record<string, { optional?: true }>)[field]?.optional)
+                return {
+                  provider: p.provider,
+                  label: p.label,
+                  category: p.category,
+                  picked: picked(p),
+                  ready: p.fields.every(f => optional(f.field) || Boolean(f.source)),
+                }
+              }),
+              details: english.t('server.setupAgent.providersList.details'),
             })
+          const rows = listed.map(p => {
+            const spec = providerSpec(p.provider)
+            const fieldSpec = (field: string) =>
+              (spec.fields as Record<string, { optional?: true; hint?: string }>)[field]
+            return {
+              provider: p.provider,
+              label: p.label,
+              category: p.category,
+              picked: picked(p),
+              fields: p.fields.map(f => ({
+                field: f.field,
+                label: f.label,
+                secret: f.secret,
+                optional: Boolean(fieldSpec(f.field)?.optional),
+                set: Boolean(f.source),
+                hint: fieldSpec(f.field)?.hint ?? null,
+              })),
+              help: providerHelp(p.provider),
+              ...(spec.category === 'sign_in' || spec.category === 'apps'
+                ? { redirect_uris: redirectUris(p.provider) }
+                : {}),
+            }
+          })
           return answer({
-            categories: Object.fromEntries(categoryNames.map(c => [c, providerCategoryLabel(c)])),
+            categories: Object.fromEntries(
+              categoryNames.filter(c => rows.some(r => r.category === c)).map(c => [c, providerCategoryLabel(c)]),
+            ),
             providers: rows,
           })
         }),
@@ -2023,22 +2065,29 @@ function registerPartnerAction(server: McpServer, def: ActionDef, actor: Actor, 
 }
 
 /** The setup tools for this setup key's admin (or, for a workspace key, its owner or admin, by that role). */
-export function setupMcpServerFor(actor: Actor) {
-  const instructions = actor.setupPartnerId
+/** The setup MCP's `instructions` for this link: a partner's, a workspace's or the install's playbook. */
+const instructionsFor = (actor: Pick<Actor, 'setupPartnerId' | 'setupWorkspaceId'>) =>
+  actor.setupPartnerId
     ? setupMcpPartnerInstructions()
     : actor.setupWorkspaceId
       ? SETUP_MCP_WORKSPACE_INSTRUCTIONS
       : SETUP_MCP_INSTRUCTIONS
-  const server = new McpServer({ name: 'linedesk-setup', version: '1' }, { instructions })
-  registerTools(server, actor)
+
+/** `plainHttp`: the request came without MCP-Protocol-Version, so the agent never saw the instructions (serveSetupMcp). */
+export function setupMcpServerFor(actor: Actor, plainHttp = false) {
+  const server = new McpServer({ name: 'linedesk-setup', version: '1' }, { instructions: instructionsFor(actor) })
+  registerTools(server, actor, plainHttp)
   return server
 }
 
-const handler = createMcpHandler(ctx => setupMcpServerFor(ctx.authInfo!.extra!.actor as Actor), {
-  responseMode: 'json',
-  maxRequestBodySize: MCP_MAX_BODY_BYTES,
-  onerror: e => console.error(`setup mcp: ${e.message}`),
-})
+const handler = createMcpHandler(
+  ctx => setupMcpServerFor(ctx.authInfo!.extra!.actor as Actor, Boolean(ctx.authInfo!.extra!.plainHttp)),
+  {
+    responseMode: 'json',
+    maxRequestBodySize: MCP_MAX_BODY_BYTES,
+    onerror: e => console.error(`setup mcp: ${e.message}`),
+  },
+)
 
 const challenge = { 'www-authenticate': 'Bearer realm="linedesk-setup", error="invalid_token"' }
 const refuse = (status: 400 | 401 | 405 | 413 | 429, error: string, headers: Record<string, string> = {}) =>
@@ -2086,6 +2135,8 @@ export async function serveSetupMcp(request: Request, keyInPath: string | null, 
   if (method === 'subscriptions/listen') return refuse(400, `${method} is not supported`)
   const release = takeSlot(`setup:${actor.setupKeyId}`)
   if (!release) return refuse(429, 'at most 4 requests at once per setup key', { 'retry-after': '1' })
+  // An MCP client sends MCP-Protocol-Version on every request after initialize; the prompt's curl calls do not.
+  const plainHttp = !request.headers.get('mcp-protocol-version')
   try {
     const res = await handler.fetch(request, {
       parsedBody: message,
@@ -2093,10 +2144,16 @@ export async function serveSetupMcp(request: Request, keyInPath: string | null, 
         token: 'setupkey',
         clientId: actor.actorId,
         scopes: [...actor.permissions],
-        extra: { actor },
+        extra: { actor, plainHttp },
       },
     })
-    const body = await res.text()
+    const sent = await res.text()
+    const params = (message as { params?: { name?: unknown } }).params
+    const body = !plainHttp
+      ? sent
+      : method === 'tools/list'
+        ? toolListForHttp(sent, typeof params?.name === 'string' ? params.name : null)
+        : withoutStructuredCopy(sent)
     release()
     // Not the SDK's connection headers (keep-alive.ts).
     return new Response(body, {
@@ -2108,4 +2165,74 @@ export async function serveSetupMcp(request: Request, keyInPath: string | null, 
     release()
     throw e
   }
+}
+
+/**
+ * A tool answer carries its JSON twice: as text and as structuredContent (answer). An MCP client reads one of them; an
+ * agent calling over plain HTTP reads the raw body, so it gets the text only, at half the size. Anything that is not
+ * such an answer (an error, initialize, tools/list) passes unchanged, in JSON or as server-sent events.
+ */
+export function withoutStructuredCopy(body: string): string {
+  const strip = (json: string) => {
+    try {
+      const message = JSON.parse(json) as { result?: { content?: unknown[]; structuredContent?: unknown } }
+      if (!message?.result?.structuredContent || !message.result.content?.length) return json
+      delete message.result.structuredContent
+      return JSON.stringify(message)
+    } catch {
+      return json
+    }
+  }
+  if (body.trimStart().startsWith('{')) return strip(body)
+  return body.replace(/^data: (.*)$/gm, (_, json: string) => `data: ${strip(json)}`)
+}
+
+/** A tool's first sentence (or its first 200 characters) for the short tool list. */
+export function firstSentence(text: string): string {
+  const end = text.search(/\.(\s|$)/)
+  const sentence = end < 0 ? text : text.slice(0, end + 1)
+  return sentence.length <= 200 ? sentence : `${sentence.slice(0, 199).trimEnd()}…`
+}
+
+/**
+ * tools/list for an agent calling over plain HTTP (no MCP client keeps the list for it): the whole list with every
+ * description and input schema is about 40 KB, read again in every step. Without a name it is a short list (each
+ * tool's name and first sentence); with `params.name` (the prompt says so) that one tool in full, before its first
+ * call. An unknown name is a JSON-RPC error that says how to list them. Anything else passes unchanged.
+ */
+export function toolListForHttp(body: string, name: string | null): string {
+  const sse = !body.trimStart().startsWith('{')
+  const json = sse
+    ? body
+        .split('\n')
+        .find(l => l.startsWith('data: '))
+        ?.slice(6)
+    : body
+  if (!json) return body
+  let message: { id?: unknown; result?: { tools?: { name: string; description?: string }[] } }
+  try {
+    message = JSON.parse(json)
+  } catch {
+    return body
+  }
+  const tools = message.result?.tools
+  if (!tools) return body
+  let out: unknown
+  if (name === null)
+    out = {
+      ...message,
+      result: { tools: tools.map(t => ({ name: t.name, description: firstSentence(t.description ?? '') })) },
+    }
+  else {
+    const one = tools.filter(t => t.name === name)
+    out = one.length
+      ? { ...message, result: { tools: one } }
+      : {
+          jsonrpc: '2.0',
+          id: message.id ?? null,
+          error: { code: -32602, message: `no tool ${JSON.stringify(name)}: tools/list without a name lists them` },
+        }
+  }
+  const text = JSON.stringify(out)
+  return sse ? `event: message\ndata: ${text}\n\n` : text
 }

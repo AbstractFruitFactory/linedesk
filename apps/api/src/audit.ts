@@ -76,6 +76,8 @@ export function signInMethod(ctx: HookCtx): string | null {
   if (path.startsWith('/callback/') || path.startsWith('/oauth2/callback/'))
     return ctx?.params?.id ?? ctx?.params?.providerId ?? 'provider'
   if (path === '/verify-email') return 'email_link'
+  // The app's hand-back of a provider sign-in made in the system browser (app-sign-in.ts; that one is its own entry).
+  if (path === '/app-sign-in/redeem') return 'app'
   return null
 }
 
@@ -201,6 +203,9 @@ export const AUDITED_ACTIONS: Record<string, AuditKind> = {
   'provider.connectOneKey': 'keys',
   'carrier.set': 'keys',
   'carrier.provisionTransferTrunk': 'keys',
+  'sipTrunk.newPassword': 'keys',
+  'sipTrunk.setOutbound': 'keys',
+  'sipTrunk.connectNumber': 'integrations',
   // A store's own Shopify app stored for a workspace (LIN-719), or its setup marked failed.
   'shopifySetup.ready': 'keys',
   'shopifySetup.failed': 'admin',
@@ -223,7 +228,8 @@ export const AUDITED_ACTIONS: Record<string, AuditKind> = {
   // A stored Stripe event processed again by an instance admin.
   'billing.reprocessEvent': 'admin',
   // Server admin › Billing: every change to a bill, its money or the install's billing
-  // rules, each with the admin's reason in its input; reads are not listed.
+  // rules, each with the admin's reason in its input (not the self-serve and Stripe Tax switches, which
+  // act at once with Undo; their input says which way they went); reads are not listed.
   'billing.credit': 'admin',
   'billing.refund': 'admin',
   'billing.adminSetStatus': 'admin',
@@ -357,7 +363,6 @@ export const AUDITED_ACTIONS: Record<string, AuditKind> = {
   'partner.create': 'partners',
   'partner.approve': 'partners',
   'partner.suspend': 'partners',
-  'partner.setClientLimit': 'partners',
   'partner.adminMoveClient': 'partners',
   'partner.update': 'partners',
   'partnerMember.invite': 'partners',
@@ -373,7 +378,6 @@ export const AUDITED_ACTIONS: Record<string, AuditKind> = {
   'partner.setClientCallQuality': 'partners',
   'workspace.removePartner': 'partners',
   'partnerBrand.set': 'partners',
-  'partnerBrand.setProtectedNames': 'partners',
   'partnerBrand.approve': 'partners',
   'partnerBrand.reset': 'partners',
   // A partner's own provider keys (S7): never the key itself (the command log redacts `apiKey`).
@@ -574,13 +578,15 @@ export const LEVEL_RAISE_REFUSED_TEXT =
 const usageLevelChangeSql = sql`(c.action in (${transferChangeActions}) and (jsonb_typeof(c.result->'data'->'usageLevelChange') = 'object' or (c.rejected and (c.input ? 'call_quality' or c.result->>'reason' in (${LEVEL_RAISE_REFUSED}, ${LEVEL_CHANGE_REFUSED}) or (c.action = 'assistant.restoreVersion' and starts_with(c.result->>'error', ${LEVEL_RAISE_REFUSED_TEXT}))))))`
 
 /**
- * A change of the recording notice (assistant.update with `recording_notice_on` or `recording_notice`; before LIN-710
- * workspace.updateSettings with `recordingNoticeOn` or `recordingNotice`): turned off or on, or its text changed (legal review 2026-11-17, A4: callers in all-party-consent states must be told).
- * Read from the input, whose keys and booleans the 90-day prune keeps (command-log.ts), so the entry stays listed.
+ * A change of the recording notice (legal review 2026-11-17, A4: callers in all-party-consent states must be told):
+ * since LIN-819 a greeting that starts or stops saying the call may be recorded (assistant.update's
+ * `data.recordingNoticeChange`, which the 90-day prune keeps, command-log.ts); before, assistant.update with
+ * `recording_notice_on` or `recording_notice` (LIN-710) and workspace.updateSettings with `recordingNoticeOn` or
+ * `recordingNotice`, read from the input, whose keys and booleans the prune keeps, so those entries stay listed.
  * Kind `team`, like the owner's other decisions about the workspace.
  */
 export const RECORDING_NOTICE_CHANGE_KIND: AuditKind = 'team'
-const recordingNoticeChangeSql = sql`((c.action = 'assistant.update' and (c.input ? 'recording_notice_on' or c.input ? 'recording_notice')) or (c.action = 'workspace.updateSettings' and (c.input ? 'recordingNoticeOn' or c.input ? 'recordingNotice')))`
+const recordingNoticeChangeSql = sql`((c.action = 'assistant.update' and (jsonb_typeof(c.result->'data'->'recordingNoticeChange') = 'object' or c.input ? 'recording_notice_on' or c.input ? 'recording_notice')) or (c.action = 'workspace.updateSettings' and (c.input ? 'recordingNoticeOn' or c.input ? 'recordingNotice')))`
 
 /**
  * Whom a team or membership change was about, put in the action's result (`data.subject`) by its
@@ -635,7 +641,7 @@ export type AuditEntry = {
   method: string | null
   actor: { id: string | null; email: string | null; name: string | null }
   /** The instance admin acting as `actor` (impersonation). */
-  impersonatedBy: { id: string; email: string | null } | null
+  impersonatedBy: { id: string; email: string | null; name: string | null } | null
   /** Done by an AI agent with the actor's setup key (agent_setup_keys.id): "via agent setup link". */
   viaSetupKey: string | null
   workspace: { id: string; name: string | null } | null
@@ -649,6 +655,8 @@ export type AuditEntry = {
   emailRoutingChanges?: EmailRoutingChangeNames
   /** The voice model, language model or pipeline a change set, before and after (assistant.update, restoreVersion). */
   usageLevelChange?: AuditedLevelChange
+  /** A greeting that started (true) or stopped (false) saying the call may be recorded (LIN-819). */
+  recordingNoticeChange?: { greeting?: boolean; greeting_outside?: boolean }
   /** signup.setRules: each sign-up rule it changed, with the value before and after (security review of #1097, L-1). */
   ruleChanges?: SignupRuleChange[]
   /** apiKey.revoke: the revoked key's name (its input has only the id). */
@@ -730,7 +738,7 @@ export async function listAudit(tx: Db, f: AuditFilter): Promise<{ entries: Audi
         case when c.action = 'signup.setRules' then c.result->'data'->'ruleChanges' end as rule_changes,
         case when c.action in ('partner.releaseClient', 'workspace.removePartner')
           then c.result->'data'->'removedPeople' end as removed_people,
-        ${recordingNoticeChangeSql} as notice_change,
+        ${recordingNoticeChangeSql} as notice_change, c.result->'data'->'recordingNoticeChange' as recording_notice_change,
         case when c.action = 'apiKey.revoke' then (select k.name from api_keys k
           where k.id = c.input->>'apiKeyId' and k.workspace_id = c.workspace_id) end as api_key_name,
         c.rejected as refused, null::text as ip_address, 'command' as source
@@ -744,7 +752,7 @@ export async function listAudit(tx: Db, f: AuditFilter): Promise<{ entries: Audi
         (select s.email from "user" s where s.id = e.subject_id) as subject_email, null::jsonb as transfer_changes, false as transfer_change,
         null::jsonb as email_routing_changes, false as routing_change,
         null::jsonb as usage_level_change, false as level_change, null::jsonb as rule_changes,
-        null::jsonb as removed_people, false as notice_change,
+        null::jsonb as removed_people, false as notice_change, null::jsonb as recording_notice_change,
         null::text as api_key_name, false as refused, e.ip_address, 'auth' as source
         from auth_events e where e.event in (${sql.join(
           kindEvents.map(e => sql`${e}`),
@@ -772,7 +780,8 @@ export async function listAudit(tx: Db, f: AuditFilter): Promise<{ entries: Audi
   const rows = (
     await tx.execute(sql`
       select a.*, to_char(a.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at_iso,
-        u.email as actor_email, u.name as actor_name, ib.email as impersonator_email, o.name as workspace_name
+        u.email as actor_email, u.name as actor_name, ib.email as impersonator_email, ib.name as impersonator_name,
+        o.name as workspace_name
       from (${union}) a
       left join "user" u on u.id = a.actor_id
       left join "user" ib on ib.id = a.impersonated_by
@@ -806,7 +815,9 @@ export async function listAudit(tx: Db, f: AuditFilter): Promise<{ entries: Audi
         email: r.actor_email ?? r.email_then ?? null,
         name: r.actor_name ?? null,
       },
-      impersonatedBy: r.impersonated_by ? { id: r.impersonated_by, email: r.impersonator_email ?? null } : null,
+      impersonatedBy: r.impersonated_by
+        ? { id: r.impersonated_by, email: r.impersonator_email ?? null, name: r.impersonator_name ?? null }
+        : null,
       viaSetupKey: r.setup_key_id ?? null,
       workspace: r.workspace_id ? { id: r.workspace_id, name: r.workspace_name ?? null } : null,
       subject: r.subject_email ? { email: r.subject_email } : null,
@@ -819,6 +830,9 @@ export async function listAudit(tx: Db, f: AuditFilter): Promise<{ entries: Audi
         : {}),
       ...(r.usage_level_change && typeof r.usage_level_change === 'object'
         ? { usageLevelChange: r.usage_level_change as AuditedLevelChange }
+        : {}),
+      ...(r.recording_notice_change && typeof r.recording_notice_change === 'object'
+        ? { recordingNoticeChange: r.recording_notice_change as AuditEntry['recordingNoticeChange'] }
         : {}),
       ...(Array.isArray(r.rule_changes) ? { ruleChanges: r.rule_changes as SignupRuleChange[] } : {}),
       ...(r.api_key_name ? { apiKeyName: String(r.api_key_name) } : {}),

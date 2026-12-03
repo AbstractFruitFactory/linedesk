@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 
 type Edit = { value: string | null; onSave: (value: string | null) => void; multiline?: boolean }
 
@@ -40,15 +40,18 @@ export function useInlineEdit({ value, onSave, multiline }: Edit) {
 }
 
 /** `field`: names the input for code (`[data-field=name]`), whatever the label's language. */
-type Props = Edit & { label: string; placeholder: string; field?: string }
+type Props = Edit & { label: string; placeholder: string; field?: string; help?: ReactNode }
 
-/** A fact that reads as plain text and edits in place (the call view's contact panel). */
-export function EditableFact({ label, value, placeholder, onSave, multiline, field }: Props) {
+/** A fact that reads as plain text and edits in place (the contact panel); `help`: a "?" after the label. */
+export function EditableFact({ label, value, placeholder, onSave, multiline, field, help }: Props) {
   const edit = useInlineEdit({ value, onSave, multiline })
   const props = { className: 'fact-input', placeholder, 'aria-label': label, 'data-field': field, ...edit }
   return (
     <>
-      <dt>{label}</dt>
+      <dt>
+        {label}
+        {help}
+      </dt>
       <dd>{multiline ? <textarea rows={2} {...props} /> : <input autoComplete="off" {...props} />}</dd>
     </>
   )

@@ -173,23 +173,16 @@ describe('names a partner may not use', () => {
       'linedesk.ai',
     ])
     for (const host of ['desk.linedesk.ai', 'a.b.linedesk-mail.com', 'x.partners.linedesk-edge.net'])
-      expect(hostnameRefusal(host, [], env, 'partners.linedesk-edge.net'), host).toBe('domain_ours')
-    expect(hostnameRefusal('app.notlinedesk.ai', [], env)).toBeNull()
+      expect(hostnameRefusal(host, env, 'partners.linedesk-edge.net'), host).toBe('domain_ours')
+    expect(hostnameRefusal('app.notlinedesk.ai', env)).toBeNull()
   })
 
   test('an apex or a public suffix is no subdomain: app.co.uk, desk.github.io are apexes', () => {
-    expect(hostnameRefusal('cascade.co.uk', [], env)).toBe('domain_apex')
-    expect(hostnameRefusal('app.co.uk', [], env)).toBe('domain_apex')
+    expect(hostnameRefusal('cascade.co.uk', env)).toBe('domain_apex')
+    expect(hostnameRefusal('app.co.uk', env)).toBe('domain_apex')
     // A private suffix (github.io): every user's name under it is its own registrable domain.
-    expect(hostnameRefusal('cascade.github.io', [], env)).toBe('domain_apex')
-    expect(hostnameRefusal('desk.cascade.co.uk', [], env)).toBeNull()
-  })
-
-  test('a protected name in any label, split by hyphens, and in its Unicode form', () => {
-    expect(hostnameRefusal('login.paypal-billing.example', ['PayPal'], env)).toBe('name_protected')
-    expect(hostnameRefusal('pay.pal.example', ['PayPal'], env)).toBe('name_protected')
-    expect(hostnameRefusal('app.xn--lindesk-c1a.example', ['Lindésk'], env)).toBe('name_protected')
-    expect(hostnameRefusal('app.cascade.example', ['PayPal'], env)).toBeNull()
+    expect(hostnameRefusal('cascade.github.io', env)).toBe('domain_apex')
+    expect(hostnameRefusal('desk.cascade.co.uk', env)).toBeNull()
   })
 })
 
@@ -244,7 +237,6 @@ describe('who may read and change the address', () => {
       ['cascade.example', 'domain_invalid'],
       ['cascade.co.uk', 'domain_apex'],
       ['x.partners.linedesk.test', 'domain_ours'],
-      ['login.paypal-help.example', 'name_protected'],
     ] as const)
       expect(await add(a, hostname), hostname).toMatchObject({ status: 409, body: { code } })
     expect(await rowOf(a)).toBeUndefined()

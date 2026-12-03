@@ -1,15 +1,16 @@
 import { formatStarCount, type MyInvitation, STAR_REPO, STAR_REPO_URL } from '@linedesk/actions'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { auth } from '../auth.ts'
 import { setReportedMember } from '../errorReporting.ts'
 import { assigneeTabs, type InboxTab } from '../inbox-model.ts'
 import type { IconName } from '../ui/icons.ts'
 import { Button, cx, Icon, Kbd } from '../ui/kit.tsx'
 import { useBrand } from '../brand.ts'
-import { pages, type PageRoute, type Route } from './pages.tsx'
+import { isSettingsRoute, pages, type PageRoute, type Route } from './pages.tsx'
 import { useFocusTrap } from '../ui/useFocusTrap.ts'
 import { HelpMenu } from '../feedback/HelpMenu.tsx'
 import { openReport } from '../feedback/report.ts'
+import { listHash } from './useRoute.ts'
 import { WorkspaceMenu } from './WorkspaceMenu.tsx'
 import { useT } from '@linedesk/i18n/react'
 
@@ -17,6 +18,10 @@ type Props = {
   open: boolean
   /** Shown beside the content on wide windows: no focus trap, stays open after choosing, no close button. */
   docked?: boolean
+  /** Docked and folded to its icons (the person's choice, kept per browser): labels, numbers and keys show as tooltips. */
+  collapsed?: boolean
+  /** Docked only: folds the menu to its icons and back (also M). */
+  onToggleCollapsed?: () => void
   route: Route
   tab: InboxTab
   /** Unread calls in Needs you: a dot on Inbox, never a number (the one count of open calls is the Needs you tab's). */
@@ -26,8 +31,10 @@ type Props = {
   /** Open calls assigned to the signed-in member, and Needs you calls nobody has; null hides both (a workspace of one). */
   mineCount: number | null
   unassignedCount: number | null
-  /** Owners and admins: open items in How <assistant> did (calls to look at, questions), on Assistant; null for members. */
+  /** Owners and admins: open items in How <assistant> did (calls to look at, questions), on Settings; null for members. */
   reviewCount: number | null
+  /** Owners and admins in a workspace with outbound calls on (outbound/model.ts outboundAccess): the Outbound calls entry. */
+  outboundCalls?: boolean
   workspaceName: string
   workspaceId: string
   /** The signed-in member's profile picture (/v1/me), for their row in the workspace menu. */
@@ -49,11 +56,24 @@ type Props = {
   onClose: () => void
 }
 
-function NavItem({ label, icon, keys, current, sub, muted, badge, title, onClick }: { label: string; icon: IconName; keys?: string[]; current?: boolean; sub?: boolean; muted?: boolean; badge?: ReactNode; title?: string; onClick: () => void }) {
+/** A plain click opens the place in this tab, through the app's own navigation; ⌘/Ctrl/middle click follows the href (a new tab). */
+const inPlace = (run: () => void) => (e: ReactMouseEvent) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+  e.preventDefault()
+  run()
+}
+
+/** A page of the app: a real link (`href`), so the address shows where it leads and it opens in a new tab too. */
+function NavItem({ label, icon, keys, current, sub, muted, tabbed, badge, count, title, href, onClick }: { label: string; icon: IconName; keys?: string[]; current?: boolean; sub?: boolean; muted?: boolean; /** In the phone's tab bar too: the phone's menu leaves it out. */ tabbed?: boolean; badge?: ReactNode; count?: number | null; title?: string; href: string; onClick: () => void }) {
+  // Folded to icons the label is gone: the tooltip names the page, its number and its keys.
+  const named = title && !title.startsWith(label) ? `${label} · ${title}` : (title ?? label)
+  const tip = [named, count ? String(count) : null, keys ? keys.join(' ') : null].filter(Boolean).join(' · ')
   return (
-    <button type="button" className={cx('nav-item', sub && 'nav-sub', muted && 'is-admin')} aria-current={current ? 'page' : undefined} title={title} onClick={onClick}>
+    <a className={cx('nav-item', sub && 'nav-sub', muted && 'is-admin', tabbed && 'nav-tabbed')} href={href} aria-current={current ? 'page' : undefined} title={tip} onClick={inPlace(onClick)}
+      // Space opens it, as it did while this was a button.
+      onKeyDown={e => { if (e.key === ' ') { e.preventDefault(); onClick() } }}>
       <Icon name={icon} size={15} /><span className="lbl">{label}</span>{badge}{keys && <Kbd keys={keys} />}
-    </button>
+    </a>
   )
 }
 
@@ -67,10 +87,12 @@ function UnreadDot({ label }: { label: string }) {
   )
 }
 
-/** Slide-in navigation: opens from ☰ or M; closes with Esc, the close button, a click outside or after choosing.
- * On very wide windows it is docked: always open beside the content. Two parts: the workspace button on top (one
- * menu: switch workspace, your account, sign out) and one list of pages, Workspace settings once at its end. */
-export function Nav({ open, docked = false, route, tab, unreadCount, reminderCount, mineCount, unassignedCount, reviewCount, workspaceName, workspaceId, avatarUrl, toast, invitations, onInvitationsChanged, isInstanceAdmin, onNewWorkspace, newWorkspaceLabel, onClose, ...on }: Props) {
+/** The navigation. Docked beside the content on every window but a narrow one; there the ‹ button (or M) folds it to its
+ * icons and back. On narrow windows it slides in: opens from ☰ or M; closes with Esc, the close button, a click outside
+ * or after choosing. Two parts: the workspace button on top (one
+ * menu: switch workspace, your account, sign out) and one list of pages, Settings once at its end (the assistant,
+ * Workspace settings and User settings are its areas). */
+export function Nav({ open, docked = false, collapsed = false, onToggleCollapsed, route, tab, unreadCount, reminderCount, mineCount, unassignedCount, reviewCount, outboundCalls = false, workspaceName, workspaceId, avatarUrl, toast, invitations, onInvitationsChanged, isInstanceAdmin, onNewWorkspace, newWorkspaceLabel, onClose, ...on }: Props) {
   const t = useT()
   const ref = useRef<HTMLElement>(null)
   useFocusTrap(ref, open && !docked, { initial: '.nav-item[aria-current="page"]' }) // opens on the current page, gives focus back when it closes
@@ -89,31 +111,42 @@ export function Nav({ open, docked = false, route, tab, unreadCount, reminderCou
       <div className="ws-top">
         <WorkspaceMenu name={workspaceName} id={workspaceId} navOpen={open} invitations={invitations} onInvitationsChanged={onInvitationsChanged} toast={toast} avatarUrl={avatarUrl}
           onNewWorkspace={onNewWorkspace && go(onNewWorkspace)} newWorkspaceLabel={newWorkspaceLabel} onAccount={go(() => on.onPage('account'))} onSignOut={go(on.onSignOut)} />
-        {!docked && <Button size="sm" variant="ghost" icon="left" aria-label={t('shell.nav.closeMenu')} title={t('common.action.closeWithKey', { key: 'esc' })} onClick={onClose} />}
+        {docked ? (
+          onToggleCollapsed && (
+            <Button size="sm" variant="ghost" icon={collapsed ? 'right' : 'left'} className="nav-fold"
+              aria-label={collapsed ? t('shell.nav.expand', { key: 'M' }) : t('shell.nav.collapse', { key: 'M' })}
+              aria-expanded={!collapsed}
+              title={collapsed ? t('shell.nav.expand', { key: 'M' }) : t('shell.nav.collapse', { key: 'M' })} onClick={onToggleCollapsed} />
+          )
+        ) : (
+          <Button size="sm" variant="ghost" icon="left" className="nav-close" aria-label={t('shell.nav.closeMenu')} title={t('common.action.closeWithKey', { key: 'esc' })} onClick={onClose} />
+        )}
       </div>
-      <NavItem label={t('shell.nav.inbox')} icon="phone" keys={['G', 'I']} current={onCalls && tab !== 'reminders' && tab !== 'done' && !assigneeTabs.includes(tab)} onClick={go(() => on.onInbox('you'))}
+      <NavItem tabbed label={t('shell.nav.inbox')} icon="phone" keys={['G', 'I']} current={onCalls && tab !== 'reminders' && tab !== 'done' && !assigneeTabs.includes(tab)} href={listHash({ tab: 'you', search: null })} onClick={go(() => on.onInbox('you'))}
         title={unreadCount ? t('shell.nav.inboxUnreadTip', { count: unreadCount }) : undefined}
         badge={unreadCount ? <UnreadDot label={t('shell.nav.inboxUnreadTip', { count: unreadCount })} /> : null} />
-      <NavItem sub label={t('shell.nav.reminders')} icon="clock" keys={['G', 'H']} current={onCalls && tab === 'reminders'} onClick={go(() => on.onInbox('reminders'))}
-        badge={reminderCount ? <span className="nav-n">{reminderCount}</span> : null} />
+      <NavItem sub label={t('shell.nav.reminders')} icon="clock" keys={['G', 'H']} current={onCalls && tab === 'reminders'} href={listHash({ tab: 'reminders', search: null })} onClick={go(() => on.onInbox('reminders'))}
+        count={reminderCount} badge={reminderCount ? <span className="nav-n">{reminderCount}</span> : null} />
       {mineCount !== null && (
-        <NavItem sub label={t('shell.nav.mine')} icon="user" keys={['G', 'M']} current={onCalls && tab === 'mine'} onClick={go(() => on.onInbox('mine'))}
-          badge={mineCount ? <span className="nav-n">{mineCount}</span> : null} />
+        <NavItem sub label={t('shell.nav.mine')} icon="user" keys={['G', 'M']} current={onCalls && tab === 'mine'} href={listHash({ tab: 'mine', search: null })} onClick={go(() => on.onInbox('mine'))}
+          count={mineCount} badge={mineCount ? <span className="nav-n">{mineCount}</span> : null} />
       )}
       {unassignedCount !== null && (
-        <NavItem sub label={t('shell.nav.unassigned')} icon="users" keys={['G', 'U']} current={onCalls && tab === 'unassigned'} onClick={go(() => on.onInbox('unassigned'))}
-          badge={unassignedCount ? <span className="nav-n">{unassignedCount}</span> : null} />
+        <NavItem sub label={t('shell.nav.unassigned')} icon="users" keys={['G', 'U']} current={onCalls && tab === 'unassigned'} href={listHash({ tab: 'unassigned', search: null })} onClick={go(() => on.onInbox('unassigned'))}
+          count={unassignedCount} badge={unassignedCount ? <span className="nav-n">{unassignedCount}</span> : null} />
       )}
-      <NavItem sub label={t('shell.nav.done')} icon="check" keys={['G', 'E']} current={onCalls && tab === 'done'} onClick={go(() => on.onInbox('done'))} />
-      <NavItem label={pages.assistant.title} icon="waveform" keys={['G', 'A']} current={route === 'assistant'} onClick={go(() => on.onPage('assistant'))}
-        badge={reviewCount ? <span className="nav-n" title={t('shell.nav.reviewTip')}>{reviewCount}</span> : null} />
-      <NavItem label={pages.contacts.title} icon="contact" keys={['G', 'C']} current={route === 'contacts'} onClick={go(() => on.onPage('contacts'))} />
-      <NavItem label={pages.insights.title} icon="chart" keys={['G', 'N']} current={route === 'insights'} onClick={go(() => on.onPage('insights'))} />
-      <NavItem label={pages.integrations.title} icon="plug" keys={['G', 'O']} current={route === 'integrations'} onClick={go(() => on.onPage('integrations'))} />
+      <NavItem sub label={t('shell.nav.done')} icon="check" keys={['G', 'E']} current={onCalls && tab === 'done'} href={listHash({ tab: 'done', search: null })} onClick={go(() => on.onInbox('done'))} />
+      {outboundCalls && (
+        <NavItem label={pages.outbound.title} icon="phone-out" current={route === 'outbound'} href="#outbound" onClick={go(() => on.onPage('outbound'))} />
+      )}
+      <NavItem tabbed label={pages.contacts.title} icon="contact" keys={['G', 'C']} current={route === 'contacts'} href="#contacts" onClick={go(() => on.onPage('contacts'))} />
+      <NavItem tabbed label={pages.insights.title} icon="chart" keys={['G', 'N']} current={route === 'insights'} href="#insights" onClick={go(() => on.onPage('insights'))} />
+      <NavItem label={pages.integrations.title} icon="plug" keys={['G', 'O']} current={route === 'integrations'} href="#integrations" onClick={go(() => on.onPage('integrations'))} />
       <hr className="nav-sep" />
-      <NavItem label={pages.workspace.title} icon="gear" keys={['G', 'S']} current={route === 'workspace'} onClick={go(() => on.onPage('workspace'))} />
-      {isInstanceAdmin && <NavItem muted label={pages.admin.title} icon="shield" keys={['G', 'D']}
-        title={t('shell.nav.adminTip')} onClick={go(() => on.onPage('admin'))} />}
+      <NavItem label={pages.settings.title} icon="gear" keys={['G', 'S']} current={isSettingsRoute(route)} href="#settings" onClick={go(() => on.onPage('settings'))}
+        count={reviewCount} badge={reviewCount ? <span className="nav-n" title={t('shell.nav.reviewTip')}>{reviewCount}</span> : null} />
+      {isInstanceAdmin && <NavItem muted label={pages.admin.title} icon="server" keys={['G', 'D']}
+        title={t('shell.nav.adminTip')} href="#admin" onClick={go(() => on.onPage('admin'))} />}
       <div className="nav-foot">
         <HelpMenu navOpen={open} onReport={kind => go(() => openReport(kind))()} />
         <div className="nav-foot-row">

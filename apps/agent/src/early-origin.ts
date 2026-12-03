@@ -10,7 +10,11 @@ type Participant = { attributes: Record<string, string> }
 export type ListParticipants = (room: string) => Promise<Participant[]>
 
 /** The origin of the call in `room`, or null when it cannot be known yet (then it is read after joining). */
-export async function earlyOrigin(jobMetadata: string, room: string, list: ListParticipants): Promise<CallOrigin | null> {
+export async function earlyOrigin(
+  jobMetadata: string,
+  room: string,
+  list: ListParticipants,
+): Promise<CallOrigin | null> {
   if (parseTestMetadata(jobMetadata)) return callOrigin(jobMetadata, {}, room)
   if (!room) return null
   const sip = (await list(room)).filter(p => p.attributes['sip.phoneNumber'] && p.attributes['sip.trunkPhoneNumber'])
@@ -20,6 +24,10 @@ export async function earlyOrigin(jobMetadata: string, room: string, list: ListP
 
 export function livekitParticipants(): ListParticipants {
   const livekit = requireLivekitEnv()
-  const rooms = new RoomServiceClient(livekitHttpUrl(livekit.LIVEKIT_URL), livekit.LIVEKIT_API_KEY, livekit.LIVEKIT_API_SECRET)
+  const rooms = new RoomServiceClient(
+    livekitHttpUrl(livekit.LIVEKIT_URL),
+    livekit.LIVEKIT_API_KEY,
+    livekit.LIVEKIT_API_SECRET,
+  )
   return room => rooms.listParticipants(room)
 }

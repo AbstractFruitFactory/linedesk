@@ -1,4 +1,5 @@
 // Contacts: everyone who has called, newest call first. Same list model as the inbox; the record opens beside it.
+import { useDialogPlace } from '../shell/dialogAddress.ts'
 import type { Call } from '@linedesk/db/types'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Step } from '../inbox/changes.ts'
@@ -7,12 +8,14 @@ import { parseTs, timeLabel } from '../time.ts'
 import { Button, cx } from '../ui/kit.tsx'
 import { Loading, SkeletonRows, useLoading, useLoadState } from '../ui/LoadStates.tsx'
 import { ColumnHeads } from '../ui/list.tsx'
-import { PageTitle, SearchButton, SearchField, ShortcutHints, ZeroState } from '../ui/listPage.tsx'
+import { PageTitle, SearchButton, SearchEmpty, SearchField, ShortcutHints, ZeroState } from '../ui/listPage.tsx'
 import { ContactDetail } from './ContactDetail.tsx'
 import './contacts.css'
 import { ImportContacts } from './ImportContacts.tsx'
 import { MergeContacts } from './MergeContacts.tsx'
 import { contactLabel, type ContactRow, contactsEmptyCopy, duplicatePairs } from './model.ts'
+import { openInNewTabOnly } from '../inbox/Row.tsx'
+import { contactHash } from '../shell/useRoute.ts'
 import { NewContact } from './NewContact.tsx'
 import { CONTACT_SEARCH_ID, useContactsPage } from './useContactsPage.ts'
 import { msg } from '@linedesk/i18n'
@@ -43,6 +46,7 @@ function Row({
   return (
     <div
       role="listitem"
+      data-contact-id={contact.id}
       className={cx('row', 'cust-row', 'ct-row', isCursor && 'is-cursor')}
       onClick={onOpen}
       onMouseMove={() => {
@@ -51,7 +55,10 @@ function Row({
     >
       <span className="c-cell c-last">{lastCall ? timeLabel(parseTs(lastCall.started_at)) : '—'}</span>
       <span className="r-name c-name">
-        <span>{contactLabel(contact)}</span>
+        {/* The contact's own address, as the inbox rows have (inbox/Row.tsx). */}
+        <a className="r-link" href={contactHash(contact.id)} tabIndex={-1} draggable={false} onClick={openInNewTabOnly}>
+          {contactLabel(contact)}
+        </a>
       </span>
       {withCompany && <span className="c-cell c-company">{contact.company}</span>}
       <span className="c-cell c-sum">
@@ -102,7 +109,9 @@ export function Contacts({ menu, toast, openCall, runUndoable }: Props) {
   const withCompany = useMemo(() => page.all.some(r => r.contact.company?.trim()), [page.all])
   const { rows, cursor, opened, query } = page
   const empty = !waiting && rows.length === 0
-  const [importing, setImporting] = useState(false)
+  // Import has its own address (`#contacts/import`): a link opens it, Back closes it.
+  const [importing, showImporting, hideImporting] = useDialogPlace('contacts/import')
+  const setImporting = (on: boolean) => (on ? showImporting() : hideImporting())
   const [merging, setMerging] = useState<{ first: ContactRow; second: ContactRow | null } | null>(null)
   const duplicates = useMemo(() => {
     const byId = new Map(page.all.map(r => [r.contact.id, r]))
@@ -209,7 +218,12 @@ export function Contacts({ menu, toast, openCall, runUndoable }: Props) {
                 skeleton={<SkeletonRows rows={8} columns={withCompany ? 5 : 4} />}
               />
             ) : (
-              empty && <ZeroState {...contactsEmptyCopy(query)} />
+              empty &&
+              (query.trim() ? (
+                <SearchEmpty message={contactsEmptyCopy(query).title} onClear={page.clearQuery} />
+              ) : (
+                <ZeroState {...contactsEmptyCopy(query)} />
+              ))
             )}
           </div>
           <Hints open={!!opened} />

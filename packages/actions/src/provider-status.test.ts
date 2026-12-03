@@ -58,6 +58,7 @@ describe('groups', () => {
       'recording',
       'business',
       'domains',
+      'mobile',
       'billing',
     ])
     // The install's own order (installParts): the walkthrough, the agent page and setup_status show them so too.
@@ -69,7 +70,7 @@ describe('groups', () => {
     expect(groupOfCategory('stt')).toBe('answering')
     expect(groupOfCategory('sign_in')).toBe('sign-in')
     expect(providersOfGroup('calendar')).toEqual(['google', 'microsoft', 'calendly', 'calcom'])
-    expect(providersOfGroup('sign-in')).toEqual(['google', 'microsoft', 'github', 'oidc'])
+    expect(providersOfGroup('sign-in')).toEqual(['google', 'microsoft', 'apple', 'github', 'oidc'])
     expect(isNeededProvider('deepgram')).toBe(true)
     expect(isNeededProvider('google_places')).toBe(false)
   })
@@ -154,6 +155,7 @@ describe('statusGroups', () => {
       ['recording', 'off'],
       ['business', 'off'],
       ['domains', 'off'],
+      ['mobile', 'off'],
       ['billing', 'off'],
     ])
     expect(ready).toBe(false)

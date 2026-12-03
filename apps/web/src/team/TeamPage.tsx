@@ -1,7 +1,7 @@
 // Workspace settings › Team: who is in the workspace, with which role, and who is invited. Owners and admins
 // invite, change roles and remove, and edit a teammate's profile and notifications (MemberEdit.tsx); members see
 // the list read-only. Every change is a team.* action. Leaving the
-// workspace (LeaveWorkspace) is in the Danger zone section.
+// workspace (LeaveWorkspace, a row of the Danger zone card) is in the Danger zone section.
 import {
   type AssignableRole,
   assignableRoles,
@@ -25,6 +25,7 @@ import { Avatar, Badge, Button, Note } from '../ui/kit.tsx'
 import { DangerConfirmDialog } from '../ui/DangerConfirmDialog.tsx'
 import { List, ListRow, MenuButton, type MenuItem } from '../ui/list.tsx'
 import { Loading, SkeletonList } from '../ui/LoadStates.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 import { sectionParts } from '../ui/SettingsLayout.tsx'
 import { teamApi, useTeam } from './team-api.ts'
 import { MemberEditDialog } from './MemberEdit.tsx'
@@ -433,13 +434,12 @@ export function LeaveWorkspace({ data, isInstanceAdmin }: { data: TeamData; isIn
   // (the API refuses it, partner_managed), so there is no Leave to offer.
   if (me.partner)
     return (
-      <Section id="team-leave" title={t('team.leave.title')}>
-        <span className="help">
-          <T k="team.leave.viaPartner" values={{ partner: me.partner, link: appLink('#partner') }} />
-        </span>
-      </Section>
+      <SettingRow
+        title={t('team.leave.title')}
+        description={<T k="team.leave.viaPartner" values={{ partner: me.partner, link: appLink('#partner') }} />}
+      />
     )
-  // The one owner hands the workspace over before leaving it (or deletes it).
+  // The one owner hands the workspace over before leaving it (or deletes it): only the way to do that, no button.
   const lastOwner = me.role === 'owner'
   const lastWorkspace = !isInstanceAdmin && workspaces !== null && workspaces.length <= 1
   // Until the workspace list is known, "is this my last workspace" is not: a leave then would keep the account silently.
@@ -466,22 +466,30 @@ export function LeaveWorkspace({ data, isInstanceAdmin }: { data: TeamData; isIn
     }
   }
   return (
-    <Section id="team-leave" title={t('team.leave.title')}>
-      <div className="team-leave">
-        <Button
-          variant="danger-outline"
-          disabled={lastOwner || loadingWorkspaces}
-          title={lastOwner ? t('team.leave.ownerTitle') : t('team.leave.loseAccess')}
-          onClick={() => setAsking(true)}
-        >
-          {t('team.leave.button')}
-        </Button>
-        {lastOwner && (
-          <span className="help">
+    <>
+      <SettingRow
+        title={t('team.leave.title')}
+        description={
+          lastOwner ? (
             <T k="team.leave.ownerHelp" values={{ link: appLink('#workspace/team') }} />
-          </span>
-        )}
-      </div>
+          ) : (
+            t('team.leave.loseAccess')
+          )
+        }
+        control={
+          !lastOwner && (
+            <Button
+              size="sm"
+              variant="danger-outline"
+              disabled={loadingWorkspaces}
+              title={t('team.leave.loseAccess')}
+              onClick={() => setAsking(true)}
+            >
+              {t('team.leave.button')}
+            </Button>
+          )
+        }
+      />
       {asking && (
         <Dialog
           title={t('team.leave.title')}
@@ -521,7 +529,7 @@ export function LeaveWorkspace({ data, isInstanceAdmin }: { data: TeamData; isIn
           {error && <FormMessage>{error}</FormMessage>}
         </Dialog>
       )}
-    </Section>
+    </>
   )
 }
 

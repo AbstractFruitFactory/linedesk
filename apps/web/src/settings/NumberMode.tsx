@@ -9,7 +9,7 @@ import { brandName } from '../brand.ts'
 import { numberModeLabel } from '../onboarding/flow.ts'
 import { Select } from '../ui/controls.tsx'
 import { HelpTip } from '../ui/HelpTip.tsx'
-import { Field } from './fields.tsx'
+import { FormField } from '../ui/form.tsx'
 
 type PhoneNumberMode = PhoneNumber['mode']
 
@@ -67,10 +67,10 @@ export function NumberModeField({ mode, name, disabled, onChange }: Props) {
   const hint = useNumberModeHint()
   const label = t('settings.phone.manage.callsReach', { name })
   return (
-    <Field
+    <FormField
       id="pn-mode"
       label={label}
-      help={hint(mode, name)}
+      description={hint(mode, name)}
       labelAfter={
         <HelpTip label={t('settings.phone.manage.modeHelpLabel', { name })} text={<NumberModeHelp name={name} />} />
       }
@@ -85,6 +85,6 @@ export function NumberModeField({ mode, name, disabled, onChange }: Props) {
           onChange={onChange}
         />
       </div>
-    </Field>
+    </FormField>
   )
 }

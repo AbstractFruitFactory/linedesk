@@ -2,9 +2,8 @@
 // packages/actions/src/partner-domain.ts). The partner's owner adds a subdomain of its own (`app.theiragency.com`);
 // its clients sign in there once it is live (request-host.ts, host-sessions.ts).
 //
-// - Add: the name is checked (a subdomain, not an apex under a public suffix, not ours, no protected name in a label,
-//   not held by anyone else) and stored `pending` with a fresh random challenge token. Nothing is created at the
-//   provider yet.
+// - Add: the name is checked (a subdomain, not an apex under a public suffix, not ours, not held by anyone else) and
+//   stored `pending` with a fresh random challenge token. Nothing is created at the provider yet.
 // - Check (the job every 5 minutes for the first hour, then every 30 minutes up to 72 hours, then `stopped`; and "Check
 //   now"): our TXT `_linedesk.<host>` = `linedesk-verify=<token>` must resolve at two DNS-over-HTTPS resolvers before
 //   the custom hostname is created at Cloudflare (domain takeover: a CNAME left behind by a former partner never
@@ -16,7 +15,6 @@
 // - Remove (the owner, or a server admin with a reason): Cloudflare first (gone already counts as done), then here.
 // Every change to a row reloads the host map after its commit (reloadHosts; security review of #1172, N-8).
 import { randomBytes } from 'node:crypto'
-import { domainToUnicode } from 'node:url'
 import {
   challengeName,
   challengeValue,
@@ -26,7 +24,6 @@ import {
   type PartnerDomainFailure,
   type PartnerDomainState,
   parsePartnerHostname,
-  protectedNameIn,
 } from '@linedesk/actions'
 import {
   billing_accounts,
@@ -52,7 +49,7 @@ import { withEmailBrand } from './email-brand.ts'
 import { type PartnerDomainEmail, partnerDomainAddedAlert, partnerDomainEmail } from './emails/partner.ts'
 import { type Handler, type Preparer, Reject } from './handler-context.ts'
 import { queueDomainCheck } from './jobs.ts'
-import { brandGate, partnerOnTeam, protectedNames } from './partner-brand.ts'
+import { brandGate, partnerOnTeam } from './partner-brand.ts'
 import { activeProvider } from './provider-settings.ts'
 import { createRateLimiter } from './rate-limit.ts'
 import { hostProbePassed, isMainHost, reloadHosts } from './request-host.ts'
@@ -82,7 +79,6 @@ const REFUSALS: Record<PartnerDomainCode, string> = {
   domain_apex: 'use a subdomain, like app.yourcompany.com',
   domain_ours: 'this address belongs to the service',
   domain_taken: 'this address is already in use',
-  name_protected: 'this address contains a protected name',
   provider_failed: 'the provider did not answer as expected: try again in a moment',
   too_many_checks: 'too many checks: try again in a few minutes',
 }
@@ -146,24 +142,17 @@ export function ownDomains(env: Record<string, string | undefined> = process.env
 
 /**
  * Why a (parsed) host name cannot be a partner's address, or null: an apex or a public suffix (`app.co.uk` is an
- * apex), one of ours, or a protected name in a label (in its punycode and its Unicode form, as brand names).
+ * apex), or one of ours.
  */
 export function hostnameRefusal(
   host: string,
-  protectedList: readonly string[],
   env: Record<string, string | undefined> = process.env,
   cnameTarget?: string,
-): 'domain_apex' | 'domain_ours' | 'name_protected' | null {
+): 'domain_apex' | 'domain_ours' | null {
   if (isMainHost(host) || ownDomains(env, cnameTarget).some(own => host === own || host.endsWith(`.${own}`)))
     return 'domain_ours'
   const domain = getDomain(host, { allowPrivateDomains: true })
   if (!domain || domain === host) return 'domain_apex'
-  const forms = [host, domainToUnicode(host) || host]
-  for (const form of forms) {
-    const labels = form.split('.').slice(0, -1)
-    if (labels.some(label => protectedNameIn(label.replace(/-/g, ' '), protectedList))) return 'name_protected'
-    if (protectedNameIn(labels.join(' '), protectedList)) return 'name_protected'
-  }
   return null
 }
 
@@ -702,7 +691,7 @@ export const partnerDomainHandlers: Record<string, Handler> = {
     // look-alike name would need both.
     if (before.locked) throw refuse('domain_locked')
     if (before.domain) throw refuse('domain_exists')
-    const refusal = hostnameRefusal(host, (await protectedNames(tx)).names, process.env, provider.cnameTarget)
+    const refusal = hostnameRefusal(host, process.env, provider.cnameTarget)
     if (refusal) throw refuse(refusal)
     const [taken] = await tx
       .select({ id: partner_domains.id })

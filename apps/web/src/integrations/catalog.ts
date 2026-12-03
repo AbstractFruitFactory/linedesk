@@ -334,9 +334,10 @@ export function suggestedFor(
 }
 
 /**
- * What the catalog shows (LIN-767): the suggested ones on top (only for All, not while searching), the categories with
- * what this server offers, and the ones it does not offer folded into one line at the end (in catalog order). `chips`:
- * the categories that have something this server offers; a category with nothing else is no chip.
+ * What the catalog shows (LIN-767): the suggested ones on top (only for All, not while searching; then not again in
+ * their category), the categories with what this server offers, and the ones it does not offer folded into one line at
+ * the end (in catalog order). `chips`: the categories that have something this server offers; a category with nothing
+ * else is no chip.
  */
 export function catalogView(
   found: readonly Integration[],
@@ -353,11 +354,14 @@ export function catalogView(
   },
 ) {
   const offered = (i: Integration) => status(i.id) !== 'unavailable'
+  const suggested = searching || only ? [] : suggestedFor(kind, status)
+  // Listed once: a suggested one is not repeated in its category below (settings audit, 2026-11-26).
+  const rest = found.filter(i => !suggested.includes(i))
   return {
-    suggested: searching || only ? [] : suggestedFor(kind, status),
-    groups: byCategory(found.filter(offered), only),
+    suggested,
+    groups: byCategory(rest.filter(offered), only),
     folded: byCategory(
-      found.filter(i => !offered(i)),
+      rest.filter(i => !offered(i)),
       only,
     ).flatMap(g => g.items),
     chips: CATEGORIES.filter(c => CATALOG.some(i => i.category === c && offered(i))),

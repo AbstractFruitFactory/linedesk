@@ -1,7 +1,7 @@
 // Knowledge (docs/architecture.md, Knowledge): "Write with help", which drafts the assistant's About text from
 // the owner's words and the business's website. The About text is a field of the assistant (assistant.update);
 // the questions the assistant could not answer are in knowledge-questions.ts.
-import { type KnowledgeImportData, providerFailureReasonLabel } from '@linedesk/actions'
+import { callLanguageOf, type KnowledgeImportData, providerFailureReasonLabel } from '@linedesk/actions'
 import { assistantIn } from './assistants.ts'
 import { db } from './db.ts'
 import { ChatRequestError, evaluationModel } from './evaluations.ts'
@@ -9,14 +9,15 @@ import { type Handler, Reject } from './handler-context.ts'
 import { reasonOf } from './provider-errors.ts'
 import { createFailureLimiter } from './rate-limit.ts'
 import {
-  IMPORT_SYSTEM,
   ImportRefused,
   importPrompt,
+  importSystem,
   type OwnerInput,
   parseProposal,
   readSite,
   type SitePage,
 } from './site-import.ts'
+import { workspaceLocale } from './workspace-locale.ts'
 
 // --- Website import ------------------------------------------------------------------------
 
@@ -29,14 +30,15 @@ const importBudget = createFailureLimiter({ max: IMPORTS_PER_HOUR, windowMs: 360
 
 type ImportInput = { assistantId: string; url?: string } & OwnerInput
 
-async function importProposal(input: ImportInput): Promise<KnowledgeImportData> {
+/** `language`: the language to write in (the assistant's main one). */
+async function importProposal(input: ImportInput, language: string): Promise<KnowledgeImportData> {
   const site = input.url ? await readSite(input.url) : { website: null, pages: [] as SitePage[] }
   if (input.url && !site.pages.some(p => p.text.trim())) throw Reject.t('server.api.knowledge.noText')
   const model = await evaluationModel(db, fetch, { maxTokens: 3000, timeoutMs: 60_000 })
   if (!model) throw Reject.t('server.api.knowledge.noModel')
   let proposal: ReturnType<typeof parseProposal>
   try {
-    proposal = parseProposal(await model.complete(IMPORT_SYSTEM, importPrompt(site.pages, input)))
+    proposal = parseProposal(await model.complete(importSystem(language), importPrompt(site.pages, input)))
   } catch (e) {
     console.warn(`knowledge import: ${e instanceof Error ? e.message : String(e)}`)
     // A provider failure (quota, key) is recorded for the admins (evaluations.ts); the member hears it is not a timeout.
@@ -53,12 +55,13 @@ export const knowledgeHandlers: Record<string, Handler> = {
   /** Read-only: reads the site and asks the model outside any transaction; nothing is saved. */
   'knowledge.import': async ({ actor }, input: ImportInput) => {
     if (!actor.workspaceId) throw Reject.t('server.api.noWorkspace')
-    await assistantIn(db, actor.workspaceId, input.assistantId)
+    const assistant = await assistantIn(db, actor.workspaceId, input.assistantId)
+    const language = callLanguageOf(assistant, (await workspaceLocale(db, actor.workspaceId)).resolvedLanguage)
     if (importBudget.blocked(actor.workspaceId))
       throw Reject.t('server.api.knowledge.tooManyDrafts', { count: IMPORTS_PER_HOUR })
     importBudget.fail(actor.workspaceId)
     try {
-      return { rows: {}, data: await importProposal(input) }
+      return { rows: {}, data: await importProposal(input, language) }
     } catch (e) {
       if (e instanceof ImportRefused) throw new Reject(e.message)
       throw e

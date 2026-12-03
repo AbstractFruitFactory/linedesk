@@ -10,8 +10,8 @@ import { AppLink, adminLink, appLink, LinkButton } from './AppLink.tsx'
 afterEach(() => setProviderAudience('member'))
 
 test('a place in the app is a plain hash link with the shared look, so it opens like the menu does', () => {
-  const html = renderToStaticMarkup(<AppLink to="#account/preferences">Account › Preferences</AppLink>)
-  expect(html).toBe('<a class="k-link" href="#account/preferences">Account › Preferences</a>')
+  const html = renderToStaticMarkup(<AppLink to="#account/profile">User settings › Profile</AppLink>)
+  expect(html).toBe('<a class="k-link" href="#account/profile">User settings › Profile</a>')
 })
 
 test('a new tab only when asked for (a walkthrough step stays where it is)', () => {
@@ -33,7 +33,7 @@ test('an action in text looks like the link but is a button', () => {
 test('a message tag renders the link around its own words, the sentence stays one message', () => {
   const html = renderToStaticMarkup(<T k="account.notify.oneplace" values={{ link: appLink('#assistant/emails') }} />)
   expect(html).toContain(
-    'Call emails for the team are set in one place: <a class="k-link" href="#assistant/emails">Assistant › Email notifications</a>.',
+    'Call emails: <a class="k-link" href="#assistant/emails">Assistant › Email notifications</a>',
   )
 })
 

@@ -23,7 +23,7 @@ import './onboarding/onboarding.css'
 import { useSetupKeys } from './onboarding/setup-keys.ts'
 import { SignedInAuthPage } from './shell/SignedInAuthPage.tsx'
 import { AuthError } from './ui/AuthError.tsx'
-import { cx, Note, Spinner } from './ui/kit.tsx'
+import { Button, Note } from './ui/kit.tsx'
 import { Loading, SkeletonFields } from './ui/LoadStates.tsx'
 
 /**
@@ -115,16 +115,9 @@ export function CheckoutReturn({
           <h1>{copy.title}</h1>
           <p>{copy.text}</p>
           {copy.extra && <p>{copy.extra}</p>}
-          <button
-            type="button"
-            className={cx('k-btn k-btn-primary', busy && 'is-busy')}
-            disabled={busy}
-            aria-busy={busy || undefined}
-            onClick={() => void leave()}
-          >
-            {busy && <Spinner />}
+          <Button variant="primary" size="lg" busy={busy} onClick={() => void leave()}>
             {copy.button}
-          </button>
+          </Button>
         </div>
       </SignedInAuthPage>
     )
@@ -135,16 +128,9 @@ export function CheckoutReturn({
           <h1>{t('auth.checkout.refusedTitle')}</h1>
           <p>{refusedText(outcome.reason, t)}</p>
           <p>{t('auth.checkout.refusedNothingChargedSetup')}</p>
-          <button
-            type="button"
-            className={cx('k-btn k-btn-primary', busy && 'is-busy')}
-            disabled={busy}
-            aria-busy={busy || undefined}
-            onClick={() => void leave()}
-          >
-            {busy && <Spinner />}
+          <Button variant="primary" size="lg" busy={busy} onClick={() => void leave()}>
             {t('auth.checkout.toActivate')}
-          </button>
+          </Button>
         </div>
       </SignedInAuthPage>
     )

@@ -1,0 +1,10 @@
+[Unit]
+Description=Linedesk: reboot after updates at a quiet moment in the night window (linedesk-reboot-if-needed)
+OnFailure=linedesk-alert@%n.service
+[Service]
+Type=oneshot
+StateDirectory=linedesk-reboot
+ExecStart=/usr/local/sbin/linedesk-reboot-if-needed
+# A hang (Docker not answering) fails the unit, which sends its alert, instead of stopping every later run. Above the
+# script's wait after asking for the reboot (840 s).
+TimeoutStartSec=15min

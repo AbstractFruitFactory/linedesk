@@ -24,7 +24,8 @@ import { LeaveWorkspace } from '../team/TeamPage.tsx'
 import { useTeam } from '../team/team-api.ts'
 import { useSupportAccess } from '../supportAccess.ts'
 import { DangerConfirmDialog } from '../ui/DangerConfirmDialog.tsx'
-import { Loading, Skeleton } from '../ui/LoadStates.tsx'
+import { Loading } from '../ui/LoadStates.tsx'
+import { SettingRow, SettingRows, SkeletonSettingRows } from '../ui/SettingRow.tsx'
 import { Button, Note } from '../ui/kit.tsx'
 import { deleteOwnConfirmation, ownAccountWarning, reopenAfterSignIn, takeReopen } from './dangerZoneModel.ts'
 import { Section } from './fields.tsx'
@@ -90,47 +91,49 @@ export function DangerZone({ workspaceName, isInstanceAdmin }: Props) {
   const team = useTeam()
   const supportAccess = useSupportAccess()
   const data = team.data ?? null
+  const title = t('settings.workspace.nav.danger.label')
   // Leaving and deleting are the person's own: never during support access (apps/api/src/impersonation-guard.ts).
   if (supportAccess)
     return (
-      <Section id="team-leave" title={t('settings.workspace.nav.danger.label')}>
+      <Section id="team-leave" title={title}>
         <span className="help">{t('settings.readOnly.supportAccess')}</span>
       </Section>
     )
   if (!data)
     return (
-      <Section id="team-leave" title={t('settings.danger.leave.title')}>
+      <Section id="team-leave" title={title}>
         <Loading
           what={t('settings.danger.leave.loading')}
           loading
           error={team.error}
           onRetry={() => void team.reload()}
-          skeleton={<Skeleton width={150} height={32} />}
+          skeleton={<SkeletonSettingRows rows={2} control="button" />}
         />
       </Section>
     )
   const role = data.members.find(m => m.userId === data.me)?.role
   // The workspace's white-label partner (docs/white-label.md), also while its team is suspended and has no memberships.
   const partner = data.partner
+  // One card, one row per step, its button at the right end like every setting row (settings audit, 2026-11-26).
   return (
-    <>
-      <LeaveWorkspace data={data} isInstanceAdmin={isInstanceAdmin} />
-      {role === 'owner' && partner && (
-        <RemovePartner
-          workspaceName={workspaceName}
-          partner={partner}
-          invited={data.members
-            .filter(m => m.invitedByPartner)
-            .map(m => ({ memberId: m.memberId, name: m.name, email: m.email }))}
-        />
-      )}
-      {role === 'owner' && <DeleteWorkspace workspaceName={workspaceName} />}
-      {role === 'admin' && (
-        <Section id="ws-delete" title={t('settings.danger.delete.action')}>
-          <span className="help">{t('settings.danger.delete.onlyOwner')}</span>
-        </Section>
-      )}
-    </>
+    <Section id="team-leave" title={title}>
+      <SettingRows>
+        <LeaveWorkspace data={data} isInstanceAdmin={isInstanceAdmin} />
+        {role === 'owner' && partner && (
+          <RemovePartner
+            workspaceName={workspaceName}
+            partner={partner}
+            invited={data.members
+              .filter(m => m.invitedByPartner)
+              .map(m => ({ memberId: m.memberId, name: m.name, email: m.email }))}
+          />
+        )}
+        {role === 'owner' && <DeleteWorkspace workspaceName={workspaceName} />}
+        {role === 'admin' && (
+          <SettingRow title={t('settings.danger.delete.action')} description={t('settings.danger.delete.onlyOwner')} />
+        )}
+      </SettingRows>
+    </Section>
   )
 }
 
@@ -148,15 +151,24 @@ function DeleteWorkspace({ workspaceName }: Pick<Props, 'workspaceName'>) {
     if (workspaceId && takeReopen(workspaceId)) setOpen(true)
   }, [workspaceId])
   return (
-    <Section id="ws-delete" title={t('settings.danger.delete.action')}>
-      <div className="team-leave">
-        <Button variant="danger-outline" title={t('settings.danger.delete.buttonTip')} onClick={() => setOpen(true)}>
-          {t('settings.danger.delete.button')}
-        </Button>
-        <span className="help">{t('settings.danger.delete.help', { name: workspaceName })}</span>
-      </div>
+    <>
+      <SettingRow
+        id="ws-delete"
+        title={t('settings.danger.delete.action')}
+        description={t('settings.danger.delete.help', { name: workspaceName })}
+        control={
+          <Button
+            size="sm"
+            variant="danger-outline"
+            title={t('settings.danger.delete.buttonTip')}
+            onClick={() => setOpen(true)}
+          >
+            {t('settings.danger.delete.button')}
+          </Button>
+        }
+      />
       {open && workspaceId && <DeleteDialog workspaceId={workspaceId} onClose={() => setOpen(false)} />}
-    </Section>
+    </>
   )
 }
 
@@ -269,13 +281,17 @@ function RemovePartner({
   const [asking, setAsking] = useState(false)
   const [removing, setRemoving] = useState<Set<string>>(new Set())
   return (
-    <Section id="ws-partner" title={t('settings.danger.partner.title')}>
-      <div className="team-leave">
-        <Button variant="danger-outline" onClick={() => setAsking(true)}>
-          {t('settings.danger.partner.action')}
-        </Button>
-        <span className="help">{t('settings.danger.partner.help', { partner })}</span>
-      </div>
+    <>
+      <SettingRow
+        id="ws-partner"
+        title={t('settings.danger.partner.title')}
+        description={t('settings.danger.partner.help', { partner })}
+        control={
+          <Button size="sm" variant="danger-outline" onClick={() => setAsking(true)}>
+            {t('settings.danger.partner.action')}
+          </Button>
+        }
+      />
       {asking && (
         <DangerConfirmDialog
           confirm={{
@@ -309,6 +325,6 @@ function RemovePartner({
           />
         </DangerConfirmDialog>
       )}
-    </Section>
+    </>
   )
 }

@@ -129,7 +129,8 @@ export const carrierTransferTrunk = defineAction({
   permission: 'agent',
   readOnly: true,
 })
-export type CarrierTransferTrunkData = { carrier: WorkspaceCarrier; trunkName: string | null }
+/** `sip`: the number comes from the workspace's own phone system, which also dials the transfer (sipTrunk.setOutbound). */
+export type CarrierTransferTrunkData = { carrier: WorkspaceCarrier | 'sip'; trunkName: string | null }
 
 /**
  * For the voice agent, when the workspace's trunk is missing or its carrier refused the credentials: sets
@@ -138,8 +139,145 @@ export type CarrierTransferTrunkData = { carrier: WorkspaceCarrier; trunkName: s
  */
 export const carrierProvisionTransferTrunk = defineAction({
   name: 'carrier.provisionTransferTrunk',
-  description: "Voice agent only: set up the outbound trunk of the workspace's own carrier account again.",
-  input: z.object({}).strict(),
+  description:
+    "Voice agent only: set up the outbound trunk of the workspace's own carrier account again; with `from`, a number of its own phone system, the trunk that dials through that phone system.",
+  input: z.object({ from: e164.optional() }).strict(),
   permission: 'agent',
 })
 export type CarrierProvisionData = { trunkId: string | null }
+
+// ─── Own phone system (SIP trunk) ────────────────────────────────────────────────────────────────────────────
+// A workspace's own phone system or SIP provider sends calls for a number straight to Linedesk's SIP address, with
+// the workspace's user name and password (digest). No carrier account is involved: the number stays where it is.
+
+/** `data` of sipTrunk.get: where the phone system sends calls and how it signs in. Never the password. */
+export type SipTrunkData = {
+  /** Whether this server can take calls from a phone system: it has a SIP address and can store credentials. */
+  available: boolean
+  /** The server's SIP host (LIVEKIT_SIP_ENDPOINT), null when it has none. */
+  host: string | null
+  port: number
+  /** `tls`: signalling over TLS with SRTP audio (LIVEKIT_SIP_TLS); else TCP and plain audio. */
+  transport: 'tcp' | 'tls'
+  /** The workspace's user name; null until its first number is connected. */
+  username: string | null
+  /**
+   * Whether the call service has the workspace's numbers and its current password: false while a change has not
+   * reached it yet (the server tries again within minutes). Null: not known (no number yet, or just changed).
+   */
+  active: boolean | null
+  /** How calls are put through to a person: through the business's phone system, with these settings. Null: not set up. */
+  outbound: SipOutboundData | null
+}
+export const sipOutboundTransports = ['udp', 'tcp', 'tls'] as const
+/** Where Linedesk sends a call it puts through, as the business's phone system takes it. Never the password. */
+export type SipOutboundData = {
+  /** The phone system's SIP host, with a port when it is not the transport's usual one. */
+  host: string
+  transport: (typeof sipOutboundTransports)[number]
+  username: string
+}
+/** `data` of sipTrunk.connectNumber and sipTrunk.newPassword: `password` only when a new one was made, shown once. */
+export type SipTrunkSecretData = SipTrunkData & { password: string | null }
+
+export const sipTrunkGet = defineAction({
+  name: 'sipTrunk.get',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    "Read where the workspace's own phone system (SIP trunk) sends calls: this server's SIP address and the workspace's user name. The password is never returned.",
+  input: z.object({}).strict(),
+  permission: 'settings:write',
+  readOnly: true,
+})
+
+export const sipTrunkConnectNumber = defineAction({
+  name: 'sipTrunk.connectNumber',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    "Connect a number of the workspace's own phone system or SIP provider: the phone system sends its calls to this server's SIP address (`sip:<number>@<host>`), signed in with the workspace's user name and password. Buys nothing and asks no carrier. The first number makes the user name and password; the password is in the answer once.",
+  input: z
+    .object({
+      e164: e164,
+      /** The assistant that answers it (one of the workspace's). Default: the workspace's first. */
+      assistantId: z.string().min(1).optional(),
+    })
+    .strict(),
+  permission: 'settings:write',
+  secretResult: ['password'],
+})
+
+export const sipTrunkNewPassword = defineAction({
+  name: 'sipTrunk.newPassword',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    "Replace the password the workspace's own phone system signs in with. The old one stops working at once; the new one is in the answer once.",
+  input: z.object({}).strict(),
+  permission: 'settings:write',
+  secretResult: ['password'],
+})
+
+/** A public host name or address with an optional port: "pbx.brightwater.example", "pbx.brightwater.example:5070". */
+const sipHost = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(253)
+  .regex(
+    /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}(:\d{2,5})?$|^\d{1,3}(\.\d{1,3}){3}(:\d{2,5})?$/,
+    msg('server.input.sip.host'),
+  )
+
+export const sipTrunkSetOutbound = defineAction({
+  name: 'sipTrunk.setOutbound',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    "Set how the assistant puts a call through to a person from a number of the workspace's own phone system: through that phone system, at `host` with a user name and password it accepts calls from. `outbound: null` removes it (the assistant then takes a message). The password is given with every change, stored encrypted and never returned.",
+  input: z
+    .object({
+      outbound: z
+        .object({
+          host: sipHost,
+          transport: z.enum(sipOutboundTransports),
+          /** Only what a SIP user name is made of: it goes into the sign-in header as it is. */
+          username: z
+            .string()
+            .trim()
+            .regex(/^[A-Za-z0-9._@+-]{1,100}$/, msg('server.input.sip.username')),
+          /**
+           * Every time, also when only the host changes: with the stored password a new host would be sent that
+           * password's digest. No line breaks or quotes (the sign-in header).
+           */
+          password: z.string().regex(/^[^\s"\\]{1,200}$/, msg('server.input.sip.password')),
+        })
+        .strict()
+        .nullable(),
+    })
+    .strict(),
+  permission: 'settings:write',
+  // The whole of `outbound` is kept as `[redacted]` in the command log (a record field is redacted key by key).
+  sensitive: ['outbound'],
+})
+
+/** `data` of sipTrunk.testCall: whether the phone system took the call and the phone was answered, else why not. */
+export type SipTestCallData =
+  | { ok: true }
+  | {
+      ok: false
+      /**
+       * `sign_in`: the phone system refused the user name or password. `refused`: it refused the call (the user may
+       * not call out, or not this number). `no_answer`: the phone rang but nobody answered in time. `busy`: the line
+       * was busy. `unreachable`: the phone system did not answer at that host and port.
+       */
+      reason: 'sign_in' | 'refused' | 'no_answer' | 'busy' | 'unreachable'
+    }
+
+export const sipTrunkTestCall = defineAction({
+  name: 'sipTrunk.testCall',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    "Check how calls are put through from the workspace's own phone system: rings `to` once through that phone system, with the stored settings, and hangs up when it is answered. A real call on the business's own lines. The answer says whether it was answered, else why not.",
+  input: z.object({ to: e164 }).strict(),
+  permission: 'settings:write',
+  // Writes no rows: the runner holds no transaction while the phone rings.
+  readOnly: true,
+})

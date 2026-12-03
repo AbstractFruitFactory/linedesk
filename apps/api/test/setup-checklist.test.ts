@@ -115,6 +115,7 @@ describe('states', () => {
       ['recording', 'off'],
       ['business', 'off'],
       ['domains', 'off'],
+      ['mobile', 'off'],
       ['billing', 'off'],
     ])
     expect(body.ready).toBe(false)

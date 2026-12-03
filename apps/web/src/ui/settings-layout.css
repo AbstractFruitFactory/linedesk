@@ -3,6 +3,9 @@
 .page-in.sl-page {
   /* The nav (184px), the gap (28px) and the content (680px): the header's buttons end where the cards end. */
   max-width: 892px;
+  /* Its own width decides the phone layout below, not the window's: beside the docked menu a settings page can be
+     narrow on a wide screen. */
+  container: sl / inline-size;
 }
 .page-head.sl-head {
   display: block;
@@ -53,15 +56,14 @@
   display: grid;
   gap: 1px;
 }
-/* A group label reads as a heading, not as one more item: small uppercase with wide spacing, more room above
-   than below, so the items under it read as its points (Server admin, 2026-11-22). */
+/* A group label reads as a heading, not as one more item: the app's quiet group label (LineGroup: 12.5px, grey, never
+   capitals), more room above than below, so the items under it read as its points. */
 .sl-group {
   padding: 20px 8px 6px;
-  font-size: 10.5px;
+  font-size: 12.5px;
+  line-height: 18px;
   font-weight: 600;
   color: var(--ink-muted);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .sl-group:first-child {
   padding-top: 0;
@@ -109,7 +111,8 @@
   gap: 12px;
   min-width: 0;
 }
-@media (max-width: 719px) {
+/* A 719px window less the phone padding (the phone layout as before when the menu slides in). */
+@container sl (max-width: 695px) {
   /* More buttons than fit beside the context: they wrap under it. */
   .sl-context {
     flex-wrap: wrap;
@@ -142,13 +145,4 @@
 .team-menu-space {
   width: var(--control-h-sm);
   flex: none;
-}
-
-/* Test call: the button in the page header (the call itself is in TestCallPanel). */
-.tc-btn-wrap {
-  display: inline-flex;
-}
-/* A disabled button gets no hover: the wrapper shows the reason in its tooltip. */
-.tc-btn-wrap .k-btn:disabled {
-  pointer-events: none;
 }

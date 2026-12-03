@@ -43,11 +43,19 @@ export function unansweredLine(call: Pick<CallSession, 'busy' | 'overCap' | 'ref
 }
 
 /** Plays `text` into the room; resolves when it has played, failed, or BUSY_LINE_MAX_MS passed. Never throws. */
-export async function playLine(room: Room, voice: LineVoice, call: Pick<CallSession, 'callId'>, text: string, maxMs = BUSY_LINE_MAX_MS) {
+export async function playLine(
+  room: Room,
+  voice: LineVoice,
+  call: Pick<CallSession, 'callId'>,
+  text: string,
+  maxMs = BUSY_LINE_MAX_MS,
+) {
   const played = (async () => {
     const audio = await lineAudio(voice, text)
     await speak(await publishVoice(room, [audio]), audio)
   })()
   const cap = new Promise<void>(resolve => setTimeout(resolve, maxMs).unref?.())
-  await Promise.race([played, cap]).catch(e => console.warn(`line for call ${call.callId} not played: ${e instanceof Error ? e.message : String(e)}`))
+  await Promise.race([played, cap]).catch(e =>
+    console.warn(`line for call ${call.callId} not played: ${e instanceof Error ? e.message : String(e)}`),
+  )
 }

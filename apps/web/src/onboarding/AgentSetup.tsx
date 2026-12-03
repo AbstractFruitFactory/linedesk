@@ -45,6 +45,7 @@ import { brandName, installBrandName, useBrand } from '../brand.ts'
 import { useQuery } from '../cachedQuery.ts'
 import { microphoneAllowed } from '../call/microphone.ts'
 import { i18n } from '../i18n/index.tsx'
+import { isNativeApp } from '../native/mobile/platform.ts'
 import { SETUP_LINK_KEY, signInAgain as signOutAndSignIn } from '../localData.ts'
 import { NewClientDialog } from '../partner/PartnerArea.tsx'
 import { loadPartner, PARTNER_QUERY } from '../partner/partner-api.ts'
@@ -53,12 +54,13 @@ import { switchToWorkspace } from '../shell/invitations.ts'
 import { NewWorkspaceDialog } from '../shell/NewWorkspace.tsx'
 import { tabWorkspace } from '../tabWorkspace.ts'
 import { dateTimeLabel, untilLabel } from '../time.ts'
-import { Select } from '../ui/controls.tsx'
 import { AppLink } from '../ui/AppLink.tsx'
+import { Select } from '../ui/controls.tsx'
+import { FoldOut } from '../ui/FoldOut.tsx'
 import { HelpTip } from '../ui/HelpTip.tsx'
 import { Button, cx, Icon, Note, Spinner } from '../ui/kit.tsx'
 import { LoadProblem, Skeleton, SkeletonPart, useLoading } from '../ui/LoadStates.tsx'
-import { MarkGlyph } from '../ui/StatusMark.tsx'
+import { MarkGlyph, StatusMark } from '../ui/StatusMark.tsx'
 import { AgentSteps } from './AgentForm.tsx'
 import { AgentPicker, agentLabel, saveClient, savedClient } from './AgentPicker.tsx'
 import { installPartsMissing } from './agent-setup-passkey.ts'
@@ -77,13 +79,13 @@ import { SetupPage, SetupTopBar } from './SetupTopBar.tsx'
 import { PARTNER_AGENT_HASH, rememberManual } from './setup-choice.ts'
 import { loadPartnerAgentSetup, loadWorkspaceAgentSetup } from './workspace-agent-setup.ts'
 import './agent-setup.css'
-import { useSetupKeys } from './setup-keys.ts'
 import { readStoredJson, writeStored, writeStoredJson } from '../safeStorage.ts'
-
-export { choseManualSetup, rememberManual } from './setup-choice.ts'
+import { StepHead } from './Frame.tsx'
+import { useSetupKeys } from './setup-keys.ts'
 
 /** The address of the setup page (#setup-agent): opened from Server admin › Overview, or after choosing the manual way. */
 export { AGENT_SETUP_HASH, isAgentSetupHash } from '@linedesk/actions'
+export { choseManualSetup, rememberManual } from './setup-choice.ts'
 
 const POLL_MS = 3000
 
@@ -452,43 +454,43 @@ export function AgentSetup({
             </span>
           </SkeletonPart>
         ) : change ? (
-          <>
-            <h1>
-              {change.assistant
+          <StepHead
+            title={
+              change.assistant
                 ? t('onboarding.agentSetup.change.assistantTitle', { name: change.assistant.name })
-                : t('onboarding.agentSetup.change.workspaceTitle')}
-            </h1>
-            <p className="ob-lede">{t('onboarding.agentSetup.change.lede', { workspace: change.workspaceName })}</p>
-          </>
+                : t('onboarding.agentSetup.change.workspaceTitle')
+            }
+            lede={t('onboarding.agentSetup.change.lede', { workspace: change.workspaceName })}
+          />
         ) : partnerId ? (
-          <>
-            <h1>
-              {allDone
+          <StepHead
+            title={
+              allDone
                 ? t('onboarding.agentSetup.partner.changeTitle', { partner: partner?.name ?? '' })
-                : t('onboarding.agentSetup.partner.title', { partner: partner?.name ?? '' })}
-            </h1>
-            <p className="ob-lede">
-              {partnerPaid ? (
+                : t('onboarding.agentSetup.partner.title', { partner: partner?.name ?? '' })
+            }
+            lede={
+              partnerPaid ? (
                 t('onboarding.agentSetup.partner.ledePaid')
               ) : (
                 <T k="onboarding.agentSetup.partner.lede" values={{ b: chunks => <b>{chunks}</b> }} />
-              )}
-            </p>
-          </>
+              )
+            }
+          />
         ) : allDone ? (
-          <>
-            <h1>{t('onboarding.agentSetup.changeTitle', { brand: brandName() })}</h1>
-            <p className="ob-lede">{t('onboarding.agentSetup.changeLede')}</p>
-          </>
+          <StepHead
+            title={t('onboarding.agentSetup.changeTitle', { brand: brandName() })}
+            lede={t('onboarding.agentSetup.changeLede')}
+          />
         ) : (
-          <>
-            <h1>
-              {focus
+          <StepHead
+            title={
+              focus
                 ? t('onboarding.agentSetup.connected.title', { brand: brandName() })
-                : t('onboarding.agentSetup.title', { brand: brandName() })}
-            </h1>
-            <p className="ob-lede">
-              {preparedByPartner ? (
+                : t('onboarding.agentSetup.title', { brand: brandName() })
+            }
+            lede={
+              preparedByPartner ? (
                 t('onboarding.agentSetup.owner.ledePrepared', {
                   partner: brand.partner ? brand.name : t('onboarding.agentSetup.owner.yourPartner'),
                 })
@@ -497,9 +499,9 @@ export function AgentSetup({
                   k={owner ? 'onboarding.agentSetup.owner.lede' : 'onboarding.agentSetup.lede'}
                   values={{ b: chunks => <b>{chunks}</b> }}
                 />
-              )}
-            </p>
-          </>
+              )
+            }
+          />
         )}
       </div>
 
@@ -579,18 +581,15 @@ export function AgentSetup({
                     {cloudBlocked ? (
                       // A cloud agent cannot reach this install: its steps would not work here, so they wait behind a
                       // quiet "Show the steps anyway" (for whoever puts a public address in front of it first).
-                      <details className="as-other-way">
-                        <summary>{t('onboarding.agentSetup.cloudBlocked.showSteps')}</summary>
-                        <div className="as-other-way-body">
-                          <StartAgent
-                            client={client}
-                            url={created.url}
-                            scope={scope}
-                            change={change}
-                            edit={editInstall}
-                          />
-                        </div>
-                      </details>
+                      <FoldOut summary={t('onboarding.agentSetup.cloudBlocked.showSteps')}>
+                        <StartAgent
+                          client={client}
+                          url={created.url}
+                          scope={scope}
+                          change={change}
+                          edit={editInstall}
+                        />
+                      </FoldOut>
                     ) : (
                       <StartAgent client={client} url={created.url} scope={scope} change={change} edit={editInstall} />
                     )}
@@ -691,13 +690,14 @@ export function AgentSetup({
           {...foot}
           primary={
             openApp ? (
-              <Button variant={finishedHere && !hasLink ? 'primary' : 'secondary'} onClick={onDone}>
+              <Button size="lg" variant={finishedHere && !hasLink ? 'primary' : 'secondary'} onClick={onDone}>
                 {allDone
                   ? t('onboarding.agentSetup.open', { brand: brandName() })
                   : t('onboarding.agentSetup.openNow', { brand: brandName() })}
               </Button>
             ) : partnerId && allDone ? (
               <Button
+                size="lg"
                 variant={finishedHere && !hasLink ? 'primary' : 'secondary'}
                 onClick={onDone}
                 title={t('onboarding.agentSetup.partner.areaTitle')}
@@ -862,16 +862,18 @@ function Progress({
                     ) : null}
                   </span>
                   <span className="as-item-label">
-                    {step.id === 'activate' && trial
-                      ? t(
-                          trial.me.workspace?.activation?.trialDays === null
-                            ? 'onboarding.steps.activatePlan'
-                            : 'onboarding.steps.activate',
-                        )
-                      : step.label}
-                    {step.hint && <span className="as-hint"> · {step.hint}</span>}
+                    {planRowInApp(step)
+                      ? t('onboarding.steps.activateApp')
+                      : step.id === 'activate' && trial
+                        ? t(
+                            trial.me.workspace?.activation?.trialDays === null
+                              ? 'onboarding.steps.activatePlan'
+                              : 'onboarding.steps.activate',
+                          )
+                        : step.label}
+                    {step.hint && !priceHintInApp(step) && <span className="as-hint"> · {step.hint}</span>}
                     {/* The trial row before the free steps are done: no button yet, so it says when it opens. */}
-                    {step.id === 'activate' && step.state === 'todo' && (
+                    {step.id === 'activate' && step.state === 'todo' && !isNativeApp() && (
                       <span className="as-hint"> · {t('onboarding.agentSetup.step.trialWaits')}</span>
                     )}
                     {draftsOnly && step.id === 'clients' && (
@@ -1014,6 +1016,17 @@ export function partnerOrder<S extends { id: string; group?: string; state: stri
   if (plan?.state !== 'admin_only') return [...steps]
   return [...steps.filter(s => s !== plan && !(s.id === 'team' && s.group === 'partner')), plan]
 }
+
+/**
+ * The row that starts a plan (a sign-up's trial, `activate`; White-label Cloud's, the partner's `plan`) inside the iOS
+ * and Android app, where nothing is bought (LIN-874): a neutral name and line instead of its button.
+ */
+export const planRowInApp = (step: { id: string; group?: string }) =>
+  isNativeApp() && (step.id === 'activate' || (step.id === 'plan' && step.group === 'partner'))
+
+/** In the app, the rows whose server hint is a price (the plan's; the partner's client workspaces, a seat each). */
+const priceHintInApp = (step: { id: string; group?: string }) =>
+  planRowInApp(step) || (isNativeApp() && step.id === 'clients' && step.group === 'partner')
 
 /** The steps by group, in the order they come; Activate (last, see partnerOrder) as a group of its own at the end. */
 function groupsInOrder<S extends { id: string; group: SetupStepGroup; state: string }>(steps: readonly S[]) {
@@ -1175,7 +1188,8 @@ export function AgentConnectedBar({ until, onOpen }: { until: string; onOpen: ()
   return (
     <section className="as-card as-connected" aria-label={t('onboarding.agentSetup.yourAgent')}>
       <b className="as-connected-what">
-        <span className="as-dot" aria-hidden /> {t('onboarding.agentSetup.progress.connected')}
+        <StatusMark state="works" label={t('onboarding.agentSetup.progress.connected')} />
+        {t('onboarding.agentSetup.progress.connected')}
       </b>
       <span className="as-small as-connected-until">{t('onboarding.agentSetup.connected.until', { until })}</span>
       <Button
@@ -1279,6 +1293,11 @@ export function StepAction({
   activatePartnerId?: string | null
 }) {
   const t = useT()
+  // The iOS and Android app starts no plan (LIN-874): the row only says it is not available in the app, with no button, link or word about where.
+  if (planRowInApp(step)) {
+    if (step.state !== 'admin_only') return null
+    return <span className="as-small">{t('common.plan.managedOnWeb')}</span>
+  }
   if (step.id === 'plan' && activatePartnerId) {
     if (step.state !== 'admin_only') return null
     return (

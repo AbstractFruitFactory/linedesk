@@ -28,7 +28,7 @@ async function inRollback(body: (tx: Tx) => Promise<void>) {
     })
 }
 
-const READ = 'openid email https://www.googleapis.com/auth/gmail.readonly'
+const READ = 'openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/gmail.readonly'
 const MAILBOX = 'Help@Brightwater.example'
 
 /** A Gmail account in memory: OAuth that hands out numbered tokens, and a mailbox with one message. */

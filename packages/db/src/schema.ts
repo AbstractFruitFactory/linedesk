@@ -22,7 +22,7 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
-import { organization, user } from './auth-schema.ts'
+import { organization, session, user } from './auth-schema.ts'
 import {
   appErrorCodes,
   DEFAULT_TRANSFERS,
@@ -83,8 +83,10 @@ export const phone_numbers = pgTable(
     /**
      * Whose carrier account the number is in: `install` (Admin, Providers) or `workspace` (the workspace's own
      * Twilio or Telnyx account, workspace_settings.carrier). Releasing and un-routing use that account only.
+     * `sip`: in no carrier account Linedesk manages; the business's own phone system or SIP provider sends its
+     * calls (provider `byo_sip`, apps/api/src/sip-trunk.ts), so nothing is ever asked of a carrier for it.
      */
-    carrier_account: text('carrier_account', { enum: ['install', 'workspace'] })
+    carrier_account: text('carrier_account', { enum: ['install', 'workspace', 'sip'] })
       .notNull()
       .default('install'),
     /** Bought through Linedesk (phoneNumber.setup with purchase): only these are released at the carrier. */
@@ -119,10 +121,6 @@ export const assistants = pgTable(
       .notNull()
       .default('standard'),
     record_calls: boolean('record_calls').notNull().default(true),
-    /** The assistant says a recording notice right after the greeting, when its calls are recorded (on by default). */
-    recording_notice_on: boolean('recording_notice_on').notNull().default(true),
-    /** The sentence it says; null: DEFAULT_RECORDING_NOTICE in the assistant's main language. */
-    recording_notice: text('recording_notice'),
     /** No longer used: greeting saved contacts by name was removed (0061 turned it off); dropped in a later release. */
     greet_by_name: boolean('greet_by_name').notNull().default(false),
     /** No longer used, like `greet_by_name` (0061 emptied it); dropped in a later release. */
@@ -362,6 +360,19 @@ export const calls = pgTable(
     transcript_requested_at: ts('transcript_requested_at'),
     /** Who got the email about the call and why (EmailRoute), stored before the emails go out; null: none sent yet. */
     email_route: jsonb('email_route').$type<EmailRoute>(),
+    /**
+     * An outbound call of call.dial with `retry` (LIN-873): its chain of tries (outbound_retries.id) and which try it
+     * was (1: the first call). null: a call without tries.
+     */
+    retry_chain_id: text('retry_chain_id'),
+    retry_attempt: integer('retry_attempt'),
+    /**
+     * This call did not reach the person and the next try is `scheduled` for retry_next_at, or the tries after it were
+     * `cancelled` (call.cancelRetry, call.delete), the next one `refused` (the checks of call.dial), or the person
+     * `declined` this call, which ends the tries. null: no try after this call.
+     */
+    retry_state: text('retry_state', { enum: ['scheduled', 'cancelled', 'refused', 'declined'] }),
+    retry_next_at: ts('retry_next_at'),
     deleted_at: ts('deleted_at'),
     version: version(),
   },
@@ -412,6 +423,47 @@ export const workspace_members = pgTable(
   t => [index('workspace_members_ws').on(t.workspace_id)],
 )
 
+/**
+ * The tries of one outbound call that should be made again when the person is not reached (call.dial with `retry`,
+ * apps/api/src/outbound-retry.ts). Not synced: it holds the call's goal, which the team sees only where it dialled.
+ * `dial` and `delays` are cleared once the chain ends (answered, out of tries, cancelled or refused).
+ */
+export const outbound_retries = pgTable(
+  'outbound_retries',
+  {
+    id: id(),
+    workspace_id: workspaceId(),
+    /** call.dial's input for the next try (to, goal, first_sentence, language, assistantId); null once it ended. */
+    dial: jsonb('dial').$type<{
+      to: string
+      goal: string
+      first_sentence: string
+      language?: string
+      assistantId?: string
+    }>(),
+    /** The delays of the tries still to come, in order (`10m`, `1h`, `1d`). */
+    delays: jsonb('delays').$type<string[]>().notNull().default([]),
+    /** The try made last (1: the first call). */
+    attempt: integer('attempt').notNull().default(1),
+    /** The LiveKit room of that try: its call is found by it (call.startOutbound, call.finish). */
+    room: text('room').notNull(),
+    /**
+     * `calling`: the try made last has not ended yet; `scheduled`: the next one waits for next_at (a pg-boss job);
+     * `done`: answered or out of tries; `cancelled`: call.cancelRetry or call.delete; `refused`: the next try failed
+     * call.dial's checks; `declined`: the person rejected the call (SIP 603).
+     */
+    state: text('state', { enum: ['calling', 'scheduled', 'done', 'cancelled', 'refused', 'declined'] })
+      .notNull()
+      .default('calling'),
+    next_at: ts('next_at'),
+    /** Why the next try was refused (the check's words, for the API and MCP). */
+    refusal: text('refusal'),
+    /** When the first call was dialled: `1d` rings at this time of day. */
+    created_at: createdAt(),
+  },
+  t => [uniqueIndex('outbound_retries_room').on(t.room)],
+)
+
 // What people did with a call, its activity: assigned (assignee_id set) or unassigned (null) by call.assign;
 // listened in (call.listen) or took the live call over (call.takeOver). Written by the server, never by the browser.
 export const call_events = pgTable(
@@ -445,6 +497,13 @@ export const workspace_settings = pgTable(
      * `activate`: a self-serve sign-up's last step before its trial starts.
      * `hours`, `calendar` and `test_call` are steps of the earlier flow, still read (resumeStep maps them).
      */
+    /**
+     * Outbound AI calls (call.dial, call.guide, the Outbound calls page; LIN-873): off until a server admin turns them
+     * on for the workspace (workspace.setOutboundCalls). Self-serve sign-ups never get them by default.
+     */
+    outbound_calls_enabled: boolean('outbound_calls_enabled').notNull().default(false),
+    /** Countries outbound AI calls may reach besides the calling number's own (LIN-873; Tim, 2026-11-28: CH for Tom for a week). Only server admins set it. */
+    outbound_extra_countries: text('outbound_extra_countries').array().notNull().default(sql`'{}'::text[]`),
     onboarding_step: text('onboarding_step', {
       enum: [
         'business',
@@ -477,12 +536,10 @@ export const workspace_settings = pgTable(
     /** New-call notifications for members who have not set their own (member_notification_settings). */
     notify_email_default: boolean('notify_email_default').notNull().default(true),
     notify_browser_default: boolean('notify_browser_default').notNull().default(true),
+    /** The email when a teammate assigns you a call, for members who have not set their own (assigned_email null). */
+    notify_assigned_default: boolean('notify_assigned_default').notNull().default(true),
     /** The workspace uses its business hours (availability_rules) for calls. Off: the assistant says nothing about hours. */
     business_hours_on: boolean('business_hours_on').notNull().default(false),
-    /** No longer used: the recording notice is a setting of each assistant (assistants.recording_notice_on, 0177); dropped in a later release. */
-    recording_notice_on: boolean('recording_notice_on').notNull().default(true),
-    /** No longer used, like `recording_notice_on` (assistants.recording_notice); dropped in a later release. */
-    recording_notice: text('recording_notice'),
     /**
      * The carrier account the workspace's numbers use: `default` is the install's (Admin, Providers), `twilio`
      * or `telnyx` the workspace's own account, its credentials in provider_settings rows with this workspace_id.
@@ -620,7 +677,7 @@ export const member_notification_settings = pgTable(
 // Web Push: one row per browser (its push service endpoint) and workspace a member turned push on in.
 // Not synced. The endpoint and keys let anyone send to that browser, so they never leave the server
 // and are redacted in the command log. Rows go when the member signs out, leaves or is removed, is
-// disabled, or when the push service says the subscription is gone.
+// disabled, or when the push service says the subscription is gone; and with the session that turned it on (session_id).
 export const push_subscriptions = pgTable(
   'push_subscriptions',
   {
@@ -630,8 +687,20 @@ export const push_subscriptions = pgTable(
     p256dh: text('p256dh').notNull(),
     auth: text('auth').notNull(),
     created_at: createdAt(),
+    /**
+     * The sign-in that last registered this browser or app: when it ends (signed out in Settings › Sessions, a
+     * password change or reset that ends the other sessions, expiry) the row goes with it, and until the expired row is
+     * deleted no push goes to it (apps/api/src/push.ts liveSubscription). The app and the web app register a device
+     * they already have again at every start, signed in, in the open workspace (apps/web/src/push.ts refreshPushHere).
+     * null: a row from before this column, until that happens.
+     */
+    session_id: text('session_id').references(() => session.id, { onDelete: 'cascade' }),
   },
-  t => [primaryKey({ columns: [t.workspace_id, t.endpoint] }), index('push_subscriptions_user_idx').on(t.user_id)],
+  t => [
+    primaryKey({ columns: [t.workspace_id, t.endpoint] }),
+    index('push_subscriptions_user_idx').on(t.user_id),
+    index('push_subscriptions_session_idx').on(t.session_id),
+  ],
 )
 
 // Weekly working hours: wall-clock times in the workspace time zone. Several rows per weekday are allowed.
@@ -2961,7 +3030,7 @@ export const partner_branding = pgTable(
     partner_id: text('partner_id')
       .primaryKey()
       .references(() => partners.id, { onDelete: 'cascade' }),
-    /** The product name the partner's clients see (1 to 40 characters, brandingInput's rules, no protected name). */
+    /** The product name the partner's clients see (1 to 40 characters, brandingInput's rules). */
     name: text('name').notNull(),
     /** #rrggbb, or null for the default. */
     color: text('color'),

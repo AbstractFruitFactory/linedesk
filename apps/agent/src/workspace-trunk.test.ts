@@ -4,7 +4,13 @@ import type { SipClient } from 'livekit-server-sdk'
 import { describe, expect, test, vi } from 'vitest'
 import type { ApiClient } from './api-client.ts'
 import { NotAnsweredError } from './on-call-dialer.ts'
-import { isCredentialRefusal, ownTransferTrunk, transferRoute, workspaceTrunkDialer } from './workspace-trunk.ts'
+import {
+  isCredentialRefusal,
+  ownTransferTrunk,
+  phoneSystemTrunk,
+  transferRoute,
+  workspaceTrunkDialer,
+} from './workspace-trunk.ts'
 
 const WS = { workspaceId: 'ws_1', token: 'ldcall_t' }
 const FROM = '+15035550142'
@@ -54,6 +60,22 @@ describe('workspace transfer trunk', () => {
     expect(await ownTransferTrunk(fakeApi().api, tls, WS, NAME, FROM, false)).toBe('ST_new')
     const tcp = fakeSip([{ sipTrunkId: 'ST_tcp', name: NAME, numbers: [FROM], transport: 2 }])
     expect(await ownTransferTrunk(fakeApi().api, tcp, WS, NAME, FROM, true)).toBe('ST_new')
+  })
+
+  test("the business's own phone system: its trunk by name whatever its transport, else written again for that number", async () => {
+    const name = 'linedesk-sipout-ws_1-0123456789abcdef'
+    const { api, run } = fakeApi()
+    const udp = fakeSip([{ sipTrunkId: 'ST_pbx', name, numbers: [FROM], transport: 1 }])
+    expect(await phoneSystemTrunk(api, udp, WS, name, FROM)).toBe('ST_pbx')
+    expect(run).not.toHaveBeenCalled()
+    // Older settings (another name) or without the number as a caller ID: the API writes it again, told the number.
+    const old = fakeSip([{ sipTrunkId: 'ST_old', name: 'linedesk-sipout-ws_1-ffffffffffffffff', numbers: [FROM] }])
+    expect(await phoneSystemTrunk(api, old, WS, name, FROM)).toBe('ST_new')
+    expect(run).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'carrier.provisionTransferTrunk' }),
+      { from: FROM },
+      WS,
+    )
   })
 
   test('finds the trunk only when it dials; a credential refusal re-provisions once, other failures do not', async () => {

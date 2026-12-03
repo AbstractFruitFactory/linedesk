@@ -1,9 +1,11 @@
 // Above the inbox while the workspace has sample calls: says what they are, and removes them in one click.
+
+import { T, useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { useWriteAction } from '../settings/settings-api.ts'
 import { useRows } from '../store.tsx'
 import { Button } from '../ui/kit.tsx'
-import { T, useT } from '@linedesk/i18n/react'
+import { useMediaQuery } from '../ui/useMediaQuery.ts'
 
 export function SampleCallsBar({
   canEdit,
@@ -16,6 +18,8 @@ export function SampleCallsBar({
   toast: (text: string) => void
 }) {
   const t = useT()
+  // Phones and tablets have no E, A or Enter to try: the line just says to open one.
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const write = useWriteAction()
   const count = useRows('calls').filter(c => c.source === 'sample' && !c.deleted_at).length
   const [busy, setBusy] = useState(false)
@@ -35,7 +39,7 @@ export function SampleCallsBar({
     <div className="ib-sample" role="status">
       <span>
         <T
-          k={canAssign ? 'inbox.sample.line' : 'inbox.sample.lineAlone'}
+          k={touch ? 'inbox.sample.lineTouch' : canAssign ? 'inbox.sample.line' : 'inbox.sample.lineAlone'}
           values={{ count, b: chunks => <b>{chunks}</b>, done: 'E', assign: 'A', remind: 'H', open: 'Enter' }}
         />
       </span>

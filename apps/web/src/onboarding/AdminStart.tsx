@@ -17,9 +17,10 @@ import { CreateWorkspace, LostWorkspace } from '../CreateWorkspace.tsx'
 import { AiButton } from '../settings/AgentChange.tsx'
 import { Button } from '../ui/kit.tsx'
 import { Loading, LoadProblem, SkeletonFields } from '../ui/LoadStates.tsx'
-import { backToInstallAgent } from './setup-choice.ts'
 import { installPartsMissing } from './agent-setup-passkey.ts'
+import { StepHead } from './Frame.tsx'
 import { SetupPage, SetupTopBar } from './SetupTopBar.tsx'
+import { backToInstallAgent } from './setup-choice.ts'
 import './agent-setup.css'
 
 /** What of the install walkthrough's progress says which server parts it handled (agent-setup-passkey.ts). */
@@ -90,13 +91,13 @@ export function AdminStart({
     >
       <div className="auth-card">
         {lostWorkspace && <LostWorkspace name={lostWorkspace} />}
-        <h1>{t('onboarding.adminStart.title', { brand: brandName() })}</h1>
+        <StepHead title={t('onboarding.adminStart.title', { brand: brandName() })} />
         <section className="as-card">
           <div className="as-link-step">
             <b>{t('onboarding.adminStart.agent')}</b>
             <span className="as-small">{t('onboarding.adminStart.agentHelp')}</span>
             <AiButton
-              size="md"
+              size="lg"
               label={t('onboarding.adminStart.agentButton')}
               title={t('onboarding.adminStart.agentTip')}
               onClick={backToInstallAgent}
@@ -122,7 +123,12 @@ export function AdminStart({
             />
           </div>
         ) : (
-          <Button variant="ghost" onClick={() => setByHand(true)} title={t('onboarding.adminStart.byHandTip')}>
+          <Button
+            size="lg"
+            variant="ghost"
+            onClick={() => setByHand(true)}
+            title={t('onboarding.adminStart.byHandTip')}
+          >
             {t('onboarding.adminStart.byHand')}
           </Button>
         )}
@@ -168,6 +174,7 @@ export function ByHand({
           {checkDue === 'email' ? t('onboarding.adminStart.checkFirstEmail') : t('onboarding.adminStart.checkFirst')}
         </p>
         <Button
+          size="lg"
           onClick={onConfirm}
           title={checkDue === 'email' ? t('onboarding.adminStart.checkTipEmail') : t('onboarding.adminStart.checkTip')}
         >
@@ -194,7 +201,7 @@ export function ByHand({
       {state && installPartsMissing(state.progress.steps, install) ? (
         <>
           <p>{t('onboarding.adminStart.partsFirst')}</p>
-          <Button onClick={onInstallByHand} title={t('onboarding.adminStart.partsFirstTip')}>
+          <Button size="lg" onClick={onInstallByHand} title={t('onboarding.adminStart.partsFirstTip')}>
             {t('onboarding.adminStart.partsFirstButton')}
           </Button>
         </>

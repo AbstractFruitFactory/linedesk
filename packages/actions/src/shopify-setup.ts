@@ -40,13 +40,15 @@ export type ShopifySetupStatusData = {
   way: 'connect' | 'request' | 'app_store'
   request: ShopifySetupRequest | null
   appStoreUrl?: string
+  /** The connected store has not yet granted a scope the app asks for now (read_all_orders): Connect again asks for it. */
+  newPermission?: true
 }
 
 export const shopifySetupStatus = defineAction({
   name: 'shopify.setupStatus',
   // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
   description:
-    "How the workspace connects Shopify: `way` is `connect` (Connect opens Shopify's consent page) or `request` (the store's own app must be set up first, with shopify.requestSetup), and the open setup request with its status (requested, ready with the install link, failed).",
+    "How the workspace connects Shopify: `way` is `connect` (Connect opens Shopify's consent page) or `request` (the store's own app must be set up first, with shopify.requestSetup), and the open setup request with its status (requested, ready with the install link, failed). `newPermission: true` when the connected store has not yet granted a permission the app asks for now (orders older than 60 days): app.connectStart with the store, then the store's OK, adds it and keeps the connection.",
   input: z.object({}),
   permission: 'call:read',
   readOnly: true,

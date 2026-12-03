@@ -28,7 +28,8 @@ import { passkeyAddCancelled } from '../settings/account/add-passkey.ts'
 import { AUTHENTICATOR_HOURS, authenticatorErrorText } from '../settings/account/authenticator.tsx'
 import { passkeyNotVerifiedText } from '../sign-in-code.ts'
 import { AuthError } from '../ui/AuthError.tsx'
-import { cx, Spinner } from '../ui/kit.tsx'
+import { Input } from '../ui/form.tsx'
+import { Button } from '../ui/kit.tsx'
 import { SignedInAuthPage } from '../shell/SignedInAuthPage.tsx'
 import { NO_PASSWORD_MANAGER } from '../ui/passwordManager.ts'
 import { loadAgentLinkActive, runAdminOnce } from './api.ts'
@@ -218,7 +219,8 @@ function PasskeyGate({ state, onExit, hasAuthenticator }: GateProps) {
             <p className="auth-hint">
               {t('admin.secondFactor.enrolmentWhere')} <code className="auth-command">{enrolmentCommand()}</code>
             </p>
-            <input
+            <Input
+              size="lg"
               aria-label={t('admin.secondFactor.codeLabel')}
               placeholder={t('admin.secondFactor.codeLabel')}
               value={code}
@@ -230,38 +232,36 @@ function PasskeyGate({ state, onExit, hasAuthenticator }: GateProps) {
             />
             {error && <AuthError message={error} />}
             {needsSignIn ? (
-              <button type="button" className="k-btn k-btn-primary" onClick={() => void signInAgain()}>
+              <Button variant="primary" size="lg" onClick={() => void signInAgain()}>
                 {t('admin.secondFactor.signInAgain')}
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
                 type="submit"
-                className={cx('k-btn k-btn-primary', busy && 'is-busy')}
-                disabled={busy !== null || !code.trim()}
-                aria-busy={busy !== null || undefined}
+                variant="primary"
+                size="lg"
+                busy={busy !== null}
+                disabled={!code.trim()}
                 title={t('admin.secondFactor.addTip')}
               >
-                {busy && <Spinner />}
                 {busy ? t('admin.stepUp.waiting') : t('admin.secondFactor.add')}
-              </button>
+              </Button>
             )}
           </form>
         )}
         {!enrol && supported && (
           <>
             {error && <AuthError message={error} />}
-            <button
-              type="button"
-              className={cx('k-btn k-btn-primary', busy && 'is-busy')}
-              disabled={busy !== null}
-              aria-busy={busy !== null || undefined}
+            <Button
+              variant="primary"
+              size="lg"
+              busy={busy !== null}
               autoFocus
               title={t('admin.stepUp.confirm.tip')}
               onClick={() => void confirm()}
             >
-              {busy && <Spinner />}
               {busy ? t('admin.stepUp.waiting') : t('admin.stepUp.confirm.button')}
-            </button>
+            </Button>
           </>
         )}
         {!enrol && hasAuthenticator && (
@@ -316,7 +316,8 @@ function AuthenticatorCode({
         void submit()
       }}
     >
-      <input
+      <Input
+        size="lg"
         aria-label={t('account.authenticator.code')}
         placeholder={t('account.authenticator.codePlaceholder')}
         value={value}
@@ -329,16 +330,16 @@ function AuthenticatorCode({
         disabled={busy}
       />
       {error && <AuthError message={error} />}
-      <button
+      <Button
         type="submit"
-        className={cx('k-btn k-btn-primary', busy && 'is-busy')}
-        disabled={busy || value.trim().length < 6}
-        aria-busy={busy || undefined}
+        variant="primary"
+        size="lg"
+        busy={busy}
+        disabled={value.trim().length < 6}
         title={submitTitle}
       >
-        {busy && <Spinner />}
         {submitLabel}
-      </button>
+      </Button>
     </form>
   )
 }
@@ -368,18 +369,16 @@ function AddPasskeyHere() {
         <h1>{t('account.authenticator.addHereTitle')}</h1>
         <p className="auth-why">{t('account.authenticator.addHereWhy')}</p>
         {error && <AuthError message={error} />}
-        <button
-          type="button"
-          className={cx('k-btn k-btn-primary', busy && 'is-busy')}
-          disabled={busy}
-          aria-busy={busy || undefined}
+        <Button
+          variant="primary"
+          size="lg"
+          busy={busy}
           autoFocus
           title={t('account.authenticator.addHereButtonTitle')}
           onClick={() => void add()}
         >
-          {busy && <Spinner />}
           {busy ? t('account.passkeys.waiting') : t('account.passkeys.add')}
-        </button>
+        </Button>
         <button
           type="button"
           className="auth-switch"

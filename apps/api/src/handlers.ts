@@ -1,5 +1,15 @@
 // Server side of the registry. Patch actions run generically; the rest have a handler here.
 import {
+  DIALS_PER_DAY,
+  DIALS_PER_MINUTE,
+  domesticRefusal,
+  outboundCallHandlers,
+  outboundCallPreparers,
+  outboundSettings,
+} from './outbound-call.ts'
+import { callGuideHandlers, callGuidePreparers } from './call-guide.ts'
+import { afterOutboundCallEnded, cancelRetry, linkRetryCall } from './outbound-retry.ts'
+import {
   type CallQuality,
   raisesLevel,
   actions,
@@ -47,7 +57,8 @@ import {
   languageModelLevel,
   realtimeModelLevel,
   voiceModelLevel,
-  recordingNoticeOf,
+  type SipTrunkSecretData,
+  mentionsRecording,
 } from '@linedesk/actions'
 import { addDays, businessHoursContext, type BusinessHoursContext, dateLabel, localDate } from '@linedesk/calendar'
 import {
@@ -93,6 +104,18 @@ import { emailRoutingChangesIn, transferChanges } from './audit.ts'
 import { agentSetupHandlers } from './agent-setup.ts'
 import { installSetupHandlers } from './install-setup.ts'
 import { requestInboundTrunkSync } from './inbound-trunk.ts'
+import {
+  allowSipConnect,
+  allowSipOutboundChange,
+  runSipTestCall,
+  sipNumbersOf,
+  ensureSipCredentials,
+  requestSipOutboundRefresh,
+  setSipOutbound,
+  replaceSipPassword,
+  SIP_NUMBERS_MAX,
+  sipTrunkStatus,
+} from './sip-trunk.ts'
 import { apiKeyHandlers } from './api-keys.ts'
 import { personalKeyHandlers } from './personal-keys.ts'
 import { oauthHandlers } from './oauth.ts'
@@ -128,7 +151,13 @@ import {
   tryLockWorkspaceCarrier,
 } from './workspace-carrier.ts'
 import { refreshTransferTrunk, transferTrunkHandlers } from './transfer-trunk.ts'
-import { outboundHandlers, outboundRefusal, syncInstallDestinations } from './outbound-policy.ts'
+import {
+  numberRoute,
+  outboundHandlers,
+  outboundRefusal,
+  syncInstallDestinations,
+  transferMinutesAllowed,
+} from './outbound-policy.ts'
 import { switchOffLoopingTransfers } from './transfer-loops.ts'
 import { impersonationHandlers } from './impersonation.ts'
 import type { Actor } from './context.ts'
@@ -463,6 +492,8 @@ type OpenCall = {
   spamLikely?: boolean
   /** The call test's new caller (call.newCallerForTest): answered as if the number were new. */
   newCaller?: boolean
+  /** `out`: the assistant phoned `from` (call.dial); stored as from the business number to them. */
+  direction?: 'in' | 'out'
 }
 
 /**
@@ -489,7 +520,18 @@ function withCallToken<R extends { data: { callId: string; workspaceId: string }
 async function openCall(
   { tx, now }: Pick<HandlerCtx, 'tx' | 'now'>,
   workspace_id: string,
-  { from, to, room, source = 'phone', label, assistant, attestation, spamLikely, newCaller = false }: OpenCall,
+  {
+    from,
+    to,
+    room,
+    source = 'phone',
+    label,
+    assistant,
+    attestation,
+    spamLikely,
+    newCaller = false,
+    direction = 'in',
+  }: OpenCall,
 ) {
   const [workspace] = await tx
     .select({ disabledAt: organization.disabledAt })
@@ -552,8 +594,10 @@ async function openCall(
           id,
           workspace_id,
           contact_id: contact?.row.id ?? null,
-          from_number: from,
-          to_number: to,
+          // `from` is always the other party here (their contact): an outbound call is stored the other way round.
+          from_number: direction === 'out' ? to : from,
+          to_number: direction === 'out' ? from : to,
+          direction,
           source,
           started_at: now,
           room: room ?? id,
@@ -621,7 +665,8 @@ async function openCall(
   // Caller ID is cheap to fake: unless the carrier vouched for the number (or the owner turned the check off), the
   // caller is handled like one from an unknown number (no booking changes, no history, no name or note). The contact
   // stays linked to the call for the team.
-  const recognized = callerRecognized(source, attestation, assistant?.behaviours)
+  // An outbound call: the business picked the number, so the person is who the contact says (not a caller ID to doubt).
+  const recognized = direction === 'out' || callerRecognized(source, attestation, assistant?.behaviours)
   // What the assistant may know about the caller: a recognized caller's contact, unless the call test asked for a new
   // caller (LIN-531), whose number's earlier test calls must not steer the assistant.
   const known = recognized && !newCaller
@@ -631,8 +676,6 @@ async function openCall(
         contactId: known ? (contact?.row.id ?? null) : null,
         assistantId: assistant?.id ?? null,
       })
-  // Said right after the greeting, the assistant's own notice; the agent appends it (null: off).
-  const recordingNotice = blocked || !assistant ? null : recordingNoticeOf(assistant)
   // "Don't keep" recordings: the agent does not record at all (the transcript comes from live speech recognition).
   const keepRecording = await keepsRecordings(tx, workspace_id)
   // A returning caller's last calls and upcoming bookings: only a phone caller matched to a contact, and only when the
@@ -666,7 +709,6 @@ async function openCall(
       refused,
       businessHours,
       booking,
-      recordingNotice,
       keepRecording,
       callerHistory: history,
       timeZone,
@@ -1057,6 +1099,8 @@ function usageLevelChange(stored: LevelFields, after: LevelFields): UsageLevelCh
 
 /** Actions with work before their transaction (handler-context.ts, Preparer). */
 export const preparers: Record<string, Preparer> = {
+  ...outboundCallPreparers(),
+  ...callGuidePreparers(),
   ...voicePreparers,
   ...authenticatorPreparers,
   ...stripeEventPreparers,
@@ -1098,6 +1142,26 @@ export const teamNotesOf = (stored: ActionItem[], finished: { text: string }[]) 
 const attachRefused = (actor: Actor, { account, provider }: { account: 'install' | 'workspace'; provider: string }) =>
   account === 'install' && provider !== 'dev' && !actor.permissions.includes('instance:admin')
 
+/**
+ * Whether a save makes the greeting or the outside-hours greeting start or stop saying that the call may be recorded
+ * (LIN-819: the recording notice is part of the greeting text): `{ greeting: true }` it says it now, false it no longer
+ * does; null: no change. Only booleans, so the audit log keeps it past the 90-day prune and shows no greeting text.
+ */
+function recordingNoticeChange(
+  before: Pick<Assistant, 'greeting' | 'greeting_outside'>,
+  input: { greeting?: string; greeting_outside?: string | null },
+): { greeting?: boolean; greeting_outside?: boolean } | null {
+  const change: { greeting?: boolean; greeting_outside?: boolean } = {}
+  for (const field of ['greeting', 'greeting_outside'] as const) {
+    const next = input[field]
+    if (next === undefined) continue
+    const was = mentionsRecording(before[field] ?? '')
+    const is = mentionsRecording(next ?? '')
+    if (was !== is) change[field] = is
+  }
+  return Object.keys(change).length ? change : null
+}
+
 const handlers: Record<string, Handler> = {
   // The patch, plus: a voice must be one the workspace may use, and a clone it stops using is released.
   'assistant.update': async (ctx, input) => {
@@ -1135,6 +1199,10 @@ const handlers: Record<string, Handler> = {
       if (isActiveContact(contact))
         await checkOnCallNotLinedesk(ctx.tx, ctx.actor.workspaceId, contact.number!, contact.name)
     const before = input.transfers ? await assistantTransfers(ctx.tx, ctx.actor.workspaceId, input.assistantId) : null
+    const greetingsBefore =
+      input.greeting !== undefined || input.greeting_outside !== undefined
+        ? await assistantIn(ctx.tx, ctx.actor.workspaceId, input.assistantId)
+        : null
     const rulesBefore =
       input.email_rules !== undefined
         ? ((await assistantIn(ctx.tx, ctx.actor.workspaceId, input.assistantId))?.email_rules ?? null)
@@ -1151,11 +1219,14 @@ const handlers: Record<string, Handler> = {
     // And a change of the call email rules (audit.ts, emailRoutingChanges): who they added and removed, no text.
     const routingChanges =
       rulesBefore !== undefined ? await emailRoutingChangesIn(ctx.tx, rulesBefore, input.email_rules) : null
-    if (!changes && !levelChange && !routingChanges) return result
+    // And a greeting that starts or stops saying the call may be recorded (audit.ts, recordingNoticeChange; A4).
+    const noticeChange = greetingsBefore && recordingNoticeChange(greetingsBefore, input)
+    if (!changes && !levelChange && !routingChanges && !noticeChange) return result
     return {
       ...result,
       data: {
         ...(changes ? { transferChanges: changes } : {}),
+        ...(noticeChange ? { recordingNoticeChange: noticeChange } : {}),
         ...(levelChange ? { usageLevelChange: levelChange } : {}),
         ...(routingChanges ? { emailRoutingChanges: routingChanges } : {}),
       },
@@ -1325,6 +1396,8 @@ const handlers: Record<string, Handler> = {
   ...forwardingCheckHandlers(queueForwardingCheck),
   ...transferTrunkHandlers(),
   ...outboundHandlers(),
+  ...outboundCallHandlers,
+  ...callGuideHandlers,
   ...liveCallHandlers(),
   ...apiKeyHandlers,
   ...personalKeyHandlers,
@@ -1349,6 +1422,10 @@ const handlers: Record<string, Handler> = {
     if (input.permanent && !ctx.actor.permissions.includes('call:erase'))
       throw Forbidden.t('server.api.eraseNeedsAdmin')
     const result = await runPatch(ctx, actions.get('call.delete')!, input)
+    // A deleted outbound call rings nobody again: the tries still to come of its chain stop (call.dial `retry`).
+    const stopped = await cancelRetry(ctx.tx, ctx.actor.workspaceId!, input.callId)
+    for (const row of stopped.rows.calls ?? [])
+      result.rows.calls = (result.rows.calls ?? []).map(c => (c.id === row.id ? row : c))
     await clearCallPayloads(ctx.tx, ctx.actor.workspaceId!, input.callId)
     await purgeCommandsAbout(ctx.tx, ctx.actor.workspaceId!, 'callId', input.callId)
     // Its evaluation goes too (it quotes what went wrong on the call); a restored call can be evaluated again.
@@ -1457,6 +1534,79 @@ const handlers: Record<string, Handler> = {
         assistant,
       }),
     )
+  },
+
+  // An outbound call call.dial started: the workspace is the agent's x-workspace-id from the dispatch the API signed,
+  // and the number it calls from must still be one of that workspace's. A room is one call.
+  'call.startOutbound': async ({ tx, actor, now }, input) => {
+    if (!actor.workspaceId) throw new Reject('no workspace (send x-workspace-id)')
+    const assistant = await assistantIn(tx, actor.workspaceId, input.assistantId)
+    const [number] = await tx
+      .select({ e164: phone_numbers.e164 })
+      .from(phone_numbers)
+      .where(eq(phone_numbers.workspace_id, actor.workspaceId))
+      .orderBy(asc(phone_numbers.created_at))
+    if (!number) throw Reject.t('server.api.dial.noNumber')
+    const [own] = await tx
+      .select({ e164: phone_numbers.e164 })
+      .from(phone_numbers)
+      .where(and(eq(phone_numbers.workspace_id, actor.workspaceId), eq(phone_numbers.assistant_id, input.assistantId)))
+      .orderBy(asc(phone_numbers.created_at))
+      .limit(1)
+    const business = (own ?? number).e164
+    // Checked again here, where the call is filed: the API decides at dial time, as for transfers.
+    const outbound = await outboundSettings(tx, actor.workspaceId)
+    if (!outbound.enabled) throw Reject.t('server.api.dial.notEnabled')
+    if (!isE164(input.to)) throw Reject.t('server.api.dial.invalidNumber')
+    const foreign = domesticRefusal(business, input.to, outbound.extraCountries)
+    if (foreign) throw foreign
+    const route = await numberRoute(tx, actor.workspaceId, business)
+    const refusal = await outboundRefusal(tx, actor.workspaceId, input.to, 'call', { strict: true, route })
+    if (refusal) throw new Reject(refusal)
+    // One outbound call of the workspace at a time reads its counts and minutes (the transfers' lock and order).
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`transfer:${actor.workspaceId}`}))`)
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`outbound-room:${input.room}`}))`)
+    const [used] = await tx
+      .select({ id: calls.id })
+      .from(calls)
+      .where(and(eq(calls.workspace_id, actor.workspaceId), eq(calls.room, input.room)))
+      .limit(1)
+    if (used) throw Reject.t('server.api.dial.roomUsed')
+    // The lasting limits (the API's in-memory ones only filter early): calls started in the last minute and day.
+    const startedSince = async (ms: number) =>
+      (
+        await tx
+          .select({ n: sql<number>`count(*)::int` })
+          .from(calls)
+          .where(
+            and(
+              eq(calls.workspace_id, actor.workspaceId!),
+              eq(calls.direction, 'out'),
+              eq(calls.source, 'phone'),
+              gte(calls.started_at, new Date(Date.parse(now) - ms).toISOString()),
+            ),
+          )
+      )[0]?.n ?? 0
+    if ((await startedSince(60_000)) >= DIALS_PER_MINUTE || (await startedSince(24 * 3600_000)) >= DIALS_PER_DAY)
+      throw Reject.t('server.api.dial.tooMany')
+    // The outbound minutes left (workspace and, on the install's route, the install): transfers and these calls together.
+    const outboundMaxMinutes = await transferMinutesAllowed(tx, actor.workspaceId, now, route)
+    const opened = withCallToken(
+      await openCall({ tx, now }, actor.workspaceId, {
+        from: input.to,
+        to: business,
+        room: input.room,
+        label: input.to,
+        assistant,
+        direction: 'out',
+      }),
+    )
+    // A try of call.dial's `retry` (or its first call): the call joins its chain of tries (outbound-retry.ts).
+    const linked = await linkRetryCall(tx, actor.workspaceId, input.room, opened.data.callId)
+    const rows = linked
+      ? { ...opened.rows, calls: (opened.rows.calls ?? []).map(c => (c.id === linked.id ? linked : c)) }
+      : opened.rows
+    return { ...opened, rows, data: { ...opened.data, outboundMaxMinutes } }
   },
 
   'call.findForTest': async ({ tx, now, calendars }, input) => {
@@ -1739,6 +1889,14 @@ const handlers: Record<string, Handler> = {
       // This call's minutes may take the workspace to 80 % or 100 % of its spending cap.
       await queueSpendingAlerts(tx, call.workspace_id, now)
       await recordCallFinished(tx, updated!, now)
+      // An outbound call of call.dial with `retry` that did not reach the person: its next try is queued.
+      const retried = await afterOutboundCallEnded(
+        tx,
+        updated!,
+        { notReached: input.notReached === true, reason: input.notReachedReason },
+        now,
+      )
+      if (retried) rows.calls = [retried]
     }
     return { rows, data: { held, named: !!named } satisfies CallFinishData }
   },
@@ -1972,7 +2130,7 @@ const handlers: Record<string, Handler> = {
     const free: NearbyNumbersData['free'] = []
     for (const [i, result] of found.entries()) {
       const a = candidates[i]!
-      if (result.status === 'fulfilled' && (await firstFreeNumber(tx, result.value)))
+      if (result.status === 'fulfilled' && (await firstFreeNumber(tx, null, result.value)))
         free.push({ code: a.code, sameArea: a.sameArea })
     }
     const data: NearbyNumbersData = { areaCode: input.areaCode, searched: candidates.map(a => a.code), free }
@@ -2042,10 +2200,14 @@ const handlers: Record<string, Handler> = {
     // The search is in the area code's own country (US, CA or PR: the carriers file Puerto Rico's numbers under PR),
     // else the offer's (Germany).
     const searchCountry = (input.areaCode && buyableAreaCode(input.areaCode)?.country) || offer?.country || 'US'
+    // The carrier's search can list a number its account already holds (one a workspace released here, kept at the
+    // carrier): taking it attaches it, which only an instance admin may (attachRefused). For everyone else such a
+    // number is passed over, so a purchase buys a new one instead of being refused.
     const e164: string | undefined =
       input.e164 ??
       (await firstFreeNumber(
         tx,
+        attachRefused(actor, attachRule) ? provider : null,
         await atCarrier(() =>
           provider.searchNumbers({
             country: searchCountry,
@@ -2145,6 +2307,101 @@ const handlers: Record<string, Handler> = {
     return { rows: { phone_numbers: rows, ...(switchedOff.length ? { assistants: switchedOff } : {}) } }
   },
 
+  // A number of the business's own phone system or SIP provider (sip-trunk.ts): no carrier is asked and nothing is
+  // bought. The phone system sends the number's calls to this server's SIP address with the workspace's user name
+  // and password, which the first number makes; the password is in the answer that made it, once.
+  'sipTrunk.connectNumber': async ({ tx, actor, now, onCommit }, input) => {
+    if (!actor.workspaceId) throw Reject.t('server.api.noWorkspace')
+    const workspace_id = actor.workspaceId
+    await tx.execute(sql`set local lock_timeout = '5s'`)
+    if (!(await tryLockWorkspaceCarrier(tx, workspace_id))) throw new Reject(NUMBER_SETUP_BUSY)
+    if (actor.workspaceDisabled) throw Reject.t('server.api.workspaceDisabled')
+    await refusePendingPayment(tx, workspace_id)
+    const assistant = await assistantIn(tx, workspace_id, input.assistantId)
+    const [taken] = await tx.select().from(phone_numbers).where(eq(phone_numbers.e164, input.e164))
+    if (taken) throw new Reject(english.t('server.api.numberAlreadySetUp', { number: input.e164 }))
+    // Nothing proves the workspace holds the number, and each one is a write to LiveKit: a few, not thousands.
+    const own = await tx
+      .select({ id: phone_numbers.id })
+      .from(phone_numbers)
+      .where(and(eq(phone_numbers.workspace_id, workspace_id), eq(phone_numbers.carrier_account, 'sip')))
+    if (own.length >= SIP_NUMBERS_MAX) throw Reject.t('server.api.sipTrunkTooMany', { max: SIP_NUMBERS_MAX })
+    if (!allowSipConnect(workspace_id)) throw Reject.t('server.api.sipTrunkTooOften')
+    const { credentials, created } = await ensureSipCredentials(tx, workspace_id, actor.actorId, now)
+    const rows = await tx
+      .insert(phone_numbers)
+      .values({
+        id: newId('pn'),
+        workspace_id,
+        e164: input.e164,
+        provider: 'byo_sip',
+        carrier_account: 'sip',
+        assistant_id: assistant?.id ?? null,
+        // The phone system decides which calls it sends; to Linedesk the number is simply answered. Verified by its first call.
+        mode: 'new',
+        purchased: false,
+        verified_at: null,
+        created_at: now,
+      })
+      .returning()
+    onCommit?.(async () => void (await requestInboundTrunkSync()))
+    // The new number is a caller ID of the trunk transfers go out through.
+    onCommit?.(async () => void (await requestSipOutboundRefresh(workspace_id)))
+    await recordSetupEvent(tx, workspace_id, 'number_connected', now)
+    await applyCountryDefaults(tx, workspace_id)
+    const switchedOff = await switchOffLoopingTransfers(tx, workspace_id, [input.e164])
+    const data: SipTrunkSecretData = {
+      ...(await sipTrunkStatus(tx, workspace_id)),
+      password: created ? credentials.password : null,
+    }
+    return { rows: { phone_numbers: rows, ...(switchedOff.length ? { assistants: switchedOff } : {}) }, data }
+  },
+
+  'sipTrunk.get': async ({ tx, actor }) => {
+    if (!actor.workspaceId) throw Reject.t('server.api.noWorkspace')
+    return { rows: {}, data: await sipTrunkStatus(tx, actor.workspaceId, process.env, { check: true }) }
+  },
+
+  // How calls are put through from a number of the phone system: through it, with these settings (sip-trunk.ts).
+  'sipTrunk.setOutbound': async ({ tx, actor, now, onCommit }, input) => {
+    if (!actor.workspaceId) throw Reject.t('server.api.noWorkspace')
+    const workspaceId = actor.workspaceId
+    if (!allowSipOutboundChange(workspaceId)) throw Reject.t('server.api.sipOutboundTooOften')
+    await lockWorkspaceCarrier(tx, workspaceId)
+    await setSipOutbound(tx, workspaceId, input.outbound, actor.actorId, now)
+    onCommit?.(async () => void (await requestSipOutboundRefresh(workspaceId)))
+    return { rows: {}, data: await sipTrunkStatus(tx, workspaceId) }
+  },
+
+  // Rings one phone through the business's phone system, to see that calls can be put through (sip-trunk.ts).
+  // The same rules as a transfer from such a number: the route's countries, never one of the workspace's own numbers.
+  // Read-only for the action runner (it writes no rows), so it holds no transaction and no lock while the phone
+  // rings; one at a time per workspace, so a retry of the request never rings twice.
+  'sipTrunk.testCall': async ({ tx, actor }, input) => {
+    if (!actor.workspaceId) throw Reject.t('server.api.noWorkspace')
+    const workspaceId = actor.workspaceId
+    const numbers = await sipNumbersOf(tx, workspaceId)
+    const from = numbers[0]
+    if (!from) throw Reject.t('server.api.sipTestNotSetUp')
+    const refusal = await outboundRefusal(tx, workspaceId, input.to, 'transfer', { strict: true, route: 'sip' })
+    if (refusal) throw new Reject(refusal)
+    if (numbers.includes(input.to)) throw Reject.t('server.api.sipTestOwnNumber')
+    return { rows: {}, data: await runSipTestCall(workspaceId, from, input.to) }
+  },
+
+  // The old password stops working when LiveKit has the new trunk, right after this commits.
+  'sipTrunk.newPassword': async ({ tx, actor, now, onCommit }) => {
+    if (!actor.workspaceId) throw Reject.t('server.api.noWorkspace')
+    await lockWorkspaceCarrier(tx, actor.workspaceId)
+    const credentials = await replaceSipPassword(tx, actor.workspaceId, actor.actorId, now)
+    onCommit?.(async () => void (await requestInboundTrunkSync()))
+    const data: SipTrunkSecretData = {
+      ...(await sipTrunkStatus(tx, actor.workspaceId)),
+      password: credentials.password,
+    }
+    return { rows: {}, data }
+  },
+
   // Detaches the number from the workspace; a number Linedesk bought also goes back to the carrier, an
   // attached one is taken off Linedesk's routing there (its other settings at the carrier stay).
   // The carrier is asked last, right before the commit: if it refuses, nothing changes here.
@@ -2162,7 +2419,8 @@ const handlers: Record<string, Handler> = {
     const owned = number.provider_ref ? { e164: number.e164, providerRef: number.provider_ref } : null
     let releasedAtCarrier = false
     let unroutedAtCarrier = false
-    if (number.provider !== 'dev') {
+    // A number of the business's own phone system is in no carrier account: nothing to release or un-route.
+    if (number.provider !== 'dev' && number.carrier_account !== 'sip') {
       const provider = telephony ?? (await releaseCarrier(tx, number))
       if (number.purchased) {
         // A bought number goes back to the carrier: only at the carrier that has it.
@@ -2189,9 +2447,13 @@ const handlers: Record<string, Handler> = {
         trigger: 'phoneNumber.release',
         impersonatedBy: impersonatorOf(actor),
       })
-    if (number.carrier_account !== 'workspace') onCommit?.(() => syncInstallDestinations())
+    if (number.carrier_account === 'install') onCommit?.(() => syncInstallDestinations())
     // And LiveKit's inbound trunk stops taking calls to it (inbound-trunk.ts).
     onCommit?.(async () => void (await requestInboundTrunkSync()))
+    if (number.carrier_account === 'sip') {
+      const workspaceId = actor.workspaceId
+      onCommit?.(async () => void (await requestSipOutboundRefresh(workspaceId)))
+    }
     return { rows: {}, deleted: { phone_numbers: [number.id] }, data: { releasedAtCarrier, unroutedAtCarrier } }
   },
 }
@@ -2210,8 +2472,15 @@ export function runHandler(ctx: HandlerCtx, def: ActionDef, input: unknown) {
   return VERSIONED_ACTIONS.has(def.name) ? withVersion(ctx, input as { assistantId?: string }, run) : run()
 }
 
-/** The first of the carrier's candidates that no workspace has set up yet. */
-async function firstFreeNumber(tx: Tx, candidates: { e164: string }[]): Promise<string | undefined> {
+/**
+ * The first of the carrier's candidates that no workspace has set up yet. With `notIn`, also one that carrier's
+ * account does not hold yet (a purchase by someone who may not attach one, attachRefused).
+ */
+async function firstFreeNumber(
+  tx: Tx,
+  notIn: TelephonyProvider | null,
+  candidates: { e164: string }[],
+): Promise<string | undefined> {
   if (!candidates.length) return undefined
   const taken = await tx
     .select({ e164: phone_numbers.e164 })
@@ -2223,5 +2492,9 @@ async function firstFreeNumber(tx: Tx, candidates: { e164: string }[]): Promise<
       ),
     )
   const used = new Set(taken.map(t => t.e164))
-  return candidates.find(c => !used.has(c.e164))?.e164
+  for (const { e164 } of candidates) {
+    if (used.has(e164)) continue
+    if (!notIn || !(await atCarrier(() => notIn.findNumber(e164)))) return e164
+  }
+  return undefined
 }

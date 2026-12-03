@@ -26,6 +26,7 @@ export const providerGroupIds = [
   'recording',
   'business',
   'domains',
+  'mobile',
   'billing',
 ] as const
 export type ProviderGroupId = (typeof providerGroupIds)[number]
@@ -47,7 +48,7 @@ export type ProviderGroupSpec = {
 /** The OAuth apps that connect calendars: Google's and Microsoft's also serve sign-in; Calendly's and Cal.com's only calendars. */
 export const CALENDAR_APPS: readonly ProviderName[] = ['google', 'microsoft', 'calendly', 'calcom']
 /** The apps people sign in with (the rest of the sign-in category connects calendars only). */
-export const SIGN_IN_APPS: readonly ProviderName[] = ['google', 'microsoft', 'github', 'oidc']
+export const SIGN_IN_APPS: readonly ProviderName[] = ['google', 'apple', 'microsoft', 'github', 'oidc']
 /** The three stages that answer calls when no realtime model does. */
 export const STAGE_CATEGORIES = ['stt', 'llm', 'tts'] as const satisfies readonly ProviderCategory[]
 
@@ -123,6 +124,13 @@ export const providerGroups: readonly ProviderGroupSpec[] = [
     needed: false,
     categories: ['domains'],
     whyKey: msg('admin.provider.group.domains.why'),
+  },
+  {
+    id: 'mobile',
+    labelKey: msg('admin.provider.group.mobile.label'),
+    needed: false,
+    categories: ['mobile'],
+    whyKey: msg('admin.provider.group.mobile.why'),
   },
   {
     id: 'billing',
@@ -535,6 +543,8 @@ export function statusGroups(input: StatusInput, words: Words = english): Status
         const used = inUse('domains')
         return used ? fromLine(used) : empty('off')
       }
+      case 'mobile':
+        return several(configured(providersIn('mobile')))
       case 'billing': {
         const used = inUse('billing')
         return used ? fromLine(used) : empty('off')

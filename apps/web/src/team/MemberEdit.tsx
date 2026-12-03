@@ -5,11 +5,11 @@
 // them last. The API checks who may edit whom (apps/api/src/team-member-edit.ts).
 import type { MemberEditData } from '@linedesk/actions'
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
-import { Field, Section, TextInput } from '../settings/fields.tsx'
+import { Section, TextInput } from '../settings/fields.tsx'
 import { type NotificationChange, NotificationSwitches, WhoHearsLine, withChange } from '../settings/Notifications.tsx'
 import { AvatarField } from '../settings/account/AvatarField.tsx'
 import { useWriteAction } from '../settings/settings-api.ts'
-import { Dialog } from '../ui/form.tsx'
+import { Dialog, FormField } from '../ui/form.tsx'
 import { Avatar, Button } from '../ui/kit.tsx'
 import { Loading, SkeletonFields } from '../ui/LoadStates.tsx'
 import { refreshTeam, teamApi } from './team-api.ts'
@@ -138,14 +138,14 @@ function MemberEditForm({
               }}
             />
             <form className="team-edit-name" onSubmit={e => void saveName(e)}>
-              <Field
+              <FormField
                 id="team-edit-name"
                 label={t('account.profile.name')}
-                tip={nameHelp}
+                help={nameHelp}
                 error={trimmed ? problem : t('team.edit.enterName')}
               >
                 <TextInput id="team-edit-name" value={name} onChange={setName} invalid={!trimmed} />
-              </Field>
+              </FormField>
               <Button
                 type="submit"
                 size="sm"
@@ -160,18 +160,18 @@ function MemberEditForm({
           </>
         ) : (
           <>
-            <Field label={t('account.picture.label')}>
+            <FormField label={t('account.picture.label')}>
               <Avatar name={member.name || member.email} src={member.avatarUrl ?? null} size={56} />
-            </Field>
-            <Field label={t('account.profile.name')}>
+            </FormField>
+            <FormField label={t('account.profile.name')}>
               <span className="ac-value">{member.name}</span>
-            </Field>
+            </FormField>
             <p className="help">{t('team.edit.otherWorkspace')}</p>
           </>
         )}
-        <Field label={t('account.profile.email')} tip={t('team.edit.emailTip')}>
+        <FormField label={t('account.profile.email')} help={t('team.edit.emailTip')}>
           <span className="ac-value">{member.email}</span>
-        </Field>
+        </FormField>
       </Section>
       <Section
         id="team-edit-notify"
@@ -181,7 +181,6 @@ function MemberEditForm({
         <NotificationSwitches
           them
           settings={data.notifications}
-          canAssign={data.canAssign}
           pushOn={data.notifications.push.devices.length > 0}
           pushSummaryOffOnly
           onChange={change => void changeNotifications(change)}

@@ -10,9 +10,8 @@ import { checkAuthenticator } from '../../authenticator-api.ts'
 import { brandName } from '../../brand.ts'
 import { signInAgain } from '../../localData.ts'
 import { AuthError } from '../../ui/AuthError.tsx'
-import { Input } from '../../ui/form.tsx'
+import { Input, FormField } from '../../ui/form.tsx'
 import { Button } from '../../ui/kit.tsx'
-import { Field } from '../fields.tsx'
 import { confirmWithPasskey } from './account-api.ts'
 import { authenticatorErrorText } from './authenticator.tsx'
 
@@ -100,7 +99,7 @@ export function StepUpFields({ stepUp, texts, id }: { stepUp: KeyStepUp; texts: 
       </p>
       {!passkeySupported() && <AuthError message={t('admin.stepUp.httpsNeeded', { brand: brandName() })} />}
       {confirm.authenticator && (
-        <Field id={id} label={t('account.authenticator.code')}>
+        <FormField id={id} label={t('account.authenticator.code')}>
           <Input
             id={id}
             placeholder={t('account.authenticator.codePlaceholder')}
@@ -111,7 +110,7 @@ export function StepUpFields({ stepUp, texts, id }: { stepUp: KeyStepUp; texts: 
             maxLength={7}
             disabled={saving}
           />
-        </Field>
+        </FormField>
       )}
     </>
   )

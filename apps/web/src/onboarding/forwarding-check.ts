@@ -8,9 +8,17 @@ import { i18n } from '../i18n/index.tsx'
 
 /**
  * `fixes`: what the owner can switch to in one click when forwarding the missed calls doesn't work on their line:
- * forward every call (forward_all), or give out the Linedesk number itself (new).
+ * forward every call (forward_all), or give out the Linedesk number itself (new). `tone`: the Note it shows as
+ * (success only for a real check that worked; warning for a problem on the line; neutral while it rings, for a
+ * simulated result and when it could not be checked).
  */
-export type CheckResultText = { title: string; next: string | null; ok: boolean; fixes?: ('forward_all' | 'new')[] }
+export type CheckResultText = {
+  title: string
+  next: string | null
+  ok: boolean
+  tone: 'success' | 'warning' | 'neutral'
+  fixes?: ('forward_all' | 'new')[]
+}
 
 /**
  * `forwardsAll`: the number is set up to forward every call (forward_all), not only the ones nobody answers, so the
@@ -26,25 +34,32 @@ export function checkResultText(
   const calls = forwardsAll ? 'all' : 'missed'
   switch (check.status) {
     case 'dialing':
-      return { title: t('onboarding.forwardingCheck.dialing'), next: null, ok: false }
+      return { title: t('onboarding.forwardingCheck.dialing'), next: null, ok: false, tone: 'neutral' }
     case 'works':
       // Nothing was dialled (development carrier): never "verified", never the green of a real result.
       if (check.simulated)
-        return { title: t('onboarding.forwardingCheck.simulated', { calls, assistant }), next: null, ok: false }
+        return {
+          title: t('onboarding.forwardingCheck.simulated', { calls, assistant }),
+          next: null,
+          ok: false,
+          tone: 'neutral',
+        }
       return {
         title: check.ringSeconds
           ? t('onboarding.forwardingCheck.verifiedAfter', { calls, assistant, seconds: check.ringSeconds })
           : t('onboarding.forwardingCheck.verified', { calls, assistant }),
         next: null,
         ok: true,
+        tone: 'success',
       }
     case 'rang_through':
       return {
         title: t('onboarding.forwardingCheck.rangThrough'),
         next: forwardsAll
           ? t('onboarding.forwardingCheck.rangThroughNextAll')
-          : t('onboarding.forwardingCheck.rangThroughNext'),
+          : t('onboarding.forwardingCheck.rangThroughTry', { assistant }),
         ok: false,
+        tone: 'warning',
         fixes: forwardsAll ? undefined : ['forward_all', 'new'],
       }
     case 'answered':
@@ -52,9 +67,15 @@ export function checkResultText(
         title: t('onboarding.forwardingCheck.answered'),
         next: t('onboarding.forwardingCheck.answeredNext'),
         ok: false,
+        tone: 'warning',
       }
     case 'busy':
-      return { title: t('onboarding.forwardingCheck.busy'), next: t('onboarding.forwardingCheck.busyNext'), ok: false }
+      return {
+        title: t('onboarding.forwardingCheck.busy'),
+        next: t('onboarding.forwardingCheck.busyNext'),
+        ok: false,
+        tone: 'warning',
+      }
     case 'forwards_elsewhere':
       return {
         title: t('onboarding.forwardingCheck.forwardsElsewhere'),
@@ -62,18 +83,21 @@ export function checkResultText(
           ? t('onboarding.forwardingCheck.forwardsElsewhereNextDetail', { detail: check.detail })
           : t('onboarding.forwardingCheck.forwardsElsewhereNext'),
         ok: false,
+        tone: 'warning',
       }
     case 'no_assistant':
       return {
         title: t('onboarding.forwardingCheck.noAssistant', { assistant }),
         next: t('onboarding.forwardingCheck.noAssistantNext', { brand: brandName() }),
         ok: false,
+        tone: 'warning',
       }
     case 'unreachable':
       return {
         title: t('onboarding.forwardingCheck.unreachable'),
         next: t('onboarding.forwardingCheck.unreachableNext'),
         ok: false,
+        tone: 'warning',
       }
     default:
       return {
@@ -82,6 +106,7 @@ export function checkResultText(
           ? t('onboarding.forwardingCheck.notCheckedNextDetail', { detail: check.detail, assistant })
           : t('onboarding.forwardingCheck.notCheckedNext', { assistant }),
         ok: false,
+        tone: 'neutral',
       }
   }
 }
@@ -89,8 +114,11 @@ export function checkResultText(
 /** What the owner sees instead of "Check forwarding" when this server cannot run a check. */
 export const noCheckText = (assistant: string) => i18n().t('onboarding.forwardingCheck.noCheck', { assistant })
 
-/** The quiet marker next to a carrier lookup or a check result made up by the development carrier. */
+/** The quiet grey word next to a carrier lookup or a check result made up by the development carrier. */
 export const simulatedMark = () => i18n().t('onboarding.forwardingCheck.simulatedMark')
+
+/** The same after a simulated check that "worked": nothing was dialled. */
+export const simulatedNothingDialed = () => i18n().t('onboarding.forwardingCheck.simulatedNothingDialed')
 
 const lineTypeText: Record<LineLookupData['lineType'], MessageKey | null> = {
   mobile: msg('onboarding.forwardingCheck.lineType.mobile'),

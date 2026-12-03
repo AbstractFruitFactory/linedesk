@@ -37,6 +37,7 @@ import {
   webhook_deliveries,
 } from '@linedesk/db'
 import type { TelephonyProvider } from '@linedesk/telephony'
+import { removeSipTrunks } from './sip-trunk.ts'
 import { and, eq, getTableName, inArray, is, isNotNull, isNull, notInArray, sql } from 'drizzle-orm'
 import { alias, getTableConfig, PgTable } from 'drizzle-orm/pg-core'
 import { AUDITED_ACTIONS, insertAuthEvent } from './audit.ts'
@@ -121,7 +122,7 @@ async function carriersFor(tx: Tx, workspaceId: string, numbers: PhoneNumberRow[
       return null
     }
   }
-  const atCarrier = numbers.filter(n => n.provider !== 'dev')
+  const atCarrier = numbers.filter(n => n.provider !== 'dev' && n.carrier_account !== 'sip')
   return {
     install: atCarrier.some(n => n.carrier_account === 'install') ? await resolve(() => telephonyProvider(tx)) : null,
     workspace: atCarrier.some(n => n.carrier_account === 'workspace')
@@ -135,7 +136,8 @@ const reason = (e: unknown) => (e instanceof Error ? e.message : String(e)).slic
 /** What happens to one number at its carrier: see the file comment. Never throws. */
 async function releaseAtCarrier(number: PhoneNumberRow, provider: TelephonyProvider | null): Promise<NumberResult> {
   const { e164 } = number
-  if (number.provider === 'dev') return { e164, carrier: 'none' }
+  // A number of the business's own phone system is in no carrier account (sip-trunk.ts); its LiveKit trunk goes with the next trunk sync.
+  if (number.provider === 'dev' || number.carrier_account === 'sip') return { e164, carrier: 'none' }
   const account = number.carrier_account === 'workspace' ? "the workspace's own carrier account" : 'the carrier account'
   if (!provider) return { e164, carrier: 'left', note: `${account} is not set up: release or re-route it there` }
   if (provider.name !== number.provider)
@@ -314,6 +316,10 @@ export async function deleteWorkspace(
       await releaseAtCarrier(number, number.carrier_account === 'workspace' ? carriers.workspace : carriers.install),
     )
   // The LiveKit trunk transfers dialled out through, for the workspace's own carrier account.
+  // And the trunks of its own phone system, in and out, which carry passwords (sip-trunk.ts).
+  await removeSipTrunks(workspaceId).catch(e =>
+    console.warn(`phone system trunks of deleted workspace ${workspaceId} not removed: ${reason(e)}`),
+  )
   await removeTransferTrunks(workspaceId).catch(e =>
     console.warn(`transfer trunks of deleted workspace ${workspaceId} not removed: ${reason(e)}`),
   )

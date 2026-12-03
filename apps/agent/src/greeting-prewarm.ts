@@ -7,16 +7,11 @@
 import { fillTemplate, mainLanguageOf, spokenLines, templateNames } from '@linedesk/actions'
 import type { Assistant } from '@linedesk/db/types'
 import type { ApiClient } from './api-client.ts'
-import {
-  type BusinessHours,
-  callWantsRecording,
-  inMainLanguage,
-  withRecordingNotice,
-  withWorkspaceLanguage,
-} from './call-session.ts'
+import { type BusinessHours, inMainLanguage, withWorkspaceLanguage } from './call-session.ts'
 import { type CallConfig, configForAssistant, isRealtime, pipelineOfAssistant } from './config.ts'
 import { createGreetingCache, greetingKey, synthesize } from './greeting-cache.ts'
-import { createTts, greetingVoice, spokeWithBackup, talkingSpeedOf } from './pipeline.ts'
+import { createTts, greetingVoice, spokeWithBackup, talkingSpeedOf, ttsFor, ttsModelOf } from './pipeline.ts'
+import { ensurePaces } from './voice-pace.ts'
 import { forHours } from './prompt.ts'
 
 /**
@@ -32,8 +27,6 @@ export const GREETING_PREWARM_MS = 60_000
 export type GreetingEntry = {
   assistant: Assistant
   workspaceLanguage?: string | null
-  recordingNotice?: string | null
-  keepRecording?: boolean
   businessHours?: BusinessHours | null
 }
 
@@ -49,20 +42,14 @@ export const storedGreetingText = (opening: string) =>
   templateNames(opening).length ? fillTemplate(opening, null) : opening
 
 /**
- * Every assistant a call of this entry can open with, as startCall and announceRecording build it: in its main
- * language, open or closed (the outside-hours greeting, or the closure's while one runs), with and without the
- * recording notice (a call says it only when it is recorded). Duplicates are left to the key.
+ * Every assistant a call of this entry can open with, as startCall builds it: in its main language, open or closed
+ * (the outside-hours greeting, or the closure's while one runs). Duplicates are left to the key.
  */
 export function greetingVariants(entry: GreetingEntry): Assistant[] {
   const own = inMainLanguage(withWorkspaceLanguage(entry.assistant, entry.workspaceLanguage))
   if (!own) return []
   const closed: BusinessHours = entry.businessHours?.closure ? entry.businessHours : { openNow: false, summary: '' }
-  const greeted = [forHours(own, null), forHours(own, closed)].filter((a): a is Assistant => a !== null)
-  const recorded =
-    entry.recordingNotice && callWantsRecording({ assistant: own, keepRecording: entry.keepRecording })
-      ? greeted.map(a => withRecordingNotice(a, entry.recordingNotice)).filter((a): a is Assistant => a !== null)
-      : []
-  return [...greeted, ...recorded]
+  return [forHours(own, null), forHours(own, closed)].filter((a): a is Assistant => a !== null)
 }
 
 /** The greetings of `entries` on this install's voices: text, store key, and the assistant to make it with. */
@@ -97,6 +84,16 @@ export async function prewarmGreetings(
     const body = (await api.greetings()) as { greetings?: GreetingEntry[] } | null
     const entries = body?.greetings ?? []
     if (!entries.length) return
+    // Every assistant's voice pace (voice-pace.ts), so its calls and greetings speak at the uniform pace at once.
+    const paceConfig = await loadConfig()
+    for (const entry of entries) {
+      const config = paceConfig
+      if (isRealtime(config) || config.tts.provider !== 'elevenlabs') continue
+      const language = mainLanguageOf(entry.assistant.languages)
+      const tts = ttsFor(config.tts, entry.assistant.voice, language)
+      if (tts.provider === 'elevenlabs')
+        await ensurePaces({ apiKey: tts.apiKey, voiceId: tts.voiceId, model: ttsModelOf(tts), language })
+    }
     const missing = []
     for (const greeting of greetingsToMake(entries, await loadConfig()))
       if (!cache.has(greeting.key)) missing.push(greeting)

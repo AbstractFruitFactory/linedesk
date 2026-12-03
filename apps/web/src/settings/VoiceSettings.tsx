@@ -26,11 +26,11 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchQuery, refreshQuery, useQuery } from '../cachedQuery.ts'
 import { workspaceHeaders } from '../tabWorkspace.ts'
 import { Checkbox, Select } from '../ui/controls.tsx'
-import { FormMessage } from '../ui/form.tsx'
+import { FormMessage, FormField } from '../ui/form.tsx'
 import { HelpTip } from '../ui/HelpTip.tsx'
-import { Button, cx, Icon } from '../ui/kit.tsx'
+import { Badge, Button, cx, Icon } from '../ui/kit.tsx'
 import { Loading, Skeleton, SkeletonList } from '../ui/LoadStates.tsx'
-import { Field, Section, TextInput } from './fields.tsx'
+import { Section, TextInput } from './fields.tsx'
 import { MissingProviderNote } from './MissingProviderNote.tsx'
 import { readAction, useWriteAction } from './settings-api.ts'
 import {
@@ -62,6 +62,7 @@ import {
   voiceKey,
   voiceWords,
 } from './voiceModel.ts'
+import { FoldOut } from '../ui/FoldOut.tsx'
 
 const VOICE_OPTIONS = 'voice.options'
 const VOICE_CATALOG = 'voice.catalog'
@@ -250,12 +251,11 @@ function PlayButton({ voice, preview, label, playKey, unavailable }: PlayProps) 
 
 type RowProps = {
   /**
-   * null: the install's default voice, named by its own voice name ("Jessica (default)"); `defaultSample` is the
-   * voice it stands for, `defaultNote` the line under it.
+   * null: the install's default voice, named by its own voice name with the Default badge; `defaultSample` is the
+   * voice it stands for.
    */
   voice: PickerVoice | null
   defaultSample?: { provider: string; id: string; name: string | null } | null
-  defaultNote?: string
   checked: boolean
   onPick: () => void
   disabled: boolean
@@ -263,21 +263,27 @@ type RowProps = {
   facts?: string
 }
 
-function VoiceRow({ voice, defaultSample, defaultNote, checked, onPick, disabled, preview, facts }: RowProps) {
+function VoiceRow({ voice, defaultSample, checked, onPick, disabled, preview, facts }: RowProps) {
   const t = useT()
   const locale = useLocale()
-  const defaultName = defaultSample?.name
-    ? t('settings.voice.defaultNamed', { name: defaultSample.name })
-    : t('settings.voice.default')
+  // The server's default voice: its name and the one Default badge (as on call quality and calendars), no line.
+  const defaultName = defaultSample?.name || t('settings.voice.default')
   const shown = voice ? voiceWords(voice, locale) : null
-  const description = shown ? shown.description : (defaultNote ?? null)
+  const description = shown ? shown.description : null
   return (
     <div className={cx('vp-row', checked && 'on')}>
       <label className="vp-pick">
         <input type="radio" name="voice" className="vp-radio" checked={checked} disabled={disabled} onChange={onPick} />
         <span className="vp-dot" aria-hidden="true" />
         <span className="vp-text">
-          <span className="vp-name">{shown ? shown.name : defaultName}</span>
+          {voice ? (
+            <span className="vp-name">{shown?.name}</span>
+          ) : (
+            <span className="vp-title">
+              <span className="vp-name">{defaultName}</span>
+              <Badge>{t('settings.voice.quality.defaultBadge')}</Badge>
+            </span>
+          )}
           {description && (
             <span className="vp-desc" title={description.length > 60 ? description : undefined}>
               {description}
@@ -371,7 +377,7 @@ export function MoreVoices({
         error={error}
         onRetry={onRetry}
         skeleton={
-          <div className="vp-more-body">
+          <div className="vp-voices">
             <Skeleton shape="field" width="100%" />
             <SkeletonList rows={4} lead={16} />
           </div>
@@ -382,7 +388,7 @@ export function MoreVoices({
   // No voice to show because a provider's list could not be read: one problem with Try again, not "No voices yet".
   if (!voices.length && failed.length)
     return (
-      <div className="vp-more-body">
+      <div className="vp-voices">
         <CatalogProblem failed={failed} onRetry={onRetry} />
         <ProviderHints providers={catalog.providers} />
       </div>
@@ -422,7 +428,7 @@ export function MoreVoices({
     },
   ]
   return (
-    <div className="vp-more-body">
+    <div className="vp-voices">
       <div className="vp-tools">
         <span className="vp-search">
           <Icon name="search" size={14} />
@@ -621,23 +627,22 @@ function CloneVoice({
     }
   }
   return (
-    <details className="vc-clone">
-      <summary>{t('settings.voice.clone.title')}</summary>
-      <Field id="vc-clone-name" label={t('settings.voice.clone.name')}>
+    <FoldOut className="vc-clone" summary={t('settings.voice.clone.title')}>
+      <FormField id="vc-clone-name" label={t('settings.voice.clone.name')}>
         <TextInput
           id="vc-clone-name"
           value={name}
           onChange={setName}
           placeholder={t('settings.voice.clone.namePlaceholder')}
         />
-      </Field>
-      <Field
+      </FormField>
+      <FormField
         id="vc-clone-file"
         label={t('settings.voice.clone.recording')}
-        help={t('settings.voice.clone.recordingHelp')}
+        description={t('settings.voice.clone.recordingHelp')}
       >
         <input id="vc-clone-file" type="file" accept="audio/*" onChange={e => setFile(e.target.files?.[0] ?? null)} />
-      </Field>
+      </FormField>
       <Checkbox checked={consent} onChange={setConsent}>
         {CLONE_CONSENT_TEXT}
       </Checkbox>
@@ -654,7 +659,7 @@ function CloneVoice({
         </Button>
         <span className="help">{t('settings.voice.clone.notKept')}</span>
       </div>
-    </details>
+    </FoldOut>
   )
 }
 
@@ -864,7 +869,6 @@ export function VoiceSettings({
           {!forLanguage.length && (
             <VoiceRow
               voice={null}
-              defaultNote={t('settings.voice.defaultNote', { name: assistantName })}
               defaultSample={provider && options?.defaultVoice ? { provider, ...options.defaultVoice } : null}
               checked={current === ''}
               onPick={() => pick(null)}
@@ -912,11 +916,7 @@ export function VoiceSettings({
         </p>
       )}
       {failure && <FormMessage>{failure.message}</FormMessage>}
-      <details className="vp-more" onToggle={e => setMoreOpen(e.currentTarget.open)}>
-        <summary title={t('settings.voice.moreTip')}>
-          <Icon name="down" size={14} className="vp-chevron" />
-          {t('settings.voice.more')}
-        </summary>
+      <FoldOut onToggle={setMoreOpen} title={t('settings.voice.moreTip')} summary={t('settings.voice.more')}>
         {moreOpen && (
           <MoreVoices
             catalog={catalog}
@@ -932,7 +932,7 @@ export function VoiceSettings({
             preview={preview}
           />
         )}
-      </details>
+      </FoldOut>
       {options?.canClone && <CloneVoice assistantId={assistantId} toast={toast} disabled={!canEdit} />}
     </Section>
   )
@@ -984,8 +984,8 @@ export function VoiceLoading({ children }: { children: ReactNode }) {
           <>
             <div className="vp-group-label">{t('settings.voice.suggested')}</div>
             <VoiceRowsSkeleton rows={VOICE_SKELETON_ROWS} />
-            <div className="vp-more">
-              <span className="vp-more-sk">
+            <div className="k-fold">
+              <span className="k-fold-sk">
                 <Skeleton width={14} height={14} />
                 <Skeleton shape="text" width={76} />
               </span>
@@ -1064,7 +1064,6 @@ export function RealtimeVoiceSettings({
       <div className="vp-list" role="radiogroup" aria-labelledby="vp-suggested">
         <VoiceRow
           voice={null}
-          defaultNote={t('settings.voice.defaultNote', { name: assistantName })}
           defaultSample={defaultVoice}
           checked={current === ''}
           onPick={() => onPick('')}
@@ -1085,11 +1084,7 @@ export function RealtimeVoiceSettings({
         ))}
       </div>
       {failure && <FormMessage>{failure.message}</FormMessage>}
-      <details className="vp-more" onToggle={e => setMoreOpen(e.currentTarget.open)}>
-        <summary title={t('settings.voice.realtime.moreTip')}>
-          <Icon name="down" size={14} className="vp-chevron" />
-          {t('settings.voice.more')}
-        </summary>
+      <FoldOut onToggle={setMoreOpen} title={t('settings.voice.realtime.moreTip')} summary={t('settings.voice.more')}>
         {moreOpen && (
           <MoreVoices
             catalog={catalog}
@@ -1106,7 +1101,7 @@ export function RealtimeVoiceSettings({
             openOn=""
           />
         )}
-      </details>
+      </FoldOut>
       <p className="help">
         {t('settings.voice.quality.ultraVoices')}{' '}
         <T k="settings.assistant.realtimeVoice.body" values={{ link: adminLink('#admin/providers/answering') }} />

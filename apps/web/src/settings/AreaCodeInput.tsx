@@ -6,6 +6,7 @@
 import {
   type AreaCode,
   areaCodeLabel,
+  areaCodeShown,
   areaCodesIn,
   BUYABLE_AREA_CODES,
   buyableAreaCode,
@@ -13,6 +14,7 @@ import {
 } from '@linedesk/actions'
 import { useT } from '@linedesk/i18n/react'
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { i18n } from '../i18n/index.tsx'
 import { Input } from '../ui/form.tsx'
 import { useActiveOptionInView, useAnchoredList } from '../ui/floating.ts'
 import { cx, Icon } from '../ui/kit.tsx'
@@ -125,62 +127,78 @@ export function AreaCodeInput({ id, value, onChange, label, country, codes: list
   }
 
   return (
-    <div className={cx('k-select', 'cn-pick', open && 'open')} ref={root}>
-      <Input
-        id={id}
-        aria-label={label}
-        value={query}
-        placeholder={t('settings.areaCode.search')}
-        autoComplete="off"
-        role="combobox"
-        aria-expanded={open}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        aria-activedescendant={open && matches[active] ? `${listId}-${active}` : undefined}
-        onFocus={e => {
-          if (openOnFocus) show()
-          e.currentTarget.select()
-        }}
-        onClick={show}
-        onChange={e => {
-          const next = e.target.value
-          setQuery(next)
-          setActive(0)
-          setOpen(true)
-          const typed = typedAreaCode(next, codes)
-          if (typed !== value) onChange(typed)
-        }}
-        onKeyDown={onKey}
-        end={<Icon name="down" size={14} />}
-      />
-      {open && (
-        <div
-          ref={list}
-          id={listId}
-          popover="manual"
-          role="listbox"
-          aria-label={t('settings.areaCode.list')}
-          className="k-select-list cn-list k-float"
-        >
-          {matches.map((a, i) => (
-            <div
-              key={a.code}
-              id={`${listId}-${i}`}
-              role="option"
-              aria-selected={a.code === value}
-              className={cx('k-select-opt', i === active && 'active')}
-              onMouseEnter={() => pointAt(i)}
-              // Keeps the focus in the field, so the list does not close before the click.
-              onMouseDown={e => e.preventDefault()}
-              onClick={() => pick(a.code)}
-            >
-              <span className="k-select-opt-t">{areaCodeLabel(a)}</span>
-              {a.code === value && <Icon name="check" size={14} />}
-            </div>
-          ))}
-          {!matches.length && <div className="cn-empty">{t('settings.areaCode.noMatch')}</div>}
-        </div>
-      )}
-    </div>
+    <>
+      <div className={cx('k-select', 'cn-pick', open && 'open')} ref={root}>
+        <Input
+          id={id}
+          aria-label={label}
+          value={query}
+          placeholder={t('settings.areaCode.search')}
+          autoComplete="off"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={open && matches[active] ? `${listId}-${active}` : undefined}
+          onFocus={e => {
+            if (openOnFocus) show()
+            e.currentTarget.select()
+          }}
+          onClick={show}
+          onChange={e => {
+            const next = e.target.value
+            setQuery(next)
+            setActive(0)
+            setOpen(true)
+            const typed = typedAreaCode(next, codes)
+            if (typed !== value) onChange(typed)
+          }}
+          onKeyDown={onKey}
+          end={<Icon name="down" size={14} />}
+        />
+        {open && (
+          <div
+            ref={list}
+            id={listId}
+            popover="manual"
+            role="listbox"
+            aria-label={t('settings.areaCode.list')}
+            className="k-select-list cn-list k-float"
+          >
+            {matches.map((a, i) => (
+              <div
+                key={a.code}
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={a.code === value}
+                className={cx('k-select-opt', i === active && 'active')}
+                onMouseEnter={() => pointAt(i)}
+                // Keeps the focus in the field, so the list does not close before the click.
+                onMouseDown={e => e.preventDefault()}
+                onClick={() => pick(a.code)}
+              >
+                <span className="k-select-opt-t">{areaCodeLabel(a)}</span>
+                {a.code === value && <Icon name="check" size={14} />}
+              </div>
+            ))}
+            {!matches.length && <div className="cn-empty">{t('settings.areaCode.noMatch')}</div>}
+          </div>
+        )}
+      </div>
+      {listed && listed.length > 0 && <div className="help">{offeredOnlyText(listed)}</div>}
+    </>
   )
 }
+
+/**
+ * Under the field when the country's offer lists its own area codes (Germany: Heidelberg 06221): those are all a new
+ * number can be in for now, and no other kind of number (national, toll-free) can be bought, so the list is no real
+ * choice yet (LIN-818). Once national numbers are offered, this note names them too.
+ */
+export const offeredOnlyText = (codes: readonly AreaCode[]): string =>
+  i18n().t('settings.areaCode.offeredOnly', {
+    areas: i18n().format.list(
+      codes.map(a => (a.city ? `${a.city} (${areaCodeShown(a.code, a.country)})` : areaCodeShown(a.code, a.country))),
+      { type: 'conjunction' },
+    ),
+  })

@@ -79,15 +79,28 @@ export type AdminUser = {
    * none is recorded (absent from an older API).
    */
   terms?: { terms_version: string; privacy_version: string; source: string; accepted_at: string } | null
+  /** Where they came from at sign-up (LIN-910): the first landing's campaign words and referring site's host; null: none recorded. */
+  signup_utm_source?: string | null
+  signup_utm_medium?: string | null
+  signup_utm_campaign?: string | null
+  signup_referrer?: string | null
 }
 
+/** The channel a sign-up came from: its utm_source, else the referring site's host; null when none was recorded. */
+export const signupSource = (u: Pick<AdminUser, 'signup_utm_source' | 'signup_referrer'>): string | null =>
+  u.signup_utm_source || u.signup_referrer || null
+
 /**
- * Server admin › Users filter. `noWorkspace`: accounts without a membership (kept on a removal or delete, or older
+ * Server admin › Users filter. `admins`: the server admins (instance admins). `noWorkspace`: accounts without a membership (kept on a removal or delete, or older
  * self-signed-up ones), so the admin can decide about each; nothing is deleted on its own (A9).
  */
-export type UserFilter = 'all' | 'noWorkspace'
-export const filterUsers = (users: readonly AdminUser[], filter: UserFilter): AdminUser[] =>
-  filter === 'noWorkspace' ? users.filter(u => !u.workspaces.length) : [...users]
+export const USER_FILTERS = ['all', 'admins', 'noWorkspace'] as const
+export type UserFilter = (typeof USER_FILTERS)[number]
+export function filterUsers(users: readonly AdminUser[], filter: UserFilter): AdminUser[] {
+  if (filter === 'admins') return users.filter(u => u.instance_admin)
+  if (filter === 'noWorkspace') return users.filter(u => !u.workspaces.length)
+  return [...users]
+}
 
 export type WorkspaceMember = {
   member_id: string
@@ -395,18 +408,16 @@ export type AdminInputs = {
   'billing.moveWorkspace': { workspaceId: string; toBillingAccountId: string; reason: string; requestId: string }
   'billing.transferOwner': { billingAccountId: string; userId: string; reason: string }
   'billing.reviewHold': { billingAccountId: string; decision: 'approve' | 'deny'; reason: string }
-  'billingRules.set': { rules: Record<string, unknown>; reason: string }
-  'signup.setSelfServe': { on: boolean; reason: string }
+  // The Stripe Tax switch alone needs no reason (`{ rules: { automaticTax } }`); every other change of the rules does.
+  'billingRules.set': { rules: { automaticTax: boolean } } | { rules: Record<string, unknown>; reason: string }
+  'signup.setSelfServe': { on: boolean }
   'signup.setRules': { rules: Record<string, unknown>; reason: string }
   // Server admin › Partners (Partners.tsx, docs/white-label.md).
   'partner.adminList': Record<string, never>
   'partner.create': { name: string; ownerEmail: string }
   'partner.approve': { partnerId: string }
   'partner.suspend': { partnerId: string }
-  'partner.setClientLimit': { limit: number }
   'partner.adminMoveClient': { workspaceId: string; toPartnerId: string | null; confirmName: string; reason: string }
-  'partnerBrand.protectedNames': Record<string, never>
-  'partnerBrand.setProtectedNames': { names: string[] | null }
   'partnerBrand.reviews': Record<string, never>
   'partnerBrand.approve': { partnerId: string; revision: number; contentHash: string; reason: string }
   'partnerBrand.reset': { partnerId: string; reason: string }
@@ -474,9 +485,7 @@ const stepUpLabels: Partial<Record<keyof AdminInputs, MessageKey>> = {
   'partner.create': msg('admin.stepUp.what.partner'),
   'partner.approve': msg('admin.stepUp.what.partner'),
   'partner.suspend': msg('admin.stepUp.what.partner'),
-  'partner.setClientLimit': msg('admin.stepUp.what.partnerLimit'),
   'partner.adminMoveClient': msg('admin.stepUp.what.clientPartner'),
-  'partnerBrand.setProtectedNames': msg('admin.stepUp.what.protectedNames'),
   'partnerBrand.approve': msg('admin.stepUp.what.partnerBrand'),
   'partnerBrand.reset': msg('admin.stepUp.what.partnerBrand'),
   'partnerKeys.adminDisable': msg('admin.stepUp.what.partner'),
@@ -576,7 +585,7 @@ export type AuditEntry = {
   what: string
   method: string | null
   actor: { id: string | null; email: string | null; name: string | null }
-  impersonatedBy: { id: string; email: string | null } | null
+  impersonatedBy: { id: string; email: string | null; name: string | null } | null
   /** Done by an AI agent with the actor's setup link (agent setup): the setup key's id. */
   viaSetupKey?: string | null
   workspace: { id: string; name: string | null } | null
@@ -587,6 +596,8 @@ export type AuditEntry = {
   transferChanges?: { added: string[]; changed: string[]; removed: string[] }
   /** An assistant change of what its calls cost on Linedesk Cloud: voice model, language model, pipeline, before and after. */
   usageLevelChange?: { before: LevelFields; after: LevelFields }
+  /** A greeting that started (true) or stopped (false) saying the call may be recorded (LIN-819). */
+  recordingNoticeChange?: { greeting?: boolean; greeting_outside?: boolean }
   /** An assistant change of its call email instruction: the members and outside addresses it added and removed. */
   emailRoutingChanges?: { added: string[]; removed: string[] }
   /** apiKey.revoke: the revoked key's name. */

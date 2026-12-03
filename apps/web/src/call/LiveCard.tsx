@@ -1,9 +1,10 @@
+import { TAKE_OVER_EVENT } from '@linedesk/actions'
 import type { Call, TranscriptSegment } from '@linedesk/db/types'
+import { useT } from '@linedesk/i18n/react'
 import { useEffect } from 'react'
+import { i18n } from '../i18n/index.tsx'
 import { Button, Note } from '../ui/kit.tsx'
 import { type LiveSession, liveSession, useLiveSession } from './liveSession.ts'
-import { useT } from '@linedesk/i18n/react'
-import { i18n } from '../i18n/index.tsx'
 
 /** L listens or stops listening, ⇧T takes the call over: the open live call registers them while shown. */
 let keysMounted: ((key: string) => boolean) | null = null
@@ -64,8 +65,14 @@ export function LiveCard({
   const mine = session.callId === call.id
   const phase = mine ? session.phase : 'idle'
   const lastEvent = segments.findLast(s => s.tool_event)?.tool_event
-  // "<name> took the call over" (written by the assistant when it hands over).
-  const takenBy = segments.findLast(s => s.speaker === 'system' && s.text.endsWith('took the call over'))?.text ?? null
+  // "<name> took the call over" (written by the assistant when it hands over, in the team's language; tagged since
+  // TAKE_OVER_EVENT, untagged and in English before).
+  const takenBy =
+    segments.findLast(
+      s =>
+        s.speaker === 'system' &&
+        (s.tool_event?.tool === TAKE_OVER_EVENT || (!s.tool_event && s.text.endsWith('took the call over'))),
+    )?.text ?? null
   const busy = phase === 'joining' || phase === 'handingOff'
   return (
     <section className="lvc" aria-live="polite">
@@ -106,7 +113,10 @@ export function LiveCard({
                 shortcut={['L']}
                 disabled={busy}
                 aria-pressed={phase === 'listening'}
-                title={t('common.withKey', { label: phase === 'listening' ? t('call.live.stopListening') : t('call.live.listenTitle'), key: 'L' })}
+                title={t('common.withKey', {
+                  label: phase === 'listening' ? t('call.live.stopListening') : t('call.live.listenTitle'),
+                  key: 'L',
+                })}
                 onClick={() => void (phase === 'listening' ? liveSession.leave() : liveSession.listen(call.id))}
               >
                 {phase === 'listening' ? t('call.live.stopListening') : t('call.live.listen')}

@@ -5,7 +5,8 @@
 // it opens dialogs in place. Call audio is read-only: LiveKit and its SIP bridge are set in .env on the server.
 // Status stays quiet: a working provider shows only its mark (the words are its tooltip), words only for a state that
 // needs attention, and a group's heading shows a status only while the group has a problem (groupAttention).
-// Help on demand: why the group is there sits behind the (?) next to its heading; only a problem is a visible line.
+// The heading reads like the Features area labels (small capitals), its status in normal case next to it (LIN-833).
+// Help on demand: why the group is there sits behind the (?) at the end of the heading; only a problem is a visible line.
 import {
   callAudioGuide,
   callAudioStep,
@@ -24,6 +25,8 @@ import {
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
+import { i18n } from '../i18n/index.tsx'
+import { LineGroup } from '../ui/FeatureLine.tsx'
 import { HelpTip } from '../ui/form.tsx'
 import { Button, cx } from '../ui/kit.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
@@ -38,13 +41,13 @@ import {
   defaultAnsweringWay,
   keepShown,
   listsOfGroup,
+  pinnedOfList,
   visibleProviders,
   wayAfterKey,
   wayOfCategory,
-  pinnedOfList,
 } from './providerList.ts'
 import { groupAttention, groupHelp, groupNote, groupProblem, rowStatus } from './providerStatus.ts'
-import { i18n } from '../i18n/index.tsx'
+import { FoldOut } from '../ui/FoldOut.tsx'
 
 /** "Works", "Failing: Key rejected", "Partly works: voice missing", in red only when it fails. */
 export function StatusWords({ status }: { status: { state: StatusState; detail: string | null } }) {
@@ -131,13 +134,14 @@ type Props = {
 }
 
 export function ProviderGroup({ group, data, lines, health, onOpen, onOneKey, embedded, folds }: Props) {
-  const t = useT()
+  const _t = useT()
   // Answering shows one of its two ways at a time (tabs); the other groups all their lists.
   const [pickedWay, setPickedWay] = useState<VoicePipeline | null>(null)
   const answering = group.id === 'answering'
   const way = pickedWay ?? defaultAnsweringWay(group, data)
   const lists = listsOfGroup(group.id).filter(l => !answering || wayOfCategory(l.category) === way)
-  const note = groupNote(group)
+  // Call audio's rows (LiveKit, SIP) say what is wrong themselves: no second line above them.
+  const note = group.id === 'call-audio' ? null : groupNote(group)
   const help = groupHelp(group, embedded)
   const detail = groupProblem(group)?.detail
   // Only a problem is said here; a group that works shows its marks on the providers in use.
@@ -150,11 +154,9 @@ export function ProviderGroup({ group, data, lines, health, onOpen, onOneKey, em
   return (
     <section id={groupAnchor(group.id)} className="adm-provcat" aria-label={group.label}>
       {!embedded && (
-        <h2>
+        <LineGroup as="h2" after={status} help={help || undefined}>
           {group.label}
-          {help && <HelpTip text={help} />}
-          {status}
-        </h2>
+        </LineGroup>
       )}
       {embedded && status && <p className="adm-group-status">{status}</p>}
       {note && (
@@ -351,8 +353,7 @@ function CallAudio({ group, health }: { group: GroupStatus; health: AdminHealth 
 function CallAudioGuide({ open }: { open: boolean }) {
   const t = useT()
   return (
-    <details className="adm-guide" open={open}>
-      <summary>{t('admin.providers.callAudio.howTo')}</summary>
+    <FoldOut className="adm-guide" defaultOpen={open} summary={t('admin.providers.callAudio.howTo')}>
       <ol className="adm-guide-steps">
         {callAudioGuide.stepKeys
           .map(key => callAudioStep(key, i18n()))
@@ -367,6 +368,6 @@ function CallAudioGuide({ open }: { open: boolean }) {
         {' · '}
         {t(callAudioGuide.costKey)}
       </p>
-    </details>
+    </FoldOut>
   )
 }

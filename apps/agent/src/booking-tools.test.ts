@@ -527,7 +527,9 @@ test('one calendar: not listed in the prompt, and the tools use it when the mode
 
 test('the booking rules: one short way to book, and the two costly mistakes kept in the prompt', () => {
   const prompt = buildInstructions(null, null, booking)
-  expect(prompt).toContain('To book: use find_slots at once for the days the caller wants (no day named: from today) and offer two or three of its times, never more.')
+  expect(prompt).toContain(
+    'To book: use find_slots at once for the days the caller wants (no day named: from today) and offer two or three of its times, never more.',
+  )
   expect(prompt).toContain(
     'Only offer times find_slots returned, and book only a time the caller said yes to in their own words',
   )
@@ -539,7 +541,13 @@ test('the booking rules: one short way to book, and the two costly mistakes kept
 test('the address booked is the one the caller confirmed in the address step, never one the model wrote (LIN-486)', async () => {
   const call = session()
   const log = new CallLog(call)
-  const api = offering(() => ({ bookingId: 'bk_1', start: '2026-11-17T17:00:00.000Z', end: '', label: 'Tuesday', calendarName: 'Mike' }))
+  const api = offering(() => ({
+    bookingId: 'bk_1',
+    start: '2026-11-17T17:00:00.000Z',
+    end: '',
+    label: 'Tuesday',
+    calendarName: 'Mike',
+  }))
   const tools = bookingTools(api, call, log)
   await tools.findSlots(search)
   const visit = { ...search, start: 's1', caller_name: 'Pat Lee', reason: 'Dripping faucet' }
@@ -555,7 +563,13 @@ test('a confirmed address goes with the booking also when the model leaves it ou
   const call = session()
   const log = new CallLog(call)
   log.confirmedAddress = '88 Northeast Fremont Street, Portland, OR'
-  const api = offering(() => ({ bookingId: 'bk_1', start: '2026-11-17T17:00:00.000Z', end: '', label: 'Tuesday', calendarName: 'Mike' }))
+  const api = offering(() => ({
+    bookingId: 'bk_1',
+    start: '2026-11-17T17:00:00.000Z',
+    end: '',
+    label: 'Tuesday',
+    calendarName: 'Mike',
+  }))
   const tools = bookingTools(api, call, log)
   await tools.findSlots(search)
   await tools.book({ ...search, start: 's1', caller_name: 'Pat Lee', reason: 'Gas smell', address: null })

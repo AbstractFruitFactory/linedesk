@@ -22,8 +22,10 @@ test('controls take their height from the control tokens', () => {
   expect(styles).toMatch(/--control-h-sm: 28px; --control-h: 32px; --control-h-lg: 36px;/)
   expect(heightOf(styles, '.k-btn')).toBe('var(--control-h)')
   expect(heightOf(styles, '.k-btn-sm')).toBe('var(--control-h-sm)')
+  expect(heightOf(styles, '.k-btn-lg')).toBe('var(--control-h-lg)')
   expect(heightOf(styles, '.k-input')).toBe('var(--control-h)')
   expect(heightOf(styles, '.k-input-sm')).toBe('var(--control-h-sm)')
+  expect(heightOf(styles, '.k-input-lg')).toBe('var(--control-h-lg)')
   expect(heightOf(controls, '.k-select-btn')).toBe('var(--control-h)')
   expect(heightOf(controls, '.k-select-sm .k-select-btn')).toBe('var(--control-h-sm)')
 })
@@ -49,4 +51,16 @@ test('the More voices filter row is one height: the search is small like its sel
   expect(tools).toMatch(/id="vp-search"\s+size="sm"/)
   expect(tools).toMatch(/<Select[^>]*?size="sm"/s)
   expect(tools).toMatch(/<Button\s+size="sm"/)
+})
+
+test('the sign-in cards and onboarding take lg from Button and Input, not from CSS that forces it on every control', () => {
+  const styles = read('styles.css') + read('app.css')
+  for (const forced of [
+    '.auth-card .k-btn {',
+    '.auth-card input {',
+    '.ob-foot .k-btn {',
+    '.ob2-row .k-input {',
+    '.ob2-row .k-btn {',
+  ])
+    expect(heightOf(styles, forced.slice(0, -2)), forced).toBeUndefined()
 })

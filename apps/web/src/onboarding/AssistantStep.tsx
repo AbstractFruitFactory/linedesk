@@ -2,28 +2,36 @@
 // model's own voices), then a test call in the browser, before anything about phones. Talking is encouraged, not required: Continue is always there.
 import { followLanguageDefault, localizedDefault, mainLanguageOf, otherLanguagesOf } from '@linedesk/actions'
 import type { Assistant } from '@linedesk/db/types'
-import { T, useT } from '@linedesk/i18n/react'
+import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { ASSISTANT_NAME_MAX, staleGreetingName } from '../settings/assistantDraft.ts'
-import { Field, TextArea, TextInput } from '../settings/fields.tsx'
+import { TextArea, TextInput } from '../settings/fields.tsx'
 import { useWriteAction } from '../settings/settings-api.ts'
 import { TestCallButton, useTestCall } from '../settings/TestCall.tsx'
 import { TestCallPanel } from '../settings/TestCallPanel.tsx'
 import { RealtimeVoiceSettings, useVoiceOptions, VoiceLoading, VoiceSettings } from '../settings/VoiceSettings.tsx'
 import { useAssistantOf, useRun } from '../store.tsx'
-import { appLink } from '../ui/AppLink.tsx'
+import { FormField } from '../ui/form.tsx'
 import { Button, Note } from '../ui/kit.tsx'
 import { useWorkspaceLanguage } from '../workspaceLocale.ts'
 import { useClientWord } from './clientWords.tsx'
-import { Foot, StepLoading } from './Frame.tsx'
+import { Foot, StepHead, StepLoading } from './Frame.tsx'
 import { type AssistantDraft, assistantChanges, greetingInLanguage, renameInGreeting } from './flow.ts'
+import { TestCallServerNote } from './InstanceSetup.tsx'
 import { useSetupKeys } from './setup-keys.ts'
 
 /**
  * `operator`: the member runs the server (a test call nobody answers says what to fix there). `assistantId`: the
  * assistant this step is about (step by step from its settings); else the workspace's default one.
  */
-type Props = { onBack: () => void; onNext: () => void; operator?: boolean; assistantId?: string }
+type Props = {
+  onBack: () => void
+  onNext: () => void
+  operator?: boolean
+  assistantId?: string
+  /** An instance admin on their own server: a test call the server can't connect says so as a warning (InstanceSetup.tsx). */
+  serverNote?: boolean
+}
 
 export function AssistantStep(p: Props) {
   const t = useT()
@@ -39,7 +47,13 @@ export function AssistantStep(p: Props) {
   )
 }
 
-function AssistantForm({ assistant, onBack, onNext, operator = false }: Props & { assistant: Assistant }) {
+function AssistantForm({
+  assistant,
+  onBack,
+  onNext,
+  operator = false,
+  serverNote = false,
+}: Props & { assistant: Assistant }) {
   const t = useT()
   const word = useClientWord()
   const run = useRun()
@@ -115,11 +129,11 @@ function AssistantForm({ assistant, onBack, onNext, operator = false }: Props & 
   return (
     <>
       <div className="ob-body">
-        <h1>{name ? t('onboarding.assistant.headingNamed', { name }) : t(word('onboarding.assistant.heading'))}</h1>
-        <p className="ob-lede">
-          {name ? t('onboarding.assistant.lede', { name }) : t('onboarding.assistant.ledeUnnamed')}
-        </p>
-        <Field id="ob-name" label={t('onboarding.assistant.nameLabel')} error={nameProblem}>
+        <StepHead
+          title={name ? t('onboarding.assistant.headingNamed', { name }) : t(word('onboarding.assistant.heading'))}
+          lede={name ? t('onboarding.assistant.lede', { name }) : t('onboarding.assistant.ledeUnnamed')}
+        />
+        <FormField id="ob-name" label={t('onboarding.assistant.nameLabel')} error={nameProblem}>
           <TextInput
             id="ob-name"
             value={draft.name}
@@ -127,11 +141,11 @@ function AssistantForm({ assistant, onBack, onNext, operator = false }: Props & 
             placeholder="Maya"
             invalid={!!nameProblem}
           />
-        </Field>
-        <Field
+        </FormField>
+        <FormField
           id="ob-greeting"
           label={t('onboarding.assistant.greetingLabel')}
-          tip={t('onboarding.assistant.greetingTip')}
+          help={t('onboarding.assistant.greetingTip')}
           error={greetingProblem}
         >
           <TextArea
@@ -152,7 +166,7 @@ function AssistantForm({ assistant, onBack, onNext, operator = false }: Props & 
               </Button>
             </span>
           )}
-        </Field>
+        </FormField>
         <VoiceLoading>
           {realtime ? (
             <RealtimeVoiceSettings
@@ -177,23 +191,23 @@ function AssistantForm({ assistant, onBack, onNext, operator = false }: Props & 
             />
           )}
         </VoiceLoading>
-        <div className="ob-talk">
-          {/* The same button and panel as Assistant settings; the click saves first. */}
-          {/* Secondary: Continue is the step's one primary button (design-principles.md). */}
-          <TestCallButton session={session} onStart={() => void talk()} />
-          {!quietHint && (
-            <span className="ob2-note">
-              {session.voiceFixable ? (
-                <T
-                  k="settings.testCall.voiceDownOperatorLink"
-                  values={{ name: session.name, link: appLink('#admin/providers/answering') }}
-                />
-              ) : (
-                (session.blockedReason ?? t('onboarding.assistant.talkHint'))
+        {/* The server can't connect it (an instance admin's own server): one warning with the way to fix it, no button
+            that can't be pressed (InstanceSetup.tsx); what the Voice section's warning says already is not repeated. */}
+        {serverNote && session.voiceFixable ? (
+          <TestCallServerNote blocked voiceNoted={voiceNoted} />
+        ) : (
+          <>
+            <div className="ob-talk">
+              {/* The same button and panel as Assistant settings; the click saves first. */}
+              {/* Secondary: Continue is the step's one primary button (design-principles.md). */}
+              <TestCallButton session={session} onStart={() => void talk()} />
+              {!quietHint && (
+                <span className="ob2-note">{session.blockedReason ?? t('onboarding.assistant.talkHint')}</span>
               )}
-            </span>
-          )}
-        </div>
+            </div>
+            {serverNote && <TestCallServerNote blocked={false} />}
+          </>
+        )}
         {/* No Open in inbox here: the inbox would end onboarding before the number is connected. */}
         <TestCallPanel session={session} onOpenCall={null} onStart={() => void talk()} />
         {message && <Note tone="danger">{message}</Note>}

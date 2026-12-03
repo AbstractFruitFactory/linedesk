@@ -303,7 +303,8 @@ function accentFor(v: PickerVoice, main: string): string | null {
 
 /**
  * Which of the assistant's languages the voice performs, for the muted line of its row, the main language first:
- * "Native German · English" ("Native" on the voice's own language). The main language when it can't perform it: how
+ * "Dutch · Native German" ("Native" on the voice's own language); a voice of the main language names only the others
+ * ("English"), or nothing. The main language when it can't perform it: how
  * it speaks it, "German with an American accent", or "German, non-native" when its accent can't be told. null when the
  * provider says nothing about the voice's languages (a cloned voice).
  */
@@ -326,7 +327,9 @@ export function languageLabel(v: PickerVoice, main: string, others: readonly str
       : t('settings.voice.language.nonNative', { language: languageName(main) })
   }
   const more = others.filter(code => code !== main && canPerform(v, code)).map(named)
-  return [first, ...more].join(' · ')
+  // A voice of the main language says nothing about it: "Native English" on every row is noise (settings audit).
+  const parts = own === main && canPerform(v, main) ? more : [first, ...more]
+  return parts.length ? parts.join(' · ') : null
 }
 
 /** "German", "German and English", "German, Dutch, and English", in the reader's language. */

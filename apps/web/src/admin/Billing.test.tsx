@@ -3,7 +3,7 @@
 import type { AdminBillDetail, SelfServeData } from '@linedesk/actions'
 import { SIGNUP_DEFAULTS } from '@linedesk/db/types'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { expect, test, vi } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 const data: Record<string, unknown> = {}
 const useQuery = vi.fn((key: string | null) => ({
@@ -11,9 +11,25 @@ const useQuery = vi.fn((key: string | null) => ({
   error: null,
   reload: async () => {},
 }))
-vi.mock('../cachedQuery.ts', async original => ({ ...(await original<object>()), useQuery }))
+vi.mock('../cachedQuery.ts', async original => ({
+  ...(await original<object>()),
+  useQuery,
+  setQueryData: () => {},
+  refreshQuery: async () => {},
+}))
+const admin = vi.hoisted(() => ({ calls: [] as unknown[], answers: {} as Record<string, unknown> }))
+vi.mock('./api.ts', async original => ({
+  ...(await original<object>()),
+  runAdmin: async (name: string, input: unknown) => {
+    admin.calls.push([name, input])
+    return admin.answers[name]
+  },
+}))
 
-const { Billing, SelfServeCard, SignupRulesCard } = await import('./Billing.tsx')
+const { Billing, billActions, SelfServeCard, SignupRulesCard, setSelfServe, setStripeTax } = await import(
+  './Billing.tsx'
+)
+const { i18n } = await import('../i18n/index.tsx')
 
 const bill: AdminBillDetail = {
   id: 'bill_1',
@@ -60,6 +76,7 @@ const bill: AdminBillDetail = {
   refundable: [],
   members: [{ id: 'u1', email: 'mike@brightwater.example', name: 'Mike Brennan' }],
   otherBills: [],
+  unbilledWorkspaces: [],
 }
 
 const render = () =>
@@ -77,13 +94,17 @@ test("a bill's page: paid from the ledger, invoices in the Stripe Dashboard, onl
   // The extra calls at the same time the owner bought (LIN-450): on the bill and per workspace.
   expect(html).toContain('10 extra calls bought')
   expect(html).toContain('+10')
-  // Comped: Resume and Suspend, no Comp again.
-  expect(html).toContain('Resume…')
-  expect(html).toContain('Suspend…')
-  expect(html).not.toContain('Comp…')
-  // Nothing paid is left to refund, and nobody else to give the bill to: both say why.
+  // Comped: Resume and Suspend, no Comp again (the actions sit in the page header: a button, or in its ⋯ menu).
+  const actions = billActions(i18n().t, bill, () => {})
+  const labels = actions.map(a => a.label)
+  expect(labels).toContain('Resume…')
+  expect(labels).toContain('Suspend…')
+  expect(labels).not.toContain('Comp…')
+  expect(actions.filter(a => !a.menu).map(a => a.id)).toEqual(['credit', 'refund', 'resume'])
+  // Nothing paid is left to refund, and nobody else to give the bill to: both say why (the Refund button's on the page).
+  expect(actions.find(a => a.id === 'refund')?.disabledReason).toBe('No payment has anything left to refund.')
+  expect(actions.find(a => a.id === 'owner')?.disabledReason).toBe('No other member to give it to.')
   expect(html).toContain('No payment has anything left to refund.')
-  expect(html).toContain('No other member to give it to.')
   // Radar's risk of the trial's card check is shown, not only stored.
   expect(html).toContain('Radar risk')
   expect(html).toContain('Elevated')
@@ -168,7 +189,8 @@ test('with the bot check off, the sign-up limits warn that only the limits prote
 test('open sign-up says so, and its limits are editable with plain labels', () => {
   data['admin.billing.selfServe'] = selfServe({})
   const html = renderSignup()
-  expect(html).toContain('Open')
+  expect(html).toContain('aria-checked="true" aria-label="Self-serve sign-up"')
+  expect(html).not.toContain('>Closed<')
   expect(html).toContain('Anyone can sign up and start a trial now.')
   expect(html).not.toContain('switched on but closed')
   expect(html).toContain('Sign-up limits')
@@ -177,16 +199,17 @@ test('open sign-up says so, and its limits are editable with plain labels', () =
   expect(html).toContain('Hold for review at Radar risk')
 })
 
-test('the bills list filters by status with counted chips and colour badges', () => {
+test('the bills list filters by status with chips (no counts) and colour badges', () => {
   data['admin.billing.bills'] = [{ ...bill, status: 'trialing' }]
   const html = renderList('bills')
   expect(html).toContain('aria-pressed="true"')
   expect(html).toContain('k-badge-info')
-  // Only statuses that have bills get a chip, each with its count.
-  expect(html).toContain('Trial<span class="n">1</span>')
-  expect(html).not.toContain('Past due<span')
+  // Only statuses that have bills get a chip, without a count (like every chip row).
+  expect(html).toContain('>Trial</button>')
+  expect(html).not.toContain('k-chip-n')
+  expect(html).not.toContain('>Past due</button>')
   // Nothing canceled: no "All bills" chip, it would show the same.
-  expect(html).not.toContain('All bills<span')
+  expect(html).not.toContain('>All bills</button>')
 })
 
 test('the bills list hides canceled bills by default; the Canceled and All bills chips show them', () => {
@@ -200,14 +223,14 @@ test('the bills list hides canceled bills by default; the Canceled and All bills
     },
   ]
   const html = renderList('bills')
-  expect(html).toContain('Current<span class="n">1</span>')
-  expect(html).toContain('Canceled<span class="n">1</span>')
-  expect(html).toContain('All bills<span class="n">2</span>')
+  expect(html).toContain('>Current</button>')
+  expect(html).toContain('>Canceled</button>')
+  expect(html).toContain('>All bills</button>')
   expect(html).toContain('mike@brightwater.example')
   expect(html).not.toContain('gone@example.com')
 })
 
-test("Billing's own page is one card of part rows, each with its state and the page it opens; no tab strip", () => {
+test("Billing's own page: lines like Features under Operations and Setup, each a link to its page; no tab strip", () => {
   data['admin.billing.summary'] = {
     billing: { stripeConnected: false },
     selfServe: { on: false, open: false, closedBecause: null, termsMissing: [] },
@@ -218,20 +241,25 @@ test("Billing's own page is one card of part rows, each with its state and the p
     automaticTax: false,
   }
   const html = renderList(null)
-  expect(html).toContain('Not connected')
-  expect(html).toContain('href="#admin/billing/stripe"')
-  expect(html).toContain('1 held')
-  expect(html).toContain('href="#admin/billing/review"')
-  expect(html).toContain('2 owe money')
+  expect(html).toContain('<h3 class="k-line-group">Operations</h3>')
+  expect(html).toContain('<h3 class="k-line-group">Setup</h3>')
+  expect(html.indexOf('Operations')).toBeLessThan(html.indexOf('Setup'))
+  // Operations' three lines; Setup: the billing switch, Stripe Tax (both lines here, no Stripe page), Prices and rules.
+  expect(html.match(/class="k-card k-feature"/g)).toHaveLength(6)
+  expect(html).toContain('aria-label="Bill workspaces through Stripe"')
+  expect(html).toContain('aria-label="Stripe Tax"')
+  expect(html).not.toContain('href="#admin/billing/stripe"')
+  expect(html).toContain('href="#admin/billing/rules"><span>Change</span></a>')
+  expect(html).toContain('href="#admin/billing/review"><span>Open</span></a>')
   expect(html).toContain('href="#admin/billing/bills?status=')
-  expect(html).toContain('2 need a look')
-  expect(html).toContain('href="#admin/audit?kind=stripe')
-  expect(html).toContain('href="#admin/access"')
-  // Prices and rules has no state, but a row like the others.
-  expect(html).toContain('href="#admin/billing/rules"')
-  expect(html).toContain('adm-status-nomark')
-  // The parts are rows of one list, as on Overview: no second strip of facts, no tabs, no "Bills by status" card.
-  expect(html.match(/adm-status-row-link/g)).toHaveLength(6)
+  expect(html).toContain('href="#admin/billing/events')
+  // Sign-up has one place, Sign-up &amp; access: no line for it here.
+  expect(html).not.toContain('href="#admin/access"')
+  expect(html).not.toContain('href="#admin/billing/signup"')
+  // The states, as badges in the marks' tones: failed events need the admin, owing and held bills a look.
+  expect(html).toContain('<span class="k-badge k-badge-warning">1 held</span>')
+  expect(html).toContain('<span class="k-badge k-badge-warning">2 owe money</span>')
+  expect(html).toContain('<span class="k-badge k-badge-danger">2 need a look</span>')
   expect(html).not.toContain('ib-tab')
   expect(html).not.toContain('Bills by status')
 })
@@ -243,17 +271,29 @@ test('a part of Billing shows only that part: no status line, no tabs above it',
   expect(html).not.toContain('Not connected')
 })
 
-test('turning Stripe Tax on: the count of customers without an address shows once asked, "counting" meanwhile (review #1105, N-1)', async () => {
-  const { taxChange } = await import('./Billing.tsx')
-  const { i18n } = await import('../i18n/index.tsx')
-  const t = i18n().t as Parameters<typeof taxChange>[2]
-  const note = (missing: number | null | undefined) => renderToStaticMarkup(taxChange(true, missing, t))
-  expect(note(undefined)).toContain('Counting paying customers without a billing address')
-  expect(note(2)).toContain('2 paying customers have no billing address')
-  expect(note(2)).not.toContain('Counting')
-  // Not known (billing off, Stripe not answering): only what the switch does.
-  expect(note(null)).toContain('Running subscriptions are taxed from their next invoice.')
-  expect(note(null)).not.toMatch(/Counting|no billing address/)
-  // Turning it off asks nothing.
-  expect(renderToStaticMarkup(taxChange(false, undefined, t))).not.toContain('Counting')
+describe('the Stripe Tax and self-serve sign-up switches act at once, without asking why (Janik, 2026-11-26)', () => {
+  test('Stripe Tax: saves only its own field, says what it means, and asks for the address count only when turned on', async () => {
+    admin.calls = []
+    admin.answers = {
+      'billingRules.set': { effective: { automaticTax: true } },
+      'billing.adminTaxAddressMissing': { taxAddressMissing: 2 },
+    }
+    const missing: (number | null)[] = []
+    const text = await setStripeTax(true, count => missing.push(count))
+    expect(text).toBe('Stripe Tax is on: running subscriptions are taxed from their next invoice')
+    expect(admin.calls[0]).toEqual(['billingRules.set', { rules: { automaticTax: true } }])
+    await vi.waitFor(() => expect(missing).toEqual([null, 2]))
+    admin.calls = []
+    expect(await setStripeTax(false)).toBe(
+      'Stripe Tax is off: running subscriptions stop collecting tax from their next invoice',
+    )
+    expect(admin.calls).toEqual([['billingRules.set', { rules: { automaticTax: false } }]])
+  })
+
+  test('self-serve sign-up: one call with only the switch, the toast says the new state', async () => {
+    admin.calls = []
+    admin.answers = { 'signup.setSelfServe': selfServe({ on: true }) }
+    expect(await setSelfServe(true)).toBe('Self-serve sign-up is on')
+    expect(admin.calls).toEqual([['signup.setSelfServe', { on: true }]])
+  })
 })

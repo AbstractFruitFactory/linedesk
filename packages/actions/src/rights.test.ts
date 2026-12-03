@@ -52,6 +52,7 @@ const expectedRights: Record<Right, readonly string[]> = {
     'notifications.get',
     'notifications.update',
     'push.subscribe',
+    'push.registerDevice',
     'push.unsubscribe',
     'starPrompt.answer',
     // Feedback to the Linedesk team (LIN-639): everyone in the workspace, and every key and MCP client.
@@ -74,6 +75,12 @@ const expectedRights: Record<Right, readonly string[]> = {
     'agentSetup.createWorkspaceKey',
     'agentSetup.revokeWorkspace',
     'call.export',
+    // Outbound AI calls (LIN-873): they cost money and reach people outside the business.
+    'call.dial',
+    // Live call steering (LIN-873): the business's instruction for a running call, read by the assistant.
+    'call.guide',
+    // Stopping the tries of an outbound call nobody answered (call.dial `retry`): owners and admins, like call.dial.
+    'call.cancelRetry',
     'assistant.update',
     // Call email routing (LIN-369): who gets which call, and the outside addresses it may name.
     'emailRouting.get',
@@ -94,6 +101,11 @@ const expectedRights: Record<Right, readonly string[]> = {
     'carrier.set',
     'carrier.get',
     'carrier.test',
+    'sipTrunk.get',
+    'sipTrunk.connectNumber',
+    'sipTrunk.newPassword',
+    'sipTrunk.setOutbound',
+    'sipTrunk.testCall',
     'assistant.startTestCall',
     // Also the workspace country and language (LIN-258): settings like the time zone, admins and the owner only.
     'workspace.updateSettings',
@@ -201,6 +213,7 @@ const expectedRights: Record<Right, readonly string[]> = {
   ],
   agent: [
     'call.start',
+    'call.startOutbound',
     'call.appendTranscript',
     'call.finish',
     'call.recordTimings',
@@ -228,6 +241,8 @@ const expectedRights: Record<Right, readonly string[]> = {
     'shopify.changeOrder',
   ],
   'server-admin': [
+    // Outbound AI calls per workspace (LIN-873).
+    'workspace.setOutboundCalls',
     'voiceCloning.get',
     'voiceCloning.set',
     // German numbers held in the install's name (number-buy.ts).
@@ -329,11 +344,7 @@ const expectedRights: Record<Right, readonly string[]> = {
     'partner.create',
     'partner.approve',
     'partner.suspend',
-    'partner.setClientLimit',
     'partner.adminMoveClient',
-    // Server admin › Partners › Protected names (docs/white-label.md, S4).
-    'partnerBrand.protectedNames',
-    'partnerBrand.setProtectedNames',
     // Server admin › Partners › Brands: a partner's brand reaches clients and emails once approved (security review of #1111, M-2).
     'partnerBrand.reviews',
     'partnerBrand.approve',
@@ -452,7 +463,9 @@ describe('workspace rights', () => {
   it('members change no workspace setting: settings, team, keys and webhooks are for admins', () => {
     for (const name of expectedRights.member) {
       const def = actions.get(name)!
-      expect(['settings:write', 'team:write', 'workspace:own', 'call:export'], name).not.toContain(def.permission)
+      expect(['settings:write', 'team:write', 'workspace:own', 'call:export', 'call:dial'], name).not.toContain(
+        def.permission,
+      )
     }
   })
 

@@ -1,5 +1,6 @@
 // Which ways to sign in this install offers. Everything except the password is switched on by
 // setting its env vars, so a self-hosted install works with none of them.
+import { readAppleConfig } from './apple-sign-in.ts'
 import type { AuthMethods, LegalLinks, SsoMethod } from './auth-types.ts'
 
 type Env = Record<string, string | undefined>
@@ -23,6 +24,7 @@ export function readAuthConfig(env: Env) {
   const github = pair(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET)
   const microsoftKeys = pair(env.MICROSOFT_CLIENT_ID, env.MICROSOFT_CLIENT_SECRET)
   const microsoft = microsoftKeys && { ...microsoftKeys, tenantId: env.MICROSOFT_TENANT_ID || 'common' }
+  const apple = readAppleConfig(env)
   const oidcKeys = pair(env.OIDC_CLIENT_ID, env.OIDC_CLIENT_SECRET)
   const oidcName = env.OIDC_DISPLAY_NAME?.trim()
   const oidc =
@@ -40,6 +42,7 @@ export function readAuthConfig(env: Env) {
     passkey: passkeySignInEnabled(env),
     sso: [
       google && { id: 'google', label: 'Google' },
+      apple && { id: 'apple', label: 'Apple' },
       microsoft && { id: 'microsoft', label: 'Microsoft' },
       github && { id: 'github', label: 'GitHub' },
       oidc && { id: 'oidc', label: oidc.label, ...(oidc.unnamed ? { unnamed: true } : {}) },
@@ -47,7 +50,7 @@ export function readAuthConfig(env: Env) {
     links: readLegalLinks(env),
     signInOrigin: signInOrigin(env),
   }
-  return { google, microsoft, github, oidc, trustedProviders, methods }
+  return { google, apple, microsoft, github, oidc, trustedProviders, methods }
 }
 
 /** Where provider sign-ins come back to: BETTER_AUTH_URL, else PUBLIC_URL, else WEB_ORIGIN (its origin only). */

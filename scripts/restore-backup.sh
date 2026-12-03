@@ -27,8 +27,10 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 log() { echo "[restore $(date -u +%FT%TZ)] $*"; }
 
-# The newest by its time, encrypted or not (the name sorts by time up to the extension).
-name=${1:-$(rclone lsf --include 'linedesk-*.dump' --include 'linedesk-*.dump.age' "$target" | sort -t. -k1,1 | tail -n 1)}
+# The newest by its time, encrypted or not (the name sorts by time up to the extension). Files at the top only:
+# rclone lists folders whatever --include says, and WAL archiving keeps base/ and wal/ next to the dumps
+# (wal/ would sort last and be taken for the newest backup).
+name=${1:-$(rclone lsf --files-only --max-depth 1 --include 'linedesk-*.dump' --include 'linedesk-*.dump.age' "$target" | sort -t. -k1,1 | tail -n 1)}
 [[ "$name" =~ ^linedesk-[0-9TZ]+\.dump(\.age)?$ ]] || { echo "restore: no backup found (or not a backup name: '$name')" >&2; exit 1; }
 log "downloading $name"
 rclone copyto "$target/$name" "/work/$name"

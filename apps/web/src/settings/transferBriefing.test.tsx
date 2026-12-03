@@ -64,16 +64,18 @@ test('briefing off: no consent hint, the row says what changes and that the call
   expect(render(contact({ briefing: false }), false)).toContain('Rings 25s, then a message, put straight through')
 })
 
-test('a contact just added: a Remove next to Done, no status yet, a placeholder that reads as an example', () => {
+test('a contact just added: Close on its row, Remove under its fields, no status yet, an example placeholder', () => {
   const blank = contact({ name: '', number: '', condition: '' })
   const html = render(blank, true, true)
-  expect(html).toMatch(/>Remove<\/span><\/button><button[^>]*><span>Done</)
+  expect(html).toContain('<span>Close</span>')
+  expect(html).toContain('>Remove</span>')
+  expect(html).not.toContain('Move up')
   expect(html).not.toContain(NO_NUMBER)
   expect(html).toContain('placeholder="e.g. Office"')
-  // A contact already in the list keeps only the trash button and says why it is not used.
-  const saved = render(blank, true, false)
-  expect(saved).not.toContain('>Remove</span>')
-  expect(saved).toContain(NO_NUMBER)
+  // A contact already in the list says why it is not used.
+  expect(render(blank, true, false)).toContain(NO_NUMBER)
+  // Closed: Change opens it, like every line of settings.
+  expect(render(contact(), false)).toContain('<span>Change</span>')
 })
 
 const NO_NUMBER = 'Add a number, or turn this contact off.'
@@ -90,7 +92,6 @@ test('switched on without a number: the closed row offers to add it in place, th
   expect(closed).toContain('<button type="button" class="k-link">Add a number</button>')
   expect(closed).not.toContain(NO_NUMBER)
   expect(closed).not.toContain('No number')
-  expect(closed).not.toContain('tc-status')
   expect(closed).not.toContain('Move up')
   // The owner's contact for the owner themself: their name, "You" and "Add your mobile number".
   const mine = renderToStaticMarkup(
@@ -112,14 +113,39 @@ test('switched on without a number: the closed row offers to add it in place, th
       onRemove={noop}
     />,
   )
-  expect(mine).toContain('<b>Mike Brennan</b>')
-  expect(mine).toContain('>You</span>')
+  expect(mine).toContain('Mike Brennan<span class="k-setrow-aside">You</span>')
   expect(mine).toContain('Add your mobile number')
-  // Switched off: the "Off" chip, no note.
+  // Switched off: the row greyed out (its switch says it), no note.
   const off = render(contact({ number: '', enabled: false }), false)
-  expect(off).toContain('>Off</span>')
+  expect(off).toContain('is-dimmed')
   expect(off).not.toContain(NO_NUMBER)
   // Added during this visit: only once the number field was left.
   expect(render(missing, true, false, { added: true })).not.toContain(NO_NUMBER)
   expect(render(missing, true, false, { added: true, numberLeft: true })).toContain(NO_NUMBER)
+})
+
+test("the owner's contact: its Name field says the owner's name, as its row does", () => {
+  const owner = contact({ id: 'owner', name: 'Owner' })
+  const html = renderToStaticMarkup(
+    <ContactRow
+      contact={owner}
+      who={{ name: 'Mike Brennan', you: false }}
+      index={0}
+      count={1}
+      open
+      problem={null}
+      hoursOn={false}
+      numberTip=""
+      defaultCountry="US"
+      onToggle={noop}
+      onClose={noop}
+      onLeave={noop}
+      onChange={noop}
+      onMove={noop}
+      onRemove={noop}
+    />,
+  )
+  expect(html).toContain('<b class="k-setrow-title">Mike Brennan')
+  expect(html).toMatch(/id="tc-0-name"[^>]*value="Mike Brennan"/)
+  expect(html).not.toContain('value="Owner"')
 })

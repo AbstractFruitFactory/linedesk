@@ -21,9 +21,9 @@ const TEXTS = [
 let ws: Workspace
 let id = 0
 
-/** The recording notice of the workspace's first assistant (a setting of each assistant). */
+/** The greeting of the workspace's first assistant. */
 const notice = async (workspaceId: string) =>
-  (await db.select().from(assistants).where(eq(assistants.workspace_id, workspaceId)))[0]?.recording_notice
+  (await db.select().from(assistants).where(eq(assistants.workspace_id, workspaceId)))[0]?.greeting
 const assistantOf = async (workspaceId: string) =>
   (await db.select().from(assistants).where(eq(assistants.workspace_id, workspaceId)))[0]!.id
 
@@ -33,6 +33,7 @@ async function mcp(path: string, args: Record<string, unknown>, tool: string, he
     headers: {
       'content-type': 'application/json',
       accept: 'application/json, text/event-stream',
+      'mcp-protocol-version': '2025-06-18',
       [FROM]: randomIp(),
       ...headers,
     },
@@ -56,7 +57,7 @@ beforeAll(async () => {
 describe('POST /v1/actions (the web app, its outbox and the REST API)', () => {
   test('every script is stored as sent', async () => {
     for (const text of TEXTS) {
-      const res = await act(ws.owner, 'assistant.update', { assistantId: ws.assistant.id, recording_notice: text })
+      const res = await act(ws.owner, 'assistant.update', { assistantId: ws.assistant.id, greeting: text })
       expect(res.status).toBe(200)
       expect(await notice(ws.id)).toBe(text)
     }
@@ -64,7 +65,7 @@ describe('POST /v1/actions (the web app, its outbox and the REST API)', () => {
 
   test('the body is read as UTF-8 bytes, whatever charset its header names, and in tiny chunks', async () => {
     const text = 'Gespräch über Größe 日本語'
-    const bytes = new TextEncoder().encode(JSON.stringify({ assistantId: ws.assistant.id, recording_notice: text }))
+    const bytes = new TextEncoder().encode(JSON.stringify({ assistantId: ws.assistant.id, greeting: text }))
     // A stream of one byte per chunk: a letter split across chunks still arrives whole.
     const body = new ReadableStream<Uint8Array>({
       start(c) {
@@ -84,10 +85,10 @@ describe('POST /v1/actions (the web app, its outbox and the REST API)', () => {
 
   test('U+FFFD is refused with a clear error and nothing is stored', async () => {
     const assistantId = ws.assistant.id
-    await act(ws.owner, 'assistant.update', { assistantId, recording_notice: TEXTS[0] })
-    const res = await act(ws.owner, 'assistant.update', { assistantId, recording_notice: `Dieses Gespr${R}ch kann …` })
+    await act(ws.owner, 'assistant.update', { assistantId, greeting: TEXTS[0] })
+    const res = await act(ws.owner, 'assistant.update', { assistantId, greeting: `Dieses Gespr${R}ch kann …` })
     expect(res.status).toBe(422)
-    expect(res.body.error).toMatch(/^Recording notice: it holds "\uFFFD" \(U\+FFFD\)/)
+    expect(res.body.error).toMatch(/^Greeting: it holds "\uFFFD" \(U\+FFFD\)/)
     expect(await notice(ws.id)).toBe(TEXTS[0])
     const contact = await act(ws.owner, 'contact.create', { phone: '+15035550188', name: `J${R}rg` })
     expect(contact.status).toBe(422)
@@ -121,12 +122,12 @@ describe('MCP (API keys) and the setup MCP (AI agents)', () => {
     expect(made.status).toBe(200)
     const path = `/mcp/setup/${made.body.data.key}`
     const assistantId = await assistantOf(own.id)
-    const ok = await mcp(path, { workspaceId: own.id, assistantId, recording_notice: TEXTS[0] }, 'assistant_update')
+    const ok = await mcp(path, { workspaceId: own.id, assistantId, greeting: TEXTS[0] }, 'assistant_update')
     expect(ok.result.isError).toBeFalsy()
     expect(await notice(own.id)).toBe(TEXTS[0])
     const bad = await mcp(
       path,
-      { workspaceId: own.id, assistantId, recording_notice: `Dieses Gespr${R}ch kann aufgezeichnet werden.` },
+      { workspaceId: own.id, assistantId, greeting: `Dieses Gespr${R}ch kann aufgezeichnet werden.` },
       'assistant_update',
     )
     expect(bad.result.isError).toBe(true)

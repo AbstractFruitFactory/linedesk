@@ -7,8 +7,10 @@ import type { Assistant } from '@linedesk/db/types'
 import { useT } from '@linedesk/i18n/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmt } from '../i18n/format.ts'
-import { Input, Textarea } from '../ui/form.tsx'
+import { Input, Textarea, FormField } from '../ui/form.tsx'
+import { LinkButton } from '../ui/AppLink.tsx'
 import { Badge, Button, cx, Icon } from '../ui/kit.tsx'
+import { ListLine } from '../ui/FeatureLine.tsx'
 import {
   type AboutIssue,
   type AboutParts,
@@ -20,16 +22,18 @@ import {
   keyAfter,
   newQuestion,
   parseAbout,
+  shownText,
   withAnswered,
   written,
 } from './aboutModel.ts'
 import type { Draft } from './assistantDraft.ts'
-import { Field, Section, TextArea } from './fields.tsx'
+import { Section, TextArea } from './fields.tsx'
 import { hasKnowledge } from './knowledgeModel.ts'
 import { callAction } from './settings-api.ts'
 import { WriteWithHelp } from './WriteWithHelp.tsx'
 import { OpenQuestionRow, useOpenQuestions } from './OpenQuestions.tsx'
 import { SuggestedRow, useSuggestions } from './SuggestedQuestions.tsx'
+import { ListEmpty } from '../ui/list.tsx'
 import './knowledge.css'
 
 type Props = {
@@ -57,6 +61,12 @@ const ANSWERS_FIRST = 10
 const SEARCH_FROM = 6
 const issuesOf = (issues: AboutIssue[], key: string) => issues.filter(i => i.key === key)
 
+/** A field's text as typed, spaces and line breaks included, while the stored value is the same text (shownText). */
+function useTyped(stored: string, kind: 'line' | 'text'): [string, (typed: string) => void] {
+  const [typed, setTyped] = useState(stored)
+  return [shownText(typed, stored, kind), setTyped]
+}
+
 export function Knowledge(props: Props) {
   const t = useT()
   const { draft, set, canEdit } = props
@@ -75,7 +85,7 @@ export function Knowledge(props: Props) {
     <Section
       id="as-instructions"
       title={t('settings.knowledge.title')}
-      description={empty ? t('settings.knowledge.emptyDescription') : t('settings.knowledge.description')}
+      description={empty ? t('settings.knowledge.emptyDescription') : t('settings.knowledge.aboutHint', { name })}
       actions={
         <Button
           size="sm"
@@ -111,16 +121,20 @@ export function Knowledge(props: Props) {
 function BusinessText(props: { parts: AboutParts; update: (p: AboutParts) => void; name: string }) {
   const { parts, update, name } = props
   const t = useT()
+  const [text, setText] = useTyped(parts.profile, 'text')
   return (
-    <Field id="as-instr" label={t('settings.knowledge.label', { name })}>
+    <FormField id="as-instr" label={t('settings.knowledge.label', { name })}>
       <TextArea
         id="as-instr"
         tall
-        value={parts.profile}
-        onChange={v => update({ ...parts, profile: v })}
+        value={text}
+        onChange={v => {
+          setText(v)
+          update({ ...parts, profile: v })
+        }}
         placeholder={t('settings.knowledge.placeholder')}
       />
-    </Field>
+    </FormField>
   )
 }
 
@@ -142,6 +156,13 @@ function Questions(props: QuestionsProps) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<Filter>(null)
   const [open, setOpen] = useState<string | null>(null)
+  // The editor stays the same while its row is open, also when the row's key changes (keyAfter), so the field being
+  // typed in keeps its focus and text; opening a row starts a new one.
+  const [opened, setOpened] = useState(0)
+  const openRow = (key: string | null) => {
+    setOpen(key)
+    setOpened(n => n + 1)
+  }
   const [trying, setTrying] = useState(false)
   // Long lists: the first rows of each kind, the rest behind Show more (LIN-809).
   const [allSuggestions, setAllSuggestions] = useState(false)
@@ -184,17 +205,17 @@ function Questions(props: QuestionsProps) {
     update({ ...parts, questions: parts.questions.map(q => (q.key === key ? { ...q, ...change } : q)) })
   const remove = (key: string) => {
     update({ ...parts, questions: parts.questions.filter(q => q.key !== key) })
-    setOpen(null)
+    openRow(null)
   }
   const add = (question = '') => {
     const q = { ...newQuestion(++added.current), question }
     props.addDraft(q)
-    setOpen(q.key)
+    openRow(q.key)
   }
   // The server added the answer to the saved text; the draft gets the same line, so unsaved edits keep it.
   const onAnswered = (question: string, answer: string) => {
     props.update(withAnswered(parts, question, answer))
-    setOpen(null)
+    openRow(null)
   }
 
   const chip = (f: Exclude<Filter, null>, label: string, n: number, tone: 'warn' | 'info') =>
@@ -209,12 +230,7 @@ function Questions(props: QuestionsProps) {
       </button>
     )
   const more = (n: number, label: string, onClick: () => void) =>
-    !whole &&
-    n > 0 && (
-      <button type="button" className="kn-more" onClick={onClick}>
-        {label}
-      </button>
-    )
+    !whole && n > 0 && <LinkButton onClick={onClick}>{label}</LinkButton>
   const nothing = parts.questions.length === 0 && groups.length === 0 && suggestions.length === 0
 
   return (
@@ -244,7 +260,7 @@ function Questions(props: QuestionsProps) {
           {t('settings.knowledge.qa.add')}
         </Button>
       </div>
-      {trying && <TryQuestion {...props} onOpen={setOpen} onAdd={add} onClose={() => setTrying(false)} />}
+      {trying && <TryQuestion {...props} onOpen={openRow} onAdd={add} onClose={() => setTrying(false)} />}
       {(filled.length > SEARCH_FROM || flagged.size > 0 || groups.length > 0 || suggestions.length > 0) && (
         <div className="kn-toolbar">
           {filled.length > SEARCH_FROM && (
@@ -268,7 +284,7 @@ function Questions(props: QuestionsProps) {
         </div>
       )}
       {nothing ? (
-        <p className="kn-sub kn-empty">{t('settings.knowledge.qa.empty')}</p>
+        <ListEmpty>{t('settings.knowledge.qa.empty', { name })}</ListEmpty>
       ) : (
         <>
           <div className="kn-qlist">
@@ -281,7 +297,7 @@ function Questions(props: QuestionsProps) {
                   onAnswered={onAnswered}
                   canEdit={canEdit}
                   open={open === openKey(g)}
-                  onOpen={o => setOpen(o ? openKey(g) : null)}
+                  onOpen={o => openRow(o ? openKey(g) : null)}
                 />
               ))}
             {(filter === null || filter === 'suggested') &&
@@ -293,35 +309,36 @@ function Questions(props: QuestionsProps) {
                   canEdit={canEdit}
                   review={sugg.review}
                   open={open === `sugg:${x.index}`}
-                  onOpen={o => setOpen(o ? `sugg:${x.index}` : null)}
+                  onOpen={o => openRow(o ? `sugg:${x.index}` : null)}
                   onAccepted={onAnswered}
                 />
               ))}
             {(filter === null || filter === 'check') &&
-              shownAnswers.map(q =>
-                q.key === open ? (
-                  <QuestionEditor
-                    key={q.key}
-                    {...props}
-                    update={update}
-                    q={q}
-                    issues={issuesOf(issues, q.key)}
-                    onChange={change => setQuestion(q.key, change)}
-                    onRemove={() => remove(q.key)}
-                    onClose={() => setOpen(null)}
-                  />
-                ) : (
-                  <QuestionRow key={q.key} q={q} issues={issuesOf(issues, q.key)} onClick={() => setOpen(q.key)} />
-                ),
-              )}
+              shownAnswers.map(q => (
+                <QuestionLine
+                  // The open row keeps its editor while its key changes as the text is written (keyAfter).
+                  key={q.key === open ? `edit${opened}` : q.key}
+                  {...props}
+                  update={update}
+                  q={q}
+                  open={q.key === open}
+                  issues={issuesOf(issues, q.key)}
+                  onOpen={() => openRow(q.key)}
+                  onChange={change => setQuestion(q.key, change)}
+                  onRemove={() => remove(q.key)}
+                  onClose={() => openRow(null)}
+                />
+              ))}
           </div>
           {whole && groups.length + suggestions.length + answers.length === 0 && (
-            <p className="kn-sub kn-empty">{t('settings.knowledge.qa.noMatch')}</p>
+            <ListEmpty>{t('settings.knowledge.qa.noMatch')}</ListEmpty>
           )}
           <div className="kn-mores">
             {more(
               suggestions.length - shownSuggestions.length,
-              t('settings.knowledge.more.suggestions', { count: suggestions.length - shownSuggestions.length }),
+              t('settings.knowledge.more.suggestions', {
+                count: suggestions.length - shownSuggestions.length,
+              }),
               () => setAllSuggestions(true),
             )}
             {more(
@@ -336,64 +353,61 @@ function Questions(props: QuestionsProps) {
   )
 }
 
-function QuestionRow(props: { q: AboutQuestion; issues: AboutIssue[]; onClick: () => void }) {
-  const { q, issues, onClick } = props
-  const t = useT()
-  return (
-    <button
-      type="button"
-      className="kn-qrow"
-      onClick={onClick}
-      aria-expanded={false}
-      title={t('settings.knowledge.qa.editTip')}
-    >
-      <span className="kn-qrow-main">
-        <b className={cx(!q.question.trim() && 'kn-untitled')}>
-          {q.question.trim() || t('settings.knowledge.qa.untitled')}
-        </b>
-        {q.answer && <span className="kn-qrow-answer">{q.answer}</span>}
-        {issues.length > 0 && (
-          <span className="kn-qrow-tags">
-            {issues.map(i => (
-              <Badge key={i.kind} tone="warning" dot>
-                {t(`settings.knowledge.issue.${i.kind}`)}
-              </Badge>
-            ))}
-          </span>
-        )}
-      </span>
-    </button>
-  )
-}
+// --- One question and its answer -----------------------------------------------------------------
 
-// --- Editing a row in place ------------------------------------------------------------------
-
-type EditorProps = QuestionsProps & {
+type LineProps = QuestionsProps & {
   q: AboutQuestion
+  open: boolean
   issues: AboutIssue[]
+  onOpen: () => void
   onChange: (change: Partial<AboutQuestion>) => void
   onRemove: () => void
   onClose: () => void
 }
 
-/** One question and its answer, edited where its row is (one row open at a time; Esc or Done closes it). */
-function QuestionEditor(props: EditorProps) {
-  const { q, issues, onChange, onRemove, onClose, canEdit, parts, update } = props
+/** A question and its answer as a line of the list; Change opens both fields under it (one row open at a time). */
+function QuestionLine(props: LineProps) {
+  const { q, open, issues, onOpen, onRemove, onClose, canEdit } = props
+  const t = useT()
+  return (
+    <ListLine
+      className="kn-q"
+      open={open}
+      onToggle={onOpen}
+      onClose={onClose}
+      title={q.question.trim() || t('settings.knowledge.qa.untitled')}
+      description={q.answer || undefined}
+      before={issues.map(i => (
+        <Badge key={i.kind} tone="warning" dot>
+          {t(`settings.knowledge.issue.${i.kind}`)}
+        </Badge>
+      ))}
+    >
+      <QuestionEditor {...props} />
+      <div className="kn-qedit-foot">
+        <Button size="sm" variant="secondary" icon="trash" disabled={!canEdit} onClick={onRemove}>
+          {t('settings.knowledge.panel.delete')}
+        </Button>
+      </div>
+    </ListLine>
+  )
+}
+
+/** One question's fields, edited where its row is; a fix for each issue the check found above them. */
+function QuestionEditor(props: LineProps) {
+  const { q, issues, onChange, canEdit, parts, update } = props
   const t = useT()
   const first = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState<AboutIssue['kind'] | null>(null)
 
-  // A new row starts in its question field.
+  const [question, setQuestion] = useTyped(q.question, 'line')
+  const [answer, setAnswer] = useTyped(q.answer, 'line')
+
+  // A new row starts in its question field (once, when it is opened: a new editor each time, see opened).
+  const isNew = useRef(!q.line)
   useEffect(() => {
-    if (!q.line) first.current?.focus()
-  }, [q.line])
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+    if (isNew.current) first.current?.focus()
+  }, [])
 
   async function improve(issue: AboutIssue) {
     const other = issue.kind === 'duplicate' ? parts.questions.find(x => x.key === issue.other) : undefined
@@ -424,7 +438,7 @@ function QuestionEditor(props: EditorProps) {
   const otherOf = (i: AboutIssue) =>
     i.kind === 'duplicate' ? (parts.questions.find(x => x.key === i.other)?.question ?? '') : ''
   return (
-    <div className="kn-qedit" role="group" aria-label={t('settings.knowledge.panel.title')}>
+    <>
       {issues.map(i => (
         <div key={i.kind} className="kn-issue">
           <Icon name="warning" size={14} />
@@ -442,35 +456,32 @@ function QuestionEditor(props: EditorProps) {
           </Button>
         </div>
       ))}
-      <div className="kn-pfield">
-        <label htmlFor="kn-question">{t('settings.knowledge.panel.question')}</label>
+      <FormField id="kn-question" label={t('settings.knowledge.panel.question')}>
         <Input
           id="kn-question"
           ref={first}
-          value={q.question}
+          value={question}
           disabled={!canEdit}
-          onChange={e => onChange({ question: e.target.value.replace(/"/g, '“') })}
+          onChange={e => {
+            const v = e.target.value.replace(/"/g, '“')
+            setQuestion(v)
+            onChange({ question: v })
+          }}
         />
-      </div>
-      <div className="kn-pfield">
-        <label htmlFor="kn-answer">{t('settings.knowledge.panel.answer')}</label>
+      </FormField>
+      <FormField id="kn-answer" label={t('settings.knowledge.panel.answer')}>
         <Textarea
           id="kn-answer"
           rows={4}
-          value={q.answer}
+          value={answer}
           disabled={!canEdit}
-          onChange={e => onChange({ answer: e.target.value })}
+          onChange={e => {
+            setAnswer(e.target.value)
+            onChange({ answer: e.target.value })
+          }}
         />
-      </div>
-      <div className="kn-qedit-foot">
-        <Button size="sm" variant="ghost" icon="trash" disabled={!canEdit} onClick={onRemove}>
-          {t('settings.knowledge.panel.delete')}
-        </Button>
-        <Button size="sm" variant="primary" onClick={onClose} title={t('settings.knowledge.panel.closeTip')}>
-          {t('settings.knowledge.panel.done')}
-        </Button>
-      </div>
-    </div>
+      </FormField>
+    </>
   )
 }
 
@@ -478,13 +489,20 @@ function QuestionEditor(props: EditorProps) {
 
 /** What the assistant answers a caller's question, with the text as it is now (saved or not), and the row it used. */
 function TryQuestion(
-  props: QuestionsProps & { onOpen: (key: string) => void; onAdd: (question: string) => void; onClose: () => void },
+  props: QuestionsProps & {
+    onOpen: (key: string) => void
+    onAdd: (question: string) => void
+    onClose: () => void
+  },
 ) {
   const { parts, name, canEdit, draft } = props
   const t = useT()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<{ question: string; answer: string } | null>(null)
+  const [result, setResult] = useState<{
+    question: string
+    answer: string
+  } | null>(null)
   const from = result ? answeredFrom(parts, result.question, result.answer) : null
 
   async function ask() {
@@ -541,18 +559,17 @@ function TryQuestion(
             <b>{name}:</b> {result.answer}
           </p>
           {from ? (
-            <button type="button" className="kn-try-from" onClick={() => props.onOpen(from.key)}>
-              {t('settings.knowledge.try.from', { question: from.question })}
-            </button>
+            <p className="kn-try-from">
+              <LinkButton onClick={() => props.onOpen(from.key)}>
+                {t('settings.knowledge.try.from', { question: from.question })}
+              </LinkButton>
+            </p>
           ) : (
-            <button
-              type="button"
-              className="kn-try-from"
-              disabled={!canEdit}
-              onClick={() => props.onAdd(result.question)}
-            >
-              {t('settings.knowledge.try.addAsQuestion')}
-            </button>
+            <p className="kn-try-from">
+              <LinkButton disabled={!canEdit} onClick={() => props.onAdd(result.question)}>
+                {t('settings.knowledge.try.addAsQuestion')}
+              </LinkButton>
+            </p>
           )}
         </div>
       )}

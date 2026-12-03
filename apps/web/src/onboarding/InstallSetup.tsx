@@ -32,7 +32,7 @@ import { TryOut } from '../admin/TryOut.tsx'
 import { useAdminData } from '../admin/useAdminData.ts'
 import type { AdminSecondFactor } from '../auth.ts'
 import { brandName } from '../brand.ts'
-import { Badge, Button, cx, Note } from '../ui/kit.tsx'
+import { Button, cx, Note } from '../ui/kit.tsx'
 import { Loading, problemText, SkeletonFields } from '../ui/LoadStates.tsx'
 import { MarkGlyph } from '../ui/StatusMark.tsx'
 import { HostingNote } from './AgentSetup.tsx'
@@ -42,6 +42,7 @@ import { SetupPage, SetupTopBar } from './SetupTopBar.tsx'
 import { backToInstallAgent } from './setup-choice.ts'
 import '../admin/admin.css'
 import './agent-setup.css'
+import { StepHead } from './Frame.tsx'
 import { useSetupKeys } from './setup-keys.ts'
 
 export const INSTALL_SETUP_HASH = '#setup-install'
@@ -307,8 +308,7 @@ function Welcome({
   return (
     <>
       <div className="ob-body">
-        <h1>{t('onboarding.install.welcome.title')}</h1>
-        <p className="ob-lede">{t('onboarding.install.welcome.lede')}</p>
+        <StepHead title={t('onboarding.install.welcome.title')} lede={t('onboarding.install.welcome.lede')} />
       </div>
       <HostingNote address={window.location.origin} />
       <section className="as-card">
@@ -406,16 +406,16 @@ function PartStep({ step, data, status, setup, reloadAll, onBack, onNext, onSkip
   return (
     <>
       <div className="ob-body">
-        {optional && (
-          <div className="is-tag">
-            <Badge tone="outline">{t('onboarding.install.optionalTag')}</Badge>
-          </div>
-        )}
-        <h1>{group.label}</h1>
-        <p className="ob-lede">
-          {t(groupSpec(group.id).whyKey)}
-          {optional && ` ${t('onboarding.install.optionalLede')}`}
-        </p>
+        {optional && <div className="is-tag k-value">{t('onboarding.install.optionalTag')}</div>}
+        <StepHead
+          title={group.label}
+          lede={
+            <>
+              {t(groupSpec(group.id).whyKey)}
+              {optional && ` ${t('onboarding.install.optionalLede')}`}
+            </>
+          }
+        />
       </div>
 
       <ProviderGroup
@@ -495,11 +495,8 @@ function OptionalIntro({
   return (
     <>
       <div className="ob-body">
-        <div className="is-tag">
-          <Badge tone="outline">{t('onboarding.install.optionalTag')}</Badge>
-        </div>
-        <h1>{t('onboarding.install.optional.title')}</h1>
-        <p className="ob-lede">{t('onboarding.install.optional.lede')}</p>
+        <div className="is-tag k-value">{t('onboarding.install.optionalTag')}</div>
+        <StepHead title={t('onboarding.install.optional.title')} lede={t('onboarding.install.optional.lede')} />
       </div>
       <section className="as-card">
         <Parts status={status} steps={optionalSteps} />
@@ -537,24 +534,27 @@ function Done({
   return (
     <>
       <div className="ob-body">
-        <h1>{open.length ? t('onboarding.install.done.almost') : t('onboarding.install.done.title')}</h1>
-        <p className="ob-lede">
-          {fromAdmin
-            ? open.length
-              ? t('onboarding.install.done.almostLedeAdmin')
-              : t('onboarding.install.done.titleLedeAdmin')
-            : open.length
-              ? t('onboarding.install.done.almostLede')
-              : t('onboarding.install.done.titleLede')}
-        </p>
+        <StepHead
+          title={open.length ? t('onboarding.install.done.almost') : t('onboarding.install.done.title')}
+          lede={
+            fromAdmin
+              ? open.length
+                ? t('onboarding.install.done.almostLedeAdmin')
+                : t('onboarding.install.done.titleLedeAdmin')
+              : open.length
+                ? t('onboarding.install.done.almostLede')
+                : t('onboarding.install.done.titleLede')
+          }
+        />
       </div>
       <section className="as-card">
         <Parts status={status} onOpen={onOpen} />
         <h2 className="is-subhead">{t('onboarding.install.done.optional')}</h2>
         <Parts status={status} onOpen={onOpen} steps={optionalSteps} />
       </section>
-      {/* A hint, not a link: the walkthrough never leaves itself (Server admin has no way back to this step). */}
-      <Note tone="info">{t('onboarding.install.done.later')}</Note>
+      {/* A hint, not a link: the walkthrough never leaves itself (Server admin has no way back to this step). Said once:
+          with parts left, the lede names the place already. */}
+      {!open.length && <Note tone="info">{t('onboarding.install.done.later')}</Note>}
       <SetupFoot
         onBack={onBack}
         backTitle={t('onboarding.action.backTip')}

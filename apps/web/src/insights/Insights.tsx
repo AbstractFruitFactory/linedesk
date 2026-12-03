@@ -1,9 +1,11 @@
 // Insights: how the assistant did over a period (insights.get, counted on the server). One sentence,
 // four numbers that switch the chart below them, how calls ended, when people call, and an export of
 // the period (every call through call.export for owners and admins, totals per day for everyone).
+import { HELP_FLAG, hasFlag, withFlag } from '../shell/dialogAddress.ts'
 import type { CallExportData, InsightPeriod, InsightsData, JobValueCurrency } from '@linedesk/actions'
 import { insightPeriods } from '@linedesk/actions'
 import { useEffect, useRef, useState } from 'react'
+import { hashForPlace, placeFromHash } from './place.ts'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
 import { callAction, readAction } from '../settings/settings-api.ts'
 import { useAssistantNameOrNull } from '../store.tsx'
@@ -63,9 +65,31 @@ type Props = { canEdit: boolean; toast: (text: string) => void }
 
 export function Insights({ canEdit, toast }: Props) {
   const t = useT()
-  const [period, setPeriod] = useState<Choice>('30d')
-  const [range, setRange] = useState<Range | null>(null)
-  const [metric, setMetric] = useState<ChartMetric>('answered')
+  // The view lives in the address (place.ts): a link or a reload opens the same period, range and chart.
+  const [place, setPlace] = useState(() => placeFromHash(window.location.hash))
+  const { period, range, metric } = place
+  const setPeriod = (period: Choice) => setPlace(p => ({ ...p, period }))
+  const setRange = (range: Range | null) => setPlace(p => ({ ...p, range }))
+  const setMetric = (metric: ChartMetric) => setPlace(p => ({ ...p, metric }))
+  useEffect(() => {
+    // The keyboard shortcuts' flag (`?help`, shell/dialogAddress.ts) is not this page's: it stays as it is.
+    const now = window.location.hash
+    const hash = hashForPlace(place)
+    if (now.startsWith('#insights') && withFlag(now, HELP_FLAG, false) !== hash)
+      window.history.replaceState(
+        null,
+        '',
+        hasFlag(now, HELP_FLAG) ? `${hash}${hash.includes('?') ? '&' : '?'}${HELP_FLAG}` : hash,
+      )
+  }, [place])
+  // An address typed or opened while the page is on screen (another period's link) shows that view.
+  useEffect(() => {
+    const onHash = () => {
+      if (window.location.hash.startsWith('#insights')) setPlace(placeFromHash(window.location.hash))
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   const shownRange = range ?? { from: '', to: '' }
   const query = useQuery(queryKey(period, shownRange), load(period, shownRange), { persist: true })
   // Null until the assistants arrive: the lede and the summary wait for the name instead of saying "Assistant" first.

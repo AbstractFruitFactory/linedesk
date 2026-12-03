@@ -189,12 +189,27 @@ export const providerMeta: Record<ProviderName, Meta> = {
     blurb: msg('admin.provider.blurb.google_mail'),
     keysUrl: 'https://console.cloud.google.com/apis/credentials',
   },
+  apple: {
+    mark: { brand: 'apple' },
+    blurb: msg('admin.provider.blurb.apple'),
+    keysUrl: 'https://developer.apple.com/account/resources/identifiers/list/serviceId',
+  },
   github: {
     mark: { brand: 'github' },
     blurb: msg('admin.provider.blurb.github'),
     keysUrl: 'https://github.com/settings/developers',
   },
   oidc: { mark: { icon: 'shield' }, blurb: msg('admin.provider.blurb.oidc') },
+  apns: {
+    mark: { icon: 'bell' },
+    blurb: msg('admin.provider.blurb.apns'),
+    keysUrl: 'https://developer.apple.com/account/resources/authkeys/list',
+  },
+  fcm: {
+    mark: { icon: 'bell' },
+    blurb: msg('admin.provider.blurb.fcm'),
+    keysUrl: 'https://console.firebase.google.com/',
+  },
 }
 
 /**
@@ -212,6 +227,7 @@ export function redirectUris(provider: ProviderName, origin: string): string[] {
     ]
   if (provider === 'google_mail') return [`${origin}/v1/mail/callback/google`]
   if (provider === 'github') return [`${origin}/api/auth/callback/github`]
+  if (provider === 'apple') return [`${origin}/api/auth/callback/apple`]
   // Calendly allows exactly one redirect URI per app: the calendar one.
   if (provider === 'calendly' || provider === 'calcom') return [`${origin}/v1/calendar/callback/${provider}`]
   if (provider === 'oidc') return [`${origin}/api/auth/oauth2/callback/oidc`]

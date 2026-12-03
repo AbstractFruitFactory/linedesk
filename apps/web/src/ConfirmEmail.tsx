@@ -6,6 +6,7 @@ import { type FormEvent, useEffect, useState } from 'react'
 import { auth } from './auth.ts'
 import { authErrorMessage, CODE_LENGTH, normalizeCode, RESEND_AFTER_S } from './sign-in-code.ts'
 import { AuthError } from './ui/AuthError.tsx'
+import { Input } from './ui/form.tsx'
 import { Button } from './ui/kit.tsx'
 import { useT } from '@linedesk/i18n/react'
 
@@ -85,24 +86,24 @@ export function ConfirmEmail({
       </div>
       {sent ? (
         <div className="confirm-email-row">
-          <span className="k-input">
-            <input
-              aria-label={t('auth.confirm.code')}
-              name="code"
-              value={code}
-              onChange={e => setCode(normalizeCode(e.target.value))}
-              disabled={busy}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]*"
-              maxLength={CODE_LENGTH + 6}
-              autoFocus
-              // Enter confirms the code; the page's own Enter (onboarding: next step) must not run too.
-              onKeyDown={e => {
-                if (e.key === 'Enter') e.stopPropagation()
-              }}
-            />
-          </span>
+          {/* sm like the buttons beside it: controls in one row share one size. */}
+          <Input
+            size="sm"
+            aria-label={t('auth.confirm.code')}
+            name="code"
+            value={code}
+            onChange={e => setCode(normalizeCode(e.target.value))}
+            disabled={busy}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]*"
+            maxLength={CODE_LENGTH + 6}
+            autoFocus
+            // Enter confirms the code; the page's own Enter (onboarding: next step) must not run too.
+            onKeyDown={e => {
+              if (e.key === 'Enter') e.stopPropagation()
+            }}
+          />
           <Button
             type="submit"
             variant="primary"

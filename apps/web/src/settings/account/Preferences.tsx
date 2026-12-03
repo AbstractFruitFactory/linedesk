@@ -1,18 +1,30 @@
 /**
- * Account › Preferences: Language (docs/translations.md, "Levels"), the member's own UI language, Automatic by
- * default; when the browser's first language is one Linedesk doesn't have, a note offers to ask for it. Below it, in a
- * workspace, the member's own notifications there (settings/Notifications.tsx). `#account/notifications` opens here.
+ * User settings › Profile, under the profile card (LIN-837; Preferences was a section of its own): Language
+ * (docs/translations.md, "Levels"), the member's own UI language, Automatic by default, as a line like Server admin ›
+ * Features; when the browser's first language is one Linedesk doesn't have, a note offers to ask for it. Below it, in a
+ * workspace, the member's own notifications there (settings/Notifications.tsx) in a card of their own.
+ * `#account/profile/language` opens the language line; `#account/preferences` and `#account/notifications` open here.
  */
 import { PSEUDO_LOCALE } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { brandName } from '../../brand.ts'
 import { activate } from '../../i18n/index.tsx'
-import { AUTOMATIC, choiceOf, type LanguageChoice, LanguageSelect } from '../../i18n/LanguageSelect.tsx'
+import {
+  AUTOMATIC,
+  choiceOf,
+  type LanguageChoice,
+  LanguageSelect,
+  useLanguageOptions,
+} from '../../i18n/LanguageSelect.tsx'
 import { browserLanguages, missingBrowserLanguage } from '../../i18n/locale.ts'
 import { chooseLocale } from '../../i18n/user.ts'
+import { desktopApp } from '../../native/desktop/bridge.ts'
+import { canOpenInDesktop, opensLinksInDesktop, setOpensLinksInDesktop } from '../../native/desktop/openInDesktop.ts'
+import { Switch } from '../../ui/controls.tsx'
+import { FeatureLine, LineGroup } from '../../ui/FeatureLine.tsx'
 import { Button, Note } from '../../ui/kit.tsx'
-import { Field, Section } from '../fields.tsx'
+import { SettingRow } from '../../ui/SettingRow.tsx'
 import { Notifications } from '../Notifications.tsx'
 
 const DISMISSED_KEY = 'linedesk.languageNoteDismissed'
@@ -71,22 +83,80 @@ function MissingLanguageNote() {
 }
 
 /**
- * `saved`: reloads the account, so the choice shows when the section opens again. `hasWorkspace`: false on the screen
- * without a workspace (NoWorkspace.tsx), which has no notifications to set.
+ * In a browser on a Mac or a Windows PC: links from emails open in the desktop app (native/desktop/openInDesktop.ts). Kept in
+ * this browser, not on the account: another computer may not have the app.
+ */
+function DesktopLinks() {
+  const t = useT()
+  const [on, setOn] = useState(opensLinksInDesktop)
+  if (!canOpenInDesktop()) return null
+  const change = (next: boolean) => {
+    setOpensLinksInDesktop(next)
+    setOn(next)
+  }
+  return (
+    <section className="k-card ac-desktop-links" aria-label={t('account.desktopLinks.title')}>
+      <SettingRow
+        title={t('account.desktopLinks.title')}
+        description={t('account.desktopLinks.description', { brand: brandName() })}
+        control={<Switch label={t('account.desktopLinks.title')} on={on} onChange={change} />}
+      />
+    </section>
+  )
+}
+
+/**
+ * In the desktop app: whether it opens when the person signs in to the computer (on from the first start, so calls
+ * notify; apps/desktop/src/install.ts). Hidden where the app cannot say (a development build).
+ */
+function OpenAtLogin() {
+  const t = useT()
+  const desktop = desktopApp()
+  const [on, setOn] = useState<boolean | null>(null)
+  useEffect(() => {
+    void desktop
+      ?.getOpenAtLogin()
+      .then(setOn)
+      .catch(() => setOn(null))
+  }, [desktop])
+  if (!desktop || on === null) return null
+  const change = (next: boolean) => {
+    setOn(next)
+    void desktop.setOpenAtLogin(next).catch(() => setOn(!next))
+  }
+  return (
+    <section className="k-card ac-desktop-links" aria-label={t('account.desktopApp.openAtLogin')}>
+      <SettingRow
+        title={t('account.desktopApp.openAtLogin')}
+        description={t('account.desktopApp.openAtLoginDescription', { brand: brandName() })}
+        control={<Switch label={t('account.desktopApp.openAtLogin')} on={on} onChange={change} />}
+      />
+    </section>
+  )
+}
+
+/**
+ * `saved`: reloads the account, so the choice shows when the page opens again. `hasWorkspace`: false on the screen
+ * without a workspace (NoWorkspace.tsx), which has no notifications to set. `languageOpen`: a link to the language
+ * (`#account/profile/language`, ⌘K "Change language") opens its line.
  */
 export function Preferences({
   locale,
   saved,
   hasWorkspace,
+  languageOpen = false,
 }: {
   locale: string | null | undefined
   saved: () => void
   hasWorkspace: boolean
+  languageOpen?: boolean
 }) {
   const t = useT()
   const [choice, setChoice] = useState<LanguageChoice>(() => choiceOf(locale))
+  const [open, setOpen] = useState(languageOpen)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const shown = useLanguageOptions(true).find(option => option.value === choice)?.label ?? choice
   const pick = async (next: LanguageChoice) => {
     const before = choice
     setChoice(next)
@@ -105,12 +175,16 @@ export function Preferences({
     }
   }
   return (
-    <Section id="ac-preferences" title={t('account.nav.preferences.label')}>
+    <>
+      <LineGroup>{t('account.nav.preferences.label')}</LineGroup>
       <MissingLanguageNote />
-      <Field
-        id="ac-language"
-        label={t('common.language.label')}
+      <FeatureLine
+        title={t('common.language.label')}
+        summary={t('account.language.summary')}
         help={t('account.language.help', { brand: brandName() })}
+        state={{ text: shown, on: false, value: true }}
+        open={open}
+        onToggle={() => setOpen(o => !o)}
       >
         <LanguageSelect
           id="ac-language"
@@ -119,9 +193,18 @@ export function Preferences({
           withAutomatic
           disabled={busy}
         />
-      </Field>
-      {error && <Note tone="danger">{error}</Note>}
-      {hasWorkspace && <Notifications />}
-    </Section>
+        {error && <Note tone="danger">{error}</Note>}
+      </FeatureLine>
+      <DesktopLinks />
+      <OpenAtLogin />
+      {hasWorkspace && (
+        <>
+          <LineGroup>{t('account.nav.notifications.label')}</LineGroup>
+          <section className="k-card ac-notify-card" aria-label={t('account.nav.notifications.label')}>
+            <Notifications />
+          </section>
+        </>
+      )}
+    </>
   )
 }

@@ -37,6 +37,7 @@ TypeScript everywhere. pnpm + Turborepo. Hono + Zod (+ `@hono/zod-openapi`) for 
 
 - `apps/api`: Hono server. Better Auth at `/api/auth/*`, `POST /v1/actions/<name>` (the one write path), `GET /v1/shape/<table>` (read sync via Electric, workspace-filtered), handlers in `src/handlers.ts`.
 - `apps/web`: Vite React SPA (local store + outbox). `apps/agent`: LiveKit voice agent and the call simulator; talks to the API only through `src/api-client.ts`.
+- `apps/mobile` (Capacitor, iOS and Android) and `apps/desktop` (Electron, macOS and Windows): thin shells that open the server's web app; the web app's side of them is `apps/web/src/native/` (`mobile/`, `desktop/`, `sign-in/`). Which code goes where: [docs/apps.md](docs/apps.md).
 - `packages/db`: Drizzle schema + migrations; row types in `src/types.ts`, shared with the browser. Columns are snake_case in TS too.
 - `packages/actions`: the registry. Most actions are a declarative `patch` (optimistic in the browser, a workspace-scoped UPDATE on the server); the rest get a handler in `apps/api`.
 - `packages/sync`: local store, IndexedDB outbox, `ReadSyncAdapter` (Electric). `packages/telephony`: `TelephonyProvider` + adapters (Telnyx, the default; Twilio; `dev`), selected by `TELEPHONY_PROVIDER`.

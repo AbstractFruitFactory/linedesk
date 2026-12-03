@@ -4,9 +4,10 @@ What we plan to work on next. No dates: the order can change with what users ask
 
 ## Now
 
-- **The public release:** the code in this repository with every release, tagged releases with release notes, GitHub Discussions for questions, and a first set of good first issues.
 - **Faster answers on the phone:** the greeting in under 1.5 seconds and most replies in about a second.
-- **More calls at once on one install:** voice agent workers on separate servers.
+- **The Linedesk apps:** the iPhone and Android apps ([`apps/mobile`](apps/mobile)) into the stores, and desktop apps for macOS and Windows ([`apps/desktop`](apps/desktop)).
+- **Jobber:** the Jobber app ([`integrations/jobber`](integrations/jobber)) through Jobber's app review, so every business can connect it.
+- **Working in the open:** a release with notes about every week, answers in [Discussions](https://github.com/linedesk/linedesk/discussions), and issues labeled [good first issue](https://github.com/linedesk/linedesk/labels/good%20first%20issue) for a first contribution.
 
 ## Next
 

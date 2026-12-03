@@ -1,89 +1,141 @@
 // Server admin › Audit log: who did what on this install, newest first. Sign-ins with their method,
 // sign-in methods added or removed, admin actions, team changes, provider keys and impersonation.
-// Kept forever; filters by kind, person, workspace and dates; "Show older" pages back. Two kinds are lists of their own
-// (LIN-747): Stripe's events (Billing's part before, with Process again) and the setup reports AI agents sent.
+// Kept forever; the kinds are chips above the list (LIN-833); in the frame of every admin list (AdminList.tsx) the
+// person is its search and the workspace and dates one row under it; "Show older" pages back. The setup reports AI agents sent are a list of their own (LIN-747); Stripe's events are
+// a part of Billing again (LIN-833, `#admin/billing/events`).
 import { CALL_QUALITY_LABELS, type CallQuality } from '@linedesk/actions'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useMenu } from '../shell/useMenu.ts'
 import { dateTimeLabel } from '../time.ts'
-import { Select, type SelectOption } from '../ui/controls.tsx'
-import { DateInput, Input } from '../ui/form.tsx'
-import { Badge, Button } from '../ui/kit.tsx'
+import { OptionCheck, Select, type SelectOption } from '../ui/controls.tsx'
+import { useAnchoredList } from '../ui/floating.ts'
+import { DateInput } from '../ui/form.tsx'
+import { Badge, Button, Icon } from '../ui/kit.tsx'
 import { Loading, SkeletonRows } from '../ui/LoadStates.tsx'
+import { type Column, ListCard, type ListKeys, ListSearch, ListTable } from './AdminList.tsx'
 import { type AdminWorkspace, type AuditEntry, type AuditFilter, type AuditKind, loadAudit } from './api.ts'
-import { EventsCard } from './Billing.tsx'
-import { errorText, type Notify } from './notify.ts'
+import { errorText } from './notify.ts'
 import { AUDIT_LISTS, type AuditList } from './route.ts'
 import { SetupReports } from './SettingsCards.tsx'
 import { fmt } from '../i18n/format.ts'
 import { i18n } from '../i18n/index.tsx'
 import { EMPTY } from './parts.tsx'
+import { FilterChips, FilterChip } from '../ui/FilterChips.tsx'
 
 type Translate = ReturnType<typeof i18n>['t']
 /** The active language's `t`, looked up on each call (the language can change while the module stays loaded). */
 const t = ((...args: Parameters<Translate>) => i18n().t(...args)) as Translate
 
-const kinds: { value: AuditKind | 'all'; label: MessageKey }[] = [
+type KindValue = AuditKind | 'all' | AuditList
+type Kind = { value: KindValue; label: MessageKey }
+
+/** The chips: the kinds looked at most, then the setup reports (a list of their own). */
+const mainKinds: Kind[] = [
   { value: 'all', label: msg('admin.audit.kind.all') },
-  { value: 'sign_in', label: msg('admin.audit.kind.signIn') },
-  { value: 'account', label: msg('admin.audit.kind.account') },
   { value: 'admin', label: msg('admin.audit.kind.admin') },
-  { value: 'team', label: msg('admin.audit.kind.team') },
+  { value: 'sign_in', label: msg('admin.audit.kind.signIn') },
   { value: 'keys', label: msg('admin.audit.kind.keys') },
+  { value: 'team', label: msg('admin.audit.kind.team') },
+  { value: 'setup-reports', label: msg('admin.audit.kind.setupReports') },
+]
+/** The rest, behind More. */
+const moreKinds: Kind[] = [
+  { value: 'account', label: msg('admin.audit.kind.account') },
   { value: 'integrations', label: msg('admin.audit.kind.integrations') },
   { value: 'partners', label: msg('admin.audit.kind.partners') },
   { value: 'impersonation', label: msg('admin.audit.kind.impersonation') },
 ]
-
-/** The kinds that are lists of their own, after the entries' kinds. */
-const listKinds: { value: AuditList; label: MessageKey }[] = [
-  { value: 'stripe', label: msg('admin.audit.kind.stripe') },
-  { value: 'setup-reports', label: msg('admin.audit.kind.setupReports') },
-]
+const KIND_VALUES = new Set<string>([...mainKinds, ...moreKinds].map(k => k.value))
 
 const isAuditList = (value: string): value is AuditList => (AUDIT_LISTS as readonly string[]).includes(value)
 
-/** The list the address asks for (`#admin/audit?kind=stripe`), else null: the entries. */
-const listOfHash = (hash: string): AuditList | null => {
+/** The kind the address asks for (`#admin/audit?kind=sign_in`), else everything. */
+export const kindOfHash = (hash: string): KindValue => {
   const kind = new URLSearchParams(hash.split('?')[1] ?? '').get('kind') ?? ''
-  return isAuditList(kind) ? kind : null
+  return KIND_VALUES.has(kind) ? (kind as KindValue) : 'all'
 }
+export const auditHref = (kind: KindValue) => `#admin/audit${kind === 'all' ? '' : `?kind=${kind}`}`
 
-type KindValue = AuditKind | 'all' | AuditList
-
-/** The "What" picker: every kind of entry, then the lists. */
-function KindSelect({ value, onChange }: { value: KindValue; onChange: (value: KindValue) => void }) {
+/** The kinds as chips, the less used ones behind More (which shows the one picked from it). */
+function KindChips({ value, onPick }: { value: KindValue; onPick: (value: KindValue) => void }) {
   const t = useT()
+  const menu = useMenu(true)
+  const list = useRef<HTMLDivElement>(null)
+  useAnchoredList(menu.open, menu.trigger, list, { minWidth: 200, natural: true })
+  const picked = moreKinds.find(k => k.value === value)
   return (
-    <Select
-      value={value}
-      options={[...kinds, ...listKinds].map(k => ({ value: k.value, label: t(k.label) }))}
-      onChange={onChange}
-      label={t('admin.audit.column.what')}
-    />
+    <FilterChips label={t('admin.audit.kind.label')}>
+      {mainKinds.map(k => (
+        <FilterChip key={k.value} pressed={value === k.value} onClick={() => onPick(k.value)}>
+          {t(k.label)}
+        </FilterChip>
+      ))}
+      <div className="adm-audit-more-kinds" ref={menu.root}>
+        <FilterChip
+          ref={menu.trigger}
+          pressed={Boolean(picked)}
+          aria-haspopup="menu"
+          aria-expanded={menu.open}
+          onClick={() => menu.setOpen(!menu.open)}
+          onKeyDown={menu.onTriggerKeyDown}
+          title={picked ? t(picked.label) : undefined}
+        >
+          <span className="adm-audit-more-label">{t(picked?.label ?? 'admin.audit.kind.more')}</span>
+          <Icon name="down" size={13} />
+        </FilterChip>
+        {menu.open && (
+          <div
+            ref={list}
+            popover="manual"
+            className="ws-menu k-float"
+            role="menu"
+            aria-label={t('admin.audit.kind.more')}
+            onKeyDown={menu.onKeyDown}
+          >
+            {moreKinds.map(k => (
+              <button
+                key={k.value}
+                type="button"
+                role="menuitemradio"
+                aria-checked={value === k.value}
+                className="nav-item"
+                onClick={menu.choose(() => onPick(k.value))}
+              >
+                <span className="lbl">{t(k.label)}</span>
+                <OptionCheck selected={value === k.value} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </FilterChips>
   )
 }
 
-export function AuditLog({ workspaces, notify }: { workspaces: AdminWorkspace[]; notify: Notify }) {
-  const [list, setList] = useState<AuditList | null>(() => listOfHash(window.location.hash))
+export function AuditLog({
+  workspaces,
+  keysRef,
+}: {
+  workspaces: AdminWorkspace[]
+  keysRef: { current: ListKeys | null }
+}) {
+  const [kind, setKind] = useState<KindValue>(() => kindOfHash(window.location.hash))
   useEffect(() => {
-    const onHash = () => setList(listOfHash(window.location.hash))
+    const onHash = () => setKind(kindOfHash(window.location.hash))
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
   /** A pick replaces the address (no history entry), so a reload or a shared link keeps it. */
-  const pickList = (next: AuditList | null) => {
-    setList(next)
-    window.history.replaceState(window.history.state, '', `#admin/audit${next ? `?kind=${next}` : ''}`)
+  const pick = (next: KindValue) => {
+    setKind(next)
+    window.history.replaceState(window.history.state, '', auditHref(next))
   }
-  if (!list) return <AuditEntries workspaces={workspaces} onPickList={pickList} />
   return (
     <>
-      <div className="adm-audit-filters">
-        <KindSelect value={list} onChange={value => pickList(isAuditList(value) ? value : null)} />
-      </div>
-      {list === 'stripe' ? <EventsCard notify={notify} /> : <SetupReports />}
+      <KindChips value={kind} onPick={pick} />
+      {isAuditList(kind) ? <SetupReports /> : <AuditEntries workspaces={workspaces} kind={kind} keysRef={keysRef} />}
     </>
   )
 }
@@ -94,9 +146,15 @@ const methods: Record<string, MessageKey> = {
   passkey: msg('admin.audit.method.passkey'),
   oidc: msg('admin.audit.method.oidc'),
   email_link: msg('admin.audit.method.emailLink'),
+  app: msg('admin.audit.method.app'),
 }
 /** Brand names stay as they are. */
-const brandMethods: Record<string, string> = { google: 'Google', microsoft: 'Microsoft', github: 'GitHub' }
+const brandMethods: Record<string, string> = {
+  google: 'Google',
+  apple: 'Apple',
+  microsoft: 'Microsoft',
+  github: 'GitHub',
+}
 const method = (m: string | null) => {
   if (!m) return ''
   const key = methods[m]
@@ -143,6 +201,7 @@ export function auditLabel(
     | 'subject'
     | 'transferChanges'
     | 'usageLevelChange'
+    | 'recordingNoticeChange'
     | 'emailRoutingChanges'
     | 'apiKeyName'
     | 'ruleChanges'
@@ -318,6 +377,12 @@ export function auditLabel(
       return t('admin.audit.carrierSet')
     case 'carrier.provisionTransferTrunk':
       return t('admin.audit.carrierTransferTrunk')
+    case 'sipTrunk.connectNumber':
+      return t('admin.audit.sipNumberConnected')
+    case 'sipTrunk.newPassword':
+      return t('admin.audit.sipNewPassword')
+    case 'sipTrunk.setOutbound':
+      return t('admin.audit.sipOutboundSet')
     // These take only a user id: the address is the subject their handlers keep; older entries have none.
     case 'user.disable':
       return t('admin.audit.userDisabled', who)
@@ -349,8 +414,6 @@ export function auditLabel(
       return t('admin.audit.partnerRenamed', name)
     case 'partner.adminMoveClient':
       return input.toPartnerId == null ? t('admin.audit.clientPartnerRemoved') : t('admin.audit.clientPartnerMoved')
-    case 'partner.setClientLimit':
-      return t('admin.audit.partnerClientLimit', { count: Number(input.limit) })
     case 'partnerMember.invite':
       return t('admin.audit.partnerInvite', who)
     case 'partnerMember.revokeInvite':
@@ -430,8 +493,14 @@ export function auditLabel(
       return t('admin.audit.billingTransferOwner')
     case 'billing.reviewHold':
       return t('admin.audit.billingReview', { decision: input.decision === 'approve' ? 'approve' : 'deny' })
-    case 'billingRules.set':
-      return t('admin.audit.billingRulesSet')
+    case 'billingRules.set': {
+      // The Stripe Tax switch saves only its own field: the log says which way it went.
+      const rules = input.rules as Record<string, unknown> | undefined
+      const tax = rules && Object.keys(rules).length === 1 ? rules.automaticTax : undefined
+      return typeof tax === 'boolean'
+        ? t('admin.audit.stripeTaxSet', { on: tax ? 'yes' : 'no' })
+        : t('admin.audit.billingRulesSet')
+    }
     case 'signup.setSelfServe':
       return t('admin.audit.selfServeSet', { on: input.on === true ? 'yes' : 'no' })
     case 'signup.setRules':
@@ -481,7 +550,12 @@ export function auditLabel(
       if (e.emailRoutingChanges) return emailRoutingLabel(e.emailRoutingChanges)
       // A refused change (no result): its input had the contacts, or the call email rules.
       if (Array.isArray(input.transfers)) return t('admin.audit.transferContactsEdited')
-      // The recording notice (audit.ts, RECORDING_NOTICE_CHANGE_KIND); the text itself shows within 90 days.
+      // The recording notice (audit.ts, RECORDING_NOTICE_CHANGE_KIND): since LIN-819 part of the greeting text; before,
+      // its own switch and sentence (the text itself shows within 90 days).
+      if (e.recordingNoticeChange)
+        return Object.values(e.recordingNoticeChange).some(Boolean)
+          ? t('admin.audit.recordingNoticeAdded')
+          : t('admin.audit.recordingNoticeRemoved')
       if (input.recording_notice_on === false) return t('admin.audit.recordingNoticeOff')
       if (input.recording_notice_on === true) return t('admin.audit.recordingNoticeOn')
       if ('recording_notice' in input) return t('admin.audit.recordingNoticeChanged')
@@ -708,26 +782,122 @@ const changedFields = (input: Record<string, unknown>) => {
   return names.length ? fmt().list(names, { type: 'unit', style: 'short' }) : t('admin.audit.notification.none')
 }
 
+/**
+ * Who did it, as the Users list shows a person: the name (the address under it), the address alone when there is no
+ * name; never a raw id. An account deleted since has neither; no account at all is the command line.
+ */
+export function actorLabel(actor: AuditEntry['actor']): string {
+  const name = actor.name?.trim()
+  if (name) return name
+  if (actor.email) return actor.email
+  return t(actor.id ? 'admin.audit.deletedAccount' : 'admin.audit.commandLine')
+}
+
 const today = () => new Date().toISOString().slice(0, 10)
 /** The day after, so "to" includes the whole day picked. */
 const dayAfter = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
 
+/**
+ * The workspace an entry is about, by name: a workspace deleted since has none in the database any more, so its name
+ * comes from the entry itself (a delete names it) or it is "Deleted workspace"; never its raw id.
+ */
+export function workspaceLabel(e: Pick<AuditEntry, 'workspace' | 'input'>): string | null {
+  if (!e.workspace) return null
+  if (e.workspace.name) return e.workspace.name
+  const named = (e.input as { name?: unknown } | null)?.name
+  return typeof named === 'string' && named.trim() ? named.trim() : t('admin.audit.deletedWorkspace')
+}
+
+const auditColumns = (t: Translate): Column<AuditEntry>[] => [
+  {
+    key: 'when',
+    label: t('admin.audit.column.when'),
+    render: e => (
+      <time dateTime={e.at} title={fmt().dateTime(new Date(e.at), { dateStyle: 'full', timeStyle: 'long' })}>
+        {dateTimeLabel(new Date(e.at))}
+      </time>
+    ),
+  },
+  {
+    key: 'who',
+    label: t('admin.audit.column.who'),
+    render: e => (
+      <span className="adm-who">
+        <span className="adm-strong">{actorLabel(e.actor)}</span>
+        {e.actor.name?.trim() && e.actor.email && <span className="adm-sub">{e.actor.email}</span>}
+        {e.impersonatedBy && (
+          <span className="adm-sub">
+            {t('admin.audit.impersonatedBy', {
+              email: e.impersonatedBy.name?.trim() || e.impersonatedBy.email || '',
+              known: e.impersonatedBy.name?.trim() || e.impersonatedBy.email ? 'yes' : 'no',
+            })}
+          </span>
+        )}
+        {e.viaSetupKey && <span className="adm-sub">{t('admin.audit.viaSetupKey')}</span>}
+      </span>
+    ),
+  },
+  {
+    key: 'what',
+    label: t('admin.audit.column.what'),
+    render: e => (
+      <span className="adm-who adm-audit-what">
+        <span>
+          {auditLabel(e)}
+          {e.refused && (
+            <>
+              {' '}
+              <Badge tone="danger">{t('admin.audit.refused')}</Badge>
+            </>
+          )}
+        </span>
+        {auditReason(e) && <span className="adm-sub">{auditReason(e)}</span>}
+        {e.ipAddress && <span className="adm-sub">{e.ipAddress}</span>}
+      </span>
+    ),
+  },
+  {
+    key: 'workspace',
+    label: t('admin.audit.column.workspace'),
+    render: e => {
+      const name = workspaceLabel(e)
+      return name ? <span title={name}>{name}</span> : <span className="adm-none">{EMPTY}</span>
+    },
+  },
+]
+
+/**
+ * The entries in the frame of every admin list: the person as its search field, the workspace and the dates as one
+ * row under it, the headings, the rows, and "Show older" (the log pages on the server, newest first).
+ */
 function AuditEntries({
   workspaces,
-  onPickList,
+  kind,
+  keysRef,
 }: {
   workspaces: AdminWorkspace[]
-  onPickList: (list: AuditList) => void
+  kind: AuditKind | 'all'
+  keysRef: { current: ListKeys | null }
 }) {
   const t = useT()
+  const search = useRef<HTMLInputElement>(null)
+  // / searches, as on every admin list.
+  useEffect(() => {
+    keysRef.current = key => {
+      if (key !== '/') return false
+      search.current?.focus()
+      return true
+    }
+    return () => {
+      keysRef.current = null
+    }
+  }, [keysRef])
   const [filter, setFilter] = useState<{
-    kind: AuditKind | 'all'
     who: string
     workspace: string
     from: string
     to: string
   }>({
-    kind: 'all',
     who: '',
     workspace: 'all',
     from: '',
@@ -737,17 +907,18 @@ function AuditEntries({
   const [next, setNext] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
+  const columns = useMemo(() => auditColumns(t), [t])
 
   const query = useCallback(
     (before?: string): AuditFilter => ({
-      ...(filter.kind !== 'all' ? { kind: filter.kind } : {}),
+      ...(kind !== 'all' ? { kind } : {}),
       ...(filter.who.trim() ? { who: filter.who.trim() } : {}),
       ...(filter.workspace !== 'all' ? { workspace: filter.workspace } : {}),
       ...(filter.from ? { from: filter.from } : {}),
       ...(filter.to ? { to: dayAfter(filter.to) } : {}),
       ...(before ? { before } : {}),
     }),
-    [filter],
+    [filter, kind],
   )
 
   useEffect(() => {
@@ -795,26 +966,23 @@ function AuditEntries({
   ]
 
   return (
-    <div className="adm-card">
-      <div className="adm-audit-filters">
-        <KindSelect
-          value={filter.kind}
-          onChange={value => (isAuditList(value) ? onPickList(value) : set('kind')(value))}
-        />
-        <Input
-          className="adm-audit-who"
-          value={filter.who}
-          onChange={e => set('who')(e.target.value)}
-          placeholder={t('admin.audit.personPlaceholder')}
-          aria-label={t('admin.audit.person')}
-        />
+    <ListCard>
+      <ListSearch
+        inputRef={search}
+        value={filter.who}
+        onChange={set('who')}
+        label={t('admin.audit.personPlaceholder')}
+      />
+      <div className="adm-list-tools adm-audit-filters">
         <Select
+          size="sm"
           value={filter.workspace}
           options={workspaceOptions}
           onChange={set('workspace')}
           label={t('admin.audit.column.workspace')}
         />
         <DateInput
+          size="sm"
           value={filter.from}
           max={filter.to || today()}
           onChange={set('from')}
@@ -822,6 +990,7 @@ function AuditEntries({
           aria-label={t('admin.audit.from')}
         />
         <DateInput
+          size="sm"
           value={filter.to}
           min={filter.from || undefined}
           max={today()}
@@ -839,69 +1008,18 @@ function AuditEntries({
           skeleton={<SkeletonRows rows={8} columns={4} className="adm-sk-rows" />}
         />
       )}
-      {!error && entries && entries.length === 0 && <p className="adm-notice">{t('admin.audit.empty')}</p>}
-      {!error && entries && entries.length > 0 && (
-        <div className="adm-scroll">
-          <table className="adm-table adm-stack adm-audit-table">
-            <thead>
-              <tr>
-                <th scope="col">{t('admin.audit.column.when')}</th>
-                <th scope="col">{t('admin.audit.column.who')}</th>
-                <th scope="col">{t('admin.audit.column.what')}</th>
-                <th scope="col">{t('admin.audit.column.workspace')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.map(e => (
-                <tr key={e.id}>
-                  <td data-label={t('admin.audit.column.when')}>
-                    <time
-                      dateTime={e.at}
-                      title={fmt().dateTime(new Date(e.at), { dateStyle: 'full', timeStyle: 'long' })}
-                    >
-                      {dateTimeLabel(new Date(e.at))}
-                    </time>
-                  </td>
-                  <th scope="row">
-                    {e.actor.email ?? (e.actor.id ? e.actor.id : t('admin.audit.commandLine'))}
-                    {e.impersonatedBy && (
-                      <span className="adm-sub">
-                        {t('admin.audit.impersonatedBy', {
-                          email: e.impersonatedBy.email ?? '',
-                          known: e.impersonatedBy.email ? 'yes' : 'no',
-                        })}
-                      </span>
-                    )}
-                    {e.viaSetupKey && <span className="adm-sub">{t('admin.audit.viaSetupKey')}</span>}
-                  </th>
-                  <td className="adm-audit-what" data-label={t('admin.audit.column.what')}>
-                    {auditLabel(e)}
-                    {e.refused && (
-                      <>
-                        {' '}
-                        <Badge tone="danger">{t('admin.audit.refused')}</Badge>
-                      </>
-                    )}
-                    {auditReason(e) && <span className="adm-sub">{auditReason(e)}</span>}
-                    {e.ipAddress && <span className="adm-sub">{e.ipAddress}</span>}
-                  </td>
-                  <td data-label={t('admin.audit.column.workspace')}>
-                    {e.workspace ? (
-                      <span className="adm-audit-workspace" title={e.workspace.name ?? e.workspace.id}>
-                        {e.workspace.name ?? e.workspace.id}
-                      </span>
-                    ) : (
-                      EMPTY
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {!error && entries && (
+        <ListTable
+          rows={entries}
+          rowId={e => e.id}
+          columns={columns}
+          label={t('admin.sections.audit.label')}
+          className="adm-audit-list"
+          empty={t('admin.audit.empty')}
+        />
       )}
       {next && (
-        <div className="adm-audit-more">
+        <div className="adm-list-more">
           <Button
             busy={loadingMore}
             size="sm"
@@ -913,6 +1031,6 @@ function AuditEntries({
           </Button>
         </div>
       )}
-    </div>
+    </ListCard>
   )
 }

@@ -16,11 +16,11 @@ import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 import { type FormEvent, useRef, useState } from 'react'
 import { setBrand, useBrand } from '../brand.ts'
+import { i18n } from '../i18n/index.tsx'
 import { Switch } from '../ui/controls.tsx'
 import { Card, Dialog, FormField, FormMessage, Input, onSaveKey, SaveBar } from '../ui/form.tsx'
-import { HelpTip } from '../ui/HelpTip.tsx'
 import { Button, Icon, LogoMark } from '../ui/kit.tsx'
-import { i18n } from '../i18n/index.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 import { runAdmin } from './api.ts'
 
 const DEFAULT_COLOR = '#1c1917'
@@ -137,7 +137,7 @@ function LogoField({
         {shown && (
           <Button
             size="sm"
-            variant="ghost"
+            variant="secondary"
             onClick={() => onChange(saved.logoUrl ? null : undefined)}
             title={t('admin.branding.removeTip')}
           >
@@ -220,15 +220,7 @@ function SupportSwitch({
   on: boolean
   onChange: (on: boolean) => void
 }) {
-  return (
-    <div className="swrow">
-      <span className="adm-brand-label">
-        <b>{label}</b>
-        <HelpTip text={help} />
-      </span>
-      <Switch on={on} onChange={onChange} label={label} />
-    </div>
-  )
+  return <SettingRow title={label} help={help} control={<Switch on={on} onChange={onChange} label={label} />} />
 }
 
 /**
@@ -258,7 +250,7 @@ export function SupportCard({
       }
       description={t('admin.branding.supportDescription', { brand: DEFAULT_PRODUCT_NAME })}
     >
-      <div className="st-swlist">
+      <div className="k-setrows">
         <SupportSwitch
           label={t('admin.branding.starPrompt')}
           help={t('admin.branding.starPromptHelp', { brand: DEFAULT_PRODUCT_NAME })}

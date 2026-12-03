@@ -1,5 +1,14 @@
 import { describe, expect, test } from 'vitest'
-import { answeredFrom, checkAbout, joinAbout, keyAfter, newQuestion, parseAbout, withAnswered } from './aboutModel.ts'
+import {
+  answeredFrom,
+  checkAbout,
+  joinAbout,
+  keyAfter,
+  newQuestion,
+  parseAbout,
+  shownText,
+  withAnswered,
+} from './aboutModel.ts'
 
 const TEXT = [
   'We fix pipes in Portland.',
@@ -75,4 +84,30 @@ test('withAnswered: an answered open question becomes the line the server wrote,
   const next = withAnswered(parts, 'Do you sell water softeners?', 'Yes, from $1,200 installed.')
   expect(joinAbout(next)).toBe(`${TEXT}\nIf a caller asks "Do you sell water softeners?": Yes, from $1,200 installed.`)
   expect(withAnswered(next, 'Do you sell water softeners?', 'Yes, from $1,200 installed.')).toBe(next)
+})
+
+describe('shownText', () => {
+  test('a field keeps the spaces typed at the end and in between while the stored text is the same text', () => {
+    expect(shownText('Do you ', 'Do you', 'line')).toBe('Do you ')
+    expect(shownText('Do  you', 'Do you', 'line')).toBe('Do  you')
+    expect(shownText('Yes.\n', 'Yes.', 'line')).toBe('Yes.\n')
+    expect(shownText('We fix pipes.\n\n', 'We fix pipes.', 'text')).toBe('We fix pipes.\n\n')
+  })
+
+  test('a stored value changed another way wins', () => {
+    expect(shownText('Do you ', 'Can you come?', 'line')).toBe('Can you come?')
+    expect(shownText('Long answer. ', 'Short.', 'line')).toBe('Short.')
+  })
+
+  test('typing a space at the end of a question round-trips through the About text unchanged', () => {
+    const parts = parseAbout(TEXT)
+    const typed = 'Do you come to Hillsboro? And '
+    const next = parseAbout(
+      joinAbout({
+        ...parts,
+        questions: parts.questions.map((q, i) => (i ? q : { ...q, question: typed })),
+      }),
+    )
+    expect(shownText(typed, next.questions[0]!.question, 'line')).toBe(typed)
+  })
 })

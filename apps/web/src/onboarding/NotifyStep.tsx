@@ -11,15 +11,16 @@ import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { brandName } from '../brand.ts'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
-import { Field, TextArea } from '../settings/fields.tsx'
+import { TextArea } from '../settings/fields.tsx'
 import { useAssistantOf, useRows, useRun } from '../store.tsx'
 import { useMember } from '../team/members.ts'
 import { RadioCard } from '../ui/controls.tsx'
+import { FormField } from '../ui/form.tsx'
 import { Note } from '../ui/kit.tsx'
 import { PhoneInput } from '../ui/PhoneInput.tsx'
 import { useWorkspaceCountry } from '../workspaceLocale.ts'
 import { useClientWord, useForClient } from './clientWords.tsx'
-import { Foot, StepLoading } from './Frame.tsx'
+import { Foot, StepHead, StepLoading } from './Frame.tsx'
 import {
   EMERGENCY_NOTE,
   firstWhoHears,
@@ -120,8 +121,11 @@ function NotifyForm({ assistant, actorId, emailConfirmed, onBack, onNext }: Prop
   return (
     <>
       <div className="ob-body">
-        <h1 id="ob-urgent">{t('onboarding.notify.title')}</h1>
-        <p className="ob-lede">{t(word('onboarding.notify.lede'), { name })}</p>
+        <StepHead
+          id="ob-urgent"
+          title={t('onboarding.notify.title')}
+          lede={t(word('onboarding.notify.lede'), { name })}
+        />
         <div className="k-radios ob-choices" role="radiogroup" aria-labelledby="ob-urgent">
           {/* The default first (it needs no number), as on the pick-up step. */}
           <RadioCard
@@ -141,10 +145,10 @@ function NotifyForm({ assistant, actorId, emailConfirmed, onBack, onNext }: Prop
         </div>
         {draft.urgent === 'transfer' && (
           <div className="ob-urgent">
-            <Field
+            <FormField
               id="ob-mobile"
               label={t(word('onboarding.notify.mobile.label'))}
-              tip={t('onboarding.notify.mobile.tip')}
+              help={t('onboarding.notify.mobile.tip')}
               error={mobileError}
             >
               <PhoneInput
@@ -155,11 +159,11 @@ function NotifyForm({ assistant, actorId, emailConfirmed, onBack, onNext }: Prop
                 onChange={mobile => set({ mobile })}
                 onBlur={() => draft.mobile.trim() && setShown(true)}
               />
-            </Field>
-            <Field
+            </FormField>
+            <FormField
               id="ob-urgent-means"
               label={t('onboarding.notify.urgentMeans')}
-              help={EMERGENCY_NOTE(name, workspaceCountry?.country)}
+              description={EMERGENCY_NOTE(name, workspaceCountry?.country)}
               error={conditionError}
             >
               <TextArea
@@ -168,7 +172,7 @@ function NotifyForm({ assistant, actorId, emailConfirmed, onBack, onNext }: Prop
                 onChange={v => set({ condition: v })}
                 invalid={!!conditionError}
               />
-            </Field>
+            </FormField>
           </div>
         )}
         {otherMessage && <Note tone="danger">{otherMessage}</Note>}

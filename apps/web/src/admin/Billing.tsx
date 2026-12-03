@@ -19,57 +19,72 @@ import type {
   BillingRulesData,
   RadarRiskLevel,
   SelfServeData,
-  StatusState,
   TaxAddressMissingData,
 } from '@linedesk/actions'
 import { PLAN_PRICE_FLOOR, RADAR_RISK_LEVELS } from '@linedesk/actions'
 import { SIGNUP_RULE_RANGES, type SignupCountRule } from '@linedesk/db/types'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { T, useT } from '@linedesk/i18n/react'
-import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from 'react'
+import { type FormEvent, Fragment, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 import { refreshQuery, setQueryData, useQuery } from '../cachedQuery.ts'
 import { fmt } from '../i18n/format.ts'
+import { i18n } from '../i18n/index.tsx'
 import { AppLink, appLink, LinkButton } from '../ui/AppLink.tsx'
-import { Checkbox, Select, type SelectOption, Switch } from '../ui/controls.tsx'
-import { Card, Dialog, FormField, FormMessage, HelpTip, Input, onSaveKey, SaveBar, Textarea } from '../ui/form.tsx'
+import { Checkbox, Select, Switch } from '../ui/controls.tsx'
+import { LineGroup, LinkLine } from '../ui/FeatureLine.tsx'
+import { FilterChip, FilterChips } from '../ui/FilterChips.tsx'
+import {
+  Card,
+  CardInline,
+  Dialog,
+  FormField,
+  FormMessage,
+  HelpTip,
+  Input,
+  onSaveKey,
+  SaveBar,
+  Textarea,
+} from '../ui/form.tsx'
 import { Badge, Button, cx, Note } from '../ui/kit.tsx'
-import { List } from '../ui/list.tsx'
 import { Loading, Skeleton, SkeletonRows, SkeletonText } from '../ui/LoadStates.tsx'
-import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
-import { ActionBar, type AdminAction } from './actions.tsx'
-import { BillingSwitch } from './BillingSwitch.tsx'
+import { ListEmpty } from '../ui/list.tsx'
+import { SettingRow, SkeletonSettingRow } from '../ui/SettingRow.tsx'
+import { AdminList, type Column, ListCard, type ListKeys, ListTable } from './AdminList.tsx'
+import { type AdminAction, DetailActions, RowActions, useActionRunner } from './actions.tsx'
 import type { AdminData } from './api.ts'
 import { runAdmin } from './api.ts'
+import { BillingSwitch } from './BillingSwitch.tsx'
 import {
   ago,
   BILL_FILTERS,
   type BillFilter,
   billFilterOfHash,
   billsHref,
+  blankIsNone,
   changedFields,
-  customFields,
   defaultText,
   eventFilterOfHash,
   eventsHref,
-  blankIsNone,
   exactTime,
   type FieldUnit,
   filterBills,
+  hubGroups,
   newRequestId,
   parseCount,
   parseDollars,
-  planFloorText,
   RULE_GROUPS,
   type RuleField,
   type RuleGroupId,
   type RulesForm,
   rateOfMicros,
   reasonProblem,
-  ruleUnit,
+  rulesFloorText,
   rulesForm,
   rulesFromForm,
+  ruleUnit,
   SIGNUP_GROUPS,
   type SignupForm,
+  sameText,
   signupChanges,
   signupDirty,
   signupForm,
@@ -78,14 +93,11 @@ import {
   usdOfMicros,
   usdSymbol,
 } from './billingModel.ts'
+import { CALL_QUALITY, loadCallQuality } from './CallQuality.tsx'
 import { errorText, type Notify } from './notify.ts'
 import { day, EMPTY, when } from './parts.tsx'
 import { type BillingTab, billingTab } from './route.ts'
-import { type Row, StatusRow } from './StatusCard.tsx'
 import { Fact } from './WorkspacesPage.tsx'
-import { FounderEmail, SetupEmails } from './Onboarding.tsx'
-import { ProtectedNames } from './ProtectedNames.tsx'
-import { SignupAccess } from './SignupAccess.tsx'
 
 type Translate = ReturnType<typeof useT>
 
@@ -93,8 +105,7 @@ const BILLS = 'admin.billing.bills'
 const REVIEW = 'admin.billing.review'
 const RULES = 'admin.billing.rules'
 const SUMMARY = 'admin.billing.summary'
-const TAX_ADDRESS = 'admin.billing.taxAddressMissing'
-const SELF_SERVE = 'admin.billing.selfServe'
+export const SELF_SERVE = 'admin.billing.selfServe'
 const billKey = (id: string) => `admin.billing.bill.${id}`
 const eventsKey = (filter: BillingEventFilter) => `admin.billing.events.${filter}`
 
@@ -110,7 +121,7 @@ const loadSummary = async () => (await runAdmin('billing.adminSummary', {})) as 
 const loadRules = async () => (await runAdmin('billingRules.get', {})) as unknown as BillingRulesData
 const loadTaxAddress = async () =>
   ((await runAdmin('billing.adminTaxAddressMissing', {})) as unknown as TaxAddressMissingData).taxAddressMissing
-const loadSelfServe = async () => (await runAdmin('signup.getSelfServe', {})) as unknown as SelfServeData
+export const loadSelfServe = async () => (await runAdmin('signup.getSelfServe', {})) as unknown as SelfServeData
 type EventsPage = { events: AdminStripeEvent[]; next: string | null }
 const loadEvents = (filter: BillingEventFilter, before?: string) => async () =>
   (await runAdmin('billing.adminEvents', { filter, ...(before ? { before } : {}) })) as unknown as EventsPage
@@ -120,7 +131,7 @@ const loadEvents = (filter: BillingEventFilter, before?: string) => async () =>
  * (per member, forgotten on sign-out), so the page shows them at once and reads them again in the background. Bills
  * and events, which name customers, stay in memory only.
  */
-const KEPT = { persist: true } as const
+export const KEPT = { persist: true } as const
 
 /** After a write: the bill, the list, the review and the status line read again, so the page shows what was just done. */
 async function refreshBill(id: string) {
@@ -204,27 +215,24 @@ type Props = {
   keysRef: { current: ListKeys | null }
   /** The admin data (null until it is read): the billing switch reads Stripe's keys from it. */
   data: AdminData | null
+  /** The page header's actions slot: a bill puts its actions there. */
+  headActions?: HTMLElement | null
 }
 
-export function Billing({ id, onOpen, notify, keysRef, data }: Props) {
+export function Billing({ id, onOpen, notify, keysRef, data, headActions }: Props) {
   const tab = billingTab(id)
-  if (!tab) return <BillDetail id={id!} notify={notify} />
+  if (!tab) return <BillDetail id={id!} notify={notify} slot={headActions ?? null} />
   switch (tab) {
     case 'overview':
-      return <BillingHome />
+      return <BillingHome data={data} notify={notify} />
     case 'bills':
       return <BillsList onOpen={onOpen} keysRef={keysRef} />
     case 'review':
       return <ReviewCard onOpen={onOpen} notify={notify} />
+    case 'events':
+      return <EventsCard notify={notify} />
     case 'rules':
       return <RulesCard notify={notify} />
-    case 'stripe':
-      return (
-        <>
-          <StripeCard data={data} />
-          <TaxCard notify={notify} />
-        </>
-      )
   }
 }
 
@@ -232,8 +240,8 @@ const TAB_LABELS: Record<BillingTab, MessageKey> = {
   overview: msg('admin.bills.tab.overview'),
   bills: msg('admin.bills.tab.bills'),
   review: msg('admin.bills.tab.review'),
+  events: msg('admin.bills.tab.events'),
   rules: msg('admin.bills.tab.rules'),
-  stripe: msg('admin.bills.tab.stripe'),
 }
 
 /** The title of a part of Billing (`#admin/billing/<tab>`); null on Billing's own page and for a bill. */
@@ -242,181 +250,87 @@ export function billingPartTitle(t: Translate, id: string | null): string | null
   return tab && tab !== 'overview' ? t(TAB_LABELS[tab]) : null
 }
 
-// ---- Billing's own page: one row per part ----
-
-/** One part's row: its state in a word, a muted line under it, and the page it opens. */
-type PartRow = Row & { id: BillingTab | 'events' | 'signup' }
-
-/** Whether billing through Stripe runs, in which mode, or what stops it. */
-function stripeRow(t: Translate, s: AdminBillingSummary): PartRow {
-  const b = s.billing
-  const row = (state: StatusState, value: string, line: string): PartRow => ({
-    id: 'stripe',
-    label: t(TAB_LABELS.stripe),
-    state,
-    mark: value,
-    value,
-    problem: line,
-    help: null,
-    href: '#admin/billing/stripe',
-  })
-  if (!b.connected) return row('missing', t('admin.bills.summary.notConnected'), t('admin.bills.summary.connect'))
-  if (b.mode === 'live' && !b.liveAllowed)
-    return row('failing', t('admin.bills.summary.liveRefused'), t('admin.billing.liveRefused'))
-  if (!b.guardsOk) return row('failing', t('admin.bills.summary.paused'), t('admin.billing.guardsMissing'))
-  const mode = t(b.mode === 'live' ? 'admin.bills.summary.live' : 'admin.bills.summary.test')
-  if (!b.on) return row('off', t('admin.bills.summary.off'), t('admin.bills.summary.turnOn', { mode }))
-  // The Stripe page has the Stripe Tax switch (TaxCard), so its row says whether it is on.
-  const tax = t(s.automaticTax ? 'admin.bills.summary.taxOn' : 'admin.bills.summary.taxOff')
-  return row(b.mode === 'live' ? 'works' : 'partly', t('admin.bills.summary.on', { mode }), tax)
-}
-
-const CLOSED_BECAUSE: Record<NonNullable<AdminBillingSummary['selfServe']['closedBecause']>, MessageKey> = {
-  switched_off: msg('admin.bills.summary.signup.switchedOff'),
-  billing_not_in_effect: msg('admin.bills.summary.signup.billing'),
-  terms_missing: msg('admin.bills.summary.signup.terms'),
-  bot_check_missing: msg('admin.bills.summary.signup.botCheck'),
-}
-
 /**
- * Self-serve sign-up: open, or closed and why (switched on but closed is a problem; switched off is a choice). It is set
- * on Sign-up & access; the row stays here because closed sign-up stops new trials.
+ * The line under a part's title and its help (Review, Stripe events, Prices and rules): shown in the page header, so the
+ * page does not repeat the title and the (?) sits after it. Null for the other parts and for a bill.
  */
-function signupRow(t: Translate, s: AdminBillingSummary): PartRow {
-  const { on, open, closedBecause } = s.selfServe
-  const value = t(open ? 'admin.bills.selfServe.state.open' : 'admin.bills.selfServe.state.closed')
-  return {
-    id: 'signup',
-    label: t('admin.bills.tab.signup'),
-    state: open ? 'works' : on ? 'failing' : 'off',
-    mark: value,
-    value,
-    problem: closedBecause ? t(CLOSED_BECAUSE[closedBecause]) : t('admin.bills.selfServe.openNow'),
-    help: null,
-    href: '#admin/access',
-  }
+export function billingPartIntro(t: Translate, id: string | null): { description: string; help: string } | null {
+  const tab = billingTab(id)
+  if (tab === 'review')
+    return { description: t('admin.bills.review.description'), help: t('admin.bills.review.radarHelp') }
+  if (tab === 'events')
+    return { description: t('admin.bills.events.descriptionShort'), help: t('admin.bills.events.description') }
+  if (tab === 'rules') return { description: t('admin.bills.rules.intro'), help: t('admin.bills.rules.description') }
+  return null
 }
 
-/** What the admin has to decide: bills held for review, and how many trials are new. */
-function reviewRow(t: Translate, s: AdminBillingSummary): PartRow {
-  const value = s.held ? t('admin.bills.summary.held', { count: s.held }) : t('admin.bills.summary.nothingHeld')
-  return {
-    id: 'review',
-    label: t(TAB_LABELS.review),
-    state: s.held ? 'partly' : 'works',
-    mark: value,
-    value,
-    problem: t('admin.bills.summary.newTrials', { count: s.newTrials }),
-    help: null,
-    href: '#admin/billing/review',
-  }
-}
-
-/** Bills that owe money or are stopped. */
-function billsRow(t: Translate, s: AdminBillingSummary): PartRow {
-  const owing = s.bills.past_due + s.bills.suspended
-  const total = Object.values(s.bills).reduce((sum, n) => sum + n, 0)
-  const value = owing
-    ? t('admin.bills.summary.owing', { count: owing })
-    : t('admin.bills.summary.billCount', { count: total })
-  return {
-    id: 'bills',
-    label: t(TAB_LABELS.bills),
-    state: owing ? 'partly' : 'works',
-    mark: value,
-    value,
-    problem: owing
-      ? t('admin.bills.summary.owingLine', { pastDue: s.bills.past_due, suspended: s.bills.suspended })
-      : null,
-    help: null,
-    href: owing ? billsHref(s.bills.past_due ? 'past_due' : 'suspended') : billsHref('current'),
-  }
-}
-
-/** Stripe events that did not go through. */
-function eventsRow(t: Translate, s: AdminBillingSummary): PartRow {
-  const stuck = s.events.failed + s.events.unhandled
-  const value = stuck ? t('admin.bills.summary.eventsStuck', { count: stuck }) : t('admin.bills.summary.eventsOk')
-  return {
-    id: 'events',
-    label: t('admin.bills.tab.events'),
-    state: s.events.failed ? 'failing' : stuck ? 'partly' : 'works',
-    mark: value,
-    value,
-    problem: s.events.waiting ? t('admin.bills.summary.eventsWaiting', { count: s.events.waiting }) : null,
-    help: null,
-    href: eventsHref(s.events.failed ? 'failed' : s.events.unhandled ? 'unhandled' : 'all'),
-  }
-}
-
-/** The plan prices and the billing rules: settings, with no state of their own. */
-const rulesRow = (t: Translate): PartRow => ({
-  id: 'rules',
-  label: t(TAB_LABELS.rules),
-  state: null,
-  mark: '',
-  value: null,
-  problem: null,
-  help: null,
-  href: '#admin/billing/rules',
-})
-
-/** The day's work first (bills, review, events), then how billing is set up (sign-up, prices and rules, Stripe). */
-const partRows = (t: Translate, s: AdminBillingSummary): PartRow[] => [
-  billsRow(t, s),
-  reviewRow(t, s),
-  eventsRow(t, s),
-  signupRow(t, s),
-  rulesRow(t),
-  stripeRow(t, s),
-]
+// ---- Billing's own page: a line per part, under Money and Setup ----
 
 /** Billing at a glance (also the Overview's Needs you, NeedsYou.tsx). */
 export const useSummary = () => useQuery(SUMMARY, loadSummary, KEPT)
 
-/** Billing's own page: one card, a row per part with its state, each opening the part's page. */
-function BillingHome() {
+/**
+ * Billing's own page: its parts as lines like Features', each opening the part's own page; under Setup the two
+ * switches (billing through Stripe, Stripe Tax) are lines of their own (Billing › Stripe was a page of only them).
+ */
+function BillingHome({ data: admin, notify }: { data: AdminData | null; notify: Notify }) {
   const t = useT()
   const query = useSummary()
   const data = query.data
   return (
-    <section className="adm-card adm-billhome" aria-label={t('admin.bills.summary.label')}>
-      <Loading
-        what={t('admin.bills.summary.label')}
-        loading={!data}
-        error={query.error}
-        onRetry={() => void query.reload()}
-        skeleton={<SkeletonRows rows={6} columns={2} />}
-      >
-        {data && (
-          <List label={t('admin.bills.summary.label')}>
-            {partRows(t, data).map(row => (
-              <StatusRow key={row.id} row={row} link />
+    <Loading
+      what={t('admin.bills.summary.label')}
+      loading={!data}
+      error={query.error}
+      onRetry={() => void query.reload()}
+      skeleton={<HubSkeleton />}
+      className="adm-billhome"
+    >
+      {data &&
+        hubGroups(data).map(group => (
+          <Fragment key={group.id}>
+            <LineGroup>{group.label}</LineGroup>
+            {group.id === 'setup' && (
+              <>
+                <section className="k-card k-feature" aria-label={t('admin.billing.switch')}>
+                  {admin ? <BillingSwitch data={admin} /> : <SkeletonSettingRow control="switch" />}
+                </section>
+                <TaxLine notify={notify} />
+              </>
+            )}
+            {group.lines.map(({ id, action, ...line }) => (
+              <LinkLine key={id} {...line} label={action} />
             ))}
-          </List>
-        )}
-      </Loading>
-    </section>
+          </Fragment>
+        ))}
+    </Loading>
   )
+}
+
+/** The page while the summary loads: the groups' headings at once, their lines in their shape. */
+function HubSkeleton() {
+  const t = useT()
+  const groups: [string, ('button' | 'switch')[]][] = [
+    [t('admin.bills.hub.operations'), ['button', 'button', 'button']],
+    [t('admin.bills.hub.setup'), ['switch', 'switch', 'button']],
+  ]
+  return groups.map(([label, controls]) => (
+    <Fragment key={label}>
+      <LineGroup>{label}</LineGroup>
+      {controls.map((control, line) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: placeholder lines never reorder
+        <section key={line} className="k-card k-feature">
+          <SkeletonSettingRow index={line} control={control} />
+        </section>
+      ))}
+    </Fragment>
+  ))
 }
 
 /**
  * Server admin › Sign-up & access (was Billing › Sign-up): self-serve sign-up, who may sign up and from where, its
  * limits, the emails new workspaces get, and the names no partner brand may use.
  */
-export function SignupAccessPage({ notify }: { notify: Notify }) {
-  return (
-    <>
-      <SelfServeCard notify={notify} />
-      <SignupAccess />
-      <SignupRulesCard notify={notify} />
-      <SetupEmails />
-      <FounderEmail />
-      <ProtectedNames notify={notify} />
-    </>
-  )
-}
-
 // ---- Bills ----
 
 const billColumns = (t: Translate): Column<AdminBillRow>[] => [
@@ -497,7 +411,7 @@ function BillsList({ onOpen, keysRef }: { onOpen: (id: string) => void; keysRef:
   const shown = useMemo(() => filterBills(query.data ?? [], filter), [query.data, filter])
   if (!query.data)
     return (
-      <div className="adm-card adm-listcard">
+      <div className="k-card adm-listcard">
         <Loading
           what={t('admin.bills.what')}
           loading
@@ -517,165 +431,146 @@ function BillsList({ onOpen, keysRef }: { onOpen: (id: string) => void; keysRef:
       (value === 'all' ? filterBills(bills, 'canceled').length > 0 : filterBills(bills, value).length > 0),
   )
   return (
-    <AdminList
-      rows={shown}
-      tools={
-        <div className="adm-chips" role="group" aria-label={t('admin.bills.filter.label')}>
+    <>
+      {/* Above the card like every list's chips, without counts; only when there is something to pick between. */}
+      {chips.length > 1 && (
+        <FilterChips label={t('admin.bills.filter.label')}>
           {chips.map(value => (
-            <button
-              key={value}
-              type="button"
-              className="adm-chip"
-              aria-pressed={filter === value}
-              onClick={() => setFilter(value)}
-            >
+            <FilterChip key={value} pressed={filter === value} onClick={() => setFilter(value)}>
               {filterLabel(t, value)}
-              <span className="n">{fmt().number(filterBills(bills, value).length)}</span>
-            </button>
+            </FilterChip>
           ))}
-        </div>
-      }
-      rowId={b => b.id}
-      columns={columns}
-      initialSort={{ key: 'created', dir: 'desc' }}
-      searchText={b =>
-        `${b.owner.email ?? ''} ${b.owner.name ?? ''} ${b.workspaces.map(w => w.name).join(' ')} ${b.id}`
-      }
-      searchLabel={t('admin.bills.search')}
-      label={t('admin.bills.what')}
-      onOpen={b => onOpen(b.id)}
-      keysRef={keysRef}
-      empty={
-        bills.length === 0 ? (
-          <>
-            {t('admin.bills.empty')} <T k="admin.bills.emptyHint" values={{ link: appLink('#admin/access') }} />
-          </>
-        ) : (
-          <>
-            {t('admin.bills.filter.empty')}{' '}
-            <LinkButton onClick={() => setFilter('all')}>{t('admin.bills.filter.showAll')}</LinkButton>
-          </>
-        )
-      }
-    />
+        </FilterChips>
+      )}
+      <AdminList
+        rows={shown}
+        rowId={b => b.id}
+        columns={columns}
+        initialSort={{ key: 'created', dir: 'desc' }}
+        searchText={b =>
+          `${b.owner.email ?? ''} ${b.owner.name ?? ''} ${b.workspaces.map(w => w.name).join(' ')} ${b.id}`
+        }
+        searchLabel={t('admin.bills.search')}
+        label={t('admin.bills.what')}
+        onOpen={b => onOpen(b.id)}
+        keysRef={keysRef}
+        empty={
+          bills.length === 0 ? (
+            <>
+              {t('admin.bills.empty')} <T k="admin.bills.emptyHint" values={{ link: appLink('#admin/access') }} />
+            </>
+          ) : (
+            <>
+              {t('admin.bills.filter.empty')}{' '}
+              <LinkButton onClick={() => setFilter('all')}>{t('admin.bills.filter.showAll')}</LinkButton>
+            </>
+          )
+        }
+      />
+    </>
   )
 }
 
 // ---- Review ----
 
+const reviewColumns = (t: Translate): Column<AdminReviewRow>[] => [
+  {
+    key: 'owner',
+    label: t('admin.bills.column.owner'),
+    render: row => (
+      <span className="adm-who">
+        <span className="adm-strong">{ownerText(t, row.owner)}</span>
+        <span className="adm-sub">{t('admin.bills.workspaceCount', { count: row.workspaces })}</span>
+      </span>
+    ),
+  },
+  {
+    key: 'status',
+    label: t('admin.bills.column.status'),
+    render: row =>
+      row.heldForReviewAt ? (
+        <Badge tone="danger">{t('admin.bills.badge.held')}</Badge>
+      ) : (
+        <StatusBadge status={row.status} />
+      ),
+  },
+  {
+    key: 'risk',
+    label: t('admin.bills.review.column.risk'),
+    render: row => <RiskBadge level={row.cardRiskLevel} />,
+  },
+  {
+    key: 'since',
+    label: t('admin.bills.review.column.since'),
+    render: row => <Ago iso={row.heldForReviewAt ?? row.createdAt} />,
+  },
+]
+
+/** Approve or deny a held bill: the row's quick actions, each asking why in the reason dialog. */
+function reviewActions(t: Translate, row: AdminReviewRow): AdminAction[] {
+  if (!row.heldForReviewAt) return []
+  const decide = (decision: 'approve' | 'deny'): AdminAction => ({
+    id: decision,
+    label: t(decision === 'approve' ? 'admin.bills.review.approve' : 'admin.bills.review.deny'),
+    icon: decision === 'approve' ? 'check' : 'ban',
+    tip: t(decision === 'approve' ? 'admin.bills.review.approveText' : 'admin.bills.review.denyText'),
+    danger: decision === 'deny',
+    run: async () => {},
+    dialog: (close, notify) => (
+      <ReasonDialog
+        title={t(decision === 'approve' ? 'admin.bills.review.approveTitle' : 'admin.bills.review.denyTitle', {
+          owner: ownerText(t, row.owner),
+        })}
+        description={t(decision === 'approve' ? 'admin.bills.review.approveText' : 'admin.bills.review.denyText')}
+        submit={t(decision === 'approve' ? 'admin.bills.review.approve' : 'admin.bills.review.deny')}
+        danger={decision === 'deny'}
+        run={async reason => {
+          await runAdmin('billing.reviewHold', { billingAccountId: row.billId, decision, reason })
+          await refreshBill(row.billId)
+          return t(decision === 'approve' ? 'admin.bills.review.approved' : 'admin.bills.review.denied')
+        }}
+        notify={notify}
+        onClose={close}
+      />
+    ),
+  })
+  return [decide('approve'), decide('deny')]
+}
+
+/** Billing › Review: the held bills and the new trials, a list like the bills (a row opens its bill). */
 function ReviewCard({ onOpen, notify }: { onOpen: (id: string) => void; notify: Notify }) {
   const t = useT()
   const query = useQuery(REVIEW, loadReview)
-  const [deciding, setDeciding] = useState<{ row: AdminReviewRow; decision: 'approve' | 'deny' } | null>(null)
-  const rows = query.data ? [...query.data.held, ...query.data.newTrials] : []
+  const runner = useActionRunner(notify)
+  const columns = useMemo(() => reviewColumns(t), [t])
+  const rows = query.data ? [...query.data.held, ...query.data.newTrials] : null
   return (
-    <Card
-      title={t('admin.bills.review.title')}
-      description={t('admin.bills.review.description')}
-      help={t('admin.bills.review.radarHelp')}
-      className="adm-detail"
-    >
+    <ListCard>
       <Loading
         what={t('admin.bills.review.title')}
-        loading={!query.data}
+        loading={!rows}
         error={query.error}
         onRetry={() => void query.reload()}
-        skeleton={<SkeletonRows rows={2} columns={4} />}
+        skeleton={<SkeletonRows rows={2} columns={4} className="adm-sk-rows" />}
       >
-        {rows.length ? (
-          <div className="adm-scroll">
-            <table className="adm-table adm-stack">
-              <thead>
-                <tr>
-                  <th scope="col">{t('admin.bills.column.owner')}</th>
-                  <th scope="col">{t('admin.bills.column.status')}</th>
-                  <th scope="col">{t('admin.bills.review.column.risk')}</th>
-                  <th scope="col">{t('admin.bills.review.column.since')}</th>
-                  <th scope="col">
-                    <span className="sr-only">{t('admin.bills.column.actions')}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(row => (
-                  <tr key={row.billId}>
-                    <th scope="row" data-label={t('admin.bills.column.owner')}>
-                      <AppLink to={`#admin/billing/${encodeURIComponent(row.billId)}`}>
-                        {ownerText(t, row.owner)}
-                      </AppLink>
-                      <span className="adm-sub">{t('admin.bills.workspaceCount', { count: row.workspaces })}</span>
-                    </th>
-                    <td data-label={t('admin.bills.column.status')}>
-                      {row.heldForReviewAt ? (
-                        <Badge tone="danger">{t('admin.bills.badge.held')}</Badge>
-                      ) : (
-                        <StatusBadge status={row.status} />
-                      )}
-                    </td>
-                    <td data-label={t('admin.bills.review.column.risk')}>
-                      <RiskBadge level={row.cardRiskLevel} />
-                    </td>
-                    <td data-label={t('admin.bills.review.column.since')}>
-                      <Ago iso={row.heldForReviewAt ?? row.createdAt} />
-                    </td>
-                    <td>
-                      {row.heldForReviewAt ? (
-                        <span className="adm-actbar">
-                          <Button size="sm" onClick={() => setDeciding({ row, decision: 'approve' })}>
-                            {t('admin.bills.review.approve')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="danger-outline"
-                            onClick={() => setDeciding({ row, decision: 'deny' })}
-                          >
-                            {t('admin.bills.review.deny')}
-                          </Button>
-                        </span>
-                      ) : (
-                        <Button size="sm" variant="ghost" onClick={() => onOpen(row.billId)}>
-                          {t('admin.bills.open')}
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="adm-notice">
-            {t('admin.bills.review.empty')} {t('admin.bills.review.emptyHint')}
-          </p>
+        {rows && (
+          <ListTable
+            rows={rows}
+            rowId={row => row.billId}
+            columns={columns}
+            label={t('admin.bills.review.title')}
+            onOpen={row => onOpen(row.billId)}
+            rowActions={
+              rows.some(row => row.heldForReviewAt)
+                ? row => <RowActions actions={reviewActions(t, row)} onPick={runner.pick} />
+                : undefined
+            }
+            empty={`${t('admin.bills.review.empty')} ${t('admin.bills.review.emptyHint')}`}
+          />
         )}
       </Loading>
-      {deciding && (
-        <ReasonDialog
-          title={t(
-            deciding.decision === 'approve' ? 'admin.bills.review.approveTitle' : 'admin.bills.review.denyTitle',
-            {
-              owner: ownerText(t, deciding.row.owner),
-            },
-          )}
-          description={t(
-            deciding.decision === 'approve' ? 'admin.bills.review.approveText' : 'admin.bills.review.denyText',
-          )}
-          submit={t(deciding.decision === 'approve' ? 'admin.bills.review.approve' : 'admin.bills.review.deny')}
-          danger={deciding.decision === 'deny'}
-          run={async reason => {
-            await runAdmin('billing.reviewHold', {
-              billingAccountId: deciding.row.billId,
-              decision: deciding.decision,
-              reason,
-            })
-            await refreshBill(deciding.row.billId)
-            return t(deciding.decision === 'approve' ? 'admin.bills.review.approved' : 'admin.bills.review.denied')
-          }}
-          notify={notify}
-          onClose={() => setDeciding(null)}
-        />
-      )}
-    </Card>
+      {runner.dialog}
+    </ListCard>
   )
 }
 
@@ -700,19 +595,57 @@ const FILTERS: Record<BillingEventFilter, MessageKey> = {
   unhandled: msg('admin.bills.events.filter.unhandled'),
 }
 
-/** Stripe's events, in the Audit log (LIN-747: a part of Billing before). */
-export function EventsCard({ notify }: { notify: Notify }) {
+const eventColumns = (t: Translate): Column<AdminStripeEvent>[] => [
+  {
+    key: 'event',
+    label: t('admin.bills.events.column.event'),
+    render: e => (
+      <span className="adm-who">
+        <span className="adm-mono">{e.type}</span>
+        <span className="adm-sub adm-mono">
+          {e.id}
+          {!e.livemode && ` · ${t('admin.bills.events.test')}`}
+        </span>
+        {e.billId && (
+          <span className="adm-sub">
+            <AppLink to={`#admin/billing/${encodeURIComponent(e.billId)}`}>{t('admin.bills.events.openBill')}</AppLink>
+          </span>
+        )}
+        {e.lastError && e.state !== 'processed' && <span className="adm-sub">{e.lastError}</span>}
+      </span>
+    ),
+  },
+  {
+    key: 'state',
+    label: t('admin.bills.events.column.state'),
+    render: e => <Badge tone={EVENT_TONE[e.state]}>{t(EVENT_STATE[e.state])}</Badge>,
+  },
+  {
+    key: 'received',
+    label: t('admin.bills.events.column.received'),
+    render: e => <Ago iso={e.receivedAt} />,
+  },
+  {
+    key: 'attempts',
+    label: t('admin.bills.events.column.attempts'),
+    numeric: true,
+    render: e => fmt().number(e.attempts),
+  },
+]
+
+/**
+ * Stripe's events: Billing › Stripe events (`#admin/billing/events`; in the Audit log from LIN-747 to LIN-833). A list
+ * like the bills: the states as chips above it (once there are events), Process again as a row's quick action.
+ */
+function EventsCard({ notify }: { notify: Notify }) {
   const t = useT()
   const [filter, setFilter] = useHashFilter(eventFilterOfHash, eventsHref)
   const query = useQuery(eventsKey(filter), loadEvents(filter))
   const [older, setOlder] = useState<EventsPage | null>(null)
-  const [reprocessing, setReprocessing] = useState<AdminStripeEvent | null>(null)
-  const events = [...(query.data?.events ?? []), ...(older?.events ?? [])]
+  const runner = useActionRunner(notify)
+  const columns = useMemo(() => eventColumns(t), [t])
+  const events = query.data ? [...query.data.events, ...(older?.events ?? [])] : null
   const next = older ? older.next : (query.data?.next ?? null)
-  const options: SelectOption<BillingEventFilter>[] = (Object.keys(FILTERS) as BillingEventFilter[]).map(value => ({
-    value,
-    label: t(FILTERS[value]),
-  }))
 
   async function more() {
     if (!next) return
@@ -724,291 +657,259 @@ export function EventsCard({ notify }: { notify: Notify }) {
     }
   }
   // Like every billing write, processing an event again asks why (the reason is kept in the audit log).
-  async function reprocess(event: AdminStripeEvent, reason: string) {
-    await runAdmin('billing.reprocessEvent', { eventId: event.id, reason })
-    setOlder(null)
-    await Promise.all([refreshQuery(eventsKey(filter)), refreshQuery(SUMMARY)])
-    return t('admin.bills.events.queued', { type: event.type })
-  }
-
+  const reprocess = (event: AdminStripeEvent): AdminAction[] =>
+    event.state === 'processed'
+      ? []
+      : [
+          {
+            id: 'reprocess',
+            label: t('admin.bills.events.reprocess'),
+            icon: 'restart',
+            tip: t('admin.bills.events.reprocessTip'),
+            run: async () => {},
+            dialog: close => (
+              <ReasonDialog
+                title={t('admin.bills.events.reprocessTitle', { type: event.type })}
+                description={t('admin.bills.events.reprocessText')}
+                submit={t('admin.bills.events.reprocess')}
+                run={async reason => {
+                  await runAdmin('billing.reprocessEvent', { eventId: event.id, reason })
+                  setOlder(null)
+                  await Promise.all([refreshQuery(eventsKey(filter)), refreshQuery(SUMMARY)])
+                  return t('admin.bills.events.queued', { type: event.type })
+                }}
+                notify={notify}
+                onClose={close}
+              />
+            ),
+          },
+        ]
+  // Nothing to filter before Stripe sent anything: the chips wait for the first event.
+  const chips = filter !== 'all' || (events?.length ?? 0) > 0
   return (
-    <Card
-      title={t('admin.bills.events.title')}
-      description={t('admin.bills.events.descriptionShort')}
-      help={t('admin.bills.events.description')}
-      actions={
-        <Select
-          value={filter}
-          options={options}
-          onChange={value => {
-            setOlder(null)
-            setFilter(value)
-          }}
-          label={t('admin.bills.events.filter.label')}
-          size="sm"
-          align="end"
-        />
-      }
-      className="adm-detail"
-    >
-      <Loading
-        what={t('admin.bills.events.title')}
-        loading={!query.data}
-        error={query.error}
-        onRetry={() => void query.reload()}
-        skeleton={<SkeletonRows rows={4} columns={4} />}
-      >
-        {events.length ? (
-          <div className="adm-scroll">
-            <table className="adm-table adm-stack adm-events">
-              <thead>
-                <tr>
-                  <th scope="col">{t('admin.bills.events.column.event')}</th>
-                  <th scope="col">{t('admin.bills.events.column.state')}</th>
-                  <th scope="col">{t('admin.bills.events.column.received')}</th>
-                  <th scope="col" className="adm-num">
-                    {t('admin.bills.events.column.attempts')}
-                  </th>
-                  <th scope="col">
-                    <span className="sr-only">{t('admin.bills.column.actions')}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {events.map(e => (
-                  <tr key={e.id}>
-                    <th scope="row" data-label={t('admin.bills.events.column.event')}>
-                      <span className="adm-mono">{e.type}</span>
-                      <span className="adm-sub adm-mono">
-                        {e.id}
-                        {!e.livemode && ` · ${t('admin.bills.events.test')}`}
-                      </span>
-                      {e.billId && (
-                        <span className="adm-sub">
-                          <AppLink to={`#admin/billing/${encodeURIComponent(e.billId)}`}>
-                            {t('admin.bills.events.openBill')}
-                          </AppLink>
-                        </span>
-                      )}
-                      {e.lastError && e.state !== 'processed' && <span className="adm-sub">{e.lastError}</span>}
-                    </th>
-                    <td data-label={t('admin.bills.events.column.state')}>
-                      <Badge tone={EVENT_TONE[e.state]}>{t(EVENT_STATE[e.state])}</Badge>
-                    </td>
-                    <td data-label={t('admin.bills.events.column.received')}>
-                      <Ago iso={e.receivedAt} />
-                    </td>
-                    <td className="adm-num" data-label={t('admin.bills.events.column.attempts')}>
-                      {fmt().number(e.attempts)}
-                    </td>
-                    <td>
-                      {e.state !== 'processed' && (
-                        <Button
-                          size="sm"
-                          icon="restart"
-                          title={t('admin.bills.events.reprocessTip')}
-                          onClick={() => setReprocessing(e)}
-                        >
-                          {t('admin.bills.events.reprocess')}
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : filter === 'all' ? (
-          <p className="adm-notice">
-            <T k="admin.bills.events.emptyHow" values={{ link: appLink('#admin/providers/stripe') }} />
-          </p>
-        ) : (
-          <p className="adm-notice">
-            {t('admin.bills.events.empty')}{' '}
-            <LinkButton onClick={() => setFilter('all')}>{t('admin.bills.events.showAll')}</LinkButton>
-          </p>
-        )}
-        {next && (
-          <div>
-            <Button size="sm" variant="ghost" onClick={() => void more()}>
-              {t('admin.bills.events.older')}
-            </Button>
-          </div>
-        )}
-      </Loading>
-      {reprocessing && (
-        <ReasonDialog
-          title={t('admin.bills.events.reprocessTitle', { type: reprocessing.type })}
-          description={t('admin.bills.events.reprocessText')}
-          submit={t('admin.bills.events.reprocess')}
-          run={reason => reprocess(reprocessing, reason)}
-          notify={notify}
-          onClose={() => setReprocessing(null)}
-        />
+    <>
+      {chips && (
+        <FilterChips label={t('admin.bills.events.filter.label')}>
+          {(Object.keys(FILTERS) as BillingEventFilter[]).map(value => (
+            <FilterChip
+              key={value}
+              pressed={filter === value}
+              onClick={() => {
+                setOlder(null)
+                setFilter(value)
+              }}
+            >
+              {t(FILTERS[value])}
+            </FilterChip>
+          ))}
+        </FilterChips>
       )}
-    </Card>
-  )
-}
-
-// ---- Stripe ----
-
-/**
- * Billing › Stripe: the billing switch. Stripe's keys are connected under Providers › Billing like every other
- * service's (LIN-693); the switch reads them from the admin data.
- */
-function StripeCard({ data }: { data: AdminData | null }) {
-  const t = useT()
-  return (
-    <Card
-      title={t('admin.bills.stripe.switchTitle')}
-      description={<T k="admin.bills.stripe.keysWhere" values={{ link: appLink('#admin/providers/billing') }} />}
-    >
-      {data ? <BillingSwitch data={data} /> : <SkeletonRows rows={1} columns={2} className="adm-sk-rows" />}
-    </Card>
-  )
-}
-
-/**
- * The Stripe Tax switch (`BillingRules.automaticTax`), on the Stripe page next to billing itself: a change is confirmed
- * with a reason and stored like any billing rule, only this field (the server keeps the others).
- */
-function TaxCard({ notify }: { notify: Notify }) {
-  const t = useT()
-  const query = useQuery(RULES, loadRules, KEPT)
-  const on = query.data?.effective.automaticTax
-  const [asking, setAsking] = useState<boolean | null>(null)
-  // Asked of Stripe only while the confirm dialog turns tax on, never with the rules (security review of #1105, N-1).
-  const taxAddress = useQuery(asking === true ? TAX_ADDRESS : null, loadTaxAddress)
-  return (
-    <Card id="adm-stripe-tax" title={t('admin.bills.rules.group.tax')} className="adm-detail">
-      <div className="swrow adm-swrow-first">
-        <div>
-          <b>
-            {t('admin.bills.rules.automaticTax')}
-            <HelpTip text={t('admin.bills.rules.automaticTax.help')} />
-          </b>
-          <span className="help">{t('admin.bills.rules.automaticTax.short')}</span>
-        </div>
+      <ListCard>
         <Loading
-          what={t('admin.bills.rules.automaticTax')}
-          loading={on === undefined}
+          what={t('admin.bills.events.title')}
+          loading={!events}
           error={query.error}
           onRetry={() => void query.reload()}
-          skeleton={<Skeleton width={34} height={20} className="sk-round" />}
+          skeleton={<SkeletonRows rows={4} columns={4} className="adm-sk-rows" />}
         >
-          <Switch on={on ?? false} onChange={setAsking} label={t('admin.bills.rules.automaticTax')} />
+          {events && (
+            <ListTable
+              rows={events}
+              rowId={e => e.id}
+              columns={columns}
+              label={t('admin.bills.events.title')}
+              className="adm-events"
+              rowActions={
+                events.some(e => e.state !== 'processed')
+                  ? e => <RowActions actions={reprocess(e)} onPick={runner.pick} />
+                  : undefined
+              }
+              empty={
+                filter === 'all' ? (
+                  <T k="admin.bills.events.emptyHow" values={{ link: appLink('#admin/providers/billing') }} />
+                ) : (
+                  <>
+                    {t('admin.bills.events.empty')}{' '}
+                    <LinkButton onClick={() => setFilter('all')}>{t('admin.bills.events.showAll')}</LinkButton>
+                  </>
+                )
+              }
+            />
+          )}
+          {next && (
+            <div className="adm-list-more">
+              <Button size="sm" onClick={() => void more()}>
+                {t('admin.bills.events.older')}
+              </Button>
+            </div>
+          )}
         </Loading>
-      </div>
-      {asking !== null && query.data && (
-        <ReasonDialog
-          title={t(asking ? 'admin.bills.tax.confirmOn' : 'admin.bills.tax.confirmOff')}
-          description={t('admin.bills.tax.confirmText')}
-          submit={t(asking ? 'admin.bills.tax.confirmOn' : 'admin.bills.tax.confirmOff')}
-          run={async reason => {
-            const automaticTax = asking === query.data?.defaults.automaticTax ? null : asking
-            const next = (await runAdmin('billingRules.set', {
-              rules: { automaticTax },
-              reason,
-            })) as unknown as BillingRulesData
-            setQueryData<BillingRulesData | undefined>(RULES, next, KEPT)
-            await refreshQuery(SUMMARY)
-            return t('admin.bills.tax.saved')
-          }}
-          notify={notify}
-          onClose={() => setAsking(null)}
-        >
-          {/* The switch reaches running subscriptions: what that means, before the admin confirms (review #1105, M-1). */}
-          {taxChange(asking, taxAddress.error ? null : taxAddress.data, t)}
-        </ReasonDialog>
+        {runner.dialog}
+      </ListCard>
+    </>
+  )
+}
+
+// ---- Stripe Tax ----
+
+/**
+ * A switch that acts at once (design principles, rule 5): it shows its new position while it saves and goes back if
+ * the save fails; the toast offers Undo, the opposite switch through the same action. Each save asks the server, which
+ * still checks the admin's passkey and keeps the change in the audit log.
+ */
+function useInstantSwitch(save: (on: boolean) => Promise<string>, notify: Notify) {
+  const [pending, setPending] = useState<boolean | null>(null)
+  async function change(on: boolean) {
+    setPending(on)
+    try {
+      const text = await save(on)
+      notify(text, () => save(!on))
+    } catch (err) {
+      notify(errorText(err))
+    } finally {
+      setPending(null)
+    }
+  }
+  return { pending, change: (on: boolean) => void change(on) }
+}
+
+/**
+ * Turns Stripe Tax on or off (`BillingRules.automaticTax`, stored like any billing rule, only this field) and answers
+ * the toast, which says what it means for running subscriptions (security review of #1105, M-1). No reason: every
+ * admin is still emailed and the audit log keeps who did it (Janik, 2026-11-26). Turned on, it asks Stripe how many
+ * paying customers have no billing address, then and only then (review #1105, N-1): `onMissing` gets the count.
+ */
+export async function setStripeTax(on: boolean, onMissing: (count: number | null) => void = () => {}) {
+  const t = i18n().t
+  const next = (await runAdmin('billingRules.set', { rules: { automaticTax: on } })) as unknown as BillingRulesData
+  setQueryData<BillingRulesData | undefined>(RULES, next, KEPT)
+  await refreshQuery(SUMMARY)
+  onMissing(null)
+  if (on) void loadTaxAddress().then(onMissing, () => onMissing(null))
+  return t(on ? 'admin.bills.tax.turnedOn' : 'admin.bills.tax.turnedOff')
+}
+
+/** The Stripe Tax switch, a line on Billing's page under the billing switch. */
+function TaxLine({ notify }: { notify: Notify }) {
+  const t = useT()
+  const query = useQuery(RULES, loadRules, KEPT)
+  const [missing, setMissing] = useState<number | null>(null)
+  const { pending, change } = useInstantSwitch(on => setStripeTax(on, setMissing), notify)
+  const on = pending ?? query.data?.effective.automaticTax
+  return (
+    <section id="adm-stripe-tax" className="k-card k-feature" aria-label={t('admin.bills.rules.automaticTax')}>
+      <SettingRow
+        title={t('admin.bills.rules.automaticTax')}
+        help={t('admin.bills.rules.automaticTax.help')}
+        description={t('admin.bills.rules.automaticTax.short')}
+        control={
+          <Loading
+            what={t('admin.bills.rules.automaticTax')}
+            loading={on === undefined}
+            error={query.error}
+            onRetry={() => void query.reload()}
+            skeleton={<Skeleton width={34} height={20} className="sk-round" />}
+          >
+            <Switch
+              on={on ?? false}
+              onChange={change}
+              disabled={pending !== null}
+              label={t('admin.bills.rules.automaticTax')}
+            />
+          </Loading>
+        }
+      />
+      {on && !!missing && (
+        <div className="adm-line-notes">
+          <Note tone="warning">{t('admin.bills.rules.automaticTax.missing', { count: missing })}</Note>
+        </div>
       )}
-    </Card>
+    </section>
   )
 }
 
 // ---- Self-serve sign-up ----
 
+/** Turns self-serve sign-up on or off and answers the toast. No reason: every server admin is still emailed. */
+export async function setSelfServe(on: boolean) {
+  const t = i18n().t
+  const saved = (await runAdmin('signup.setSelfServe', { on })) as unknown as SelfServeData
+  setQueryData<SelfServeData | undefined>(SELF_SERVE, saved, KEPT)
+  await refreshQuery(SUMMARY)
+  return t(saved.on ? 'admin.bills.selfServe.turnedOn' : 'admin.bills.selfServe.turnedOff')
+}
+
 /**
- * The switch and whether sign-up is really open: switched on is not open while something it needs is missing (billing
- * through Stripe, or the Turnstile keys while the bot check is on), and the card says so plainly.
+ * Self-serve sign-up as a line of its own on Sign-up & access: the switch and whether sign-up is really open. Switched
+ * on is not open while something it needs is missing (billing through Stripe, the Turnstile keys while the bot check is
+ * on, the terms), and the line says so plainly under it. The switch acts at once with Undo; every server admin is
+ * emailed, and turning it on needs the passkey (billing-admin's money check).
  */
 export function SelfServeCard({ notify }: { notify: Notify }) {
   const t = useT()
   const query = useQuery(SELF_SERVE, loadSelfServe, KEPT)
-  const [asking, setAsking] = useState<boolean | null>(null)
+  const { pending, change } = useInstantSwitch(setSelfServe, notify)
   const data = query.data
-  const link = { link: appLink('#admin/billing/stripe') }
+  const link = { link: appLink('#admin/billing') }
+  // Switched on but closed (a key or the terms missing) needs the admin: a red badge next to the switch, the reason
+  // below. Its words never say it is open while it is not (they say what the switch does).
+  const closedWhileOn = !!data?.on && !data.open
   return (
-    <Card
-      title={t('admin.bills.selfServe.title')}
-      actions={
-        data && (
-          <Badge tone={data.open ? 'ok' : data.on ? 'danger' : 'neutral'} dot={data.open}>
-            {t(data.open ? 'admin.bills.selfServe.state.open' : 'admin.bills.selfServe.state.closed')}
-          </Badge>
-        )
-      }
-      className="adm-detail"
-    >
-      <div className="swrow">
-        <div>
-          <b>{t('admin.bills.selfServe.switch')}</b>
-          <span className="help">
-            {data && !data.billingInEffect && !data.on
-              ? t('admin.bills.selfServe.needsBilling')
-              : data?.open
-                ? t('admin.bills.selfServe.openNow')
-                : t('admin.bills.selfServe.help')}
-          </span>
+    <section className="k-card k-feature" aria-label={t('admin.bills.selfServe.switch')}>
+      <SettingRow
+        title={t('admin.bills.selfServe.switch')}
+        description={
+          data && !data.billingInEffect && !data.on ? (
+            <T k="admin.bills.selfServe.needsBillingLink" values={link} />
+          ) : data?.open ? (
+            t('admin.bills.selfServe.openNow')
+          ) : (
+            t('admin.signupPage.selfServe.summary')
+          )
+        }
+        control={
+          <Loading
+            what={t('admin.bills.selfServe.switch')}
+            loading={!data}
+            error={query.error}
+            onRetry={() => void query.reload()}
+            skeleton={<Skeleton width={34} height={20} className="sk-round" />}
+          >
+            {closedWhileOn && <Badge tone="danger">{t('admin.bills.selfServe.state.closed')}</Badge>}
+            <Switch
+              on={pending ?? data?.on ?? false}
+              onChange={change}
+              label={t('admin.bills.selfServe.switch')}
+              // Off always works; on needs billing through Stripe in effect and the terms set (A9).
+              disabled={
+                !data || pending !== null || (!data.on && (!data.billingInEffect || data.termsMissing.length > 0))
+              }
+            />
+          </Loading>
+        }
+      />
+      {data && (closedWhileOn || data.termsMissing.length > 0) && (
+        <div className="adm-line-notes">
+          {data?.on && data.closedBecause === 'bot_check_missing' && (
+            <Note tone="danger">
+              <T k="admin.bills.selfServe.closed.botCheck" values={{ link: appLink('#admin/providers/bot_check') }} />
+            </Note>
+          )}
+          {data?.on && data.closedBecause === 'billing_not_in_effect' && (
+            <Note tone="danger">
+              <T k="admin.bills.selfServe.closed.billing" values={link} />
+            </Note>
+          )}
+          {data && data.termsMissing.length > 0 && (
+            <Note tone={data.on ? 'danger' : 'warning'}>
+              {t(data.on ? 'admin.bills.selfServe.termsMissingOn' : 'admin.bills.selfServe.termsMissing', {
+                vars: data.termsMissing.join(', '),
+              })}
+            </Note>
+          )}
         </div>
-        <Loading
-          what={t('admin.bills.selfServe.switch')}
-          loading={!data}
-          error={query.error}
-          onRetry={() => void query.reload()}
-          skeleton={<Skeleton width={34} height={20} className="sk-round" />}
-        >
-          <Switch
-            on={data?.on ?? false}
-            onChange={setAsking}
-            label={t('admin.bills.selfServe.switch')}
-            // Off always works; on needs billing through Stripe in effect and the terms set (A9).
-            disabled={!data || (!data.on && (!data.billingInEffect || data.termsMissing.length > 0))}
-          />
-        </Loading>
-      </div>
-      {data?.on && data.closedBecause === 'bot_check_missing' && (
-        <Note tone="danger">
-          <T k="admin.bills.selfServe.closed.botCheck" values={{ link: appLink('#admin/providers/bot_check') }} />
-        </Note>
       )}
-      {data?.on && data.closedBecause === 'billing_not_in_effect' && (
-        <Note tone="danger">
-          <T k="admin.bills.selfServe.closed.billing" values={link} />
-        </Note>
-      )}
-      {data && data.termsMissing.length > 0 && (
-        <Note tone={data.on ? 'danger' : 'warning'}>
-          {t(data.on ? 'admin.bills.selfServe.termsMissingOn' : 'admin.bills.selfServe.termsMissing', {
-            vars: data.termsMissing.join(', '),
-          })}
-        </Note>
-      )}
-      {asking !== null && (
-        <ReasonDialog
-          title={t(asking ? 'admin.bills.selfServe.onTitle' : 'admin.bills.selfServe.offTitle')}
-          description={t(asking ? 'admin.bills.selfServe.onText' : 'admin.bills.selfServe.offText')}
-          submit={t(asking ? 'admin.bills.selfServe.on' : 'admin.bills.selfServe.off')}
-          run={async reason => {
-            const saved = (await runAdmin('signup.setSelfServe', { on: asking, reason })) as unknown as SelfServeData
-            setQueryData<SelfServeData | undefined>(SELF_SERVE, saved, KEPT)
-            await refreshQuery(SUMMARY)
-            return t(saved.on ? 'admin.bills.selfServe.turnedOn' : 'admin.bills.selfServe.turnedOff')
-          }}
-          notify={notify}
-          onClose={() => setAsking(null)}
-        />
-      )}
-    </Card>
+    </section>
   )
 }
 
@@ -1016,6 +917,8 @@ export function SelfServeCard({ notify }: { notify: Notify }) {
 
 const UNIT_END: Partial<Record<FieldUnit, MessageKey>> = {
   usdPerMinute: msg('admin.bills.unit.perMinute'),
+  usdPerMonth: msg('admin.bills.unit.perMonth'),
+  usdPerYear: msg('admin.bills.unit.perYear'),
   minutes: msg('admin.bills.unit.minutes'),
   days: msg('admin.bills.unit.days'),
   seconds: msg('admin.bills.unit.seconds'),
@@ -1026,7 +929,7 @@ type NumberFieldProps = {
   id: string
   label: string
   /** The detail behind the (?): what the field does, and the server's limit for it. */
-  help: string
+  help?: string
   value: string
   /** The field's default, as the form holds it ("11"), and as the page says it ("$11.00"). */
   fallback: string
@@ -1045,9 +948,9 @@ type NumberFieldProps = {
 function NumberField(props: NumberFieldProps) {
   const { id, label, help, value, fallback, fallbackText, unit, error, blankIsNone: blankNone, onChange } = props
   const t = useT()
-  const own = (value.trim() !== '' || !!blankNone) && value.trim() !== fallback.trim()
+  const own = (value.trim() !== '' || !!blankNone) && !sameText(value, fallback)
   const end = unit && UNIT_END[unit]
-  const money = unit === 'usd' || unit === 'usdPerMinute'
+  const money = unit === 'usd' || unit === 'usdPerMonth' || unit === 'usdPerYear' || unit === 'usdPerMinute'
   return (
     <FormField
       id={id}
@@ -1123,6 +1026,39 @@ const SIGNUP_GROUP_TITLES: Record<(typeof SIGNUP_GROUPS)[number]['id'], [Message
   trial: [msg('admin.bills.signupRules.group.trial'), msg('admin.bills.signupRules.group.trial.text')],
 }
 
+/**
+ * A group of the sign-up limits: a card of its own, or under the Sign-up limits line (CardInline) a heading in the
+ * form, so the group keeps its name.
+ */
+function RulesGroup({
+  title,
+  text,
+  help,
+  children,
+}: {
+  title: string
+  text: string
+  help?: string
+  children: ReactNode
+}) {
+  if (useContext(CardInline))
+    return (
+      <div className="adm-rules-sub">
+        <b>
+          {title}
+          {help && <HelpTip text={help} />}
+        </b>
+        <span className="help">{text}</span>
+        {children}
+      </div>
+    )
+  return (
+    <Card title={title} description={text} help={help} className="adm-detail">
+      {children}
+    </Card>
+  )
+}
+
 /** The install's sign-up limits (`signup.rules`), in groups, saved together from one bar. */
 export function SignupRulesCard({ notify }: { notify: Notify }) {
   const t = useT()
@@ -1184,27 +1120,26 @@ export function SignupRulesCard({ notify }: { notify: Notify }) {
         {data.problems.length > 0 && (
           <Note tone="warning">{t('admin.bills.signupRules.ignored', { fields: data.problems.join(', ') })}</Note>
         )}
-        <div className="swrow adm-swrow-first">
-          <div>
-            <b>
-              {t('admin.bills.signupRules.turnstile')}
-              <HelpTip text={t('admin.bills.signupRules.turnstile.help')} />
-            </b>
-            {form.turnstile && !data.turnstileReady && (
-              <span className="help">
-                <T
-                  k="admin.bills.signupRules.turnstile.noKeys"
-                  values={{ link: appLink('#admin/providers/bot_check') }}
-                />
-              </span>
-            )}
-          </div>
-          <Switch
-            on={form.turnstile}
-            onChange={on => setForm(f => f && { ...f, turnstile: on })}
-            label={t('admin.bills.signupRules.turnstile')}
-          />
-        </div>
+        <SettingRow
+          title={t('admin.bills.signupRules.turnstile')}
+          help={t('admin.bills.signupRules.turnstile.help')}
+          description={
+            form.turnstile &&
+            !data.turnstileReady && (
+              <T
+                k="admin.bills.signupRules.turnstile.noKeys"
+                values={{ link: appLink('#admin/providers/bot_check') }}
+              />
+            )
+          }
+          control={
+            <Switch
+              on={form.turnstile}
+              onChange={on => setForm(f => f && { ...f, turnstile: on })}
+              label={t('admin.bills.signupRules.turnstile')}
+            />
+          }
+        />
         {!form.turnstile && <Note tone="warning">{t('admin.bills.signupRules.turnstile.offWarning')}</Note>}
         <FormField
           id="adm-signup-domains"
@@ -1223,7 +1158,7 @@ export function SignupRulesCard({ notify }: { notify: Notify }) {
       {SIGNUP_GROUPS.map(group => {
         const [title, text] = SIGNUP_GROUP_TITLES[group.id]
         return (
-          <Card key={group.id} title={t(title)} description={t(text)} className="adm-detail">
+          <RulesGroup key={group.id} title={t(title)} text={t(text)}>
             <div className="adm-rules-grid">
               {group.fields.map(field => {
                 const [min, max] = SIGNUP_RULE_RANGES[field]
@@ -1245,18 +1180,23 @@ export function SignupRulesCard({ notify }: { notify: Notify }) {
                 )
               })}
             </div>
-          </Card>
+          </RulesGroup>
         )
       })}
-      <Card
+      <RulesGroup
         title={t('admin.bills.signupRules.reviewRiskLevels')}
-        description={t('admin.bills.signupRules.reviewRiskLevels.short')}
+        text={t('admin.bills.signupRules.reviewRiskLevels.short')}
         help={t('admin.bills.signupRules.reviewRiskLevels.help')}
-        className="adm-detail"
       >
         <fieldset className="adm-checks adm-checks-row">
           <legend className="sr-only">{t('admin.bills.signupRules.reviewRiskLevels')}</legend>
-          {RADAR_RISK_LEVELS.filter(level => level !== 'normal').map(level => (
+          {/* Elevated and Highest; Not assessed and Unknown only while one of them is ticked (so it can be unticked). */}
+          {RADAR_RISK_LEVELS.filter(
+            level =>
+              level === 'elevated' ||
+              level === 'highest' ||
+              (level !== 'normal' && !!saved?.reviewRiskLevels.includes(level)),
+          ).map(level => (
             <Checkbox
               key={level}
               checked={form.reviewRiskLevels.includes(level)}
@@ -1266,7 +1206,7 @@ export function SignupRulesCard({ notify }: { notify: Notify }) {
             </Checkbox>
           ))}
         </fieldset>
-      </Card>
+      </RulesGroup>
       <SaveBar
         dirty={dirty}
         onCancel={() => {
@@ -1301,73 +1241,52 @@ export function SignupRulesCard({ notify }: { notify: Notify }) {
 // ---- Billing rules ----
 
 /** Each rule's plain label and its detail behind the (?). */
-const RULE_LABELS: Record<RuleField, [MessageKey, MessageKey]> = {
-  workspaceMonthlyCents: [
-    msg('admin.bills.rules.field.workspaceMonthlyCents'),
-    msg('admin.bills.rules.field.workspaceMonthlyCents.help'),
-  ],
-  workspaceYearlyCents: [
-    msg('admin.bills.rules.field.workspaceYearlyCents'),
-    msg('admin.bills.rules.field.workspaceYearlyCents.help'),
-  ],
-  partnerMonthlyCents: [
-    msg('admin.bills.rules.field.partnerMonthlyCents'),
-    msg('admin.bills.rules.field.partnerMonthlyCents.help'),
-  ],
-  partnerYearlyCents: [
-    msg('admin.bills.rules.field.partnerYearlyCents'),
-    msg('admin.bills.rules.field.partnerYearlyCents.help'),
-  ],
-  trialDays: [msg('admin.bills.rules.field.trialDays'), msg('admin.bills.rules.field.trialDays.help')],
-  includedStandardSeconds: [
-    msg('admin.bills.rules.field.includedStandardSeconds'),
-    msg('admin.bills.rules.field.includedStandardSeconds.help'),
-  ],
-  balanceBufferMicros: [
-    msg('admin.bills.rules.field.balanceBufferMicros'),
-    msg('admin.bills.rules.field.balanceBufferMicros.help'),
-  ],
-  concurrentCallsBase: [
-    msg('admin.bills.rules.field.concurrentCallsBase'),
-    msg('admin.bills.rules.field.concurrentCallsBase.help'),
-  ],
-  concurrentCallsPerWorkspace: [
-    msg('admin.bills.rules.field.concurrentCallsPerWorkspace'),
-    msg('admin.bills.rules.field.concurrentCallsPerWorkspace.help'),
-  ],
-  concurrentCallsMaxPerWorkspace: [
-    msg('admin.bills.rules.field.concurrentCallsMaxPerWorkspace'),
-    msg('admin.bills.rules.field.concurrentCallsMaxPerWorkspace.help'),
-  ],
-  extraCallCents: [msg('admin.bills.rules.field.extraCallCents'), msg('admin.bills.rules.field.extraCallCents.help')],
-  trialConcurrentCalls: [
-    msg('admin.bills.rules.field.trialConcurrentCalls'),
-    msg('admin.bills.rules.field.trialConcurrentCalls.help'),
-  ],
-  billedTransferCapSeconds: [
-    msg('admin.bills.rules.field.billedTransferCapSeconds'),
-    msg('admin.bills.rules.field.billedTransferCapSeconds.help'),
-  ],
-  callLimitGraceSeconds: [
-    msg('admin.bills.rules.field.callLimitGraceSeconds'),
-    msg('admin.bills.rules.field.callLimitGraceSeconds.help'),
-  ],
-  extraNumberCents: [
-    msg('admin.bills.rules.field.extraNumberCents'),
-    msg('admin.bills.rules.field.extraNumberCents.help'),
-  ],
-  rechargeCapPerWorkspaceCents: [
-    msg('admin.bills.rules.field.rechargeCapPerWorkspaceCents'),
-    msg('admin.bills.rules.field.rechargeCapPerWorkspaceCents.help'),
-  ],
+const RULE_LABELS: Record<RuleField, MessageKey> = {
+  workspaceMonthlyCents: msg('admin.bills.rules.field.workspaceMonthlyCents'),
+  workspaceYearlyCents: msg('admin.bills.rules.field.workspaceYearlyCents'),
+  partnerMonthlyCents: msg('admin.bills.rules.field.partnerMonthlyCents'),
+  partnerYearlyCents: msg('admin.bills.rules.field.partnerYearlyCents'),
+  trialDays: msg('admin.bills.rules.field.trialDays'),
+  includedStandardSeconds: msg('admin.bills.rules.field.includedStandardSeconds'),
+  balanceBufferMicros: msg('admin.bills.rules.field.balanceBufferMicros'),
+  concurrentCallsBase: msg('admin.bills.rules.field.concurrentCallsBase'),
+  concurrentCallsPerWorkspace: msg('admin.bills.rules.field.concurrentCallsPerWorkspace'),
+  concurrentCallsMaxPerWorkspace: msg('admin.bills.rules.field.concurrentCallsMaxPerWorkspace'),
+  extraCallCents: msg('admin.bills.rules.field.extraCallCents'),
+  trialConcurrentCalls: msg('admin.bills.rules.field.trialConcurrentCalls'),
+  billedTransferCapSeconds: msg('admin.bills.rules.field.billedTransferCapSeconds'),
+  callLimitGraceSeconds: msg('admin.bills.rules.field.callLimitGraceSeconds'),
+  extraNumberCents: msg('admin.bills.rules.field.extraNumberCents'),
+  rechargeCapPerWorkspaceCents: msg('admin.bills.rules.field.rechargeCapPerWorkspaceCents'),
 }
 
-const GROUP_TITLES: Record<RuleGroupId, [MessageKey, MessageKey]> = {
-  plans: [msg('admin.bills.rules.group.plans'), msg('admin.bills.rules.group.plans.text')],
-  minutes: [msg('admin.bills.rules.group.minutes'), msg('admin.bills.rules.group.minutes.text')],
-  trial: [msg('admin.bills.rules.group.trial'), msg('admin.bills.rules.group.trial.text')],
-  concurrency: [msg('admin.bills.rules.group.concurrency'), msg('admin.bills.rules.group.concurrency.text')],
-  limits: [msg('admin.bills.rules.group.limits'), msg('admin.bills.rules.group.limits.text')],
+// Each card: its title, its lede and one (?) after the title for what only some admins need (rule 16); no (?) per field.
+const GROUP_TITLES: Record<RuleGroupId, [MessageKey, MessageKey, MessageKey]> = {
+  plans: [
+    msg('admin.bills.rules.group.plans'),
+    msg('admin.bills.rules.group.plans.text'),
+    msg('admin.bills.rules.group.plans.help'),
+  ],
+  minutes: [
+    msg('admin.bills.rules.group.minutes'),
+    msg('admin.bills.rules.group.minutes.text'),
+    msg('admin.bills.rules.group.minutes.help'),
+  ],
+  trial: [
+    msg('admin.bills.rules.group.trial'),
+    msg('admin.bills.rules.group.trial.text'),
+    msg('admin.bills.rules.group.trial.help'),
+  ],
+  concurrency: [
+    msg('admin.bills.rules.group.concurrency'),
+    msg('admin.bills.rules.group.concurrency.text'),
+    msg('admin.bills.rules.group.concurrency.help'),
+  ],
+  limits: [
+    msg('admin.bills.rules.group.limits'),
+    msg('admin.bills.rules.group.limits.text'),
+    msg('admin.bills.rules.group.limits.help'),
+  ],
 }
 
 const LEVEL_NAMES: Record<string, MessageKey> = {
@@ -1380,6 +1299,10 @@ function RulesCard({ notify }: { notify: Notify }) {
   const t = useT()
   const query = useQuery(RULES, loadRules, KEPT)
   const data = query.data
+  // A level that is off on this server (Call quality) has no price to set: its fields wait until it is on. Shown while
+  // that is not read yet; Standard is always on.
+  const levels = useQuery(CALL_QUALITY, loadCallQuality).data?.levels
+  const levelShown = (level: string) => levels?.find(l => l.level === level)?.enabled ?? true
   const saved = useMemo(() => (data ? rulesForm(data.effective) : null), [data])
   const defaults = useMemo(() => (data ? rulesForm(data.defaults) : null), [data])
   const [form, setForm] = useState<RulesForm>({})
@@ -1410,13 +1333,11 @@ function RulesCard({ notify }: { notify: Notify }) {
         />
       </Card>
     )
-  const own = customFields(form, defaults).length
-  const field = (key: string, label: string, help: string, fallbackText?: string) => (
+  const field = (key: string, label: string, fallbackText?: string) => (
     <NumberField
       key={key}
       id={`adm-rule-${key}`}
       label={label}
-      help={help}
       value={form[key] ?? ''}
       fallback={defaults[key] ?? ''}
       fallbackText={fallbackText ?? defaultText(key, defaults[key] ?? '')}
@@ -1427,52 +1348,43 @@ function RulesCard({ notify }: { notify: Notify }) {
     />
   )
   const ruleField = (key: RuleField) => {
-    const floor = planFloorText(key, data.minPlanCents)
-    return field(key, t(RULE_LABELS[key][0]), floor ? `${t(RULE_LABELS[key][1])} ${floor}` : t(RULE_LABELS[key][1]))
+    return field(key, t(RULE_LABELS[key]))
   }
-  const minPrice =
-    data.minMicrosPerMinute > 0
-      ? ` ${t('admin.bills.rules.minPrice', { amount: rateOfMicros(data.minMicrosPerMinute) })}`
-      : ''
   return (
     <form onSubmit={save} onKeyDown={e => onSaveKey(e, dirty)} className="adm-rules">
-      <p className="adm-lede">
-        {t('admin.bills.rules.lede', { count: own })}
-        <HelpTip text={t('admin.bills.rules.description')} />
-      </p>
       {data.problems.length > 0 && (
         <Note tone="warning">{t('admin.bills.rules.ignored', { fields: data.problems.join(', ') })}</Note>
       )}
       {RULE_GROUPS.map(group => {
-        const [title, text] = GROUP_TITLES[group.id]
+        const [title, text, help] = GROUP_TITLES[group.id]
+        // The server's floor is a limit Save refuses to go under: in the lede, not behind the (?).
+        const floor = rulesFloorText(group.id, data.minPlanCents, data.minMicrosPerMinute)
         return (
           <Card
             key={group.id}
             id={`adm-rules-${group.id}`}
             title={t(title)}
-            description={t(text)}
+            description={floor ? `${t(text)} ${floor}` : t(text)}
+            help={t(help)}
             className="adm-detail"
           >
             {group.id === 'minutes' && (
               <div className="adm-rules-levels">
-                {Object.entries(data.defaults.levels).map(([level, fallback]) => {
-                  const name = LEVEL_NAMES[level] ? t(LEVEL_NAMES[level]) : level
-                  return (
-                    <div key={level} className="adm-rules-grid">
-                      {field(
-                        `levels.${level}.price`,
-                        t('admin.bills.rules.levelPrice', { level: name }),
-                        `${t('admin.bills.rules.levelPrice.help', { level: name })}${minPrice}`,
-                        rateOfMicros(fallback.microsPerMinute),
-                      )}
-                      {field(
-                        `levels.${level}.factor`,
-                        t('admin.bills.rules.levelFactor', { level: name }),
-                        t('admin.bills.rules.levelFactor.help', { level: name }),
-                      )}
-                    </div>
-                  )
-                })}
+                {Object.entries(data.defaults.levels)
+                  .filter(([level]) => levelShown(level))
+                  .map(([level, fallback]) => {
+                    const name = LEVEL_NAMES[level] ? t(LEVEL_NAMES[level]) : level
+                    return (
+                      <div key={level} className="adm-rules-grid">
+                        {field(
+                          `levels.${level}.price`,
+                          t('admin.bills.rules.levelPrice', { level: name }),
+                          rateOfMicros(fallback.microsPerMinute),
+                        )}
+                        {field(`levels.${level}.factor`, t('admin.bills.rules.levelFactor', { level: name }))}
+                      </div>
+                    )
+                  })}
               </div>
             )}
             <div className="adm-rules-grid">{group.fields.map(key => ruleField(key))}</div>
@@ -1510,21 +1422,6 @@ function RulesCard({ notify }: { notify: Notify }) {
   )
 }
 
-/**
- * The confirm dialog's note when the Stripe Tax switch turns `on` (true) or off. `missing`: the count of paying
- * customers without a billing address (undefined while it is asked for, null when it is not known).
- */
-export function taxChange(on: boolean, missing: number | null | undefined, t: ReturnType<typeof useT>) {
-  if (!on) return <Note>{t('admin.bills.rules.automaticTax.offConfirm')}</Note>
-  return (
-    <Note>
-      {t('admin.bills.rules.automaticTax.onConfirm')}
-      {missing === undefined && <> {t('admin.bills.rules.automaticTax.onConfirmCounting')}</>}
-      {typeof missing === 'number' && <> {t('admin.bills.rules.automaticTax.onConfirmMissing', { count: missing })}</>}
-    </Note>
-  )
-}
-
 // ---- One bill ----
 
 type Open =
@@ -1535,6 +1432,7 @@ type Open =
   | { kind: 'concurrency' }
   | { kind: 'owner' }
   | { kind: 'move' }
+  | { kind: 'attach' }
 
 const LEDGER_KIND: Record<AdminBillDetail['ledger'][number]['kind'], MessageKey> = {
   usage: msg('admin.bills.ledger.kind.usage'),
@@ -1565,33 +1463,19 @@ function StripeCustomer({
   )
 }
 
-function BillDetail({ id, notify }: { id: string; notify: Notify }) {
-  const t = useT()
-  const query = useQuery(billKey(id), loadBill(id))
-  const [open, setOpen] = useState<Open | null>(null)
-  const bill = query.data
-  // The Stripe customer's name and email, asked of Stripe on its own so the page never waits for it.
-  const customer = useQuery(bill?.stripeCustomerId ? customerKey(id) : null, loadCustomer(id))
-  if (!bill)
-    return (
-      <div className="adm-card">
-        <Loading
-          what={t('admin.bills.detail.what')}
-          loading
-          error={query.error}
-          onRetry={() => void query.reload()}
-          skeleton={<SkeletonRows rows={6} columns={2} />}
-        />
-      </div>
-    )
+/**
+ * What an admin can do to a bill, only what can run now (Resume a comped or suspended one, never Comp it again), and
+ * why the others can't. Credit and Refund are buttons in the page header, the rest in its ⋯ menu.
+ */
+export function billActions(t: Translate, bill: AdminBillDetail, open: (what: Open) => void): AdminAction[] {
   const canceled = bill.status === 'canceled'
-  const actions: AdminAction[] = [
+  return [
     {
       id: 'credit',
       label: t('admin.bills.action.credit'),
       icon: 'plus',
       tip: t('admin.bills.action.creditTip'),
-      run: async () => setOpen({ kind: 'credit' }),
+      run: async () => open({ kind: 'credit' }),
     },
     {
       id: 'refund',
@@ -1603,7 +1487,7 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
         : !bill.refundable.some(p => p.creditedMicros > p.refundedMicros)
           ? t('admin.bills.action.nothingToRefund')
           : undefined,
-      run: async () => setOpen({ kind: 'refund' }),
+      run: async () => open({ kind: 'refund' }),
     },
     ...(bill.status === 'comped' || bill.status === 'suspended'
       ? [
@@ -1612,7 +1496,7 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
             label: t('admin.bills.action.resume'),
             icon: 'restart' as const,
             tip: t('admin.bills.action.resumeTip'),
-            run: async () => setOpen({ kind: 'status', status: 'active' }),
+            run: async () => open({ kind: 'status', status: 'active' }),
           },
         ]
       : []),
@@ -1620,10 +1504,11 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
       ? [
           {
             id: 'comp',
+            menu: true,
             label: t('admin.bills.action.comp'),
             icon: 'star' as const,
             tip: t('admin.bills.action.compTip'),
-            run: async () => setOpen({ kind: 'status', status: 'comped' }),
+            run: async () => open({ kind: 'status', status: 'comped' }),
           },
         ]
       : []),
@@ -1631,38 +1516,43 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
       ? [
           {
             id: 'suspend',
+            menu: true,
             label: t('admin.bills.action.suspend'),
             icon: 'ban' as const,
             tip: t('admin.bills.action.suspendTip'),
             danger: true,
-            run: async () => setOpen({ kind: 'status', status: 'suspended' }),
+            run: async () => open({ kind: 'status', status: 'suspended' }),
           },
         ]
       : []),
     {
       id: 'cap',
+      menu: true,
       label: t('admin.bills.action.cap'),
       icon: 'pencil',
       tip: t('admin.bills.action.capTip'),
-      run: async () => setOpen({ kind: 'cap' }),
+      run: async () => open({ kind: 'cap' }),
     },
     {
       id: 'concurrency',
+      menu: true,
       label: t('admin.bills.action.concurrency'),
       icon: 'phone',
       tip: t('admin.bills.action.concurrencyTip'),
-      run: async () => setOpen({ kind: 'concurrency' }),
+      run: async () => open({ kind: 'concurrency' }),
     },
     {
       id: 'owner',
+      menu: true,
       label: t('admin.bills.action.owner'),
       icon: 'user',
       tip: t('admin.bills.action.ownerTip'),
       disabledReason: bill.members.length < 2 ? t('admin.bills.action.noOtherMember') : undefined,
-      run: async () => setOpen({ kind: 'owner' }),
+      run: async () => open({ kind: 'owner' }),
     },
     {
       id: 'move',
+      menu: true,
       label: t('admin.bills.action.move'),
       icon: 'move',
       tip: t('admin.bills.action.moveTip'),
@@ -1671,9 +1561,40 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
         : !bill.otherBills.some(b => b.status !== 'canceled')
           ? t('admin.bills.action.noOtherBill')
           : undefined,
-      run: async () => setOpen({ kind: 'move' }),
+      run: async () => open({ kind: 'move' }),
+    },
+    {
+      id: 'attach',
+      menu: true,
+      label: t('admin.bills.action.attach'),
+      icon: 'plus',
+      tip: t('admin.bills.action.attachTip'),
+      disabledReason: !bill.unbilledWorkspaces.length ? t('admin.bills.action.noUnbilled') : undefined,
+      run: async () => open({ kind: 'attach' }),
     },
   ]
+}
+
+function BillDetail({ id, notify, slot }: { id: string; notify: Notify; slot: HTMLElement | null }) {
+  const t = useT()
+  const query = useQuery(billKey(id), loadBill(id))
+  const [open, setOpen] = useState<Open | null>(null)
+  const bill = query.data
+  // The Stripe customer's name and email, asked of Stripe on its own so the page never waits for it.
+  const customer = useQuery(bill?.stripeCustomerId ? customerKey(id) : null, loadCustomer(id))
+  if (!bill)
+    return (
+      <div className="k-card">
+        <Loading
+          what={t('admin.bills.detail.what')}
+          loading
+          error={query.error}
+          onRetry={() => void query.reload()}
+          skeleton={<SkeletonRows rows={6} columns={2} />}
+        />
+      </div>
+    )
+  const actions = billActions(t, bill, setOpen)
   const stripe = (path: string) => (bill.dashboardUrl ? `${bill.dashboardUrl}/${path}` : null)
   // The extra calls at the same time the owner bought (LIN-450), over the bill's workspaces.
   const extraCalls = bill.workspaces.reduce((sum, w) => sum + w.extraCalls, 0)
@@ -1684,11 +1605,12 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
 
   return (
     <>
-      <ActionBar
+      <DetailActions
         actions={actions}
         onPick={a => {
           void a.run()
         }}
+        slot={slot}
       />
       <Card title={t('admin.bills.detail.facts')} className="adm-detail">
         <dl className="adm-facts">
@@ -1835,7 +1757,7 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
             </table>
           </div>
         ) : (
-          <p className="adm-notice">{t('admin.bills.noWorkspaces')}</p>
+          <ListEmpty>{t('admin.bills.noWorkspaces')}</ListEmpty>
         )}
       </Card>
 
@@ -1882,7 +1804,7 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
             </table>
           </div>
         ) : (
-          <p className="adm-notice">{t('admin.bills.ledger.empty')}</p>
+          <ListEmpty>{t('admin.bills.ledger.empty')}</ListEmpty>
         )}
       </Card>
 
@@ -1937,7 +1859,7 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
             </table>
           </div>
         ) : (
-          <p className="adm-notice">{t('admin.bills.recharges.empty')}</p>
+          <ListEmpty>{t('admin.bills.recharges.empty')}</ListEmpty>
         )}
       </Card>
 
@@ -1984,7 +1906,7 @@ function BillDetail({ id, notify }: { id: string; notify: Notify }) {
             </table>
           </div>
         ) : (
-          <p className="adm-notice">{t('admin.bills.invoices.empty')}</p>
+          <ListEmpty>{t('admin.bills.invoices.empty')}</ListEmpty>
         )}
       </Card>
 
@@ -2039,7 +1961,9 @@ function BillDialog({ bill, open, notify, done, onClose }: DialogProps) {
         : '',
   )
   const [member, setMember] = useState(bill.members.find(m => m.id !== bill.owner.id)?.id ?? '')
-  const [workspace, setWorkspace] = useState(bill.workspaces[0]?.id ?? '')
+  const [workspace, setWorkspace] = useState(
+    (open.kind === 'attach' ? bill.unbilledWorkspaces[0]?.id : bill.workspaces[0]?.id) ?? '',
+  )
   const targets = bill.otherBills.filter(b => b.status !== 'canceled')
   const [target, setTarget] = useState(targets[0]?.id ?? '')
   const [fieldError, setFieldError] = useState<string | null>(null)
@@ -2326,6 +2250,36 @@ function BillDialog({ bill, open, notify, done, onClose }: DialogProps) {
           </FormField>
         </ReasonDialog>
       )
+    case 'attach':
+      return (
+        <ReasonDialog
+          {...props}
+          title={t('admin.bills.attach.title')}
+          description={t('admin.bills.attach.text')}
+          submit={t('admin.bills.attach.submit')}
+          check={() => (workspace ? null : t('admin.bills.attach.pick'))}
+          run={async (reason, requestId) => {
+            await runAdmin('billing.moveWorkspace', {
+              workspaceId: workspace,
+              toBillingAccountId: billingAccountId,
+              reason,
+              requestId,
+            })
+            const name = bill.unbilledWorkspaces.find(w => w.id === workspace)?.name ?? ''
+            return done(t('admin.bills.attach.done', { name }))
+          }}
+        >
+          <FormField id="adm-bill-unbilled" label={t('admin.bills.move.workspace')}>
+            <Select
+              id="adm-bill-unbilled"
+              value={workspace}
+              onChange={setWorkspace}
+              label={t('admin.bills.move.workspace')}
+              options={bill.unbilledWorkspaces.map(w => ({ value: w.id, label: w.name }))}
+            />
+          </FormField>
+        </ReasonDialog>
+      )
   }
 }
 
@@ -2390,7 +2344,9 @@ function ReasonDialog({
       onSubmit={e => void onSubmit(e)}
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button type="submit" variant={danger ? 'danger' : 'primary'} busy={busy}>
             {submit}
           </Button>

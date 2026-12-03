@@ -1,42 +1,17 @@
-/* The summary card at the top of a settings page (SummaryCard.tsx). */
-.summary-card {
-  display: flex;
-  gap: 14px;
-  padding: 18px 20px;
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-1);
-}
-.summary-card-mark {
-  flex: none;
+/* The summary at the top of a settings page (SummaryCard.tsx): a neutral Note; its sentences, then the needs-you line. */
+.summary-card .k-note-text {
   display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-full);
-  background: var(--surface-hover);
-  color: var(--ink);
+  gap: 6px;
 }
-.summary-card-text {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-.summary-card-text p {
+.summary-card p {
   margin: 0;
-  font-size: 15px;
-  line-height: 24px;
-  color: var(--ink-muted);
   text-wrap: pretty;
 }
-.summary-card-text b {
+.summary-card b {
   font-weight: 600;
-  color: var(--ink);
 }
-.summary-card-text .summary-card-warn {
+.summary-card .summary-card-warn {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
-  line-height: 20px;
 }

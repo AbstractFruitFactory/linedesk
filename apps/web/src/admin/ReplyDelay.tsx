@@ -5,7 +5,9 @@
 import { providers as providerRegistry } from '@linedesk/actions'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
+import { useContext } from 'react'
 import { useQuery } from '../cachedQuery.ts'
+import { CardInline, Card } from '../ui/form.tsx'
 import { Loading, SkeletonRows } from '../ui/LoadStates.tsx'
 import { loadLatency, type PipelineLatency, type Percentiles } from './api.ts'
 import { fmt } from '../i18n/format.ts'
@@ -58,6 +60,14 @@ const ms = (value: number | null) =>
         })
       : i18n().t('admin.replyDelay.milliseconds', { value: fmt().number(value) })
 const sumOf = (parts: Part[]) => parts.reduce((sum, part) => sum + Math.max(0, part.value.p50 ?? 0), 0)
+
+export const LATENCY = 'admin.latency'
+
+/** The median reply delay of the pipeline that answered most replies (Call quality's line); null with no replies. */
+export function replyMedian(pipelines: PipelineLatency[]): string | null {
+  const most = [...pipelines].sort((a, b) => b.replies - a.replies)[0]
+  return most ? ms(sumOf(partsOf(most))) : null
+}
 
 function PipelineBar({ latency, scale }: { latency: PipelineLatency; scale: number }) {
   const t = useT()
@@ -138,18 +148,38 @@ function PipelineBar({ latency, scale }: { latency: PipelineLatency; scale: numb
 
 export function ReplyDelay() {
   const t = useT()
-  const query = useQuery('admin.latency', loadLatency)
+  const query = useQuery(LATENCY, loadLatency)
+  const inline = useContext(CardInline)
   const data = query.data
   const note = t('admin.replyDelay.note')
+  // Under its line on Call quality the line names it and says what it measures (its ?): only the numbers.
+  if (inline)
+    return (
+      <div className="k-card-inline">
+        {!data ? (
+          <Loading
+            what={t('admin.replyDelay.title')}
+            loading
+            error={query.error}
+            onRetry={() => void query.reload()}
+            skeleton={<SkeletonRows rows={2} columns={2} className="adm-sk-rows" />}
+          />
+        ) : data.pipelines.length ? (
+          data.pipelines.map(p => (
+            <PipelineBar
+              key={p.pipeline}
+              latency={p}
+              scale={Math.max(1, ...data.pipelines.map(q => sumOf(partsOf(q))))}
+            />
+          ))
+        ) : (
+          <p className="help">{t('admin.replyDelay.empty')}</p>
+        )}
+      </div>
+    )
   if (!data)
     return (
-      <section className="adm-card" aria-label={t('admin.replyDelay.title')}>
-        <div className="adm-card-head">
-          <div>
-            <h2>{t('admin.replyDelay.title')}</h2>
-            <p className="help">{note}</p>
-          </div>
-        </div>
+      <Card id="adm-reply-delay" title={t('admin.replyDelay.title')} description={note}>
         <Loading
           what={t('admin.replyDelay.title')}
           loading
@@ -157,23 +187,17 @@ export function ReplyDelay() {
           onRetry={() => void query.reload()}
           skeleton={<SkeletonRows rows={2} columns={2} className="adm-sk-rows" />}
         />
-      </section>
+      </Card>
     )
   // One scale for all pipelines, so their bars compare.
   const scale = Math.max(1, ...data.pipelines.map(p => sumOf(partsOf(p))))
   return (
-    <section className="adm-card" aria-label={t('admin.replyDelay.title')}>
-      <div className="adm-card-head">
-        <div>
-          <h2>{t('admin.replyDelay.title')}</h2>
-          <p className="help">{note}</p>
-        </div>
-      </div>
+    <Card id="adm-reply-delay" title={t('admin.replyDelay.title')} description={note}>
       {data.pipelines.length ? (
         data.pipelines.map(p => <PipelineBar key={p.pipeline} latency={p} scale={scale} />)
       ) : (
         <p className="help">{t('admin.replyDelay.empty')}</p>
       )}
-    </section>
+    </Card>
   )
 }

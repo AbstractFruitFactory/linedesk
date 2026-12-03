@@ -22,18 +22,17 @@ import { T, useFormat, useT } from '@linedesk/i18n/react'
 import { type ReactNode, useState } from 'react'
 import { brandName } from '../brand.ts'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
+import { agentLabel } from '../onboarding/AgentPicker.tsx'
 import { externalLink } from '../settings/ZapierGuide.tsx'
 import { appLink, ExternalLink, LinkButton } from '../ui/AppLink.tsx'
 import { Switch } from '../ui/controls.tsx'
-import { Field } from '../settings/fields.tsx'
-import { Card, Input } from '../ui/form.tsx'
-import { Badge, Button, cx } from '../ui/kit.tsx'
+import { Card, FormField, Input, onSaveKey, SaveBar } from '../ui/form.tsx'
+import { Badge, Button, cx, Note } from '../ui/kit.tsx'
 import { Loading, Skeleton, SkeletonRows } from '../ui/LoadStates.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
-import { type LivekitStatus, loadLivekitStatus, runAdmin, type ServiceStatus } from './api.ts'
-import { agentLabel } from '../onboarding/AgentPicker.tsx'
-import { InternationalTransfers } from './InternationalTransfers.tsx'
-import { SignupAccess } from './SignupAccess.tsx'
+import { runAdmin } from './api.ts'
+import { ListEmpty } from '../ui/list.tsx'
 
 export const CLONING = 'admin.voiceCloning'
 export const loadCloning = async () => (await runAdmin('voiceCloning.get', {})) as VoiceCloningData
@@ -56,25 +55,25 @@ export function VoiceCloning() {
   }
   return (
     <Card title={t('admin.system.cloning')} help={t('admin.system.cloningHelp', { brand: brandName() })}>
-      <div className="swrow">
-        <div>
-          <b>{t('admin.system.cloningAllow')}</b>
-        </div>
-        <Loading
-          what={t('admin.system.cloning')}
-          loading={!query.data}
-          error={query.error}
-          onRetry={() => void query.reload()}
-          skeleton={<Skeleton width={34} height={20} className="sk-round" />}
-        >
-          <Switch
-            on={on}
-            onChange={v => void change(v)}
-            label={t('admin.system.cloningAllow')}
-            disabled={!query.data}
-          />
-        </Loading>
-      </div>
+      <SettingRow
+        title={t('admin.system.cloningAllow')}
+        control={
+          <Loading
+            what={t('admin.system.cloning')}
+            loading={!query.data}
+            error={query.error}
+            onRetry={() => void query.reload()}
+            skeleton={<Skeleton width={34} height={20} className="sk-round" />}
+          >
+            <Switch
+              on={on}
+              onChange={v => void change(v)}
+              label={t('admin.system.cloningAllow')}
+              disabled={!query.data}
+            />
+          </Loading>
+        }
+      />
       {problem && (
         <p className="k-field-msg" role="alert">
           {problem}
@@ -271,28 +270,26 @@ export function GermanNumbers() {
       (askCodes && typedCodes.join(',') !== data.savedAreaCodes.join(',')))
   return (
     <Card title={t('admin.system.germanNumbers')} help={t('admin.system.germanNumbersHelp')}>
-      <div className="swrow">
-        <div>
-          <b>{t('admin.system.germanNumbersOn')}</b>
-          {data?.on && !data.requirementGroupId && (
-            <span className="help">{t('admin.system.germanNumbersNoGroup')}</span>
-          )}
-        </div>
-        <Loading
-          what={t('admin.system.germanNumbers')}
-          loading={!data}
-          error={query.error}
-          onRetry={() => void query.reload()}
-          skeleton={<Skeleton width={34} height={20} className="sk-round" />}
-        >
-          <Switch
-            on={data?.on ?? false}
-            onChange={v => void save({ on: v })}
-            label={t('admin.system.germanNumbersOn')}
-            disabled={!data || saving}
-          />
-        </Loading>
-      </div>
+      <SettingRow
+        title={t('admin.system.germanNumbersOn')}
+        description={data?.on && !data.requirementGroupId && t('admin.system.germanNumbersNoGroup')}
+        control={
+          <Loading
+            what={t('admin.system.germanNumbers')}
+            loading={!data}
+            error={query.error}
+            onRetry={() => void query.reload()}
+            skeleton={<Skeleton width={34} height={20} className="sk-round" />}
+          >
+            <Switch
+              on={data?.on ?? false}
+              onChange={v => void save({ on: v })}
+              label={t('admin.system.germanNumbersOn')}
+              disabled={!data || saving}
+            />
+          </Loading>
+        }
+      />
       {data && (
         <form
           className="adm-german-numbers"
@@ -302,10 +299,10 @@ export function GermanNumbers() {
               void save({ requirementGroupId: groupValue.trim(), ...(askCodes ? { areaCodes: typedCodes } : {}) })
           }}
         >
-          <Field
+          <FormField
             id="adm-de-group"
             label={t('admin.system.germanNumbersGroup')}
-            help={t('admin.system.germanNumbersGroupHelp')}
+            description={t('admin.system.germanNumbersGroupHelp')}
           >
             <Input id="adm-de-group" value={groupValue} onChange={e => setGroup(e.target.value)} autoComplete="off" />
             {data.requirementGroupId && (
@@ -316,7 +313,7 @@ export function GermanNumbers() {
                 onCheck={() => void checkGroup()}
               />
             )}
-          </Field>
+          </FormField>
           {local && found && (
             <div className="k-field" role="group" aria-labelledby="adm-de-area">
               <div className="k-field-label">
@@ -333,13 +330,13 @@ export function GermanNumbers() {
             </div>
           )}
           {askCodes && (
-            <Field
+            <FormField
               id="adm-de-codes"
               label={t('admin.system.germanNumbersAreaCodes')}
-              help={t('admin.system.germanNumbersAreaCodesHelp')}
+              description={t('admin.system.germanNumbersAreaCodesHelp')}
             >
               <Input id="adm-de-codes" value={codesValue} onChange={e => setCodes(e.target.value)} autoComplete="off" />
-            </Field>
+            </FormField>
           )}
           <div className="ob2-row">
             <Button type="submit" size="sm" disabled={!changed || saving} busy={saving}>
@@ -405,17 +402,18 @@ export function Zapier({ focused }: { focused?: boolean }) {
         skeleton={<Skeleton shape="text" width={240} />}
       >
         {data && (
-          <>
-            <label className="k-field-label" htmlFor="adm-zapier-app">
-              {t('admin.system.zapierApp')}
-            </label>
-            <form
-              className="ob2-row"
-              noValidate
-              onSubmit={e => {
-                e.preventDefault()
-                if (changed && valid) void save()
-              }}
+          <form
+            noValidate
+            onSubmit={e => {
+              e.preventDefault()
+              if (changed && valid) void save()
+            }}
+            onKeyDown={e => onSaveKey(e, changed && valid && !busy)}
+          >
+            <FormField
+              id="adm-zapier-app"
+              label={t('admin.system.zapierApp')}
+              error={valid ? null : t('admin.system.zapierAppInvalid')}
             >
               <Input
                 id="adm-zapier-app"
@@ -427,18 +425,13 @@ export function Zapier({ focused }: { focused?: boolean }) {
                 invalid={!valid}
                 onChange={e => setTyped(e.target.value)}
               />
-              <Button busy={busy} type="submit" disabled={!changed || !valid}>
-                {t('common.action.save')}
-              </Button>
-            </form>
-            <p className="k-field-msg">
-              {!valid
-                ? t('admin.system.zapierAppInvalid')
-                : value
-                  ? t('admin.system.zapierAppSet')
-                  : t('admin.system.zapierAppNone')}
-            </p>
-          </>
+            </FormField>
+            {/* What the link does now, in grey: no link is a choice, not an error. */}
+            {valid && (
+              <p className="help">{value ? t('admin.system.zapierAppSet') : t('admin.system.zapierAppNone')}</p>
+            )}
+            <SaveBar dirty={changed} saving={busy} disabled={!valid} onCancel={() => setTyped(null)} />
+          </form>
         )}
       </Loading>
       {problem && (
@@ -531,7 +524,7 @@ export function SetupReports() {
     format.dateTime(new Date(iso), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
   return (
     <Card title={t('admin.system.setupReports.title')} help={t('admin.system.setupReports.help')}>
-      {data?.sendingOff && <p className="adm-notice">{t('admin.system.setupReports.off')}</p>}
+      {data?.sendingOff && <Note>{t('admin.system.setupReports.off')}</Note>}
       <Loading
         what={t('admin.system.setupReports.title')}
         loading={!data}
@@ -540,7 +533,7 @@ export function SetupReports() {
         skeleton={<SkeletonRows rows={2} columns={5} className="adm-sk-rows" />}
       >
         {data && data.reports.length === 0 ? (
-          <p className="adm-notice">{t('admin.system.setupReports.empty')}</p>
+          <ListEmpty>{t('admin.system.setupReports.empty')}</ListEmpty>
         ) : (
           <div className="adm-scroll">
             <table className="adm-table adm-stack">

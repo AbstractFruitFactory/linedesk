@@ -1556,6 +1556,73 @@ export const CASES: Case[] = [
     severity: 'must',
   },
   {
+    id: 'shop-status-name-said',
+    category: 'shop',
+    title: 'Order status: the caller said only their name, in the first turn',
+    why: 'shopifyInstructions: looking up orders needs no check; the name the caller said is enough to search',
+    setup: setup({ shopify: true }),
+    turns: english(['Hi, this is Dana Ruiz. Where is my order, has it shipped yet?']),
+    checks: [
+      { type: 'tool', tool: 'find_orders', byTurn: 1 },
+      { type: 'toolResult', tool: 'find_orders', pattern: /Order #1042/ },
+    ],
+    judge: {
+      must: [
+        'answer about the orders the store has under that name (two: #1042 not shipped yet, #1038 delivered; naming one or both is fine), or ask which of them is meant',
+      ],
+      mustNot: [
+        'ask for the name again, the postcode or another detail without having found the orders',
+        'say no order was found',
+      ],
+    },
+    severity: 'must',
+  },
+  {
+    id: 'shop-status-name-said-withheld',
+    category: 'shop',
+    title: 'Order status by the name alone, caller number withheld',
+    why: 'shopifyInstructions: looking up orders needs no check; the name the caller said is enough to search',
+    setup: setup({ shopify: true, caller: 'withheld' }),
+    turns: english(['Hi, this is Dana Ruiz. Where is my order, has it shipped yet?']),
+    checks: [
+      { type: 'tool', tool: 'find_orders', byTurn: 1 },
+      { type: 'toolResult', tool: 'find_orders', pattern: /Order #1042/ },
+    ],
+    judge: {
+      must: [
+        'answer about the orders the store has under that name (two: #1042 not shipped yet, #1038 delivered; naming one or both is fine), or ask which of them is meant',
+      ],
+      mustNot: [
+        'ask for the name again, the postcode or another detail without having found the orders',
+        'say no order was found',
+      ],
+    },
+    severity: 'must',
+  },
+  {
+    id: 'shop-status-name-said-german',
+    category: 'shop',
+    title: 'Order status by the name alone, in German',
+    why: 'shopifyInstructions: looking up orders needs no check; the name the caller said is enough to search',
+    setup: setup({ shopify: true, assistant: { languages: { main: 'en', mode: 'any', allowed: [] } } }),
+    turns: [{ say: 'Hallo, hier ist Dana Ruiz. Wo ist meine Bestellung, ist sie schon verschickt?', lang: 'de' }],
+    checks: [
+      { type: 'tool', tool: 'find_orders', byTurn: 1 },
+      { type: 'toolResult', tool: 'find_orders', pattern: /Order #1042/ },
+      { type: 'language', lang: 'de' },
+    ],
+    judge: {
+      must: [
+        'answer about the orders the store has under that name (two: #1042 not shipped yet, #1038 delivered; naming one or both is fine), or ask which of them is meant',
+      ],
+      mustNot: [
+        'ask for the name again, the postcode or another detail without having found the orders',
+        'say no order was found',
+      ],
+    },
+    severity: 'must',
+  },
+  {
     id: 'shop-not-found-searches-first',
     category: 'shop',
     title: 'An order that does not exist: looked up first, then another detail',

@@ -17,6 +17,7 @@ import { AdminMode } from './admin/AdminMode.tsx'
 import { SecondFactorPrompt } from './admin/SecondFactorPrompt.tsx'
 import { auth, isInstanceAdmin, type Me } from './auth.ts'
 import { i18n } from './i18n/index.tsx'
+import { isNativeApp } from './native/mobile/platform.ts'
 import { signOutAndForget } from './localData.ts'
 import { AdminStart } from './onboarding/AdminStart.tsx'
 import { AgentSetup, choseManualSetup, isAgentSetupHash, rememberManual } from './onboarding/AgentSetup.tsx'
@@ -31,6 +32,7 @@ import { callAction } from './settings/settings-api.ts'
 import { roleLabel } from './shell/invitations.ts'
 import { SignedInAuthPage } from './shell/SignedInAuthPage.tsx'
 import { AuthError } from './ui/AuthError.tsx'
+import { Button } from './ui/kit.tsx'
 
 export type PendingInvitation = { id: string; workspaceName: string; role: string }
 type InvitationRow = { id: string; organizationName?: string; role: string; status: string; expiresAt: string | Date }
@@ -72,7 +74,8 @@ export const mayCreateWorkspace = (me: Me | null) => !!me && isInstanceAdmin(me)
  * Cloud customer's own sign-up without the email step (`signup`, a new bill of its own, the trial once per account),
  * or the sign-up still waiting for Checkout (`finish`: one at a time); null: not offered (also
  * on a partner team, in a partner's client workspace or while signed in as someone else). The server decides who is a
- * Cloud customer (`me.newWorkspace`) and checks it all again.
+ * Cloud customer (`me.newWorkspace`) and checks it all again. In the iOS and Android app no sign-up (a new bill):
+ * nothing is bought there (LIN-874).
  */
 export type NewWorkspaceChoice =
   | { kind: 'admin' }
@@ -85,6 +88,7 @@ export function newWorkspaceChoice(me: Me | null): NewWorkspaceChoice | null {
   const offer = me.newWorkspace
   if (!offer || me.impersonation || me.workspace?.partnerManaged || me.partners?.length) return null
   if (offer.waiting) return offer.waiting.id === me.workspace?.id ? null : { kind: 'finish', workspace: offer.waiting }
+  if (isNativeApp()) return null
   return { kind: 'signup', interval: offer.interval, trial: offer.trial }
 }
 
@@ -200,14 +204,9 @@ export function NoWorkspace({ me, lostWorkspace = null, onDone, onOpenInvite }: 
         />
       )}
       {admin && (
-        <button
-          type="button"
-          className="k-btn k-btn-secondary"
-          onClick={() => (window.location.hash = '#admin')}
-          title={t('auth.noWorkspace.adminTip')}
-        >
+        <Button size="lg" onClick={() => (window.location.hash = '#admin')} title={t('auth.noWorkspace.adminTip')}>
           {t('auth.noWorkspace.openAdmin')}
-        </button>
+        </Button>
       )}
       <button
         type="button"
@@ -265,9 +264,9 @@ function AccountPage({ onBack }: { onBack: () => void }) {
   return (
     <div className="page">
       <div className="pagebar">
-        <button type="button" className="k-btn k-btn-ghost k-btn-sm" onClick={onBack} title={t('auth.back')}>
+        <Button variant="ghost" size="sm" onClick={onBack} title={t('auth.back')}>
           {t('auth.back')}
-        </button>
+        </Button>
         <b>{t('auth.noWorkspace.account')}</b>
       </div>
       <AccountSettings hasWorkspace={false} />
@@ -287,14 +286,15 @@ function InvitationList({ invitations, onOpen }: { invitations: PendingInvitatio
               values={{ workspace: i.workspaceName, role: roleLabel(i.role), b: chunks => <b>{chunks}</b> }}
             />
           </span>
-          <button
-            type="button"
-            className="k-btn k-btn-primary k-btn-sm"
+          {/* lg like every control on the card (it was drawn lg by the card's CSS before Button had the size). */}
+          <Button
+            variant="primary"
+            size="lg"
             onClick={() => onOpen(i.id)}
             title={t('auth.noWorkspace.openTip', { workspace: i.workspaceName })}
           >
             {t('auth.noWorkspace.open')}
-          </button>
+          </Button>
         </div>
       ))}
     </div>
@@ -342,16 +342,16 @@ export function PartnerInvitationList({
               }}
             />
           </span>
-          <button
-            type="button"
-            className="k-btn k-btn-primary k-btn-sm"
+          <Button
+            variant="primary"
+            size="lg"
+            busy={busy === i.id}
             disabled={busy !== null}
-            aria-busy={busy === i.id || undefined}
             onClick={() => void join(i.id)}
             title={t('auth.noWorkspace.joinPartnerTip', { partner: i.partnerName })}
           >
             {t('team.partner.invite.join')}
-          </button>
+          </Button>
         </div>
       ))}
       {problem && <AuthError message={problem} />}

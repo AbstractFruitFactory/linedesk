@@ -1,12 +1,13 @@
 // The signed-in app: composes the inbox, the pages, the navigation, overlays and toasts.
 import { offersTour } from '@linedesk/actions'
 import type { Call } from '@linedesk/db/types'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useReviewCount } from './review/reviewData.ts'
 import { AdminMode } from './admin/AdminMode.tsx'
 import { PasskeyStepUpHost } from './admin/PasskeyStepUp.tsx'
 import { SecondFactorPrompt } from './admin/SecondFactorPrompt.tsx'
 import { isInstanceAdmin, type Me, passkeySupported } from './auth.ts'
+import { isNativeApp } from './native/mobile/platform.ts'
 import { workspaceBillingView } from './settings/billingModel.ts'
 import { PasskeyCard } from './AddPasskey.tsx'
 import { passkeyAsk, pausedAt } from './passkey-ask.ts'
@@ -18,6 +19,7 @@ import { preloadLiveKit } from './call/livekit.ts'
 import { togglePlayback } from './call/playback.ts'
 import { assignGroups, assigneeViewGroups } from './inbox/assign.ts'
 import { Inbox } from './inbox/Inbox.tsx'
+import { TabBar } from './shell/TabBar.tsx'
 import type { ReminderOption } from './inbox/remind.ts'
 import { useSelection } from './inbox/selection.ts'
 import { useCallActions } from './inbox/useCallActions.ts'
@@ -29,6 +31,8 @@ import {
   callTitle,
   dial,
   type InboxTab,
+  splits,
+  tabOf,
   visibleSplits,
 } from './inbox-model.ts'
 import { chordTarget } from './shell/chords.ts'
@@ -41,6 +45,7 @@ import { NewWorkspaceDialog } from './shell/NewWorkspace.tsx'
 import { newWorkspaceChoice } from './NoWorkspace.tsx'
 import { openSignup } from './signup.ts'
 import { Overlays, type Picker } from './shell/Overlays.tsx'
+import { PageBar } from './shell/PageBar.tsx'
 import { ReportHost } from './feedback/ReportDialog.tsx'
 import { useOpenReport } from './feedback/report.ts'
 import { rejectionText } from './shell/rejections.ts'
@@ -61,20 +66,23 @@ import { SampleCallsBar } from './inbox/SampleCallsBar.tsx'
 import { StarPrompt } from './shell/StarPrompt.tsx'
 import { SyncBar } from './shell/SyncBar.tsx'
 import { pages, type Page, type PageRoute } from './shell/pages.tsx'
-import { Toast } from './shell/Toast.tsx'
+import { ResultLog, Toast } from './shell/Toast.tsx'
 import { useKeyboard } from './shell/useKeyboard.ts'
-import { useRoute } from './shell/useRoute.ts'
+import { HELP_FLAG, useDialogFlag } from './shell/dialogAddress.ts'
+import { callHash, useRoute } from './shell/useRoute.ts'
 import { useSignOut } from './shell/useSignOut.ts'
 import { useCallNotifications } from './shell/useCallNotifications.ts'
 import { useToast, type Source } from './shell/useToast.ts'
+import { PAGE_VIEW_CALLS, type PageView, registerPageTools } from './agentTools.ts'
 import { mayChangeWithAgent } from './settings/agentChange.ts'
 import { settingsAccess } from './settings/readOnly.ts'
 import { unknownPageText } from './supportAccess.ts'
-import { preloadWorkspaceSettings } from './settings/settings-api.ts'
+import { preloadWorkspaceSettings, runActionDirect, useWorkspaceSettings } from './settings/settings-api.ts'
+import { outboundAccess } from './outbound/model.ts'
 import { memberLabel, useAssignableMembers } from './team/members.ts'
 import { preloadTeam } from './team/team-api.ts'
 import { takeDeleted } from './session.ts'
-import { useAssistantName, useRejection, useRun, useWorkspaceState } from './store.tsx'
+import { useAssistantName, useRejection, useRun, useStore, useWorkspaceState } from './store.tsx'
 import { useAppointmentsInUse } from './settings/appointmentsInUse.ts'
 import type { SelectVia } from './ui/CommandMenu.tsx'
 import { ErrorBoundary } from './ui/ErrorBoundary.tsx'
@@ -104,8 +112,31 @@ function usePasskeyCard(me: Me): boolean {
   )
 }
 
-/** From this width the menu is docked: always shown, the content beside it. */
-const NAV_DOCKED_QUERY = '(min-width: 1600px)'
+/** From this width the menu is docked: always shown, the content beside it (folded to icons if the person chose so).
+ * Narrower windows (phones, small tablets) get the slide-in menu. */
+const NAV_DOCKED_QUERY = '(min-width: 900px)'
+/** Docked menu folded to its icons: kept per browser. */
+const NAV_COLLAPSED_KEY = 'linedesk.nav.collapsed'
+
+function useNavCollapsed(): [boolean, () => void] {
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(NAV_COLLAPSED_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggle = () =>
+    setCollapsed(was => {
+      try {
+        localStorage.setItem(NAV_COLLAPSED_KEY, was ? '0' : '1')
+      } catch {
+        // private mode: folded for this visit only
+      }
+      return !was
+    })
+  return [collapsed, toggle]
+}
 
 /** The not-found toasts (call, page) stay long enough to be read after the jump. */
 const NOT_FOUND_TOAST_MS = 4500
@@ -149,17 +180,32 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
   const assistantName = useAssistantName()
   // During support access the settings are read-only, API keys aside (settingsAccess, settings/readOnly.ts).
   const { canEdit: canEditSettings, canManageKeys } = settingsAccess(me)
+  // Outbound calls: owners and admins, once a server admin turned them on for this workspace (LIN-873).
+  const outbound = outboundAccess(me, useWorkspaceSettings())
   // Until the first real call, the inbox says what happens when one comes in (goLive.ts).
   const hadRealCall = useHadRealCall(useGoLiveChecklist(canEditSettings, me.workspace!.id))
   const showGoLive = useShowGoLive(canEditSettings, me.workspace!.id)
   // The checklist's first step is connecting the number: while it is on screen, the banner saying so stays away.
   const goLiveVisible = useGoLiveVisible()
-  const [overlay, setOverlay] = useState<Overlay>(null)
+  // The keyboard shortcuts have an address (`?help` on the page they open on, shell/dialogAddress.ts): a link opens
+  // them, Back closes them. The other overlays (⌘K, the pickers) belong to a moment, not to an address.
+  const [helpOpen, showHelp, hideHelp] = useDialogFlag(HELP_FLAG)
+  const [otherOverlay, setOtherOverlay] = useState<Overlay>(null)
+  const overlay: Overlay = helpOpen ? 'help' : otherOverlay
+  const setOverlay = useCallback(
+    (next: Overlay) => {
+      if (next === 'help') return showHelp()
+      hideHelp()
+      setOtherOverlay(next)
+    },
+    [showHelp, hideHelp],
+  )
   /** Delete… (owners and admins): the calls it deletes, while its dialog asks whether permanently now. */
   const [deleteFor, setDeleteFor] = useState<{ calls: Call[]; bulk: boolean } | null>(null)
   const [navOpen, setNavOpen] = useState(false)
-  // On very wide windows the menu stays open beside the content instead of sliding over it.
+  // Except on narrow windows the menu stays open beside the content instead of sliding over it.
   const navDocked = useMediaQuery(NAV_DOCKED_QUERY)
+  const [navCollapsed, toggleNavCollapsed] = useNavCollapsed()
   const remindFor = useRef<{ calls: Call[]; source: Source } | null>(null)
   const [picker, setPicker] = useState<Picker | null>(null)
   // Assigning exists once the workspace has a second member (members.ts useCanAssign).
@@ -167,6 +213,39 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
   const canAssign = members.length > 1
   const signOut = useSignOut({ onSignedOut, toast: toaster.show })
   const { list, tab, search, openCall, target } = view
+  // WebMCP (agentTools.ts): a browser with a built-in agent gets the public actions this person may run, and what the
+  // page shows. Not during support access (the person signed in is not the member). The view is read when a tool runs.
+  const store = useStore()
+  const pageView = useRef<() => PageView>(null!)
+  pageView.current = () => ({
+    place: window.location.hash.replace(/^#/, ''),
+    workspace: me.workspace!.name,
+    calls: list.slice(0, PAGE_VIEW_CALLS).map(c => ({
+      id: c.id,
+      place: callHash(c.id).slice(1),
+      caller: callerName(c, c.contact_id ? view.contacts.get(c.contact_id) : undefined),
+      title: callTitle(c),
+      state: c.status === 'live' ? 'live' : tabOf(c),
+      unread: c.unread,
+      at: c.started_at,
+    })),
+    callCount: list.length,
+    results: toaster.log.map(line => line.text),
+  })
+  const agentRole = me.impersonation ? null : me.role
+  const agentPermissions = me.permissions.join(' ')
+  useEffect(() => {
+    if (agentRole === null) return
+    return registerPageTools({
+      actor: { role: agentRole, permissions: agentPermissions.split(' ') },
+      view: () => pageView.current(),
+      run: runActionDirect,
+      applyResult: result => store.applyResult(result),
+      open: hash => {
+        window.location.hash = hash
+      },
+    })
+  }, [agentRole, agentPermissions, store])
   // An instance admin who must sign in again counts (auth.ts): the admin area asks them to sign in first.
   const instanceAdmin = isInstanceAdmin(me)
   const appointmentsInUse = useAppointmentsInUse()
@@ -211,7 +290,8 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
   // On a bill (Linedesk Cloud) and allowed to manage it: Workspace settings › Billing and the billing line above pages.
   // billing:manage is the owner's and the admins'; the server answers only who manages the
   // bill (its owner, or an owner or admin of the only workspace it pays for), anyone else gets the usage view.
-  const billingOwner = !!me.workspace?.billingState && me.permissions.includes('billing:manage')
+  // Never in the iOS and Android app: its lines buy minutes and calls, or send to the billing page (LIN-874).
+  const billingOwner = !!me.workspace?.billingState && me.permissions.includes('billing:manage') && !isNativeApp()
   const billingView = workspaceBillingView(me)
   const [newWorkspace, setNewWorkspace] = useState(false)
   // Members without a passkey: a quiet card asks for one (passkey-ask.ts), not at the same time as the star prompt.
@@ -378,7 +458,8 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
       overlay,
       setOverlay,
       navOpen: navOpen && !navDocked,
-      setNavOpen,
+      // Docked, M folds the menu to its icons and back instead of opening it.
+      setNavOpen: navDocked ? toggleNavCollapsed : setNavOpen,
       onInbox: view.onInbox,
       canAssign,
       tab,
@@ -415,9 +496,11 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
   // During support access the agent setup links say why they did not open (supportAccess.ts).
   const lost = !nav.known
     ? unknownPageText(window.location.hash, !!me.impersonation)
-    : view.missingCall
-      ? t('shell.lost.call')
-      : null
+    : nav.route === 'outbound' && outbound === 'off'
+      ? t('shell.lost.page')
+      : view.missingCall
+        ? t('shell.lost.call')
+        : null
   useEffect(() => {
     if (!lost) return
     toaster.show(lost, false, NOT_FOUND_TOAST_MS)
@@ -537,7 +620,7 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
     openHelp: () => setOverlay('help'),
     showTour: tourOffered ? () => setTourOpen(true) : undefined,
     newWorkspace: newWorkspaceKind?.kind === 'finish' ? undefined : startNewWorkspace,
-    openNav: () => setNavOpen(true),
+    openNav: () => (navDocked ? toggleNavCollapsed() : setNavOpen(true)),
     showGoLive: showGoLive
       ? () => {
           if (nav.route !== 'calls' || openCall) view.setTab('you')
@@ -581,10 +664,19 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
   const menu = <MenuButton open={navOpen} onOpen={() => setNavOpen(true)} badge={invites.invitations.length > 0} />
   const page: Page | null = nav.route === 'calls' ? null : pages[nav.route]
   return (
-    <div className={cx('app', navDocked ? 'nav-docked' : navOpen && 'nav-open')}>
+    <div
+      className={cx(
+        'app',
+        navDocked ? 'nav-docked' : navOpen && 'nav-open',
+        navDocked && navCollapsed && 'nav-collapsed',
+        !openCall && 'has-tabbar',
+      )}
+    >
       <Nav
         open={navOpen || navDocked}
         docked={navDocked}
+        collapsed={navDocked && navCollapsed}
+        onToggleCollapsed={toggleNavCollapsed}
         route={nav.route}
         tab={tab}
         unreadCount={view.unreadNeedsYou}
@@ -592,6 +684,7 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
         mineCount={canAssign ? view.counts.mine : null}
         unassignedCount={canAssign ? view.counts.unassigned : null}
         reviewCount={reviewCount}
+        outboundCalls={outbound === 'on'}
         workspaceName={me.workspace!.name}
         workspaceId={me.workspace!.id}
         avatarUrl={me.avatarUrl}
@@ -621,10 +714,19 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
         {page ? (
           <>
             {!page.ownHeader && (
-              <div className="pagebar">
-                {menu}
-                <b>{page.title}</b>
-              </div>
+              <PageBar
+                menu={menu}
+                up={
+                  'inSettings' in page
+                    ? {
+                        href: '#settings',
+                        label: pages.settings.title,
+                        title: t('shell.page.backToSettings', { keys: 'G S' }),
+                      }
+                    : undefined
+                }
+                title={page.title}
+              />
             )}
             <ErrorBoundary
               key={nav.route}
@@ -637,24 +739,26 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
                 </div>
               }
             >
-              {page.render({
-                toast: toaster.show,
-                canEditSettings,
-                canManageKeys,
-                agentChange: mayChangeWithAgent(me) && !hadRealCall,
-                isInstanceAdmin: instanceAdmin,
-                billing: billingView,
-                viaPartner: !!me.workspace?.viaPartner,
-                extraNumberCents: me.workspace?.extraNumberCents ?? null,
-                userId: me.actorId,
-                menu,
-                openCall: open,
-                phoneSetup: me.phoneSetup,
-                workspaceName: me.workspace!.name,
-                onRenamed,
-                runUndoable: actions.runUndoable,
-                undoable: actions.undoable,
-              })}
+              {nav.route !== 'outbound' || outbound === 'on'
+                ? page.render({
+                    toast: toaster.show,
+                    canEditSettings,
+                    canManageKeys,
+                    agentChange: mayChangeWithAgent(me) && !hadRealCall,
+                    isInstanceAdmin: instanceAdmin,
+                    billing: billingView,
+                    viaPartner: !!me.workspace?.viaPartner,
+                    extraNumberCents: me.workspace?.extraNumberCents ?? null,
+                    userId: me.actorId,
+                    menu,
+                    openCall: open,
+                    phoneSetup: me.phoneSetup,
+                    workspaceName: me.workspace!.name,
+                    onRenamed,
+                    runUndoable: actions.runUndoable,
+                    undoable: actions.undoable,
+                  })
+                : null}
             </ErrorBoundary>
           </>
         ) : openCall ? (
@@ -684,6 +788,7 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
                 onOpen={open}
                 toast={toaster.show}
                 onToggleBlock={callHandlers.toggleBlock}
+                onChange={change => actions.runUndoable(change.steps, change.inverse, change.label, change.key)}
               />
             }
           />
@@ -754,6 +859,21 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
           </div>
         )}
         <SyncBar />
+        {!openCall && (
+          <TabBar
+            route={nav.route}
+            onInbox={nav.route === 'calls' && (splits as readonly InboxTab[]).includes(tab)}
+            unreadCount={view.unreadNeedsYou}
+            onInboxTab={() => {
+              if (nav.route === 'calls' && tab === 'you')
+                document.querySelector('.ib-list')?.scrollTo({ top: 0, behavior: 'smooth' })
+              else view.setTab('you')
+            }}
+            menuOpen={navOpen}
+            onMenu={() => setNavOpen(true)}
+            menuBadge={invites.invitations.length > 0}
+          />
+        )}
         {asksNameIn(me) && <AskName impersonating={!!me.impersonation} />}
       </main>
       <Overlays
@@ -797,6 +917,7 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
         </DangerConfirmDialog>
       )}
       {toaster.toast && <Toast toast={toaster.toast} onUndo={actions.undo} />}
+      <ResultLog log={toaster.log} />
       {/* Last, so the passkey a delete asks for (Workspace settings › Danger zone) opens over its dialog. */}
       <PasskeyStepUpHost />
     </div>

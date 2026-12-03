@@ -2,15 +2,17 @@
 // callers through to on this call, in which order it tries them and what happens when nobody accepts,
 // what the person hears, and how their answer is read. The call itself is in transfer-call.ts.
 import {
+  english as englishWords,
   isActiveContact,
   RING_SECONDS_DEFAULT,
   type SpokenLines,
   spokenLines,
   type TransferResult,
+  type Words,
 } from '@linedesk/actions'
+import { displayNumber, spokenNumber } from '@linedesk/actions/call-prompt'
 import type { Assistant, TransferContact } from '@linedesk/db/types'
 import type { BusinessHours } from './call-session.ts'
-import { displayNumber, spokenNumber } from '@linedesk/actions/call-prompt'
 
 export { displayNumber, spokenNumber }
 
@@ -141,13 +143,18 @@ export const resultOf = (answer: Answer | null): TransferResult =>
   answer === 'yes' ? 'connected' : answer === 'no' ? 'declined' : 'not_answered'
 
 /** The line in the transcript, and what the call shows. */
-export function transferLabel(result: TransferResult, to: string, name?: string): string {
+export function transferLabel(
+  result: TransferResult,
+  to: string,
+  name?: string,
+  words: Pick<Words, 't'> = englishWords,
+): string {
   const number = name ? `${name} (${displayNumber(to)})` : displayNumber(to)
-  if (result === 'connected') return `Transferred to ${number}`
-  if (result === 'dialing') return `Transferring to ${number}`
-  if (result === 'declined') return `Transfer declined by ${number}`
-  if (result === 'failed') return `Transfer to ${number} could not be placed`
-  return 'Transfer not answered'
+  if (result === 'connected') return words.t('call.event.transfer.connected', { number })
+  if (result === 'dialing') return words.t('call.event.transfer.dialing', { number })
+  if (result === 'declined') return words.t('call.event.transfer.declined', { number })
+  if (result === 'failed') return words.t('call.event.transfer.failed', { number })
+  return words.t('call.event.transfer.notAnswered')
 }
 
 /**
@@ -164,21 +171,34 @@ export const connectingLine = (
  * The message the team gets when nobody took the call, saved by the transfer itself: the assistant does not always
  * take one afterwards, and without it the call has nothing to do for the team.
  */
-export function notConnectedMessage({
-  callerName,
-  nameConfirmed = false,
-  about,
-  tried,
-}: {
-  callerName?: string | null
-  nameConfirmed?: boolean
-  about: string
-  tried: string[]
-}): string {
+export function notConnectedMessage(
+  {
+    callerName,
+    nameConfirmed = false,
+    about,
+    tried,
+  }: {
+    callerName?: string | null
+    nameConfirmed?: boolean
+    about: string
+    tried: string[]
+  },
+  words: Words = englishWords,
+): string {
   const name = callerName?.trim()
-  const who = name && nameConfirmed ? name : name ? `A caller who says they are ${name}` : 'The caller'
+  const who =
+    name && nameConfirmed
+      ? name
+      : name
+        ? words.t('call.transfer.notConnected.unconfirmed', { name })
+        : words.t('call.transfer.notConnected.caller')
   const topic = about.trim().replace(/[.!?]+$/, '')
-  return `${who} wanted to be put through to ${tried.join(', then ')}${topic ? ` about ${topic}` : ''}; nobody took the call. Call them back.`
+  return words.t('call.transfer.notConnected', {
+    who,
+    tried: words.format.list(tried),
+    hasTopic: topic ? 'yes' : 'no',
+    topic,
+  })
 }
 
 /** What the assistant is told when nobody took the call; it then talks to the caller again. */

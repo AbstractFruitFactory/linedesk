@@ -1,6 +1,7 @@
 // One collection step's state, without LiveKit: what was heard, whether it was read back and
 // confirmed, how many tries are left. The task (collect-task.ts) drives it from tool calls; the
 // tests drive it from simulated transcripts.
+import { english, type Words } from '@linedesk/actions'
 import type { Collector } from './collectors.ts'
 
 /** Tries (a value that does not check out, or one the caller says is wrong) before the step gives up. */
@@ -89,7 +90,9 @@ export class Collection<Args extends Record<string, unknown>, T> {
     this.pending = { value: parsed.value }
     this.lastHeard = this.collector.display(parsed.value)
     const inLanguage = this.englishOnly ? undefined : this.collector.readBackInLanguage?.(parsed.value)
-    const readBack = inLanguage ?? `Read it back to the caller exactly like this: "${this.collector.readBack(parsed.value)}", and ask if it is right.`
+    const readBack =
+      inLanguage ??
+      `Read it back to the caller exactly like this: "${this.collector.readBack(parsed.value)}", and ask if it is right.`
     return {
       say: `Heard ${this.collector.label}: ${this.collector.display(parsed.value)}. ${readBack} Do not call confirm_${this.collector.kind} until the caller said yes.`,
     }
@@ -98,7 +101,8 @@ export class Collection<Args extends Record<string, unknown>, T> {
   /** The caller said the read-back is right. */
   confirm(): StepReply {
     if (this.outcome) return { say: 'This step is over.' }
-    if (!this.pending) return { say: `Nothing to confirm yet: record the ${this.collector.label} first, then read it back.` }
+    if (!this.pending)
+      return { say: `Nothing to confirm yet: record the ${this.collector.label} first, then read it back.` }
     const { value } = this.pending
     return this.finish({ status: 'confirmed', label: this.collector.label, value: this.collector.display(value) })
   }
@@ -108,7 +112,9 @@ export class Collection<Args extends Record<string, unknown>, T> {
     if (this.outcome) return { say: 'This step is over.' }
     if (!this.callerHadTurn) return { say: ASK_FIRST }
     this.pending = null
-    return this.fail(`The caller says that is not right. Ask for the ${this.collector.label} again${this.attemptsLeft <= 2 ? ', one part at a time' : ''}.`)
+    return this.fail(
+      `The caller says that is not right. Ask for the ${this.collector.label} again${this.attemptsLeft <= 2 ? ', one part at a time' : ''}.`,
+    )
   }
 
   /**
@@ -129,7 +135,12 @@ export class Collection<Args extends Record<string, unknown>, T> {
   handBack(question: string): StepReply {
     if (this.outcome) return { say: 'This step is over.' }
     if (!this.callerHadTurn) return { say: handBackFirst(this.collector.label) }
-    return this.finish({ status: 'question', label: this.collector.label, question, partial: this.pending ? this.collector.display(this.pending.value) : this.lastHeard })
+    return this.finish({
+      status: 'question',
+      label: this.collector.label,
+      question,
+      partial: this.pending ? this.collector.display(this.pending.value) : this.lastHeard,
+    })
   }
 
   /** The caller gave up without a usable value. */
@@ -155,7 +166,8 @@ const describeArgs = (args: Record<string, unknown>) =>
     .join(', ') || null
 
 /** Whether a step's label is a phone number the team calls back on (phoneCollector's default label, or one like it). */
-const isCallbackNumber = (label: string) => /\b(phone|callback|call-back|number)\b/i.test(label) && !/account|zip|member|policy|order/i.test(label)
+const isCallbackNumber = (label: string) =>
+  /\b(phone|callback|call-back|number)\b/i.test(label) && !/account|zip|member|policy|order/i.test(label)
 
 /**
  * What a phone number step adds to its instructions on a call without caller ID: callers say "the number I'm calling
@@ -176,7 +188,10 @@ export const TEST_CALL_NO_NUMBER = 'test call, no caller ID'
  * a declined callback number leaves the team no way to call back, so the assistant says so and asks once more. On a
  * test call from the app (`testCall`) there is no number to ask for: the assistant notes that and goes on.
  */
-export function describeOutcome(outcome: CollectOutcome, { callerId, testCall = false }: { callerId?: string | null; testCall?: boolean } = {}): string {
+export function describeOutcome(
+  outcome: CollectOutcome,
+  { callerId, testCall = false }: { callerId?: string | null; testCall?: boolean } = {},
+): string {
   switch (outcome.status) {
     case 'confirmed':
       return `The caller confirmed the ${outcome.label}: ${outcome.value}. The owner gets it with the call; use exactly this in a booking, and do not ask for it again.`
@@ -194,10 +209,19 @@ export function describeOutcome(outcome: CollectOutcome, { callerId, testCall = 
 }
 
 /** One line for the call's transcript (the team sees how the value was taken). */
-export function outcomeEvent(outcome: CollectOutcome): string {
-  const what = outcome.label.charAt(0).toUpperCase() + outcome.label.slice(1)
-  if (outcome.status === 'confirmed') return `${what} confirmed`
-  if (outcome.status === 'declined') return `${what} not given`
-  if (outcome.status === 'question') return `${what} paused for the caller's question`
-  return `${what} not confirmed`
+export function outcomeEvent(outcome: CollectOutcome, words: Pick<Words, 't'> = english, label = outcome.label): string {
+  const what = label.charAt(0).toLocaleUpperCase() + label.slice(1)
+  if (outcome.status === 'confirmed') return words.t('call.event.step.confirmed', { what })
+  if (outcome.status === 'declined') return words.t('call.event.step.declined', { what })
+  if (outcome.status === 'question') return words.t('call.event.step.question', { what })
+  return words.t('call.event.step.incomplete', { what })
+}
+
+/** What a step gets, in the team's language (the step's own label is the model's, in English). */
+export function teamStepLabel(collector: { kind: string; label: string }, words: Pick<Words, 't'> = english): string {
+  if (collector.kind === 'name') return words.t('call.step.name')
+  if (collector.kind === 'email') return words.t('call.step.email')
+  if (collector.kind === 'address') return words.t('call.step.address')
+  if (collector.kind === 'phone_number') return words.t('call.step.phoneNumber')
+  return collector.label
 }

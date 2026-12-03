@@ -96,7 +96,12 @@ test('briefing off: the caller is put through once the phone is answered, with n
   const requests: { briefed?: boolean; from?: string }[] = []
   const t = setup(async request => void requests.push(request))
   const stopped: string[] = []
-  const outcome = await warmTransfer(t.setup, null, new AbortController().signal, t.hooks(async () => void stopped.push('recording')))
+  const outcome = await warmTransfer(
+    t.setup,
+    null,
+    new AbortController().signal,
+    t.hooks(async () => void stopped.push('recording')),
+  )
   expect(outcome).toEqual({ result: 'connected' })
   // Dialled like any transfer, showing the same caller ID, but told nobody is briefed.
   expect(requests).toEqual([expect.objectContaining({ briefed: false, from: '+15035550100' })])
@@ -137,7 +142,12 @@ test('briefing on: the consult voice is made and the dial says the person is bri
     requests.push(request)
     throw new NotAnsweredError('rang out')
   })
-  const outcome = await warmTransfer(t.setup, 'Call from 503 555 0142 about a leak. Press 1 or say yes to take it, or press 2 or say no.', new AbortController().signal, t.hooks())
+  const outcome = await warmTransfer(
+    t.setup,
+    'Call from 503 555 0142 about a leak. Press 1 or say yes to take it, or press 2 or say no.',
+    new AbortController().signal,
+    t.hooks(),
+  )
   expect(outcome).toEqual({ result: 'not_answered' })
   expect(requests).toEqual([expect.objectContaining({ briefed: true })])
   expect(t.voices()).toBe(1)
@@ -148,7 +158,9 @@ test('transfer_call briefs a contact with the briefing on or not set, and puts o
   const warm = vi.fn(async () => ({ result: 'not_answered' as const }))
   vi.resetModules()
   vi.doMock('./transfer-call.ts', () => ({ warmTransfer: warm }))
-  vi.doMock('./env.ts', () => ({ requireLivekitEnv: () => ({ LIVEKIT_URL: 'ws://x', LIVEKIT_API_KEY: 'k', LIVEKIT_API_SECRET: 's' }) }))
+  vi.doMock('./env.ts', () => ({
+    requireLivekitEnv: () => ({ LIVEKIT_URL: 'ws://x', LIVEKIT_API_KEY: 'k', LIVEKIT_API_SECRET: 's' }),
+  }))
   vi.doMock('./busy-line.ts', () => ({ lineAudio: async () => Promise.reject(new Error('no voice in tests')) }))
   const { transferTool } = await import('./transfer-tool.ts')
   const { CallLog } = await import('./call-log.ts')
@@ -164,7 +176,14 @@ test('transfer_call briefs a contact with the briefing on or not set, and puts o
     { ...base, id: 'b', name: 'Owner', number: '+15035550188', briefing: false },
     { ...base, id: 'c', name: 'Sarah', number: '+15035550177' },
   ]
-  const call = { callId: 'c1', workspaceId: 'w1', contact: { phone: '+15035550142', name: null }, caller: null, assistant: null, append: async () => {} } as never
+  const call = {
+    callId: 'c1',
+    workspaceId: 'w1',
+    contact: { phone: '+15035550142', name: null },
+    caller: null,
+    assistant: null,
+    append: async () => {},
+  } as never
   const tool = transferTool({
     ctx: { room: { on() {}, off() {} }, deleteRoom: async () => {}, addShutdownCallback() {} } as never,
     api: { run: async () => ({ data: {} }) } as never,

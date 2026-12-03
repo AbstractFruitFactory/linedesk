@@ -66,7 +66,7 @@ export async function askLookup(
   if (data?.problem !== 'missing')
     log.record(
       'system',
-      data?.answer ? `Looked up ${label(lookup)}` : `Could not look up ${label(lookup)}`,
+      log.words.t(data?.answer ? 'call.event.lookedUp' : 'call.event.lookupFailed', { what: label(lookup) }),
       callAskWebhook.name,
     )
   return lookupReply(data)

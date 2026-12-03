@@ -61,30 +61,75 @@ export function ListRow({ lead, title, sub, aside, actions, below, off, classNam
   )
 }
 
+/** A column heading that sorts its list: a button with the direction's arrow (Server admin's lists). */
+export type ColumnHead = {
+  label: string
+  className?: string
+  /** This column sorts the list now, in this direction; null: it can sort, but doesn't now. */
+  sort?: 'asc' | 'desc' | null
+  onSort?: () => void
+  /** The sort button's tooltip ("Sort by Name"). */
+  sortTitle?: string
+}
+
 /**
- * Column headings above a page's list of grid rows (inbox calls, contacts): muted, sticky while the
- * list scrolls, on the rows' own grid (the list sets `grid-template-columns` for both; styles under
- * `.ib-cols` in styles.css and app.css). Phones stack the rows, so the headings are hidden there.
- * Screen readers skip them: each row already says what it is. `lead` sits in the rows' gutter, where
- * their checkboxes are (the inbox's select-all box).
+ * Column headings above a page's list of grid rows (inbox calls, contacts, Server admin's lists): muted, sticky while
+ * the list scrolls, on the rows' own grid (the list sets `grid-template-columns` for both; styles under `.ib-cols` in
+ * styles.css and app.css). Phones stack the rows, so the headings are hidden there. Screen readers skip them: each
+ * row already says what it is. `lead` sits in the rows' gutter, where their checkboxes are (the inbox's select-all
+ * box). `table`: the headings of a `role="table"` list (a row of column headers, a heading with `onSort` a button);
+ * `trailing`: an empty heading over the rows' actions. `flat`: a list inside a card (Server admin's lists, the partner's
+ * clients): not sticky, no band of their own, on the rows' own padding.
  */
 export function ColumnHeads({
   labels,
   lead,
+  table,
+  trailing,
+  flat,
   className,
   ref,
 }: {
-  labels: readonly string[]
+  labels: readonly (string | ColumnHead)[]
   lead?: ReactNode
+  table?: boolean
+  trailing?: ReactNode
+  flat?: boolean
   className?: string
   ref?: Ref<HTMLDivElement>
 }) {
+  const heads = labels.map(l => (typeof l === 'string' ? { label: l } : l))
+  const classes = cx('ib-cols', flat && 'ib-cols-flat', className)
+  if (table)
+    return (
+      <div className={classes} role="row" ref={ref}>
+        {lead}
+        {heads.map(h => (
+          <div
+            key={h.label}
+            role="columnheader"
+            className={h.className}
+            aria-sort={h.sort ? (h.sort === 'asc' ? 'ascending' : 'descending') : undefined}
+          >
+            {h.onSort ? (
+              <button type="button" className="k-sort" title={h.sortTitle} onClick={h.onSort}>
+                {h.label}
+                <span aria-hidden="true">{h.sort === 'asc' ? '↑' : h.sort === 'desc' ? '↓' : ''}</span>
+              </button>
+            ) : (
+              h.label
+            )}
+          </div>
+        ))}
+        {trailing}
+      </div>
+    )
   return (
-    <div className={cx('ib-cols', className)} role="presentation" ref={ref}>
+    <div className={classes} role="presentation" ref={ref}>
       {lead}
-      {labels.map(label => (
-        <span key={label} aria-hidden="true">
-          {label}
+      {heads.map(h => (
+        <span key={h.label} aria-hidden="true" className={h.className}>
+          {h.label}
         </span>
       ))}
     </div>

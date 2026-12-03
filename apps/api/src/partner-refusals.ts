@@ -29,8 +29,6 @@ const REFUSALS: Record<PartnerCode, string> = {
     "this membership comes from the workspace's partner: the partner changes it on its team (docs/white-label.md)",
   partner_suspended: 'this partner is suspended',
   partner_pending: 'client workspaces can be made once a server admin approved the partner',
-  client_limit:
-    'this partner has as many client workspaces as this server allows; ask a server admin to raise the limit',
   client_not_found: 'no client workspace of this partner with this id',
   client_has_owner: 'this client workspace has an owner already',
   owner_on_team: "someone on the partner team cannot be a client's owner: invite the client's own person",

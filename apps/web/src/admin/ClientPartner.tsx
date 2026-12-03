@@ -1,6 +1,6 @@
-// Server admin › Workspaces › Partner… (LIN-530): move a workspace to another white-label partner, add it to one, or
-// take it from its partner (`partner.adminMoveClient`). The shared type-to-confirm dialog with a partner picker: what
-// changes is listed for the picked choice, the workspace's name unlocks the button, the reason goes to the audit log.
+// Server admin › Workspaces › Move… (LIN-530): move a workspace to another white-label partner, add it to one, or
+// take it from its partner (`partner.adminMoveClient`). The shared confirm dialog with a partner picker: what changes
+// is listed for the picked choice, the reason goes to the audit log. No name to type: a move can be moved back.
 import { type AdminPartnerList, PARTNER_CODES, UNPAID_PARTNER_CLIENTS } from '@linedesk/actions'
 import type { MessageKey } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
@@ -91,7 +91,6 @@ export function ClientPartnerDialog({
           : t('admin.clientPartner.textWithout', { name: w.name }),
         action,
         busyAction: t('admin.clientPartner.busy'),
-        typed: w.name,
         variant: 'primary',
         reason: {
           label: t('admin.bills.reason.label'),

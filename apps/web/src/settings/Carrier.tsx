@@ -8,9 +8,10 @@ import { T, useT } from '@linedesk/i18n/react'
 import { appLink } from '../ui/AppLink.tsx'
 import { type FormEvent, useState } from 'react'
 import { RadioCard } from '../ui/controls.tsx'
-import { Dialog, SecretInput } from '../ui/form.tsx'
+import { Dialog, SecretInput, FormField } from '../ui/form.tsx'
 import { Button, Note } from '../ui/kit.tsx'
 import { Loading, Skeleton } from '../ui/LoadStates.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 import {
   type CarrierDraft,
   carrierChoiceText,
@@ -24,7 +25,7 @@ import {
   isChanged,
   visibleFields,
 } from './carrierModel.ts'
-import { Field, TextInput } from './fields.tsx'
+import { TextInput } from './fields.tsx'
 import { callAction } from './settings-api.ts'
 import { useQuery, setQueryData } from '../cachedQuery.ts'
 import { brandName } from '../brand.ts'
@@ -43,46 +44,40 @@ export function useCarrierStatus(canEdit: boolean): CarrierStatusData | null {
 }
 
 /**
- * The carrier as a quiet line under the Phone numbers title, with Change; and its dialog. `serverProvider`: the
- * carrier the session reports, named for the default while the workspace uses it.
+ * The carrier as a setting row under the numbers (its name as the value, Change at the right end); and its dialog.
+ * `serverProvider`: the carrier the session reports, named for the default while the workspace uses it.
  */
 export function CarrierLine({ serverProvider = null }: { serverProvider?: string | null }) {
   const t = useT()
   const query = useQuery(CARRIER, loadCarrier)
   const status = query.data ?? null
   const [open, setOpen] = useState(false)
-  // While it loads, the line is already in place, so the numbers below it never move down.
-  if (!status)
-    return (
-      <div className="pn-carrier">
-        {t('settings.carrier.line.label')}
-        <Loading
-          what={t('settings.carrier.line.loading')}
-          loading
-          error={query.error}
-          onRetry={() => void query.reload()}
-          skeleton={<Skeleton shape="text" width={140} />}
-          className="pn-carrier-loading"
-        />
-      </div>
-    )
   return (
     <>
-      <p className="pn-carrier">
-        <T
-          k="settings.carrier.line.value"
-          values={{ value: <span className="pn-carrier-value">{carrierSummary(status)}</span> }}
-        />
-        <button
-          type="button"
-          className="pn-carrier-change"
-          onClick={() => setOpen(true)}
-          title={t('settings.carrier.line.changeTip')}
-        >
-          {t('common.action.change')}
-        </button>
-      </p>
-      {open && (
+      <SettingRow
+        title={t('settings.carrier.line.title')}
+        help={carrierPurpose()}
+        control={
+          status ? (
+            <>
+              <span className="k-setrow-value">{carrierSummary(status)}</span>
+              <Button size="sm" title={t('settings.carrier.line.changeTip')} onClick={() => setOpen(true)}>
+                {t('common.action.change')}
+              </Button>
+            </>
+          ) : (
+            // While it loads the row is already in place, so nothing below it moves.
+            <Loading
+              what={t('settings.carrier.line.loading')}
+              loading
+              error={query.error}
+              onRetry={() => void query.reload()}
+              skeleton={<Skeleton width={160} height={28} />}
+            />
+          )
+        }
+      />
+      {open && status && (
         <CarrierDialog
           status={status}
           serverProvider={status.carrier === 'default' ? serverProvider : null}
@@ -240,7 +235,7 @@ function CarrierDialog({
             const id = `carrier-${field}`
             const saved = stored(field)
             return (
-              <Field
+              <FormField
                 key={field}
                 id={id}
                 label={spec.label}
@@ -265,7 +260,7 @@ function CarrierDialog({
                     invalid={!!errors[field]}
                   />
                 )}
-              </Field>
+              </FormField>
             )
           })}
         {result && <Note tone={result.ok ? 'success' : 'danger'}>{result.message}</Note>}

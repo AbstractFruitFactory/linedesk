@@ -6,6 +6,14 @@ packages:
 # only checks the binary its platform package (an optional dependency) already brings; the two LiveKit packages'
 # install scripts are empty (prebuilt binaries, also from platform packages).
 ignoredBuiltDependencies:
+  # apps/desktop: Electron's binary is fetched only where the desktop app is built or tested (its electron:install
+  # script); electron-builder brings its own copy for packaging.
+  - electron
   - '@livekit/blingfire'
   - '@livekit/local-inference'
   - esbuild
+
+# Supply chain: no package version younger than 3 days (in minutes). Most hijacked npm releases are found and pulled
+# within hours to days. A security fix that cannot wait goes into minimumReleaseAgeExclude with a comment why, and out
+# again once it is 3 days old.
+minimumReleaseAge: 4320

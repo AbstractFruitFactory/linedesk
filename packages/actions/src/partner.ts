@@ -32,7 +32,6 @@ export const PARTNER_CODES = [
   'partner_managed',
   'partner_suspended',
   'partner_pending',
-  'client_limit',
   'client_not_found',
   'client_has_owner',
   'owner_on_team',
@@ -314,23 +313,6 @@ export const partnerAdminMoveClient = defineAction({
   permission: 'instance:admin',
 })
 
-/**
- * Client workspaces per partner on an install without billing (self-host, dev, staging): a ceiling, so one partner
- * cannot make workspaces without end there (security review of #1100, L-2). With billing on they go on the partner
- * bill (S2) instead. Server admin › Partners changes it.
- */
-export const PARTNER_CLIENT_LIMIT_DEFAULT = 25
-export const PARTNER_CLIENT_LIMIT_MAX = 1000
-
-export const partnerSetClientLimit = defineAction({
-  name: 'partner.setClientLimit',
-  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
-  description:
-    'How many client workspaces each partner may make on this install while billing is off. Instance admins only.',
-  input: z.object({ limit: z.number().int().min(1).max(PARTNER_CLIENT_LIMIT_MAX) }),
-  permission: 'instance:admin',
-})
-
 // --- What the actions answer ------------------------------------------------------------------------------------
 
 /** A partner the signed-in person is on the team of (GET /v1/me `partners`). */
@@ -409,11 +391,10 @@ export type PartnerData = {
   bill: PartnerBillSummary | null
   /**
    * Why a new client workspace would be refused before anyone fills in the form (Add client says it instead of failing
-   * after it): this server bills and the partner has no partner plan (`client_needs_bill`), or, where billing is off,
-   * the partner has as many clients as the server allows (`client_limit`). Null: nothing stops it here (a pending,
-   * suspended or unpaid partner is said elsewhere).
+   * after it): this server bills and the partner has no partner plan (`client_needs_bill`). Null: nothing stops it here
+   * (a pending, suspended or unpaid partner is said elsewhere).
    */
-  newClientRefused: 'client_needs_bill' | 'client_limit' | null
+  newClientRefused: 'client_needs_bill' | null
   /**
    * What this server offers the partner beyond clients and brand: its own address (S5, a domain provider) and its own
    * email sender (S6, an email provider that verifies domains). A partner that already has one keeps its section.
@@ -474,8 +455,8 @@ export type AdminPartner = {
   domain: { hostname: string; status: 'pending' | 'verifying' | 'active' | 'failed' | 'stopped' } | null
 }
 
-/** `partner.adminList`: the partners, and how many client workspaces each may make while billing is off. */
-export type AdminPartnerList = { partners: AdminPartner[]; clientLimit: number }
+/** `partner.adminList`: the partners. */
+export type AdminPartnerList = { partners: AdminPartner[] }
 
 /**
  * What can be wrong with a client workspace (Partner › Clients), worst first: the bill does not run, the workspace is

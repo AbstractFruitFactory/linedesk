@@ -80,7 +80,7 @@ test('the parts never add up to more than the total; a reply measured out of ord
   }
 })
 
-test('the caller\'s last word mapped after OpenAI took the turn (sending behind): no reply time', () => {
+test("the caller's last word mapped after OpenAI took the turn (sending behind): no reply time", () => {
   let clock = 0
   const replies: unknown[] = []
   const timer = realtimeTurnTimer(r => replies.push(r), { now: () => clock })

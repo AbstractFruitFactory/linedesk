@@ -147,6 +147,7 @@ test('the setup agent: past the old limit, but one setup link still creates at m
       headers: {
         'content-type': 'application/json',
         accept: 'application/json, text/event-stream',
+        'mcp-protocol-version': '2025-06-18',
         [FROM]: randomIp(),
       },
       body: JSON.stringify({

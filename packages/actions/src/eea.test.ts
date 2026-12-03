@@ -8,7 +8,7 @@ import {
 } from './assistant-prompt.ts'
 import { greetingFor } from './business.ts'
 import { EEA_UK_COUNTRIES, inEeaOrUk } from './eea.ts'
-import { DEFAULT_RECORDING_NOTICE } from './settings.ts'
+import { spokenLines } from './spoken-lines.ts'
 
 describe('inEeaOrUk', () => {
   test('the EU, the EEA and the UK; not Switzerland or the US', () => {
@@ -21,7 +21,7 @@ describe('inEeaOrUk', () => {
 describe('AI disclosure (A1, A2)', () => {
   test('new assistants say at the start that they are an AI', () => {
     expect(DEFAULT_AI_DISCLOSURE).toBe('at_start')
-    expect(greetingFor('Brightwater', 'Maya')).toBe(
+    expect(greetingFor('Brightwater', 'Maya', 'en', false)).toBe(
       'Thanks for calling Brightwater. This is Maya, the AI assistant. How can I help?',
     )
   })
@@ -50,7 +50,11 @@ describe('AI disclosure (A1, A2)', () => {
 })
 
 describe('recording notice (A4)', () => {
-  test('the default notice mentions transcription', () => {
-    expect(DEFAULT_RECORDING_NOTICE).toBe('This call may be recorded and transcribed.')
+  test('the default notice mentions transcription, and a new greeting says it before its closing question', () => {
+    expect(spokenLines('en').recordingNotice).toBe('This call may be recorded and transcribed.')
+    expect(greetingFor('Brightwater', 'Maya')).toBe(
+      'Thanks for calling Brightwater. This is Maya, the AI assistant. This call may be recorded and transcribed. How can I help?',
+    )
+    expect(greetingFor('Brightwater', 'Maya', 'en', false)).not.toContain('recorded')
   })
 })

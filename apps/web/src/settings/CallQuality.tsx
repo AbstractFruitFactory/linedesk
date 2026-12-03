@@ -17,12 +17,14 @@ import { useT } from '@linedesk/i18n/react'
 import { useState } from 'react'
 import { i18n } from '../i18n/index.tsx'
 import { LinkButton } from '../ui/AppLink.tsx'
-import { RadioCard, type SelectOption } from '../ui/controls.tsx'
-import { Badge, Icon } from '../ui/kit.tsx'
+import { RadioCard, Select, type SelectOption } from '../ui/controls.tsx'
+import { Badge } from '../ui/kit.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
 import type { Draft } from './assistantDraft.ts'
-import { Section, SelectRow } from './fields.tsx'
-import { DEFAULT_CHOICE, levelName, levelPrice, pricePerMinute } from './levelModel.ts'
+import { Section } from './fields.tsx'
+import { DEFAULT_CHOICE, levelName, levelPrice, pricePerMinute, shownCentsPerMinute } from './levelModel.ts'
 import { useVoiceOptions } from './VoiceSettings.tsx'
+import { FoldOut } from '../ui/FoldOut.tsx'
 
 type Picks = Pick<Draft, 'call_quality' | 'voice' | 'llm_model' | 'realtime_model'>
 
@@ -67,7 +69,7 @@ export function levelSavedNote(
 ): string | null {
   if (level === savedLevel) return null
   const t = i18n().t
-  const cents = options?.levels.find(l => l.level === level)?.centsPerMinute
+  const cents = shownCentsPerMinute(options?.levels.find(l => l.level === level)?.centsPerMinute)
   return cents == null
     ? t('settings.voice.quality.savedLevel', { name, level: levelName(level) })
     : t('settings.voice.quality.savedPrice', { name, price: pricePerMinute(cents) })
@@ -108,12 +110,13 @@ export function CallQualitySettings({ picks, onChange, name, savedLevel }: Props
   // Raising above the saved level is for a workspace owner or admin; going back down is for anyone who edits.
   const locked = (l: CallQuality) => !options.mayRaise && raisesLevel(savedLevel, l)
   const anyLocked = options.levels.some(l => locked(l.level))
-  const price = current?.centsPerMinute == null ? null : pricePerMinute(current.centsPerMinute)
+  const cents = shownCentsPerMinute(current?.centsPerMinute)
+  const price = cents == null ? null : pricePerMinute(cents)
   const voiceChoices = current?.voiceModels[picks.voice.provider] ?? []
   const ownPicks = !!(picks.llm_model || picks.voice.model || picks.realtime_model)
   return (
     <Section id="as-quality" title={t('settings.voice.quality.title')}>
-      <div className="cq-levels" role="radiogroup" aria-label={t('settings.voice.quality.title')}>
+      <div className="cq-levels k-radio-list" role="radiogroup" aria-label={t('settings.voice.quality.title')}>
         {options.levels.map(l => (
           <RadioCard
             key={l.level}
@@ -134,68 +137,88 @@ export function CallQualitySettings({ picks, onChange, name, savedLevel }: Props
       </div>
       {anyLocked && <p className="help">{t('settings.voice.quality.adminsChange')}</p>}
       {current && (
-        <details className="vp-more cq-models" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
-          <summary>
-            <Icon name="down" size={14} className="vp-chevron" />
-            {open ? t('settings.voice.quality.hideModels') : t('settings.voice.quality.showModels')}
-          </summary>
-          <div className="vp-more-body">
-            {level === 'ultra' ? (
-              <SelectRow
-                id="as-realtime-model"
-                title={t('settings.voice.quality.realtimeModel')}
-                description={t('settings.voice.quality.realtimeModelHelp')}
-                value={picks.realtime_model}
-                options={modelOptions(current.realtimeModels, current.defaults.realtime, picks.realtime_model)}
-                onChange={realtime_model => onChange({ ...picks, realtime_model })}
-              />
-            ) : (
+        <FoldOut
+          open={open}
+          onToggle={setOpen}
+          summary={t('settings.voice.quality.showModels')}
+          openSummary={t('settings.voice.quality.hideModels')}
+        >
+          {level === 'ultra' ? (
+            <SettingRow
+              title={t('settings.voice.quality.realtimeModel')}
+              description={t('settings.voice.quality.realtimeModelHelp')}
+              control={
+                <Select
+                  id="as-realtime-model"
+                  size="sm"
+                  align="end"
+                  value={picks.realtime_model}
+                  options={modelOptions(current.realtimeModels, current.defaults.realtime, picks.realtime_model)}
+                  onChange={realtime_model => onChange({ ...picks, realtime_model })}
+                  label={t('settings.voice.quality.realtimeModel')}
+                />
+              }
+            />
+          ) : (
+            <>
+              {current.models.length > 0 && (
+                <SettingRow
+                  title={t('settings.voice.quality.languageModel')}
+                  description={t('settings.voice.quality.languageModelHelp', { name })}
+                  control={
+                    <Select
+                      id="as-llm-model"
+                      size="sm"
+                      align="end"
+                      value={picks.llm_model}
+                      options={modelOptions(current.models, current.defaults.llm, picks.llm_model)}
+                      onChange={llm_model => onChange({ ...picks, llm_model })}
+                      label={t('settings.voice.quality.languageModel')}
+                    />
+                  }
+                />
+              )}
+              {voiceChoices.length > 0 && (
+                <SettingRow
+                  title={t('settings.voice.quality.voiceModel')}
+                  description={t('settings.voice.quality.voiceModelHelp')}
+                  control={
+                    <Select
+                      id="as-voice-model"
+                      size="sm"
+                      align="end"
+                      value={picks.voice.model}
+                      options={modelOptions(
+                        voiceChoices,
+                        current.defaults.voice[picks.voice.provider],
+                        picks.voice.model,
+                      )}
+                      onChange={model => onChange({ ...picks, voice: { ...picks.voice, model } })}
+                      label={t('settings.voice.quality.voiceModel')}
+                    />
+                  }
+                />
+              )}
+            </>
+          )}
+          <p className="help cq-foot">
+            {price
+              ? t('settings.voice.quality.footPrice', { level: levelName(level), price })
+              : t('settings.voice.quality.foot', { level: levelName(level) })}
+            {ownPicks && (
               <>
-                {current.models.length > 0 && (
-                  <SelectRow
-                    id="as-llm-model"
-                    title={t('settings.voice.quality.languageModel')}
-                    description={t('settings.voice.quality.languageModelHelp', { name })}
-                    value={picks.llm_model}
-                    options={modelOptions(current.models, current.defaults.llm, picks.llm_model)}
-                    onChange={llm_model => onChange({ ...picks, llm_model })}
-                  />
-                )}
-                {voiceChoices.length > 0 && (
-                  <SelectRow
-                    id="as-voice-model"
-                    title={t('settings.voice.quality.voiceModel')}
-                    description={t('settings.voice.quality.voiceModelHelp')}
-                    value={picks.voice.model}
-                    options={modelOptions(
-                      voiceChoices,
-                      current.defaults.voice[picks.voice.provider],
-                      picks.voice.model,
-                    )}
-                    onChange={model => onChange({ ...picks, voice: { ...picks.voice, model } })}
-                  />
-                )}
+                {' '}
+                <LinkButton
+                  onClick={() =>
+                    onChange({ ...picks, llm_model: '', realtime_model: '', voice: { ...picks.voice, model: '' } })
+                  }
+                >
+                  {t('settings.voice.quality.backToDefaults')}
+                </LinkButton>
               </>
             )}
-            <p className="help cq-foot">
-              {price
-                ? t('settings.voice.quality.footPrice', { level: levelName(level), price })
-                : t('settings.voice.quality.foot', { level: levelName(level) })}
-              {ownPicks && (
-                <>
-                  {' '}
-                  <LinkButton
-                    onClick={() =>
-                      onChange({ ...picks, llm_model: '', realtime_model: '', voice: { ...picks.voice, model: '' } })
-                    }
-                  >
-                    {t('settings.voice.quality.backToDefaults')}
-                  </LinkButton>
-                </>
-              )}
-            </p>
-          </div>
-        </details>
+          </p>
+        </FoldOut>
       )}
     </Section>
   )

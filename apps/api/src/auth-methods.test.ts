@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { readAuthConfig, readLegalLinks, signUpSettingRemovedWarning } from './auth-methods.ts'
 
@@ -22,6 +23,10 @@ describe('readLegalLinks', () => {
   })
 })
 
+const appleKey = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+  .privateKey.export({ type: 'pkcs8', format: 'pem' })
+  .toString()
+
 describe('readAuthConfig', () => {
   it('offers only the password (and passkeys, added after signing in) with no env set', () => {
     expect(readAuthConfig({}).methods).toEqual({
@@ -36,8 +41,12 @@ describe('readAuthConfig', () => {
 
   it('names the address provider sign-ins must start from: BETTER_AUTH_URL, else PUBLIC_URL, else WEB_ORIGIN', () => {
     const origin = (env: Record<string, string>) => readAuthConfig(env).methods.signInOrigin
-    expect(origin({ BETTER_AUTH_URL: 'https://abc.ngrok.app/api/auth', PUBLIC_URL: 'http://x.localhost' })).toBe('https://abc.ngrok.app')
-    expect(origin({ PUBLIC_URL: 'https://desk.example.com/', WEB_ORIGIN: 'http://localhost:5173' })).toBe('https://desk.example.com')
+    expect(origin({ BETTER_AUTH_URL: 'https://abc.ngrok.app/api/auth', PUBLIC_URL: 'http://x.localhost' })).toBe(
+      'https://abc.ngrok.app',
+    )
+    expect(origin({ PUBLIC_URL: 'https://desk.example.com/', WEB_ORIGIN: 'http://localhost:5173' })).toBe(
+      'https://desk.example.com',
+    )
     expect(origin({ WEB_ORIGIN: 'http://localhost:5173' })).toBe('http://localhost:5173')
     expect(origin({ BETTER_AUTH_URL: 'not a url', WEB_ORIGIN: 'http://localhost:5173' })).toBe('http://localhost:5173')
   })
@@ -111,9 +120,13 @@ describe('readAuthConfig', () => {
         OIDC_CLIENT_ID: 'id',
         OIDC_CLIENT_SECRET: 's',
         OIDC_DISCOVERY_URL: 'https://id.example.com/.well-known/openid-configuration',
+        APPLE_CLIENT_ID: 'ai.example.signin',
+        APPLE_TEAM_ID: 'TEAM123456',
+        APPLE_KEY_ID: 'KEY1234567',
+        APPLE_PRIVATE_KEY: appleKey,
       }
       expect(readAuthConfig(all).trustedProviders).toEqual([])
-      expect(readAuthConfig(all).methods.sso.map(m => m.id)).toEqual(['google', 'microsoft', 'github', 'oidc'])
+      expect(readAuthConfig(all).methods.sso.map(m => m.id)).toEqual(['google', 'apple', 'microsoft', 'github', 'oidc'])
     })
   })
 })
@@ -121,7 +134,8 @@ describe('readAuthConfig', () => {
 describe('AUTH_SIGNUP_ENABLED', () => {
   it('is gone: any value only brings a warning at start, and the sign-in screen offers no sign-up', () => {
     expect(signUpSettingRemovedWarning({})).toBeNull()
-    for (const value of ['', 'false', 'true']) expect(signUpSettingRemovedWarning({ AUTH_SIGNUP_ENABLED: value })).toMatch(/no longer read/)
+    for (const value of ['', 'false', 'true'])
+      expect(signUpSettingRemovedWarning({ AUTH_SIGNUP_ENABLED: value })).toMatch(/no longer read/)
     expect(readAuthConfig({ AUTH_SIGNUP_ENABLED: 'true' }).methods).not.toHaveProperty('signUp')
   })
 })

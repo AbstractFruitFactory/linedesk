@@ -74,7 +74,7 @@ export function ClientList({
   if (data.clients.length === 0) return <ListEmpty>{t('team.partner.clients.empty')}</ListEmpty>
   return (
     <div className="pc-list">
-      <ColumnHeads className="pc-cols" labels={[t('team.partner.clients.col.business'), usageHead]} />
+      <ColumnHeads flat className="pc-cols" labels={[t('team.partner.clients.col.business'), usageHead]} />
       <Loading
         what={t('team.partner.clients.loadClients')}
         loading={!list}

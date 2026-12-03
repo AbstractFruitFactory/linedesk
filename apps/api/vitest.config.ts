@@ -116,7 +116,7 @@ const INSTANCE_WIDE_FILES = [
   'test/terms-update.test.ts',
   // Every action and key read route for each role, a server admin among them (LIN-339).
   'test/every-action.test.ts',
-  // Makes an instance admin, switches billing on and sets the protected names (instance_settings).
+  // Makes an instance admin and switches billing on (instance_settings).
   'test/partner-brand.test.ts',
   'test/workspace-create-cli.test.ts',
   'test/install-setup.test.ts',
@@ -172,6 +172,8 @@ const INSTANCE_WIDE_FILES = [
   'test/shopify-setup.test.ts',
   // Stores the install's Shopify app keys and its App Store listing, and makes an instance admin.
   'test/shopify-embedded.test.ts',
+  // Reads every workspace's numbers and writes the install's inbound trunks (a workspace's own phone system, LIN-815).
+  'test/sip-trunk.test.ts',
 ]
 
 // The API tests run against a real Postgres, in databases of their own (never the dev database): one

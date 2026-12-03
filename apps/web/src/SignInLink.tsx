@@ -9,7 +9,7 @@ import { brandName } from './brand.ts'
 import { authErrorMessage } from './sign-in-code.ts'
 import { rememberSignInMethod } from './sign-in-methods.ts'
 import { AuthError } from './ui/AuthError.tsx'
-import { AuthPage, cx, Spinner } from './ui/kit.tsx'
+import { AuthPage, Button } from './ui/kit.tsx'
 import { Loading, Skeleton } from './ui/LoadStates.tsx'
 
 const PREFIX = '#sign-in='
@@ -107,16 +107,9 @@ export function SignInLink({
             <>
               <h1>{t('auth.link.title', { brand })}</h1>
               <p>{t('auth.link.as', { email: link.email })}</p>
-              <button
-                type="button"
-                className={cx('k-btn k-btn-primary', busy && 'is-busy')}
-                disabled={busy}
-                aria-busy={busy || undefined}
-                onClick={() => void continueSignIn()}
-              >
-                {busy && <Spinner />}
+              <Button variant="primary" size="lg" busy={busy} onClick={() => void continueSignIn()}>
                 {busy ? t('auth.signingIn') : t('auth.link.continue')}
-              </button>
+              </Button>
               {error && <AuthError message={error} />}
               <button type="button" className="auth-switch" onClick={onLeave}>
                 {t('auth.link.notYou')}
@@ -128,9 +121,9 @@ export function SignInLink({
               <h1>{t('auth.link.spentTitle')}</h1>
               <p>{t('auth.link.spentText')}</p>
               {error && <AuthError message={error} />}
-              <button type="button" className="k-btn k-btn-primary" onClick={onLeave}>
+              <Button variant="primary" size="lg" onClick={onLeave}>
                 {t('auth.link.toSignIn')}
-              </button>
+              </Button>
             </>
           )}
         </div>

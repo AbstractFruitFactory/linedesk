@@ -75,10 +75,53 @@ jobs:
             *) pnpm turbo run test --continue --filter='!@linedesk/api' ;;
           esac
 
+  # The web app driven like a browser agent drives it (apps/web/e2e, docs/ci.md "Tests"): the dev stack with the demo
+  # data, Chromium, roles and names only.
+  agent-ui:
+    name: agent ui
+    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'autopilot/')
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Database with the demo data
+        run: |
+          scripts/setup.sh
+          echo 'LINEDESK_DEV_AUTO_SIGN_IN=mike@brightwater.example:brightwater-demo' >> .env
+          pnpm db:up
+          pnpm db:migrate
+          pnpm db:seed
+      - name: Chromium
+        run: pnpm --filter @linedesk/web exec playwright install --with-deps chromium
+      - name: Start the API and the web app
+        run: |
+          pnpm dev > dev.log 2>&1 &
+          for _ in $(seq 90); do
+            curl -fsS -o /dev/null http://localhost:5173/ && curl -sS -o /dev/null http://localhost:3100/ && exit 0
+            sleep 1
+          done
+          tail -50 dev.log
+          exit 1
+      - name: Run the agent-style browser test
+        env:
+          CI: 'true'
+        run: pnpm --filter @linedesk/web e2e
+      - name: The servers' log, when it failed
+        if: failure()
+        run: tail -100 dev.log
+
   # A red run on the trunk (the repository's default branch): one comment on the PR the head commit came from (or on the commit, for a direct push),
   # written for whoever merged it, a person or an AI session that watches its PR.
   report:
-    needs: test
+    needs: [test, agent-ui]
     if: failure() && github.event_name == 'push'
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5

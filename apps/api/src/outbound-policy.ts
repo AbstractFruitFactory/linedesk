@@ -88,8 +88,12 @@ async function workspaceNumbers(tx: Tx, workspaceId: string) {
     .from(phone_numbers)
     .where(eq(phone_numbers.workspace_id, workspaceId))
   return {
-    install: rows.filter(n => n.account !== 'workspace').map(n => n.e164),
+    // Never a number of the business's own phone system (`sip`): anyone can type one in, in any country, so it
+    // must not open a country for calls through the install's account.
+    install: rows.filter(n => n.account === 'install').map(n => n.e164),
     workspace: rows.filter(n => n.account === 'workspace').map(n => n.e164),
+    // Its calls go out through the business's own phone system (sip-trunk.ts), to the countries of these numbers only.
+    sip: rows.filter(n => n.account === 'sip').map(n => n.e164),
   }
 }
 
@@ -102,7 +106,7 @@ export async function numberRoute(tx: Tx, workspaceId: string, e164: string): Pr
     .select({ account: phone_numbers.carrier_account })
     .from(phone_numbers)
     .where(and(eq(phone_numbers.workspace_id, workspaceId), eq(phone_numbers.e164, e164)))
-  return row?.account === 'workspace' ? 'workspace' : 'install'
+  return row?.account === 'workspace' ? 'workspace' : row?.account === 'sip' ? 'sip' : 'install'
 }
 
 type CountryOptions = { strict?: boolean; env?: Env; route?: OutboundRoute }
@@ -119,7 +123,7 @@ export async function workspaceOutboundCountries(
 ): Promise<OutboundCountries> {
   const numbers = await workspaceNumbers(tx, workspaceId)
   const install = await installOutboundCountries(tx, env)
-  const none = !numbers.install.length && !numbers.workspace.length
+  const none = !numbers.install.length && !numbers.workspace.length && !numbers.sip.length
   if (none) return strict ? [] : 'any'
   return route ? routeCountries(route, numbers, install) : allowedOutboundCountries(numbers, install)
 }
@@ -135,8 +139,8 @@ export async function outboundRefusal(
   return outboundNumberProblem(e164, await workspaceOutboundCountries(tx, workspaceId, options), use)?.message ?? null
 }
 
-/** A call that went out through the install's account: its number is not one of the workspace's own-account numbers. */
-const onInstallRoute = sql`not exists (select 1 from ${phone_numbers} where ${phone_numbers.e164} = ${calls.to_number} and ${phone_numbers.workspace_id} = ${calls.workspace_id} and ${phone_numbers.carrier_account} = 'workspace')`
+/** A call that went out through the install's account: its number is neither in the workspace's own account nor of its own phone system. */
+const onInstallRoute = sql`not exists (select 1 from ${phone_numbers} where ${phone_numbers.e164} = ${calls.to_number} and ${phone_numbers.workspace_id} = ${calls.workspace_id} and ${phone_numbers.carrier_account} <> 'install')`
 
 /**
  * Minutes of transferred calls in the 24 hours before `now`, leg by leg as the carrier bills them: every leg that ended
@@ -165,7 +169,23 @@ export async function transferMinutesUsed(
         gte(calls.transfer_at, since),
       ),
     )
-  return (row?.seconds ?? 0) / 60
+  // Outbound AI calls (call.dial) go out through the same carrier accounts and count the same way, from their start.
+  const outInstall = sql`not exists (select 1 from ${phone_numbers} where ${phone_numbers.e164} = ${calls.from_number} and ${phone_numbers.workspace_id} = ${calls.workspace_id} and ${phone_numbers.carrier_account} <> 'install')`
+  const [out] = await tx
+    .select({
+      seconds: sql<number>`coalesce(sum(greatest(0, extract(epoch from (coalesce(${calls.ended_at}, ${now}::timestamptz) - ${calls.started_at})))), 0)::float`,
+    })
+    .from(calls)
+    .where(
+      and(
+        workspaceId ? eq(calls.workspace_id, workspaceId) : undefined,
+        route === 'install' ? outInstall : undefined,
+        eq(calls.source, 'phone'),
+        eq(calls.direction, 'out'),
+        gte(calls.started_at, since),
+      ),
+    )
+  return ((row?.seconds ?? 0) + (out?.seconds ?? 0)) / 60
 }
 
 /**
@@ -256,7 +276,8 @@ export async function installDestinations(tx: Tx, env: Env = process.env): Promi
     await tx
       .select({ e164: phone_numbers.e164 })
       .from(phone_numbers)
-      .where(sql`${phone_numbers.carrier_account} is distinct from 'workspace'`)
+      // Only numbers in the install's account: not a workspace's own account, not a business's own phone system (`sip`).
+      .where(eq(phone_numbers.carrier_account, 'install'))
   ).map(n => n.e164)
   return [...new Set([...countriesOfNumbers(numbers), ...(await installOutboundCountries(tx, env))])].sort()
 }

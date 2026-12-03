@@ -5,26 +5,34 @@
 // Overview (Funnel.tsx), the setup reports in the Audit log.
 import type { FounderEmailData, SetupEmailsData } from '@linedesk/actions'
 import { type MessageKey, msg } from '@linedesk/i18n'
-import { useT } from '@linedesk/i18n/react'
-import { useState } from 'react'
+import { T, useT } from '@linedesk/i18n/react'
+import { appLink } from '../ui/AppLink.tsx'
+import { useMemo, useState } from 'react'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
-import { Select, Switch } from '../ui/controls.tsx'
-import { Card, Input } from '../ui/form.tsx'
-import { Button } from '../ui/kit.tsx'
+import { fmt } from '../i18n/format.ts'
+import { Switch } from '../ui/controls.tsx'
+import { FilterChip, FilterChips } from '../ui/FilterChips.tsx'
+import { Card, Input, onSaveKey, SaveBar } from '../ui/form.tsx'
 import { Loading, Skeleton, SkeletonRows } from '../ui/LoadStates.tsx'
+import { SettingRow } from '../ui/SettingRow.tsx'
+import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
 import { type AtRiskWorkspace, loadAtRisk, runAdmin } from './api.ts'
 import { day, when } from './parts.tsx'
 
-const SETUP_EMAILS = 'admin.setupEmails'
-const loadSetupEmails = async () => (await runAdmin('setupEmails.get', {})) as SetupEmailsData
+export const SETUP_EMAILS = 'admin.setupEmails'
+export const loadSetupEmails = async () => (await runAdmin('setupEmails.get', {})) as SetupEmailsData
 
 /**
  * The one line under the switch while email is not connected (only the log, or nowhere): no setup email goes out
  * then, so it cannot be turned on; one already on can still be turned off.
  */
 function notConnectedLine(on: boolean): MessageKey {
-  return on ? msg('admin.onboarding.emailNotConnectedOn') : msg('admin.onboarding.emailNotConnectedOff')
+  return on ? msg('admin.onboarding.emailNotConnectedOnLink') : msg('admin.onboarding.emailNotConnectedOffLink')
 }
+/** That line, "Providers" a link to the email providers. */
+const NotConnected = ({ on }: { on: boolean }) => (
+  <T k={notConnectedLine(on)} values={{ link: appLink('#admin/providers/email') }} />
+)
 
 export function SetupEmails() {
   const t = useT()
@@ -49,26 +57,26 @@ export function SetupEmails() {
       title={t('admin.onboarding.setupEmails')}
       help={t('admin.onboarding.setupEmailsHelp', { partner: data?.partnerDirectoryUrl ? 'yes' : 'no' })}
     >
-      <div className="swrow">
-        <div>
-          <b>{t('admin.onboarding.sendSetupEmails')}</b>
-          {note && <span className="help">{t(note)}</span>}
-        </div>
-        <Loading
-          what={t('admin.onboarding.setupEmails')}
-          loading={!data}
-          error={query.error}
-          onRetry={() => void query.reload()}
-          skeleton={<Skeleton width={34} height={20} className="sk-round" />}
-        >
-          <Switch
-            on={on}
-            onChange={v => void change(v)}
-            label={t('admin.onboarding.sendSetupEmails')}
-            disabled={!data || (!on && !data.emailConnected)}
-          />
-        </Loading>
-      </div>
+      <SettingRow
+        title={t('admin.onboarding.sendSetupEmails')}
+        description={note && <NotConnected on={on} />}
+        control={
+          <Loading
+            what={t('admin.onboarding.setupEmails')}
+            loading={!data}
+            error={query.error}
+            onRetry={() => void query.reload()}
+            skeleton={<Skeleton width={34} height={20} className="sk-round" />}
+          >
+            <Switch
+              on={on}
+              onChange={v => void change(v)}
+              label={t('admin.onboarding.sendSetupEmails')}
+              disabled={!data || (!on && !data.emailConnected)}
+            />
+          </Loading>
+        }
+      />
       {problem && (
         <p className="k-field-msg" role="alert">
           {problem}
@@ -78,13 +86,13 @@ export function SetupEmails() {
   )
 }
 
-const FOUNDER_EMAIL = 'admin.founderEmail'
-const loadFounderEmail = async () => (await runAdmin('founderEmail.get', {})) as FounderEmailData
+export const FOUNDER_EMAIL = 'admin.founderEmail'
+export const loadFounderEmail = async () => (await runAdmin('founderEmail.get', {})) as FounderEmailData
 const looksLikeAddress = (v: string) => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v)
 
 /**
  * The personal email from a founder (apps/api/src/founder-email.ts): the name and address it comes from, and the
- * switch. Turning it on saves what is typed; while on, Save changes the sender.
+ * switch. Turning it on saves what is typed; while on, a change of the sender saves with the Save bar.
  */
 export function FounderEmail() {
   const t = useT()
@@ -129,48 +137,56 @@ export function FounderEmail() {
         {data && (
           <>
             <form
-              className="ob2-row"
+              className="adm-founder-form"
               noValidate
               onSubmit={e => {
                 e.preventDefault()
                 if (changed && valid) void save(typed)
               }}
+              onKeyDown={e => onSaveKey(e, changed && valid && !busy)}
             >
-              <Input
-                aria-label={t('admin.onboarding.founderName')}
-                placeholder={t('admin.onboarding.founderName')}
-                value={name ?? data.sender?.name ?? ''}
-                disabled={busy}
-                onChange={e => setName(e.target.value)}
-              />
-              <Input
-                aria-label={t('admin.onboarding.founderAddress')}
-                placeholder={t('admin.onboarding.founderAddress')}
-                type="email"
-                value={address ?? data.sender?.email ?? ''}
-                disabled={busy}
-                invalid={!!typed.email && !looksLikeAddress(typed.email)}
-                onChange={e => setAddress(e.target.value)}
-              />
-              {on && (
-                <Button busy={busy} type="submit" disabled={!changed || !valid}>
-                  {t('common.action.save')}
-                </Button>
-              )}
-            </form>
-            <p className="help">{t('admin.onboarding.founderAddressHelp')}</p>
-            <div className="swrow">
-              <div>
-                <b>{t('admin.onboarding.sendFounderEmail')}</b>
-                {!data.emailConnected && <span className="help">{t(notConnectedLine(on))}</span>}
+              <div className="k-fields-row">
+                <Input
+                  aria-label={t('admin.onboarding.founderName')}
+                  placeholder={t('admin.onboarding.founderName')}
+                  value={name ?? data.sender?.name ?? ''}
+                  disabled={busy}
+                  onChange={e => setName(e.target.value)}
+                />
+                <Input
+                  aria-label={t('admin.onboarding.founderAddress')}
+                  placeholder={t('admin.onboarding.founderAddress')}
+                  type="email"
+                  value={address ?? data.sender?.email ?? ''}
+                  disabled={busy}
+                  invalid={!!typed.email && !looksLikeAddress(typed.email)}
+                  onChange={e => setAddress(e.target.value)}
+                />
               </div>
-              <Switch
-                on={on}
-                onChange={v => void save(v ? typed : null)}
-                label={t('admin.onboarding.sendFounderEmail')}
-                disabled={busy || (!on && (!valid || !data.emailConnected))}
+              <p className="help">{t('admin.onboarding.founderAddressHelp')}</p>
+              {/* While it is on, a changed sender saves with the Save bar; while off, the switch below saves it. */}
+              <SaveBar
+                dirty={changed}
+                saving={busy}
+                disabled={!valid}
+                onCancel={() => {
+                  setName(null)
+                  setAddress(null)
+                }}
               />
-            </div>
+            </form>
+            <SettingRow
+              title={t('admin.onboarding.sendFounderEmail')}
+              description={!data.emailConnected && <NotConnected on={on} />}
+              control={
+                <Switch
+                  on={on}
+                  onChange={v => void save(v ? typed : null)}
+                  label={t('admin.onboarding.sendFounderEmail')}
+                  disabled={busy || (!on && (!valid || !data.emailConnected))}
+                />
+              }
+            />
           </>
         )}
       </Loading>
@@ -218,98 +234,125 @@ const reached = (w: AtRiskWorkspace, t: ReturnType<typeof useT>) =>
 
 const DAYS = ['1', '3', '7', '14'] as const
 
-/** An empty list: either every workspace old enough had a real call, or none is old enough to judge yet (a new install). */
-function emptyText(t: ReturnType<typeof useT>, oldEnough: number, days: string) {
-  return t('admin.onboarding.empty', { count: oldEnough, days: Number(days) })
+type Translate = ReturnType<typeof useT>
+
+/** The setup emails sent, oldest first. */
+const emailsSent = (w: AtRiskWorkspace, t: Translate) =>
+  Object.entries(w.emails)
+    .sort(([, a], [, b]) => a.localeCompare(b))
+    .map(([kind, at]) => ({ label: emailLabels[kind] ? t(emailLabels[kind]) : kind, at }))
+
+/** The same columns, row height and type as the All list: name with the owner under it, then the facts. */
+const atRiskColumns = (t: Translate): Column<AtRiskWorkspace>[] => [
+  {
+    key: 'name',
+    label: t('admin.onboarding.column.workspace'),
+    sort: w => w.name,
+    render: w => (
+      <span className="adm-who">
+        <span className="adm-strong">{w.name}</span>
+        <span className="adm-sub">{w.owner_email ?? t('admin.onboarding.noOwner')}</span>
+      </span>
+    ),
+  },
+  {
+    key: 'added',
+    label: t('admin.onboarding.column.added'),
+    firstDir: 'desc',
+    sort: w => Date.parse(w.signed_up_at),
+    render: w => day(w.signed_up_at),
+  },
+  {
+    key: 'stopped',
+    label: t('admin.onboarding.column.stoppedAfter'),
+    render: w => {
+      const steps = reached(w, t)
+      const last = steps.at(-1)
+      return (
+        <span className="adm-who" title={steps.map(s => `${s.label} · ${when(s.at)}`).join('\n') || undefined}>
+          <span>{last ? last.label : t('admin.onboarding.milestone.signup')}</span>
+          {last && <span className="adm-sub">{when(last.at)}</span>}
+        </span>
+      )
+    },
+  },
+  {
+    key: 'emails',
+    label: t('admin.onboarding.setupEmails'),
+    wide: true,
+    render: w => {
+      const sent = emailsSent(w, t)
+      return sent.length ? (
+        <span title={sent.map(e => `${e.label} · ${when(e.at)}`).join('\n')}>
+          {fmt().list(
+            sent.map(e => e.label),
+            { type: 'unit', style: 'short' },
+          )}
+        </span>
+      ) : (
+        <span className="adm-usage-empty">{t('admin.onboarding.noEmails')}</span>
+      )
+    },
+  },
+]
+
+type AtRiskProps = {
+  /** The views of Workspaces; the "added more than" chips sit on the right. */
+  views: React.ReactNode
+  onOpen: (id: string) => void
+  keysRef: { current: ListKeys | null }
 }
 
-export function AtRisk() {
+/** Workspaces › At risk: the All list's frame (search, sorting, J/K, a click opens the workspace). */
+export function AtRisk({ views, onOpen, keysRef }: AtRiskProps) {
   const t = useT()
   const [days, setDays] = useState<(typeof DAYS)[number]>('1')
   const key = `admin.onboarding.${days}`
   const query = useQuery(key, () => loadAtRisk(Number(days)))
   const rows = query.data?.workspaces ?? null
+  const columns = useMemo(() => atRiskColumns(t), [t])
   return (
-    <Card
-      title={t('admin.onboarding.atRisk')}
-      description={t('admin.onboarding.atRiskDescription')}
-      actions={
-        <Select
-          size="sm"
-          align="end"
-          label={t('admin.onboarding.addedMoreThan')}
-          value={days}
-          onChange={setDays}
-          options={DAYS.map(d => ({ value: d, label: t('admin.onboarding.moreThanDays', { days: Number(d) }) }))}
+    <>
+      <div className="adm-risk-bar">
+        {views}
+        <FilterChips label={t('admin.onboarding.addedMoreThan')}>
+          {DAYS.map(d => (
+            <FilterChip
+              key={d}
+              pressed={days === d}
+              title={t('admin.onboarding.moreThanDays', { days: Number(d) })}
+              onClick={() => setDays(d)}
+            >
+              {t('admin.onboarding.overDays', { days: Number(d) })}
+            </FilterChip>
+          ))}
+        </FilterChips>
+      </div>
+      {rows ? (
+        <AdminList
+          rows={rows}
+          rowId={w => w.id}
+          columns={columns}
+          initialSort={{ key: 'added', dir: 'desc' }}
+          className="adm-risk-list"
+          searchText={w => `${w.name} ${w.owner_email ?? ''}`}
+          searchLabel={t('admin.workspaces.search')}
+          label={t('admin.onboarding.atRisk')}
+          onOpen={w => onOpen(w.id)}
+          keysRef={keysRef}
+          empty={t('admin.onboarding.atRiskEmpty')}
         />
-      }
-    >
-      {!rows ? (
-        <Loading
-          what={t('admin.onboarding.listWhat')}
-          loading
-          error={query.error}
-          onRetry={() => void query.reload()}
-          skeleton={<SkeletonRows rows={6} columns={4} className="adm-sk-rows" />}
-        />
-      ) : rows.length === 0 ? (
-        <p className="adm-empty">{emptyText(t, query.data?.oldEnough ?? 0, days)}</p>
       ) : (
-        <div className="adm-scroll">
-          <table className="adm-table">
-            <thead>
-              <tr>
-                <th scope="col">{t('admin.onboarding.column.workspace')}</th>
-                <th scope="col">{t('admin.onboarding.column.added')}</th>
-                <th scope="col">{t('admin.onboarding.column.stoppedAfter')}</th>
-                <th scope="col">{t('admin.onboarding.setupEmails')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(w => {
-                const steps = reached(w, t)
-                const last = steps.at(-1)
-                return (
-                  <tr key={w.id}>
-                    <th scope="row">
-                      <a href={`#admin/workspaces/${encodeURIComponent(w.id)}`}>{w.name}</a>
-                      <span className="adm-sub">{w.owner_email ?? t('admin.onboarding.noOwner')}</span>
-                    </th>
-                    <td>{day(w.signed_up_at)}</td>
-                    <td>
-                      {last ? last.label : t('admin.onboarding.milestone.signup')}
-                      {last && <span className="adm-sub">{when(last.at)}</span>}
-                      {steps.length > 1 && (
-                        <details className="adm-steps">
-                          <summary>{t('admin.onboarding.allSteps')}</summary>
-                          <ol>
-                            {steps.map(s => (
-                              <li key={s.label}>
-                                {s.label} <span className="adm-sub-inline">{when(s.at)}</span>
-                              </li>
-                            ))}
-                          </ol>
-                        </details>
-                      )}
-                    </td>
-                    <td>
-                      {Object.keys(w.emails).length
-                        ? Object.entries(w.emails)
-                            .sort(([, a], [, b]) => a.localeCompare(b))
-                            .map(([kind, at]) => (
-                              <span key={kind} className="adm-line" title={when(at)}>
-                                {emailLabels[kind] ? t(emailLabels[kind]) : kind}
-                              </span>
-                            ))
-                        : t('admin.onboarding.noEmails')}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+        <div className="k-card adm-listcard">
+          <Loading
+            what={t('admin.onboarding.listWhat')}
+            loading
+            error={query.error}
+            onRetry={() => void query.reload()}
+            skeleton={<SkeletonRows rows={6} columns={4} className="adm-sk-rows" />}
+          />
         </div>
       )}
-    </Card>
+    </>
   )
 }

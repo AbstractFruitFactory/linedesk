@@ -1,13 +1,15 @@
 // Web Push: members subscribe their own browsers per workspace, the subscription never comes back
 // and is redacted in the command log, pushes carry only who called (plus one line when opted in),
-// and subscriptions go when a member leaves, is removed or is disabled, or the push service drops them.
+// and subscriptions go when a member leaves, is removed or is disabled, the session that made them ends, or the push
+// service drops them.
 import { pushDeviceId } from '@linedesk/actions'
-import { calls, commands, member, push_subscriptions, user } from '@linedesk/db'
+import { calls, commands, member, push_subscriptions, session, user } from '@linedesk/db'
 import { and, eq } from 'drizzle-orm'
 import type { PgBoss } from 'pg-boss'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import webpush from 'web-push'
 import { db } from '../src/db.ts'
+import { emailSender } from '../src/email.ts'
 import { CALL_PUSH, setJobQueue } from '../src/jobs.ts'
 import {
   MAX_PUSH_DEVICES,
@@ -20,7 +22,18 @@ import {
   pushSenderFromEnv,
   setPushSender,
 } from '../src/push.ts'
-import { act, addMember, agent, createWorkspace, getCall, randomNumber, type User, type Workspace } from './helpers.ts'
+import {
+  act,
+  addMember,
+  agent,
+  createWorkspace,
+  getCall,
+  randomNumber,
+  request,
+  signIn,
+  type User,
+  type Workspace,
+} from './helpers.ts'
 
 const endpointFor = (name: string) => `https://fcm.googleapis.com/fcm/send/${name}-${crypto.randomUUID()}`
 const keys = { p256dh: 'BPublicKeyOfTheBrowser', auth: 'authSecret' }
@@ -72,6 +85,7 @@ describe('subscriptions', () => {
       publicKey: 'test-vapid-public-key',
       devices: [await pushDeviceId(endpoint)],
       summary: false,
+      native: { ios: false, android: false },
     })
     expect(JSON.stringify(push)).not.toContain('fcm.googleapis.com')
 
@@ -143,6 +157,8 @@ describe('subscriptions', () => {
     for (let i = MAX_PUSH_DEVICES + 2; i < 20; i++) await subscribe(ws.owner, `more${i}`)
     const refused = await act(ws.owner, 'push.subscribe', { endpoint: endpointFor('one-too-many'), keys })
     expect(refused).toMatchObject({ status: 409, body: { error: expect.stringMatching(/too many/) } })
+    // Registering a device it already has again (every start, for the current session) is no new device: not limited.
+    expect((await act(ws.owner, 'push.subscribe', { endpoint: kept[0], keys })).status).toBe(200)
     // Someone else is not affected.
     await subscribe(await addMember(ws.id, 'member'))
   })
@@ -197,6 +213,112 @@ describe('subscriptions', () => {
     const { sender, sent } = fakeSender()
     await notifyCallPush(db, sender, (await callIn(ws)).id, 'finished')
     expect(sent).toEqual([])
+  })
+})
+
+describe('the session that turned push on', () => {
+  const ORIGIN = 'http://localhost:5173'
+  const PASSWORD = 'test-password-1234' // helpers.ts signUp
+
+  /** The member signed in a second time, as on another phone or browser: its own session. */
+  async function secondSession(who: User, workspaceId: string) {
+    const [account] = await db.select({ email: user.email }).from(user).where(eq(user.id, who.userId))
+    const cookie = await signIn(account!.email)
+    const caller: User = { userId: who.userId, headers: { cookie, origin: ORIGIN, 'x-workspace-id': workspaceId } }
+    const sessions = await db.select().from(session).where(eq(session.userId, who.userId))
+    const newest = sessions.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0]!
+    return { caller, sessionId: newest.id, token: newest.token, email: account!.email }
+  }
+
+  async function pushedTo(ws: Workspace) {
+    const { sender, sent } = fakeSender()
+    await notifyCallPush(db, sender, (await callIn(ws)).id, 'finished')
+    return sent.map(s => s.to).sort()
+  }
+
+  test('a subscription is tied to the session that made it; subscribing again ties it to the new one', async () => {
+    const ws = await createWorkspace('Session Push Plumbing')
+    const phone = await secondSession(ws.owner, ws.id)
+    const endpoint = await subscribe(phone.caller, 'phone')
+    expect((await rowsOf(ws.owner)).map(r => r.session_id)).toEqual([phone.sessionId])
+    // The same browser subscribes again in another session (signed in again): now that one's.
+    await act(ws.owner, 'push.subscribe', { endpoint, keys })
+    const [row] = await rowsOf(ws.owner)
+    expect(row!.session_id).not.toBe(phone.sessionId)
+    expect(row!.session_id).toBeTruthy()
+  })
+
+  test('Settings › Sessions: signing out another session ends its pushes, the others keep theirs', async () => {
+    const ws = await createWorkspace('Revoke Push Plumbing')
+    const phone = await secondSession(ws.owner, ws.id)
+    const laptop = await subscribe(ws.owner, 'laptop')
+    const onPhone = await subscribe(phone.caller, 'phone')
+    expect(await pushedTo(ws)).toEqual([laptop, onPhone].sort())
+
+    const revoked = await request(ws.owner, 'POST', '/api/auth/revoke-session', { token: phone.token })
+    expect(revoked.status).toBe(200)
+    expect((await rowsOf(ws.owner)).map(r => r.endpoint)).toEqual([laptop])
+    expect(await pushedTo(ws)).toEqual([laptop])
+  })
+
+  test('a password change that signs out the other sessions ends their pushes', async () => {
+    const ws = await createWorkspace('Password Push Plumbing')
+    const phone = await secondSession(ws.owner, ws.id)
+    await subscribe(ws.owner, 'laptop')
+    await subscribe(phone.caller, 'phone')
+    const changed = await request(phone.caller, 'POST', '/api/auth/change-password', {
+      currentPassword: PASSWORD,
+      newPassword: 'a-brand-new-password-42',
+      revokeOtherSessions: true,
+    })
+    expect(changed.status).toBe(200)
+    // Better Auth ends every session of the account and gives the phone a new one: the phone turns push on again.
+    expect(await rowsOf(ws.owner)).toEqual([])
+    expect(await pushedTo(ws)).toEqual([])
+  })
+
+  test('a password reset ends every session and so every push', async () => {
+    const ws = await createWorkspace('Reset Push Plumbing')
+    const phone = await secondSession(ws.owner, ws.id)
+    await subscribe(ws.owner, 'laptop')
+    await subscribe(phone.caller, 'phone')
+    const send = vi.spyOn(emailSender, 'send').mockResolvedValue(undefined)
+    try {
+      const anon = { headers: { origin: ORIGIN } }
+      await request(anon, 'POST', '/api/auth/email-otp/request-password-reset', { email: phone.email })
+      const codeMail = () => send.mock.calls.map(([m]) => m).find(m => m.subject.includes('password reset code'))
+      await vi.waitFor(() => expect(codeMail()).toBeTruthy())
+      const otp = codeMail()!.subject.slice(0, 6)
+      const reset = await request(anon, 'POST', '/api/auth/email-otp/reset-password', {
+        email: phone.email,
+        otp,
+        password: 'a-brand-new-password-42',
+      })
+      expect(reset.status).toBe(200)
+    } finally {
+      send.mockRestore()
+    }
+    expect(await rowsOf(ws.owner)).toEqual([])
+    expect(await pushedTo(ws)).toEqual([])
+  })
+
+  test('an expired session gets no pushes; a subscription from before sessions were stored still does', async () => {
+    const ws = await createWorkspace('Expired Push Plumbing')
+    const phone = await secondSession(ws.owner, ws.id)
+    const laptop = await subscribe(ws.owner, 'laptop')
+    await subscribe(phone.caller, 'phone')
+    await db
+      .update(session)
+      .set({ expiresAt: new Date(Date.now() - 60_000) })
+      .where(eq(session.id, phone.sessionId))
+    const legacy = endpointFor('legacy')
+    await db
+      .insert(push_subscriptions)
+      .values({ workspace_id: ws.id, user_id: ws.owner.userId, endpoint: legacy, ...keys })
+    expect(await pushedTo(ws)).toEqual([laptop, legacy].sort())
+    // Settings list only the devices that get pushes.
+    const { devices } = (await act(ws.owner, 'notifications.get', {})).body.data.push
+    expect(devices.sort()).toEqual((await Promise.all([laptop, legacy].map(e => pushDeviceId(e)))).sort())
   })
 })
 

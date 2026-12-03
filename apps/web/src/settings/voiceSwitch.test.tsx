@@ -80,24 +80,22 @@ function more(main: string, others: string[] = []) {
 
 describe('labels: which of the assistant’s languages a voice performs', () => {
   const alexandra = byId('alexandra')
-  it('the voice’s own language is "Native", the others it is verified in are named, the main language first', () => {
-    expect(languageLabel(alexandra, 'de')).toBe('Native German')
+  it('the voice’s own language is "Native" unless it is the main language, the others it is verified in are named, the main language first', () => {
+    expect(languageLabel(alexandra, 'de')).toBeNull()
     expect(languageLabel(alexandra, 'nl')).toBe('Dutch')
     expect(languageLabel(alexandra, 'pt')).toBe('Portuguese')
-    expect(languageLabel(alexandra, 'de', ['nl', 'pt', 'en'])).toBe('Native German · Dutch · Portuguese')
+    expect(languageLabel(alexandra, 'de', ['nl', 'pt', 'en'])).toBe('Dutch · Portuguese')
     expect(languageLabel(alexandra, 'nl', ['de'])).toBe('Dutch · Native German')
-    expect(languageLabel(byId('lena'), 'de', ['en'])).toBe('Native German · English')
+    expect(languageLabel(byId('lena'), 'de', ['en'])).toBe('English')
     expect(languageLabel(byId('beatriz'), 'en', ['pt'])).toBe('English · Native Portuguese')
   })
   it('a main language it can’t perform says how it speaks it; a non-native Cartesia accent does not count', () => {
     expect(languageLabel(alexandra, 'en', ['nl'])).toBe('English with an Austrian accent · Dutch')
     expect(languageLabel(byId('klaus'), 'en')).toBe('English with a German accent')
-    expect(languageLabel(byId('klaus'), 'de', ['en'])).toBe('Native German')
+    expect(languageLabel(byId('klaus'), 'de', ['en'])).toBeNull()
   })
   it('facts: gender, the accent of the main language where it performs it, the languages, the provider', () => {
-    expect(voiceFacts(alexandra, 'de', ['nl'], 'ElevenLabs')).toBe(
-      'Female · Austrian · Native German · Dutch · ElevenLabs',
-    )
+    expect(voiceFacts(alexandra, 'de', ['nl'], 'ElevenLabs')).toBe('Female · Austrian · Dutch · ElevenLabs')
     expect(voiceFacts(alexandra, 'nl')).toBe('Female · Dutch')
   })
   it('a voice listed once per language (an older catalog) is one voice with every language', () => {
@@ -132,11 +130,11 @@ describe('switching the assistant’s languages several times in a row', () => {
     expect(suggested(voice, 'de')).toEqual({
       rows: [
         // German's default voice (languageDefaultVoices) is always offered on top.
-        { name: 'Susi', facts: 'Female · Native German', checked: false },
-        { name: 'Lena - Customer Support', facts: 'Female · Native German', checked: true },
-        { name: 'Alexandra', facts: 'Female · Austrian · Native German', checked: false },
-        { name: 'Jonas', facts: 'Male · Native German', checked: false },
-        { name: 'Klaus', facts: 'Male · Native German', checked: false },
+        { name: 'Susi', facts: 'Female', checked: false },
+        { name: 'Lena - Customer Support', facts: 'Female', checked: true },
+        { name: 'Alexandra', facts: 'Female · Austrian', checked: false },
+        { name: 'Jonas', facts: 'Male', checked: false },
+        { name: 'Klaus', facts: 'Male', checked: false },
       ],
       note: null,
     })
@@ -150,27 +148,23 @@ describe('switching the assistant’s languages several times in a row', () => {
     expect(step.notice).toBe('Voice changed to Alexandra: speaks Dutch natively.')
     // Suggested: Dutch's default voice, then the voices recorded in Dutch, then Alexandra (recorded in German).
     expect(suggested(voice, 'nl').rows).toEqual([
-      { name: 'Noa', facts: 'Female · Native Dutch', checked: false },
-      { name: 'Daan', facts: 'Male · Native Dutch', checked: false },
-      { name: 'Sanne', facts: 'Female · Native Dutch', checked: false },
+      { name: 'Noa', facts: 'Female', checked: false },
+      { name: 'Daan', facts: 'Male', checked: false },
+      { name: 'Sanne', facts: 'Female', checked: false },
       { name: 'Alexandra', facts: 'Female · Dutch', checked: true },
     ])
     const dutch = more('nl')
     expect(dutch.html).toContain('>Dutch<')
     expect(dutch.html).not.toContain('German')
     expect(dutch.names).toEqual(['Alexandra', 'Daan', 'Sanne'])
-    expect(dutch.facts).toEqual([
-      'Female · Dutch · ElevenLabs',
-      'Male · Native Dutch · ElevenLabs',
-      'Female · Native Dutch · ElevenLabs',
-    ])
+    expect(dutch.facts).toEqual(['Female · Dutch · ElevenLabs', 'Male · ElevenLabs', 'Female · ElevenLabs'])
 
     // Portuguese: Alexandra is verified in it too, so she stays; no notice.
     step = change(voice, 'pt')
     expect(step).toEqual({ voice, notice: null })
     expect(suggested(voice, 'pt').rows).toEqual([
-      { name: 'Raquel', facts: 'Female · Native Portuguese', checked: false },
-      { name: 'Beatriz', facts: 'Female · Brazilian · Native Portuguese', checked: false },
+      { name: 'Raquel', facts: 'Female', checked: false },
+      { name: 'Beatriz', facts: 'Female · Brazilian', checked: false },
       { name: 'Alexandra', facts: 'Female · Portuguese', checked: true },
     ])
     expect(more('pt').html).not.toMatch(/Dutch|German/)
@@ -181,8 +175,8 @@ describe('switching the assistant’s languages several times in a row', () => {
     expect(voice).toEqual({ provider: 'elevenlabs', voice_id: '' })
     expect(step.notice).toBe('Voice changed to Jessica: speaks English natively.')
     expect(suggested(voice, 'en').rows[0]).toEqual({
-      name: 'Jessica (default)',
-      facts: 'Native English',
+      name: 'Jessica',
+      facts: '',
       checked: true,
     })
     expect(suggested(voice, 'en').rows.some(r => /Dutch|Portuguese|German/.test(r.facts))).toBe(false)
@@ -197,7 +191,7 @@ describe('switching the assistant’s languages several times in a row', () => {
     expect(step).toEqual({ voice, notice: null })
     expect(suggested(voice, 'de', ['en']).rows[0]).toEqual({
       name: 'Lena - Customer Support',
-      facts: 'Female · Native German · English',
+      facts: 'Female · English',
       checked: true,
     })
     expect(more('de', ['en']).names).toEqual(['Lena - Customer Support'])
@@ -209,8 +203,8 @@ describe('switching the assistant’s languages several times in a row', () => {
     const three = suggested(voice, 'de', ['en', 'nl'])
     expect(three.note).toBe('No voice is verified in all of German, English, and Dutch; the closest are shown.')
     expect(three.rows.slice(0, 2)).toEqual([
-      { name: 'Lena - Customer Support', facts: 'Female · Native German · English', checked: true },
-      { name: 'Alexandra', facts: 'Female · Austrian · Native German · Dutch', checked: false },
+      { name: 'Lena - Customer Support', facts: 'Female · English', checked: true },
+      { name: 'Alexandra', facts: 'Female · Austrian · Dutch', checked: false },
     ])
     // More voices: the closest, the ones that perform German.
     expect(more('de', ['en', 'nl']).names).toEqual(['Alexandra', 'Lena - Customer Support', 'Jonas', 'Klaus'])
@@ -225,7 +219,7 @@ describe('switching the assistant’s languages several times in a row', () => {
     expect(two.note).toBeNull()
     expect(two.rows[0]).toEqual({
       name: 'Alexandra',
-      facts: 'Female · Austrian · Native German · Dutch',
+      facts: 'Female · Austrian · Dutch',
       checked: true,
     })
 
@@ -233,7 +227,7 @@ describe('switching the assistant’s languages several times in a row', () => {
     voice = before
     expect(suggested(voice, 'de', ['nl']).rows.find(r => r.checked)).toEqual({
       name: 'Lena - Customer Support',
-      facts: 'Female · Native German',
+      facts: 'Female',
       checked: true,
     })
 

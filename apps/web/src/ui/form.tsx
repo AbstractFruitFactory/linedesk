@@ -127,8 +127,11 @@ type InputProps = Omit<ComponentProps<'input'>, 'size'> & {
   /** Sits inside the frame at the left (a currency sign). */
   start?: ReactNode
   end?: ReactNode
-  /** The control height (--control-h, --control-h-sm), the same scale as Select and Button: one size per row. */
-  size?: 'sm' | 'md'
+  /**
+   * The control height (--control-h-sm, --control-h, --control-h-lg), the same scale as Select and Button: one size
+   * per row; lg only on onboarding and the sign-in cards.
+   */
+  size?: 'sm' | 'md' | 'lg'
 }
 
 /**
@@ -137,7 +140,7 @@ type InputProps = Omit<ComponentProps<'input'>, 'size'> & {
  */
 export function Input({ invalid, start, end, size = 'md', className, ...rest }: InputProps) {
   return (
-    <span className={cx('k-input', size === 'sm' && 'k-input-sm', invalid && 'k-input-invalid', className)}>
+    <span className={cx('k-input', size !== 'md' && `k-input-${size}`, invalid && 'k-input-invalid', className)}>
       {start}
       <input aria-invalid={invalid || undefined} {...rest} />
       {end}

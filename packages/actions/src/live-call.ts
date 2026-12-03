@@ -10,6 +10,8 @@ import { defineAction } from './define.ts'
  * token the API signs (a participant cannot change its own attributes), so the voice agent can trust it.
  */
 export const TAKE_OVER_ATTRIBUTE = 'linedesk.takeOver'
+/** The tool of the transcript line "<name> took the call over", written in the team's language (the web app finds it by this). */
+export const TAKE_OVER_EVENT = 'call.takeOver'
 /**
  * Attribute the voice agent sets on itself once it handed the call to the member (`ready`), or when it could
  * not (`refused`: the recording could not be stopped). The browser turns its microphone on only on `ready`.

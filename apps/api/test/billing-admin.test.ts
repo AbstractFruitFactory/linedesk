@@ -340,7 +340,8 @@ describe('who may', () => {
       ['billing.transferOwner', { billingAccountId: billId, userId: ws.owner.userId, reason }],
       ['billing.reviewHold', { billingAccountId: billId, decision: 'approve', reason }],
       ['billingRules.set', { rules: {}, reason }],
-      ['signup.setSelfServe', { on: false, reason }],
+      ['billingRules.set', { rules: { automaticTax: true } }],
+      ['signup.setSelfServe', { on: false }],
       ['signup.setRules', { rules: { turnstile: false }, reason }],
     ]
     for (const [name, input] of writes) {
@@ -372,7 +373,8 @@ describe('who may', () => {
       ['billing.transferOwner', { billingAccountId: billId, userId: operator.userId, reason }],
       ['billing.reviewHold', { billingAccountId: billId, decision: 'approve', reason }],
       ['billingRules.set', { rules: {}, reason }],
-      ['signup.setSelfServe', { on: true, reason }],
+      ['billingRules.set', { rules: { automaticTax: true } }],
+      ['signup.setSelfServe', { on: true }],
       ['signup.setRules', { rules: { turnstile: false }, reason }],
       ['billing.reprocessEvent', { eventId: rid('evt'), reason }],
     ]
@@ -430,7 +432,8 @@ describe('who may', () => {
       ['billing.moveWorkspace', { workspaceId: other.id, toBillingAccountId: billId, reason, requestId: rid('req') }],
       ['billing.transferOwner', { billingAccountId: billId, userId: operator.userId, reason }],
       ['billingRules.set', { rules: { includedStandardSeconds: 1_000_000 }, reason }],
-      ['signup.setSelfServe', { on: true, reason }],
+      ['billingRules.set', { rules: { automaticTax: true } }],
+      ['signup.setSelfServe', { on: true }],
       ['signup.setRules', { rules: { turnstile: false }, reason }],
       ['billing.reprocessEvent', { eventId: rid('evt'), reason }],
     ]
@@ -451,6 +454,10 @@ describe('who may', () => {
     })
     expect(answer.status).toBe(422)
     expect(await balance(billId)).toBe(0)
+    // Only the Stripe Tax switch alone goes without one (Janik, 2026-11-26): any other rule, or tax with another, needs it.
+    for (const rules of [{ trialDays: 7 }, { automaticTax: true, trialDays: 7 }, {}])
+      expect((await act(operator, 'billingRules.set', { rules })).status, JSON.stringify(rules)).toBe(422)
+    expect(await db.select().from(instance_settings).where(eq(instance_settings.key, BILLING_RULES_KEY))).toEqual([])
   })
 })
 
@@ -1290,6 +1297,33 @@ describe('moving a workspace', () => {
     expect(org?.billingAccountId).toBe(a.billId)
   })
 
+  test('a workspace on no bill (free) joins a bill: listed on it first, then only the target seat follows in Stripe', async () => {
+    const free = await createWorkspace('Cedar Street Dental')
+    const to = await billWith({ stripe_subscription_id: rid('sub'), interval: 'month' })
+    const stripe = fakeStripe(new Map())
+    setBillingAdminProvider(stripe.provider)
+    const detail = await act(operator, 'billing.adminBill', { billingAccountId: to.billId })
+    expect(detail.body.data.unbilledWorkspaces).toContainEqual({
+      id: free.id,
+      name: 'Cedar Street Dental',
+    })
+    const requestId = rid('req')
+    const input = { workspaceId: free.id, toBillingAccountId: to.billId, reason, requestId }
+    expect((await act(operator, 'billing.moveWorkspace', input)).status).toBe(200)
+    const [org] = await db.select().from(organization).where(eq(organization.id, free.id))
+    expect(org?.billingAccountId).toBe(to.billId)
+    expect(stripe.seats).toEqual([
+      {
+        subscriptionId: (await billRow(to.billId)).stripe_subscription_id,
+        quantity: 2,
+        prorationBehavior: 'create_prorations',
+        idempotencyKey: `move_${requestId}_${to.billId}`,
+      },
+    ])
+    const after = await act(operator, 'billing.adminBill', { billingAccountId: to.billId })
+    expect(after.body.data.unbilledWorkspaces.map((w: { id: string }) => w.id)).not.toContain(free.id)
+  })
+
   test('bills without a subscription move without Stripe; not onto a canceled bill', async () => {
     const from = await billWith({ stripe_customer_id: null })
     const to = await billWith({ stripe_customer_id: null })
@@ -1517,6 +1551,29 @@ describe('the billing rules editor', () => {
     expect((await lastCommand('billingRules.set'))?.input).toMatchObject({ reason })
   })
 
+  test('the Stripe Tax switch alone needs no reason: stored, audited with the new value, emailed without a reason line', async () => {
+    const mails = mailbox()
+    const on = await act(operator, 'billingRules.set', { rules: { automaticTax: !BILLING_DEFAULTS.automaticTax } })
+    expect(on.status).toBe(200)
+    expect(on.body.data.changed).toEqual(['automaticTax'])
+    expect((await billingRules(db)).automaticTax).toBe(!BILLING_DEFAULTS.automaticTax)
+    await vi.waitFor(() => expect(mails.some(m => m.subject === 'The billing rules were changed')).toBe(true))
+    const mail = mails.find(m => m.subject === 'The billing rules were changed')!
+    expect(mail.text).toContain('automaticTax')
+    expect(mail.text).not.toContain('Reason')
+    const { entries } = (await request(operator, 'GET', '/v1/admin/audit?kind=admin&limit=50')).body as {
+      entries: { what: string; input?: unknown }[]
+    }
+    expect(entries.find(e => e.what === 'billingRules.set')?.input).toEqual({
+      rules: { automaticTax: !BILLING_DEFAULTS.automaticTax },
+    })
+    // Undo is the same action the other way.
+    expect(
+      (await act(operator, 'billingRules.set', { rules: { automaticTax: BILLING_DEFAULTS.automaticTax } })).status,
+    ).toBe(200)
+    expect((await billingRules(db)).automaticTax).toBe(BILLING_DEFAULTS.automaticTax)
+  })
+
   test("the server's minimum price per minute holds (Linedesk Cloud); without it 0 is allowed", async () => {
     const free = { levels: { standard: { microsPerMinute: 0, allowanceFactor: 1 } } }
     expect((await act(operator, 'billingRules.set', { rules: free, reason })).status).toBe(200)
@@ -1527,7 +1584,7 @@ describe('the billing rules editor', () => {
     expect((await act(operator, 'billingRules.get', {})).body.data.minMicrosPerMinute).toBe(10_000)
   })
 
-  test('a read of the rules never asks Stripe; the confirm dialog asks for the tax-address count on its own (review #1105, N-1)', async () => {
+  test('a read of the rules never asks Stripe; the page asks for the tax-address count on its own after tax is turned on (review #1105, N-1)', async () => {
     expect((await act(operator, 'billingRules.get', {})).body.data).not.toHaveProperty('taxAddressMissing')
     // Billing through Stripe is not in effect here: not known.
     expect((await act(operator, 'billing.adminTaxAddressMissing', {})).body).toMatchObject({
@@ -1611,7 +1668,7 @@ describe('self-serve sign-up', () => {
       problems: [],
       termsMissing: allMissing,
     })
-    const refused = await act(operator, 'signup.setSelfServe', { on: true, reason })
+    const refused = await act(operator, 'signup.setSelfServe', { on: true })
     expect(refused.status).toBe(409)
     expect(await db.select().from(instance_settings).where(eq(instance_settings.key, SELF_SERVE_KEY))).toEqual([])
     // Billing in effect: Stripe keys stored and the switch on (a fake Stripe confirms the account).
@@ -1632,7 +1689,7 @@ describe('self-serve sign-up', () => {
     ).toBe(200)
     expect((await act(operator, 'billingEnabled.set', { on: true })).status).toBe(200)
     // No terms in the environment (A9): refused, and the answer names what to set.
-    const noTerms = await act(operator, 'signup.setSelfServe', { on: true, reason })
+    const noTerms = await act(operator, 'signup.setSelfServe', { on: true })
     expect(noTerms.status).toBe(409)
     expect(noTerms.body.error).toContain('TERMS_URL, TERMS_VERSION, PRIVACY_URL, PRIVACY_VERSION')
     vi.stubEnv('TERMS_URL', 'https://desk.example.com/terms')
@@ -1640,7 +1697,8 @@ describe('self-serve sign-up', () => {
     vi.stubEnv('PRIVACY_URL', 'https://desk.example.com/privacy')
     vi.stubEnv('PRIVACY_VERSION', '2026-11-17')
     const mails = mailbox()
-    const on = await act(operator, 'signup.setSelfServe', { on: true, reason })
+    // No reason asked (Janik, 2026-11-26): the switch acts at once, with Undo in the page.
+    const on = await act(operator, 'signup.setSelfServe', { on: true })
     expect(on.status).toBe(200)
     // Switched on, but closed until Turnstile has keys: the page says so instead of showing only the switch.
     expect(on.body.data).toMatchObject({
@@ -1652,7 +1710,10 @@ describe('self-serve sign-up', () => {
       termsMissing: [],
     })
     await vi.waitFor(() => expect(mails.some(m => m.subject === 'Self-serve sign-up was turned on')).toBe(true))
-    expect((await lastCommand('signup.setSelfServe'))?.input).toMatchObject({ on: true, reason })
+    const turnedOn = mails.find(m => m.subject === 'Self-serve sign-up was turned on')!
+    expect(turnedOn.text).toContain('turned self-serve sign-up on')
+    expect(turnedOn.text).not.toContain('Reason')
+    expect((await lastCommand('signup.setSelfServe'))?.input).toEqual({ on: true })
     // Without the bot check it is open.
     const rules = await act(operator, 'signup.setRules', { rules: { turnstile: false }, reason })
     expect(rules.status).toBe(200)
@@ -1679,7 +1740,8 @@ describe('self-serve sign-up', () => {
       { field: 'turnstile', from: true, to: false },
     ])
     expect((await act(operator, 'signup.setRules', { rules: { turnstile: null }, reason })).status).toBe(200)
-    expect((await act(operator, 'signup.setSelfServe', { on: false, reason })).body.data.on).toBe(false)
+    expect((await act(operator, 'signup.setSelfServe', { on: false })).body.data.on).toBe(false)
+    await vi.waitFor(() => expect(mails.some(m => m.subject === 'Self-serve sign-up was turned off')).toBe(true))
     vi.unstubAllEnvs()
   })
 

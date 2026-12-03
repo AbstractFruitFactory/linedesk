@@ -36,6 +36,8 @@ describe('route parsing', () => {
     expect(parseHash('#admin')).toEqual({ ...list, route: 'admin' })
     expect(parseHash('#admin/users/u1')).toEqual({ ...list, route: 'admin' })
     expect(parseHash('#assistant/hours')).toEqual({ ...list, route: 'assistant' })
+    expect(parseHash('#settings')).toEqual({ ...list, route: 'settings' })
+    expect(movedHash('#settings')).toBeNull()
     expect(parseHash('#workspace')).toEqual({ ...list, route: 'workspace' })
     expect(parseHash('#workspace/recordings')).toEqual({ ...list, route: 'workspace' })
     expect(parseHash('#workspace/phone/pn_1')).toEqual({ ...list, route: 'workspace' })
@@ -68,7 +70,6 @@ describe('route parsing', () => {
       '#call/',
       '#calls/nope',
       '#calls/done/extra',
-      '#settings',
       '#team',
       '#assistant/a/b/c/d',
       '#workspace/a/b/c',
@@ -135,22 +136,27 @@ describe('the workspace a link is for', () => {
 
 describe('old links (LIN-165)', () => {
   const redirects: [string, string][] = [
-    ['#settings', '#workspace'],
-    ['#settings/notifications', '#account/preferences'],
-    ['#assistant/notifications', '#account/preferences'],
-    ['#assistant/as_123abc/notifications', '#account/preferences'],
+    ['#settings/notifications', '#account/profile'],
+    ['#assistant/notifications', '#account/profile'],
+    ['#assistant/as_123abc/notifications', '#account/profile'],
     // Your notifications became a part of Preferences.
-    ['#account/notifications', '#account/preferences'],
-    ['#account/notifications?ws=ws_1', '#account/preferences?ws=ws_1'],
+    ['#account/notifications', '#account/profile'],
+    ['#account/notifications?ws=ws_1', '#account/profile?ws=ws_1'],
+    ['#account/preferences', '#account/profile'],
+    // Sessions became the last card of Sign-in & security.
+    ['#account/sessions', '#account/security/sessions'],
+    ['#account/sessions?ws=ws_1', '#account/security/sessions?ws=ws_1'],
     ['#settings/phone', '#workspace/phone'],
     ['#settings/phone/pn_1', '#workspace/phone/pn_1'],
-    ['#settings/export', '#workspace/export'],
-    ['#settings/recordings', '#workspace/recordings'],
+    ['#settings/export', '#workspace/general/export'],
+    ['#settings/recordings', '#workspace/general/recordings'],
+    ['#workspace/recordings', '#workspace/general/recordings'],
+    ['#workspace/export?ws=w1', '#workspace/general/export?ws=w1'],
     ['#settings/developers', '#integrations/api-keys'],
     ['#workspace/developers', '#integrations/api-keys'],
     ['#workspace/developers?ws=w1', '#integrations/api-keys?ws=w1'],
     ['#workspace/assistants', '#assistant'],
-    ['#settings/fields', '#workspace/export'],
+    ['#settings/fields', '#workspace/general/export'],
     ['#settings/hours', '#assistant/hours'],
     ['#settings/webhooks', '#assistant/advanced/webhook'],
     ['#settings/assistant', '#assistant'],
@@ -168,11 +174,11 @@ describe('old links (LIN-165)', () => {
   })
 
   it('keeps the query: the workspace a link is for and a search', () => {
-    expect(movedHash('#settings/notifications?ws=ws_1')).toBe('#account/preferences?ws=ws_1')
+    expect(movedHash('#settings/notifications?ws=ws_1')).toBe('#account/profile?ws=ws_1')
     expect(movedHash('#settings/phone/pn_1?ws=ws_1')).toBe('#workspace/phone/pn_1?ws=ws_1')
     expect(movedHash('#team?ws=ws_1&q=leak')).toBe('#workspace/team?ws=ws_1&q=leak')
-    expect(movedHash('#assistant/as_1/notifications?ws=a%20b')).toBe('#account/preferences?ws=a%20b')
-    expect(movedHash('#settings?')).toBe('#workspace')
+    expect(movedHash('#assistant/as_1/notifications?ws=a%20b')).toBe('#account/profile?ws=a%20b')
+    expect(movedHash('#settings?')).toBeNull()
     expect(movedHash('#calls/review?ws=ws_1')).toBe('#assistant/review?ws=ws_1')
     expect(linkWorkspace(movedHash('#settings/phone?ws=ws_1')!)).toBe('ws_1')
   })
@@ -183,7 +189,7 @@ describe('old links (LIN-165)', () => {
       '#workspace',
       '#workspace/team',
       '#workspace/phone/pn_1',
-      '#account/preferences',
+      '#account/profile',
       '#assistant',
       '#assistant/hours',
       '#assistant/as_1/hours',

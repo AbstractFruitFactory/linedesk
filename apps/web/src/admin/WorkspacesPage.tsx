@@ -3,10 +3,11 @@
 import { useT } from '@linedesk/i18n/react'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { fmt } from '../i18n/format.ts'
-import { Card, FormField, Input } from '../ui/form.tsx'
+import { Card, FormField, Input, onSaveKey, SaveBar } from '../ui/form.tsx'
 import { Badge, Button, Note } from '../ui/kit.tsx'
-import { ActionBar, RowActions, signInAsOwnerAction, useActionRunner, workspaceActions } from './actions.tsx'
+import { DetailActions, RowActions, signInAsOwnerAction, useActionRunner, workspaceActions } from './actions.tsx'
 import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
 import { type AdminUser, type AdminWorkspace, runAdmin } from './api.ts'
 import { WorkspaceMembersCard } from './Memberships.tsx'
@@ -16,6 +17,7 @@ import { day, EMPTY, when } from './parts.tsx'
 import { formatNumber } from '../onboarding/flow.ts'
 import { WORKSPACE_VIEWS, type WorkspaceView, workspaceViewOfHash, workspacesHref } from './route.ts'
 import { NewWorkspaceDialog } from '../shell/NewWorkspace.tsx'
+import { FilterChips, FilterChip } from '../ui/FilterChips.tsx'
 
 type Translate = ReturnType<typeof useT>
 
@@ -35,10 +37,10 @@ const workspaceColumns = (t: Translate): Column<AdminWorkspace>[] => [
     key: 'numbers',
     label: t('admin.workspaces.column.number'),
     render: w => (
-      <span className="adm-mono">
+      <>
         {w.phone_numbers[0] ? formatNumber(w.phone_numbers[0]) : EMPTY}
         {w.phone_numbers.length > 1 && ` ${t('admin.workspaces.moreNumbers', { count: w.phone_numbers.length - 1 })}`}
-      </span>
+      </>
     ),
   },
   {
@@ -67,21 +69,41 @@ type ListProps = {
   reload: () => Promise<void>
   /** The workspaces the signed-in admin is a member of (a delete then counts them out of the other members). */
   viewerWorkspaces: ReadonlySet<string>
-  /** The views of Workspaces, beside New workspace. */
+  /** The views of Workspaces, above the list. */
   views?: React.ReactNode
 }
 
-/** Server admin › Workspaces › New workspace: the app's one dialog, here with the owner by email offered as well. */
-function NewWorkspaceButton({ notify, reload }: { notify: Notify; reload: () => Promise<void> }) {
+/**
+ * Server admin › Workspaces › New workspace: a primary button in the page header (every view of Workspaces), opening
+ * the app's one dialog, here with the owner by email offered as well.
+ */
+export function NewWorkspaceButton({
+  notify,
+  reload,
+  headActions,
+}: {
+  notify: Notify
+  reload: () => Promise<void>
+  /** The page header's slot for its buttons (AdminMode). */
+  headActions: HTMLElement | null
+}) {
   const t = useT()
   const [shown, setShown] = useState(false)
   return (
     <>
-      <div>
-        <Button size="sm" icon="plus" title={t('shell.newWorkspace.openTip')} onClick={() => setShown(true)}>
-          {t('shell.newWorkspace.open')}
-        </Button>
-      </div>
+      {headActions &&
+        createPortal(
+          <Button
+            size="sm"
+            variant="primary"
+            icon="plus"
+            title={t('shell.newWorkspace.openTip')}
+            onClick={() => setShown(true)}
+          >
+            {t('shell.newWorkspace.open')}
+          </Button>,
+          headActions,
+        )}
       {shown && (
         <NewWorkspaceDialog
           ownerChoice
@@ -122,19 +144,13 @@ export function useWorkspaceView() {
 export function WorkspaceViews({ view, onPick }: { view: WorkspaceView; onPick: (view: WorkspaceView) => void }) {
   const t = useT()
   return (
-    <div className="adm-chips" role="group" aria-label={t('admin.workspaces.view.label')}>
+    <FilterChips label={t('admin.workspaces.view.label')}>
       {WORKSPACE_VIEWS.map(value => (
-        <button
-          key={value}
-          type="button"
-          className="adm-chip"
-          aria-pressed={view === value}
-          onClick={() => onPick(value)}
-        >
+        <FilterChip key={value} pressed={view === value} onClick={() => onPick(value)}>
           {t(VIEW_LABELS[value])}
-        </button>
+        </FilterChip>
       ))}
-    </div>
+    </FilterChips>
   )
 }
 
@@ -144,10 +160,7 @@ export function WorkspacesList({ workspaces, onOpen, keysRef, notify, reload, vi
   const columns = useMemo(() => workspaceColumns(t), [t])
   return (
     <>
-      <div className="adm-views-row">
-        {views}
-        <NewWorkspaceButton notify={notify} reload={reload} />
-      </div>
+      {views}
       <AdminList
         rows={workspaces}
         rowId={w => w.id}
@@ -182,6 +195,8 @@ type DetailProps = {
   viewerWorkspaces: ReadonlySet<string>
   /** The signed-in admin: signing in as an owner who is you is refused. */
   currentUserId: string
+  /** The page header's slot for its actions (AdminMode). */
+  headActions: HTMLElement | null
 }
 
 export function WorkspaceDetail({
@@ -192,18 +207,20 @@ export function WorkspaceDetail({
   onDeleted,
   viewerWorkspaces,
   currentUserId,
+  headActions,
 }: DetailProps) {
   const runner = useActionRunner(notify)
   const t = useT()
   const signInAsOwner = signInAsOwnerAction(w, users, currentUserId)
   return (
     <>
-      <ActionBar
+      <DetailActions
         actions={[
           ...(signInAsOwner ? [signInAsOwner] : []),
           ...workspaceActions(w, reload, { onDeleted, viewerIsMember: viewerWorkspaces.has(w.id) }),
         ]}
         onPick={runner.pick}
+        slot={headActions}
       />
       <Card title={t('admin.workspaces.details')} className="adm-detail">
         <dl className="adm-facts">
@@ -213,11 +230,9 @@ export function WorkspaceDetail({
               : t('admin.workspaces.fact.active')}
           </Fact>
           <Fact label={t('admin.workspaces.fact.phoneNumbers')}>
-            <span className="adm-mono">
-              {w.phone_numbers.length
-                ? fmt().list(w.phone_numbers.map(formatNumber), { type: 'unit', style: 'short' })
-                : t('admin.workspaces.fact.noNumbers')}
-            </span>
+            {w.phone_numbers.length
+              ? fmt().list(w.phone_numbers.map(formatNumber), { type: 'unit', style: 'short' })
+              : t('admin.workspaces.fact.noNumbers')}
           </Fact>
           <Fact label={t('admin.workspaces.fact.calls30d')}>{fmt().number(w.calls_30d)}</Fact>
           <Fact label={t('admin.workspaces.fact.answeredMonth')}>{formatMinutes(w.minutes_this_month)}</Fact>
@@ -279,7 +294,7 @@ function SpendingCapCard({
       description={t('admin.workspaces.cap.description')}
       className="adm-detail"
     >
-      <form onSubmit={save} className="adm-cap-form">
+      <form onSubmit={save} onKeyDown={e => onSaveKey(e, text.trim() !== saved && !saving)} className="adm-cap-form">
         <FormField
           id="adm-spending-cap"
           label={t('admin.workspaces.cap.label')}
@@ -295,9 +310,14 @@ function SpendingCapCard({
             onChange={e => setText(e.target.value)}
           />
         </FormField>
-        <Button type="submit" variant="primary" disabled={saving || text.trim() === saved}>
-          {t('common.action.save')}
-        </Button>
+        <SaveBar
+          dirty={text.trim() !== saved}
+          saving={saving}
+          onCancel={() => {
+            setText(saved)
+            setProblem(null)
+          }}
+        />
       </form>
       {reached && (
         <Note tone="danger" className="adm-cap-note">

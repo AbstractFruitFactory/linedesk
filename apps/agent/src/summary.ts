@@ -41,7 +41,8 @@ const summarySchema = z.object({
  * The system prompt; `language` is the team's (the language the call is answered in, callLanguageOf): what the title,
  * summary and items are written in.
  */
-export function summarySystem(language = 'en'): string {
+export function summarySystem(language = 'en', outboundGoal?: string | null): string {
+  if (outboundGoal) return outboundSummarySystem(language, outboundGoal)
   return `You summarize a phone call between an AI assistant and a caller, for the owner's inbox.
 Answer with one JSON object and nothing else:
 {
@@ -58,6 +59,31 @@ Lines starting with "system:" are tools the assistant used. Messages the assista
 The details the caller gave when the assistant asked for them (name, phone number, address, email, date) are listed after the transcript too. Use them exactly as listed, and say when one is not confirmed. Never write a phone number that is not listed there: the transcript can hold numbers that were heard wrong.`
 }
 
+/**
+ * An outbound call (call.dial, LIN-873): the assistant placed the call, with a goal from the business (its own text,
+ * quoted); the summary says whether it was reached. Its own text: the inbound one speaks of "the caller", which here
+ * is the assistant, and the summary then called the person phoned "der Anrufer" (production, 2026-11-28).
+ */
+export function outboundSummarySystem(language: string, goal: string): string {
+  return `You summarize an outbound phone call for the owner's inbox. The owner's AI assistant placed the call, with this goal: ${JSON.stringify(goal.slice(0, 4000))}
+In the transcript, "assistant" is the AI assistant and "${CALLED}" is the person or business it phoned. Name them by their name or business when the goal or the transcript gives it, else write "the person called" (in the summary's language).
+Answer with one JSON object and nothing else:
+{
+  "title": short headline of what the call is about, at most 8 words,
+  "summary": one or two sentences: whether the goal was reached, and what the person called said,
+  "outcome": one of answered, callback, hangup,
+  "urgency": one of ${urgency.options.join(', ')},
+  "action_items": things the owner still has to do, each a short imperative sentence, [] if none,
+  "caller_name": the name of the person called if they gave it, else null
+}
+Outcomes: "answered" when the goal was reached, "callback" when a follow-up is still needed, "hangup" when the person called said nothing or hung up right away. Use "urgent" only for emergencies.
+${languageRule(language)}
+Lines starting with "system:" are tools the assistant used.`
+}
+
+/** How the transcript names the person an outbound call phoned (outboundSummarySystem). */
+const CALLED = 'person called'
+
 /** In English as before; in another team language, the summary says in that language when the call was in another one. */
 function languageRule(language: string): string {
   if (language === 'en')
@@ -66,7 +92,11 @@ function languageRule(language: string): string {
   return `Write the title, summary and action items in ${name} (language code "${language}"), also when the call was in another language. When it was not in ${name}, begin the summary with a short sentence in ${name} naming the language of the call. Keep names, phone numbers, email addresses and street addresses exactly as they were said.`
 }
 
-const formatTranscript = (lines: TranscriptLine[]) => lines.map(l => `${l.speaker}: ${l.text}`).join('\n')
+/** Outbound: the AI assistant placed the call, so the transcript names the sides "assistant" and CALLED. */
+const OUTBOUND_SPEAKERS: Partial<Record<Speaker, string>> = { agent: 'assistant', caller: CALLED }
+
+const formatTranscript = (lines: TranscriptLine[], outbound = false) =>
+  lines.map(l => `${(outbound && OUTBOUND_SPEAKERS[l.speaker]) || l.speaker}: ${l.text}`).join('\n')
 
 /**
  * What the summary is told when there is no number to call back on (no caller ID, none given): no item asks the owner
@@ -117,6 +147,32 @@ export function hangupResult(language = 'en'): CallResult {
     urgency: 'low',
     title: t('call.autoSummary.hungUp.title'),
     summary: t('call.autoSummary.hungUp.summary'),
+  }
+}
+
+/** Why an outbound call never connected (LIN-873): the line was busy, nobody answered, the call was declined, or it failed. */
+export type NotReachedReason = 'busy' | 'noAnswer' | 'declined' | 'failed'
+
+/**
+ * The reason in the dialer's error: LiveKit SIP names the SIP status ("SIP call failed: 486 Busy Here"); a ring that ran
+ * out ends with 408/480/487 or a timeout.
+ */
+export function notReachedReason(error: string): NotReachedReason {
+  if (/\b(486|600)\b|busy/i.test(error)) return 'busy'
+  if (/\b603\b|declin/i.test(error)) return 'declined'
+  if (/\b(408|480|487)\b|timeout|timed out|deadline|no answer|not answered|rang out/i.test(error)) return 'noAnswer'
+  return 'failed'
+}
+
+// i18n-dynamic: call.autoSummary.notReached.*
+/** An outbound call that never connected: nobody to summarize, the reason says why. In the team's language. */
+export function notReachedResult(reason: NotReachedReason, language = 'en'): CallResult {
+  const t = teamT(language)
+  return {
+    outcome: 'hangup',
+    urgency: 'low',
+    title: t('call.autoSummary.notReached.title'),
+    summary: t(`call.autoSummary.notReached.${reason}`),
   }
 }
 
@@ -238,12 +294,22 @@ export async function summarizeCall(
   complete: CompleteJson,
   savedMessages: string[] = [],
   teamLanguage = 'en',
-  { callbackKnown = true, details = [] }: { callbackKnown?: boolean; details?: readonly CollectedDetail[] } = {},
+  {
+    callbackKnown = true,
+    details = [],
+    outboundGoal = null,
+  }: { callbackKnown?: boolean; details?: readonly CollectedDetail[]; outboundGoal?: string | null } = {},
 ): Promise<CallResult> {
   if (!lines.some(l => l.speaker === 'caller')) return hangupResult(teamLanguage)
   const parsed = summarySchema.parse(
     JSON.parse(
-      await complete(summarySystem(teamLanguage), summaryRequest(lines, savedMessages, callbackKnown, details)),
+      await complete(
+        summarySystem(teamLanguage, outboundGoal),
+        // Outbound: only the transcript; the assistant takes no messages and asks for no details there.
+        outboundGoal
+          ? `Transcript:\n${formatTranscript(lines, true)}`
+          : summaryRequest(lines, savedMessages, callbackKnown, details),
+      ),
     ),
   )
   return {

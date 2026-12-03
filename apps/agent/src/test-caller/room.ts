@@ -96,7 +96,15 @@ export async function startInRoom(
     mode: 'room',
     ...(persona ? { persona } : {}),
   }
-  const { businessHours, outsideGreeting, onCall, languages, mainLanguage, caller: played, behaviours } = scenarios[name] as Scenario
+  const {
+    businessHours,
+    outsideGreeting,
+    onCall,
+    languages,
+    mainLanguage,
+    caller: played,
+    behaviours,
+  } = scenarios[name] as Scenario
   const metadata = {
     source: 'test',
     workspaceId,

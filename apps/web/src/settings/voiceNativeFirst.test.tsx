@@ -59,7 +59,8 @@ describe('Suggested voices for a German assistant', () => {
     // The language's default voice (languageDefaultVoices) on top, then the voices recorded in German.
     expect(names[0]).toBe('Susi')
     expect(names.slice(1, 4).sort()).toEqual(['Alexandra', 'Jonas', 'Lena - Customer Support'])
-    expect(html).toContain('Native German')
+    // A voice of the main language says nothing about it: no "Native German" on every row.
+    expect(html).not.toContain('Native German')
     expect(html).not.toContain('American accent')
   })
 
@@ -95,8 +96,9 @@ describe('Suggested voices for a German assistant', () => {
 
   it('an English assistant never waits for the list: the curated voices at once', () => {
     const { html, names } = card('en')
-    expect(names).toEqual(['Jessica (default)', 'Eric'])
-    expect(html).toContain('Native English')
+    expect(names).toEqual(['Jessica', 'Eric'])
+    expect(html).toContain('>Default<')
+    expect(html).not.toContain('Native English')
   })
 
   it('the Business step can read the list ahead, for the assistant step after it', async () => {

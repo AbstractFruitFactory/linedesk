@@ -4,6 +4,7 @@
 import { useT } from '@linedesk/i18n/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { brandName, installBrandName } from '../brand.ts'
+import { isNativeApp } from '../native/mobile/platform.ts'
 import { Button } from '../ui/kit.tsx'
 import { Loading, SkeletonFields } from '../ui/LoadStates.tsx'
 import { useClientWord } from './clientWords.tsx'
@@ -13,6 +14,19 @@ import { SetupPage, SetupTopBar } from './SetupTopBar.tsx'
 
 /** The step's footer: the shared setup footer (SetupFoot.tsx), Back, Later and the primary. */
 export { SetupFoot as Foot, useStepMode } from './SetupFoot.tsx'
+
+/**
+ * A step's heading: its title (the page's one h1) and at most one lede under it, the same on every setup page
+ * (onboarding, the server and agent setup, the partner's setup). Inside the step's `.ob-body`, which spaces them.
+ */
+export function StepHead({ title, lede, id }: { title: ReactNode; lede?: ReactNode; id?: string }) {
+  return (
+    <>
+      <h1 id={id}>{title}</h1>
+      {lede !== undefined && <p className="ob-lede">{lede}</p>}
+    </>
+  )
+}
 
 /**
  * A step whose data is not there yet: its heading, the loading placeholder (or the error with Retry) and its footer with
@@ -37,7 +51,7 @@ export function StepLoading({
   return (
     <>
       <div className="ob-body">
-        <h1>{title}</h1>
+        <StepHead title={title} />
         <Loading what={what} loading error={error} onRetry={onRetry} skeleton={<SkeletonFields fields={fields} />} />
       </div>
       <SetupFoot {...foot} canContinue={false} />
@@ -98,7 +112,13 @@ export function Frame({
   const word = useClientWord()
   const index = steps.indexOf(step)
   const install = brand === 'install'
-  const name = step === 'activate' && planOnly ? t('onboarding.steps.activatePlan') : t(word(stepLabelKeys[step]))
+  // In the iOS and Android app the step only says the plan is managed on the web (ActivateStep.tsx): a neutral name.
+  const name =
+    step === 'activate' && isNativeApp()
+      ? t('onboarding.steps.activateApp')
+      : step === 'activate' && planOnly
+        ? t('onboarding.steps.activatePlan')
+        : t(word(stepLabelKeys[step]))
   return (
     <StepModeContext.Provider value={{ edit, last: index === steps.length - 1, closes }}>
       <SetupPage

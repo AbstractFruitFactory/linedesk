@@ -8,6 +8,7 @@ import {
   defaultGreetingWithAi,
   demoLines,
   isDemoLanguage,
+  mentionsRecording,
   type SpokenLines,
   spokenLines,
   swapDefault,
@@ -52,8 +53,12 @@ test('every language an assistant can speak has every fixed line, in its own wor
     expect(lines.transferNext('Mike', 'Sarah'), code).toMatch(/Mike.*Sarah/)
     expect(lines.takeOver('Mike'), code).toContain('Mike')
     if (code !== 'en') {
-      expect(lines.transferConnecting('Mike'), `${code}.transferConnecting`).not.toBe(english.transferConnecting('Mike'))
-      expect(lines.transferNext('Mike', 'Sarah'), `${code}.transferNext`).not.toBe(english.transferNext('Mike', 'Sarah'))
+      expect(lines.transferConnecting('Mike'), `${code}.transferConnecting`).not.toBe(
+        english.transferConnecting('Mike'),
+      )
+      expect(lines.transferNext('Mike', 'Sarah'), `${code}.transferNext`).not.toBe(
+        english.transferNext('Mike', 'Sarah'),
+      )
       expect(lines.takeOver('Mike'), `${code}.takeOver`).not.toBe(english.takeOver('Mike'))
     }
   }
@@ -163,4 +168,27 @@ test('the AI note in a default greeting of another language names the assistant 
     expect(defaultGreetingWithAi(lines.greeting('Ridgeline Auto Care', 'Maya', true), code)).toBeNull()
     expect(defaultGreetingWithAi('Hello there.', code)).toBeNull()
   }
+})
+
+test('the recording notice of every language is found in a greeting, and a greeting with it changes language whole (LIN-819)', () => {
+  for (const language of languageCodes) {
+    const notice = spokenLines(language).recordingNotice
+    expect(mentionsRecording(notice), language).toBe(true)
+    expect(mentionsRecording(spokenLines(language).greeting('Brightwater', 'Maya', true)), language).toBe(false)
+  }
+  const en = 'Thanks for calling Brightwater. This is Maya. This call may be recorded and transcribed. How can I help?'
+  const es = swapDefault(en, 'en', 'es')
+  expect(es).toBe(
+    `${spokenLines('es')
+      .greeting('Brightwater', 'Maya', false)
+      .replace(/ [^.!?]+\?$/, '')} Esta llamada puede ser grabada y transcrita.${
+      spokenLines('es')
+        .greeting('Brightwater', 'Maya', false)
+        .match(/ [^.!?]+\?$/)![0]
+    }`,
+  )
+  // An owner's own greeting keeps its words; only the default notice in it changes language.
+  expect(swapDefault('Hi! This call may be recorded and transcribed. What can we do?', 'en', 'de')).toBe(
+    'Hi! Dieser Anruf wird möglicherweise aufgezeichnet und transkribiert. What can we do?',
+  )
 })

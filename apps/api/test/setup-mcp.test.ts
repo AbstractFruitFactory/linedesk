@@ -83,12 +83,20 @@ async function makeKey(who: User) {
   return res.body.data as { key: string; url: string; keyId: string; expiresAt: string }
 }
 
-/** One JSON-RPC request, the key in the path (as Claude and ChatGPT connect) or as Bearer. */
+/**
+ * One JSON-RPC request, the key in the path (as Claude and ChatGPT connect) or as Bearer. As an MCP client after
+ * initialize (MCP-Protocol-Version), unless `plainHttp`: the prompt's curl call, which sends no such header.
+ */
 async function mcp(
   key: string | null,
   method: string,
   params: Record<string, unknown> = {},
-  { bearer = false, path = '/mcp/setup', from = randomIp() }: { bearer?: boolean; path?: string; from?: string } = {},
+  {
+    bearer = false,
+    path = '/mcp/setup',
+    from = randomIp(),
+    plainHttp = false,
+  }: { bearer?: boolean; path?: string; from?: string; plainHttp?: boolean } = {},
 ) {
   const res = await appRequest(key && !bearer ? `${path}/${key}` : path, {
     method: 'POST',
@@ -96,6 +104,7 @@ async function mcp(
       'content-type': 'application/json',
       accept: 'application/json, text/event-stream',
       [FROM]: from,
+      ...(plainHttp ? {} : { 'mcp-protocol-version': '2025-06-18' }),
       ...(key && bearer ? { authorization: `Bearer ${key}` } : {}),
     },
     body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
@@ -1932,5 +1941,81 @@ describe('the phone number in the country the owner was shown (LIN-646)', () => 
     } finally {
       await db.delete(instance_settings).where(eq(instance_settings.key, 'number_buy.de'))
     }
+  })
+})
+
+describe("an agent calling over plain HTTP (the prompt's curl way, no MCP)", () => {
+  test('setup_status carries the instructions, each answer comes once, and an MCP client sees neither change', async () => {
+    const { key } = await makeKey(ws.owner)
+    const plain = await mcp(key, 'tools/call', { name: 'setup_status', arguments: {} }, { plainHttp: true })
+    expect(plain.status).toBe(200)
+    expect(plain.body.result.structuredContent).toBeUndefined()
+    const status = JSON.parse(plain.body.result.content[0].text) as { instructions?: string; you_act_as: unknown }
+    expect(status.instructions).toBe(SETUP_MCP_INSTRUCTIONS)
+    expect(status.you_act_as).toBeTruthy()
+    // Also while waiting (read_only): a fresh agent may start with it.
+    const waiting = await mcp(
+      key,
+      'tools/call',
+      { name: 'setup_status', arguments: { read_only: true } },
+      { plainHttp: true },
+    )
+    expect(JSON.parse(waiting.body.result.content[0].text).instructions).toBe(SETUP_MCP_INSTRUCTIONS)
+    // An MCP client got the instructions with initialize: none here, and structuredContent as before.
+    const client = data(await call(key, 'setup_status')) as { instructions?: string }
+    expect(client.instructions).toBeUndefined()
+  })
+
+  test("setup_status names each workspace's assistants with their ids, for assistant_update", async () => {
+    const { key } = await makeKey(ws.owner)
+    const status = data(await call(key, 'setup_status')) as {
+      workspaces: { id: string | null; assistants?: { id: string; name: string }[] }[]
+    }
+    const mine = status.workspaces.find(w => w.id === ws.id)!
+    expect(mine.assistants?.length).toBeGreaterThan(0)
+    expect(mine.assistants![0]).toEqual({ id: expect.any(String), name: expect.any(String) })
+  })
+
+  test('providers_list: a short list without input, the details for one category or one provider', async () => {
+    const { key } = await makeKey(ws.owner)
+    const short = data(await call(key, 'providers_list')) as {
+      providers: Record<string, unknown>[]
+      details: string
+    }
+    expect(short.providers.length).toBeGreaterThan(5)
+    expect(Object.keys(short.providers[0]!).sort()).toEqual(['category', 'label', 'picked', 'provider', 'ready'])
+    expect(short.details).toMatch(/category.*provider/)
+    const one = data(await call(key, 'providers_list', { provider: 'resend' })) as {
+      providers: { provider: string; fields: unknown[]; help: unknown }[]
+      categories: Record<string, string>
+    }
+    expect(one.providers.map(p => p.provider)).toEqual(['resend'])
+    expect(one.providers[0]!.fields.length).toBeGreaterThan(0)
+    expect(Object.keys(one.categories)).toEqual(['email'])
+  })
+})
+
+describe('tools/list over plain HTTP', () => {
+  test('a short list without a name, one tool in full with one, the full list for an MCP client', async () => {
+    const { key } = await makeKey(ws.owner)
+    const full = (await mcp(key, 'tools/list')).body.result.tools as { name: string; description: string }[]
+    const short = (await mcp(key, 'tools/list', {}, { plainHttp: true })).body.result.tools as Record<string, unknown>[]
+    expect(short.map(t => t.name)).toEqual(full.map(t => t.name))
+    for (const t of short) {
+      expect(Object.keys(t).sort()).toEqual(['description', 'name'])
+      expect((t.description as string).length).toBeLessThanOrEqual(200)
+    }
+    expect(JSON.stringify(short).length).toBeLessThan(JSON.stringify(full).length / 4)
+    const one = (await mcp(key, 'tools/list', { name: 'provider_setKeys' }, { plainHttp: true })).body.result.tools
+    expect(one).toEqual(full.filter(t => t.name === 'provider_setKeys'))
+    const unknown = await mcp(key, 'tools/list', { name: 'no_such_tool' }, { plainHttp: true })
+    expect(unknown.body.error.message).toMatch(/tools\/list without a name lists them/)
+  })
+
+  test('the key works as a Bearer header on the address without it', async () => {
+    const { key } = await makeKey(ws.owner)
+    const res = await mcp(key, 'tools/call', { name: 'setup_status', arguments: {} }, { bearer: true, plainHttp: true })
+    expect(res.status).toBe(200)
+    expect(JSON.parse(res.body.result.content[0].text).you_act_as).toBeTruthy()
   })
 })

@@ -200,7 +200,8 @@ disk are not part of this backup.
 
 Optionally encrypted with [age](https://age-encryption.org): with `BACKUP_AGE_RECIPIENT` set, only the public key
 is on the server, so neither the server nor anyone holding the bucket's keys can read a backup, and without the
-private key nobody can restore one. Without it, a backup is as safe as the bucket's access keys.
+private key nobody can restore one. With WAL archiving on ([backups-wal.md](backups-wal.md)), its base backups and
+every WAL segment are encrypted with the same key. Without it, a backup is as safe as the bucket's access keys.
 
 ```sh
 age-keygen -o backup-key.txt     # only to encrypt: on your computer; keep backup-key.txt safe, off the server

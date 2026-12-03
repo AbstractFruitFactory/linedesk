@@ -25,7 +25,8 @@ export function describeReadiness(readiness: Readiness): string {
   if (!readiness.ready)
     return `not answering calls yet: ${readiness.reason} Calls are logged as missed until then; the config is checked again at every call.`
   const { config } = readiness
-  if (isRealtime(config)) return `answering calls. Realtime model: ${config.realtime.provider} ${config.realtime.model}, voice ${config.realtime.voice}`
+  if (isRealtime(config))
+    return `answering calls. Realtime model: ${config.realtime.provider} ${config.realtime.model}, voice ${config.realtime.voice}`
   const { stt, llm, tts } = config
   return `answering calls. Speech to text: ${stt.provider} ${stt.model}; LLM: ${llm.provider} ${llm.model}; text to speech: ${tts.provider}`
 }

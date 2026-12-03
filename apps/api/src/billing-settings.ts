@@ -86,7 +86,7 @@ async function stripeKeys(tx: Tx): Promise<StripeKeys | null> {
   }
 }
 
-/** What Server admin › Billing › Stripe shows next to the switch. */
+/** What Server admin › Billing shows next to the switch. */
 export async function billingState(tx: Tx, env: Env = serverEnv()): Promise<BillingEnabledData> {
   const keys = await stripeKeys(tx)
   const mode = keys ? stripeKeyMode(keys.secretKey) : null
@@ -216,14 +216,14 @@ export async function boundAccount(tx: Pick<Tx, 'select'>): Promise<Binding | nu
 async function connectedAccount(tx: Tx): Promise<Binding> {
   const keys = await stripeKeys(tx)
   const mode = keys && stripeKeyMode(keys.secretKey)
-  if (!keys || !mode) throw new Reject('Connect Stripe first: both keys under Billing › Stripe.')
+  if (!keys || !mode) throw new Reject('Connect Stripe first: both keys under Providers › Billing.')
   let id: string | undefined
   try {
     id = (await (await loadBillingProvider(keys, stripeFetch)).account())?.id
   } catch {
-    throw new Reject('Stripe did not confirm the account. Test the keys under Billing › Stripe, then try again.')
+    throw new Reject('Stripe did not confirm the account. Test the keys under Providers › Billing, then try again.')
   }
-  if (!id) throw new Reject('Stripe did not confirm the account. Test the keys under Billing › Stripe, then try again.')
+  if (!id) throw new Reject('Stripe did not confirm the account. Test the keys under Providers › Billing, then try again.')
   return { id, mode }
 }
 
@@ -261,7 +261,7 @@ export const billingSettingsHandlers: Record<string, Handler> = {
     const state = await billingState(tx)
     let binding: Binding | null = null
     if (input.on) {
-      if (!state.connected) throw new Reject('Connect Stripe first: both keys under Billing › Stripe.')
+      if (!state.connected) throw new Reject('Connect Stripe first: both keys under Providers › Billing.')
       if (state.mode === 'live' && !state.liveAllowed) throw new Reject(LIVE_KEYS_REFUSED)
       binding = await connectedAccount(tx)
       const bound = await boundAccount(tx)

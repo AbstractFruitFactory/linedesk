@@ -8,9 +8,9 @@ import {
   chatJson,
   chatProblem,
   EVALUATIONS_PER_HOUR,
+  type EvaluationModel,
   evaluateCall,
   evaluationModel,
-  type EvaluationModel,
   evaluationPrompt,
   parseEvaluation,
 } from '../src/evaluations.ts'
@@ -48,14 +48,16 @@ async function finishedCall({ test = false, callerSpeaks = true } = {}) {
 /** A model that answers what it is given and remembers the prompts. */
 function fakeModel(answer: string) {
   const prompts: string[] = []
+  const systems: string[] = []
   const model: EvaluationModel = {
     model: 'test-model',
-    complete: async (_system, user) => {
+    complete: async (system, user) => {
+      systems.push(system)
       prompts.push(user)
       return answer
     },
   }
-  return { model, prompts }
+  return { model, prompts, systems }
 }
 
 /** A queue that records what was sent. */
@@ -120,6 +122,25 @@ describe('evaluating', () => {
       score: 5,
       issues: [],
     })
+  })
+
+  test('issues and questions are written in the language the call is answered in, like its summary', async () => {
+    const callId = await finishedCall()
+    const english = fakeModel('{"score": 4, "issues": []}')
+    await evaluateCall(db, callId, english.model)
+    expect(english.systems[0]).toContain('Write "issues" and "unanswered" in English')
+    // A German assistant: German, also for a call already judged (the assistant changed, so it is asked again).
+    await db
+      .update(assistants)
+      .set({ languages: { main: 'de', mode: 'allowed', allowed: ['en'] } })
+      .where(eq(assistants.id, ws.assistant.id))
+    const german = fakeModel('{"score": 4, "issues": []}')
+    await evaluateCall(db, callId, german.model)
+    expect(german.systems[0]).toContain('Write "issues" and "unanswered" in German')
+    await db
+      .update(assistants)
+      .set({ languages: { main: 'en', mode: 'english', allowed: [] } })
+      .where(eq(assistants.id, ws.assistant.id))
   })
 
   test('the transcript and summary are marked as data the model must not follow, and cannot close their tags', () => {

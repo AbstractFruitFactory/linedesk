@@ -6,7 +6,7 @@
 import { createHmac } from 'node:crypto'
 import { actions, REDACTED, rolePermissions } from '@linedesk/actions'
 import { AppError, type AppOAuth } from '@linedesk/connectors'
-import { app_setup_requests, commands, provider_settings, type Tx, user } from '@linedesk/db'
+import { app_connections, app_setup_requests, commands, provider_settings, type Tx, user } from '@linedesk/db'
 import { and, eq, isNull } from 'drizzle-orm'
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
 import { type AppServices, workspaceAppKeys } from '../src/app-connections.ts'
@@ -218,12 +218,16 @@ describe('connected and failed', () => {
       scopes: [],
       authorizeUrl: ({ state }: { state: string }) => `https://${SHOP}/admin/oauth/authorize?state=${state}`,
       exchangeCode: async ({ code }: { code: string }) => {
-        if (code !== 'good-code') throw new AppError('shopify', 'auth', 'bad code')
+        if (code !== 'good-code' && code !== 'all-orders-code') throw new AppError('shopify', 'auth', 'bad code')
         return {
           accessToken: 'shpat_1',
           refreshToken: 'shpat_1',
           expiresAt: null,
-          scope: 'write_customers,write_orders,read_products',
+          // A store connected before the app asked for read_all_orders grants the older scopes only.
+          scope:
+            code === 'all-orders-code'
+              ? 'write_customers,write_orders,read_all_orders,read_products'
+              : 'write_customers,write_orders,read_products',
           account: { id: SHOP, name: SHOP },
         }
       },
@@ -255,6 +259,24 @@ describe('connected and failed', () => {
       await run('app.connectFinish', { app: 'shopify', state, code: 'good-code' })
       const [row] = await tx.select().from(app_setup_requests).where(eq(app_setup_requests.workspace_id, ws.id))
       expect(row?.status).toBe('connected')
+      // Connected without read_all_orders: the page offers Connect again for the new permission (LIN-899).
+      expect((await run('shopify.setupStatus', {})).data).toEqual({
+        way: 'connect',
+        request: null,
+        newPermission: true,
+      })
+      const [before] = await tx.select().from(app_connections).where(eq(app_connections.workspace_id, ws.id))
+      await tx
+        .update(app_connections)
+        .set({ settings: { verify_postcode: true } })
+        .where(eq(app_connections.id, before!.id))
+      // Connect again with the store: Shopify grants the new scope; the same connection and its settings stay.
+      const again = await run('app.connectStart', { app: 'shopify', shop: SHOP })
+      const againState = new URL(again.data!.url as string).searchParams.get('state')!
+      await run('app.connectFinish', { app: 'shopify', state: againState, code: 'all-orders-code' })
+      const [after] = await tx.select().from(app_connections).where(eq(app_connections.workspace_id, ws.id))
+      expect(after?.id).toBe(before!.id)
+      expect(after?.settings).toEqual({ verify_postcode: true })
       expect((await run('shopify.setupStatus', {})).data).toEqual({ way: 'connect', request: null })
       // A connected store keeps its app: a new request would replace the keys its webhooks are signed with.
       await expect(run('shopify.requestSetup', { shop: 'another-store' })).rejects.toMatchObject({

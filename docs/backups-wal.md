@@ -15,7 +15,8 @@ Postgres stays on its internal network with no keys and no internet: only the ho
 
 ## Security
 
-- WAL is every change, nearly as it happens, and not encrypted: sign-in sessions, OAuth tokens of connected calendars and email codes pass through it, as they do through the nightly dumps. Anyone with the bucket key can read it, so the key stays in `backup.env` (mode 600) on the server only.
+- WAL is every change, nearly as it happens: sign-in sessions, OAuth tokens of connected calendars and email codes pass through it, as they do through the nightly dumps. With `BACKUP_AGE_RECIPIENT` set (the age public key, as for the dumps), every segment is encrypted on the host before it leaves (`wal/*.gz.age`) and so is every base backup (`base/base-*.tar.gz.age`); only the private key, kept off the server, reads them. Segments wait encrypted in the timer's state directory (`/var/lib/linedesk-wal/spool`) until they are in the bucket, so a failed upload loses nothing. Postgres itself never sees the key. Without it, anyone with the bucket key can read them, so that key stays in `backup.env` (mode 600) on the server only.
+- A restore of encrypted backups needs the private key: `BACKUP_AGE_IDENTITY=/path/to/key.txt scripts/wal-restore.sh …` (bring it to the server only for the restore, then delete it there). Without it the restore refuses before it stops anything. A bucket that holds plain segments from before encryption was turned on and encrypted ones after it restores as one archive.
 - The same key can delete the backups. Recommended: an R2 bucket lock (retention rule) on the backup bucket for at least as long as the scripts keep things (7 days for `base/`, 8 for `wal/`, 30 for the dumps), so a leaked key cannot wipe them. Production's backup bucket has it, and WAL archiving is on there (decided 2026-11-15).
 
 ## Numbers
@@ -30,9 +31,9 @@ Postgres stays on its internal network with no keys and no internet: only the ho
 1. `backup.env` set up and the nightly backup working ([self-hosting.md](self-hosting.md#backups)).
 2. `.env`: append `:docker-compose.wal.yml` to `COMPOSE_FILE`, then `scripts/deploy.sh --no-build`. Postgres is recreated with the new settings at a moment without calls (the deploy waits for one).
 3. `sudo ops/server/setup.sh` (it enables both timers once it sees the file in `COMPOSE_FILE`).
-4. `scripts/wal-base-backup.sh` once, so there is a base backup today; `scripts/backup.sh --list` shows `base/` and `wal/`.
+4. `scripts/wal-base-backup.sh` once, so there is a base backup today; its last line names the upload in `base/`. (`scripts/backup.sh --list` shows only the nightly dumps, not `base/` and `wal/`.)
 
-Encrypted backups (`BACKUP_AGE_RECIPIENT`) are not supported yet: the scripts refuse rather than upload unencrypted WAL next to encrypted dumps.
+Encrypted backups: set `BACKUP_AGE_RECIPIENT` in `backup.env` (Security, above); the next run of each timer encrypts. The host needs `age` (`apt install age`).
 
 ## Tested
 
@@ -44,8 +45,9 @@ A drill on a test server, with a throwaway Postgres 17 (the stack's image) and a
 - with a segment of the current timeline removed from the bucket, a restore to the latest moment refused ("the replay stopped at segment 13 of timeline 4, but the archive goes to 16") and put the data back (500 rows before and after);
 - archiving went on after each restore.
 
+Encrypted (2026-11-27, the same kind of drill on the devbox with `BACKUP_AGE_RECIPIENT` set): base backup and every segment reached the bucket only as `.age` files starting with the age header, none in plain text, and the spool was empty after each run; a restore without `BACKUP_AGE_IDENTITY` refused before stopping anything; a restore to T1 with the key had exactly the rows of T1 (400 of 500) and uploaded its new timeline and base backup encrypted; with the recipient taken out again, segments went up plain, and a restore to the latest moment from the mixed archive (encrypted base and segments, plain ones after) had all 500 rows.
+
 ## Not (yet)
 
-- Encryption of WAL (depends on the decision about encrypted backups; the scripts refuse while `BACKUP_AGE_RECIPIENT` is set).
 - A second bucket or account for backups (today one key can delete dumps and WAL).
 - A standby server (a restore still takes minutes, not seconds).

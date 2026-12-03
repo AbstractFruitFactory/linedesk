@@ -6,11 +6,10 @@ import type { ConnectWithPasswordData } from '@linedesk/actions'
 import { useT } from '@linedesk/i18n/react'
 import { type KeyboardEvent, useState } from 'react'
 import { Select, type SelectOption } from '../ui/controls.tsx'
-import { Dialog, Input, SecretInput } from '../ui/form.tsx'
+import { Dialog, Input, SecretInput, FormField } from '../ui/form.tsx'
 import { NO_PASSWORD_MANAGER } from '../ui/passwordManager.ts'
 import { Button } from '../ui/kit.tsx'
 import { CALDAV_SERVICES, type CalDavService, KEY_FORM, type KeyGuide, type KeyProviderId } from './calendarModel.ts'
-import { Field } from './fields.tsx'
 import { useWriteAction } from './settings-api.ts'
 
 /** Enter in a field connects, and never submits the page around the dialog. */
@@ -129,7 +128,7 @@ function TokenConnectDialog({
       size="sm"
       footer={<Footer onClose={onClose} saving={saving} disabled={!key.trim()} submit={submit} />}
     >
-      <Field id="key-connect-key" label={t(form.keyLabel)} help={t(form.help)} error={error}>
+      <FormField id="key-connect-key" label={t(form.keyLabel)} description={t(form.help)} error={error}>
         {/* A key, not a password: never saved as this site's login (SecretInput). */}
         <SecretInput
           id="key-connect-key"
@@ -139,7 +138,7 @@ function TokenConnectDialog({
           onChange={setKey}
           onKeyDown={onEnter}
         />
-      </Field>
+      </FormField>
       <WhereToGetIt guide={form.guide} />
     </Dialog>
   )
@@ -172,7 +171,7 @@ function CalDavConnectDialog({ onClose, onConnected }: Props) {
       size="sm"
       footer={<Footer onClose={onClose} saving={saving} disabled={!complete} submit={submit} />}
     >
-      <Field id="caldav-service" label={t('settings.keyConnect.caldav.calendar')}>
+      <FormField id="caldav-service" label={t('settings.keyConnect.caldav.calendar')}>
         <div>
           <Select
             id="caldav-service"
@@ -182,9 +181,9 @@ function CalDavConnectDialog({ onClose, onConnected }: Props) {
             onChange={setService}
           />
         </div>
-      </Field>
+      </FormField>
       {service === 'other' && (
-        <Field id="caldav-server" label={t('settings.keyConnect.caldav.server')}>
+        <FormField id="caldav-server" label={t('settings.keyConnect.caldav.server')}>
           <Input
             id="caldav-server"
             inputMode="url"
@@ -194,11 +193,11 @@ function CalDavConnectDialog({ onClose, onConnected }: Props) {
             onChange={e => setServerUrl(e.target.value)}
             onKeyDown={onEnter}
           />
-        </Field>
+        </FormField>
       )}
       {/* The calendar service's sign-in, not this site's: password managers stay out, so it is not saved as the
           Linedesk login and the password field gets no generated password. */}
-      <Field id="caldav-user" label={t(preset.username)}>
+      <FormField id="caldav-user" label={t(preset.username)}>
         <Input
           id="caldav-user"
           {...NO_PASSWORD_MANAGER}
@@ -208,8 +207,13 @@ function CalDavConnectDialog({ onClose, onConnected }: Props) {
           onChange={e => setUsername(e.target.value)}
           onKeyDown={onEnter}
         />
-      </Field>
-      <Field id="caldav-password" label={t('settings.keyConnect.caldav.password')} help={t(preset.help)} error={error}>
+      </FormField>
+      <FormField
+        id="caldav-password"
+        label={t('settings.keyConnect.caldav.password')}
+        description={t(preset.help)}
+        error={error}
+      >
         <SecretInput
           id="caldav-password"
           value={password}
@@ -217,7 +221,7 @@ function CalDavConnectDialog({ onClose, onConnected }: Props) {
           onChange={setPassword}
           onKeyDown={onEnter}
         />
-      </Field>
+      </FormField>
       <WhereToGetIt guide={preset.guide} />
     </Dialog>
   )

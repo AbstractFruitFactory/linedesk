@@ -81,12 +81,14 @@ function callCommands(call: Call, c: CommandContext): Command[] {
           hint: t('inbox.action.notDoneHint'),
           icon: 'restart',
           shortcut: ['⇧', 'E'],
+          action: 'call.markNotDone',
           run: () => c.markNotDone(call),
         }
       : {
           label: t('shell.command.markDone'),
           icon: 'check',
           shortcut: ['E'],
+          action: 'call.markDone',
           run: () => c.markDone(call),
         },
     ...(callBack
@@ -104,6 +106,7 @@ function callCommands(call: Call, c: CommandContext): Command[] {
       label: t('shell.command.remindMe'),
       icon: 'clock',
       shortcut: ['H'],
+      action: 'call.remind',
       run: () => c.openRemind(call),
     },
     ...(c.assign ? assignCommands(call, c.assign, c.me) : []),
@@ -113,6 +116,7 @@ function callCommands(call: Call, c: CommandContext): Command[] {
             label: t('shell.command.clearReminder'),
             icon: 'restart',
             shortcut: ['⇧', 'H'],
+            action: 'call.clearReminder',
             run: () => c.clearReminder(call),
           } satisfies Command,
         ]
@@ -122,6 +126,7 @@ function callCommands(call: Call, c: CommandContext): Command[] {
       keywords: 'read unread',
       icon: 'checks',
       shortcut: ['U'],
+      action: call.unread ? 'call.markRead' : 'call.markUnread',
       run: () => c.toggleUnread(call),
     },
     call.outcome === 'spam'
@@ -130,6 +135,7 @@ function callCommands(call: Call, c: CommandContext): Command[] {
           keywords: 'rescue real caller',
           icon: 'restart',
           shortcut: ['!'],
+          action: 'call.markNotSpam',
           run: () => c.toggleSpam(call),
         }
       : {
@@ -137,6 +143,7 @@ function callCommands(call: Call, c: CommandContext): Command[] {
           keywords: 'junk sales robocall',
           icon: 'flag',
           shortcut: ['!'],
+          action: 'call.markSpam',
           run: () => c.toggleSpam(call),
         },
     {
@@ -144,6 +151,7 @@ function callCommands(call: Call, c: CommandContext): Command[] {
       keywords: 'blocklist robocall spam caller',
       icon: 'ban',
       shortcut: ['⇧', 'B'],
+      action: c.isBlocked(call) ? 'contact.unblock' : 'contact.block',
       run: () => c.toggleBlock(call),
     },
     {
@@ -151,6 +159,7 @@ function callCommands(call: Call, c: CommandContext): Command[] {
       keywords: 'remove trash',
       icon: 'trash',
       shortcut: ['#'],
+      action: 'call.delete',
       run: () => c.remove(call),
     },
     ...(c.confirmDelete
@@ -179,6 +188,7 @@ function urgentCommands(call: Call, c: CommandContext): Command[] {
           label: t('shell.command.notUrgent'),
           keywords: 'urgent flag emergency priority',
           icon: 'close',
+          action: 'call.setUrgency',
           run: () => setUrgent(call, false),
         },
       ]
@@ -187,6 +197,7 @@ function urgentCommands(call: Call, c: CommandContext): Command[] {
           label: t('shell.command.markUrgent'),
           keywords: 'urgent flag emergency priority',
           icon: 'flag',
+          action: 'call.setUrgency',
           run: () => setUrgent(call, true),
         },
       ]
@@ -205,6 +216,7 @@ function assignCommands(call: Call, a: NonNullable<CommandContext['assign']>, me
       keywords: 'assign teammate hand over owner',
       icon: 'user',
       shortcut: ['A'],
+      action: 'call.assign',
       run: () => a.open(call),
     },
     ...(call.assignee_id
@@ -213,6 +225,7 @@ function assignCommands(call: Call, a: NonNullable<CommandContext['assign']>, me
             label: t('shell.command.unassign'),
             keywords: 'assign nobody remove',
             icon: 'close',
+            action: 'call.assign',
             run: () => a.to(call, null, ''),
           } satisfies Command,
         ]
@@ -224,6 +237,7 @@ function assignCommands(call: Call, a: NonNullable<CommandContext['assign']>, me
         avatar: memberLabel(m),
         avatarSrc: memberAvatar(m),
         searchOnly: true,
+        action: 'call.assign',
         run: () => a.to(call, m.user_id, memberLabel(m)),
       }),
     ),
@@ -381,10 +395,16 @@ export function commandGroups(c: CommandContext): CommandGroup<Command>[] {
           run: () => c.goPage('integrations', 'zapier'),
         },
         {
+          label: t('shell.command.goToSettings'),
+          keywords: 'settings preferences assistant workspace account',
+          icon: 'gear',
+          shortcut: ['G', 'S'],
+          run: () => c.goPage('settings'),
+        },
+        {
           label: t('shell.command.goToWorkspaceSettings'),
           keywords: 'settings phone numbers recordings export rename team leave',
           icon: 'gear',
-          shortcut: ['G', 'S'],
           run: () => c.goPage('workspace'),
         },
         {
@@ -398,14 +418,14 @@ export function commandGroups(c: CommandContext): CommandGroup<Command>[] {
           keywords: 'business name',
           icon: 'gear',
           searchOnly: true,
-          run: () => c.goPage('workspace', 'general'),
+          run: () => c.goPage('workspace', 'general/edit'),
         },
         {
           label: t('shell.command.timeZone'),
           keywords: 'timezone clock date business hours',
           icon: 'clock',
           searchOnly: true,
-          run: () => c.goPage('workspace', 'general'),
+          run: () => c.goPage('workspace', 'general/edit'),
         },
         ...(c.appointmentsInUse
           ? [
@@ -414,7 +434,7 @@ export function commandGroups(c: CommandContext): CommandGroup<Command>[] {
                 keywords: 'job value worth money currency insights booked',
                 icon: 'chart' as const,
                 searchOnly: true,
-                run: () => c.goPage('workspace', 'general'),
+                run: () => c.goPage('workspace', 'general/edit'),
               },
             ]
           : []),
@@ -423,7 +443,7 @@ export function commandGroups(c: CommandContext): CommandGroup<Command>[] {
           keywords: 'email push device alerts',
           icon: 'bell',
           searchOnly: true,
-          run: () => c.goPage('account', 'preferences'),
+          run: () => c.goPage('account', 'profile'),
         },
         ...(c.isOwner
           ? []
@@ -450,7 +470,7 @@ export function commandGroups(c: CommandContext): CommandGroup<Command>[] {
           ? [
               {
                 label: t('shell.command.goToServerAdmin'),
-                icon: 'shield',
+                icon: 'server',
                 shortcut: ['G', 'D'],
                 run: () => c.goPage('admin'),
               } satisfies Command,
@@ -498,7 +518,7 @@ export function commandGroups(c: CommandContext): CommandGroup<Command>[] {
           label: t('shell.command.changeLanguage'),
           keywords: 'language locale translation idioma langue sprache 言語',
           icon: 'globe',
-          run: () => c.goPage('account', 'preferences'),
+          run: () => c.goPage('account', 'profile/language'),
         },
         {
           label: t('shell.command.reportBug'),

@@ -1,20 +1,21 @@
-// Users: a searchable list with Add user; a click opens the user with their workspaces and actions.
+// Users: a searchable list, filtered by chips, with Add user in the page header; a click opens the user with their workspaces and actions.
+import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
 import { useMemo, useState } from 'react'
 import { fmt } from '../i18n/format.ts'
 import { i18n } from '../i18n/index.tsx'
-import { Select } from '../ui/controls.tsx'
 import { Card } from '../ui/form.tsx'
 import { Avatar, Badge } from '../ui/kit.tsx'
 import { AddUser } from './AddUser.tsx'
-import { ActionBar, RowActions, useActionRunner, userActions } from './actions.tsx'
+import { DetailActions, RowActions, useActionRunner, userActions } from './actions.tsx'
 import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
-import { type AdminUser, type AdminWorkspace, filterUsers, type UserFilter } from './api.ts'
+import { type AdminUser, type AdminWorkspace, filterUsers, signupSource, USER_FILTERS, type UserFilter } from './api.ts'
 import { UserWorkspaces } from './Memberships.tsx'
 import type { Notify } from './notify.ts'
 import { day, when } from './parts.tsx'
 import { ServerSet } from './ProviderDialog.tsx'
 import { Fact } from './WorkspacesPage.tsx'
+import { FilterChips, FilterChip } from '../ui/FilterChips.tsx'
 
 const label = (u: AdminUser) => u.name || u.email
 
@@ -44,6 +45,12 @@ const userColumns = (t: Translate): Column<AdminUser>[] => [
     label: t('admin.users.column.workspaces'),
     wide: true,
     render: u => <WorkspacesCell user={u} />,
+  },
+  {
+    key: 'source',
+    label: t('admin.users.column.source'),
+    sort: u => signupSource(u),
+    render: u => signupSource(u) ?? <span className="adm-muted">–</span>,
   },
   {
     key: 'signin',
@@ -81,38 +88,57 @@ type ListProps = {
   keysRef: { current: ListKeys | null }
   notify: Notify
   reload: () => Promise<void>
+  /** The page header's slot for its buttons (AdminMode): Add user goes there. */
+  headActions: HTMLElement | null
 }
 
-export function UsersList({ users, workspaces, currentUserId, onOpen, keysRef, notify, reload }: ListProps) {
+const FILTER_LABELS: Record<UserFilter, MessageKey> = {
+  all: msg('admin.users.filter.all'),
+  admins: msg('admin.users.filter.serverAdmins'),
+  noWorkspace: msg('admin.users.filter.noWorkspace'),
+}
+
+/** The Users filter as chips above the list, like the views of Workspaces: All, Server admins, No workspace. */
+export function UserFilters({ filter, onPick }: { filter: UserFilter; onPick: (filter: UserFilter) => void }) {
+  const t = useT()
+  return (
+    <FilterChips label={t('admin.users.filter.label')}>
+      {USER_FILTERS.map(value => (
+        <FilterChip key={value} pressed={filter === value} onClick={() => onPick(value)}>
+          {t(FILTER_LABELS[value])}
+        </FilterChip>
+      ))}
+    </FilterChips>
+  )
+}
+
+export function UsersList({
+  users,
+  workspaces,
+  currentUserId,
+  onOpen,
+  keysRef,
+  notify,
+  reload,
+  headActions,
+}: ListProps) {
   const runner = useActionRunner(notify)
   const t = useT()
   const [filter, setFilter] = useState<UserFilter>('all')
   const shown = useMemo(() => filterUsers(users, filter), [users, filter])
   const columns = useMemo(() => userColumns(t), [t])
-  const filters = [
-    { value: 'all' as const, label: t('admin.users.filter.all') },
-    { value: 'noWorkspace' as const, label: t('admin.users.filter.noWorkspace') },
-  ]
   return (
     <>
-      <AddUser workspaces={workspaces} users={users} toast={notify} reload={reload} />
+      <AddUser workspaces={workspaces} users={users} toast={notify} reload={reload} headActions={headActions} />
+      <UserFilters filter={filter} onPick={setFilter} />
       <AdminList
         rows={shown}
-        tools={
-          <div className="adm-list-tools">
-            <Select
-              value={filter}
-              options={filters}
-              onChange={setFilter}
-              label={t('admin.users.filter.label')}
-              size="sm"
-            />
-          </div>
-        }
         rowId={u => u.id}
         columns={columns}
         initialSort={{ key: 'name', dir: 'asc' }}
-        searchText={u => `${u.name} ${u.email} ${u.workspaces.map(w => w.name).join(' ')}`}
+        searchText={u =>
+          `${u.name} ${u.email} ${u.workspaces.map(w => w.name).join(' ')} ${u.signup_utm_source ?? ''} ${u.signup_utm_medium ?? ''} ${u.signup_utm_campaign ?? ''} ${u.signup_referrer ?? ''}`
+        }
         searchLabel={t('admin.users.search')}
         label={t('admin.sections.users.label')}
         onOpen={u => onOpen(u.id)}
@@ -131,15 +157,17 @@ type DetailProps = {
   currentUserId: string
   notify: Notify
   reload: () => Promise<void>
+  /** The page header's slot for its actions (AdminMode). */
+  headActions: HTMLElement | null
 }
 
-export function UserDetail({ user: u, workspaces, currentUserId, notify, reload }: DetailProps) {
+export function UserDetail({ user: u, workspaces, currentUserId, notify, reload, headActions }: DetailProps) {
   const runner = useActionRunner(notify)
   const t = useT()
   const actions = userActions(u, currentUserId, reload)
   return (
     <>
-      <ActionBar actions={actions} onPick={runner.pick} />
+      <DetailActions actions={actions} onPick={runner.pick} slot={headActions} />
       <Card title={t('admin.users.details')} className="adm-detail">
         <dl className="adm-facts">
           <Fact label={t('admin.users.fact.email')}>{u.email}</Fact>
@@ -154,6 +182,10 @@ export function UserDetail({ user: u, workspaces, currentUserId, notify, reload 
           </Fact>
           <Fact label={t('admin.users.fact.lastSignIn')}>{when(u.last_sign_in_at)}</Fact>
           <Fact label={t('admin.users.fact.created')}>{day(u.created_at)}</Fact>
+          <Fact label={t('admin.users.fact.source')}>{u.signup_utm_source ?? t('admin.users.fact.sourceNone')}</Fact>
+          {u.signup_utm_medium && <Fact label={t('admin.users.fact.medium')}>{u.signup_utm_medium}</Fact>}
+          {u.signup_utm_campaign && <Fact label={t('admin.users.fact.campaign')}>{u.signup_utm_campaign}</Fact>}
+          {u.signup_referrer && <Fact label={t('admin.users.fact.referrer')}>{u.signup_referrer}</Fact>}
           <Fact label={t('admin.users.fact.terms')}>
             {u.terms
               ? t('admin.users.fact.termsAccepted', { version: u.terms.terms_version, when: when(u.terms.accepted_at) })

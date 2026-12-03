@@ -274,7 +274,6 @@ export const forwardingCheckStart = (check: Check) => ({
     assistant: null,
     businessHours: null,
     booking: null,
-    recordingNotice: null,
     keepRecording: false,
     callerHistory: null,
     lookups: [],
@@ -890,11 +889,18 @@ export function forwardingCheckHandlers(queue: Queue, env: Env = process.env): R
       if (refusal) throw new Reject(refusal.message)
       // Never a Linedesk number (any workspace's). Another workspace's saved business number is no reason to refuse:
       // a check saves it from a caller ID, which can be faked, so it must never lock the number's real owner out.
+      // A number another workspace typed in as its own phone system's (`sip`: nothing proves it holds the number) is
+      // no reason either, so nobody locks a business out of checking its own line.
       const [taken] = await tx
-        .select({ e164: phone_numbers.e164 })
+        .select({
+          e164: phone_numbers.e164,
+          account: phone_numbers.carrier_account,
+          workspace_id: phone_numbers.workspace_id,
+        })
         .from(phone_numbers)
         .where(eq(phone_numbers.e164, businessNumber))
-      if (taken) throw refused(msg('server.api.forwardingCheck.linedeskNumber'))
+      if (taken && (taken.account !== 'sip' || taken.workspace_id === actor.workspaceId))
+        throw refused(msg('server.api.forwardingCheck.linedeskNumber'))
       if (businessNumber === (await configuredCheckNumber(tx)))
         throw refused(msg('server.api.forwardingCheck.checkNumber'))
       const [workspace] = await tx

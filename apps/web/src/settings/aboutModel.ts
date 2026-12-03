@@ -78,8 +78,24 @@ export function withAnswered(parts: AboutParts, question: string, answer: string
   const line = answeredQuestionLine(question, answer)
   if (parts.questions.some(q => q.line === line)) return parts
   const q = parseLine(line)!
-  return { ...parts, questions: [...parts.questions, { ...q, key: `q${parts.questions.length}`, line }] }
+  return {
+    ...parts,
+    questions: [...parts.questions, { ...q, key: `q${parts.questions.length}`, line }],
+  }
 }
+
+/**
+ * What a field shows while someone types in it: the About text keeps question and answer on one line (spaces
+ * collapsed, trimmed) and the business text trimmed, so a space typed at the end would be gone from the stored value
+ * at once. The field keeps showing what was typed as long as the stored value is that text, written down; when the
+ * stored value changed another way (Improve, a merge, another row opened) it shows the stored value.
+ */
+export function shownText(typed: string, stored: string, kind: 'line' | 'text'): string {
+  const norm = kind === 'line' ? oneLine : (s: string) => s.replace(/\n{3,}/g, '\n\n').trim()
+  return norm(typed) === norm(stored) ? typed : stored
+}
+
+const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 /** A new, empty row; it is written only once it has a question and an answer. */
 export const newQuestion = (n: number): AboutQuestion => ({

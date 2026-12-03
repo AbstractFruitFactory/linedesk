@@ -44,7 +44,7 @@ describe('assistant.create and assistant.delete', () => {
     expect(created).toMatchObject({ workspace_id: ws.id, name: 'Ava' })
     expect(created!.name).not.toBe(ws.assistant.name)
     expect(created!.greeting).toBe(
-      'Thanks for calling Brightwater Plumbing & Heating. This is Ava, the AI assistant. How can I help?',
+      'Thanks for calling Brightwater Plumbing & Heating. This is Ava, the AI assistant. This call may be recorded and transcribed. How can I help?',
     )
   })
 

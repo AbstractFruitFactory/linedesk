@@ -31,6 +31,7 @@ import { useAssistantName, useRows, useRun } from '../store.tsx'
 import { useTeam } from '../team/team-api.ts'
 import { Backdrop } from '../ui/Backdrop.tsx'
 import { type CommandItem, CommandMenu } from '../ui/CommandMenu.tsx'
+import { FoldOut } from '../ui/FoldOut.tsx'
 import { Button, cx, Icon } from '../ui/kit.tsx'
 import { useLoadState } from '../ui/LoadStates.tsx'
 import { MarkGlyph } from '../ui/StatusMark.tsx'
@@ -378,7 +379,6 @@ export function GoLiveChecklist({
     setOpen(false)
     event.currentTarget.querySelector<HTMLButtonElement>('.golive-toggle')?.focus()
   }
-  const toggleSet = (set: 'later' | 'skipped') => setExpanded(e => (e === set ? null : set))
   // ⇧H on a reminded step clears its reminder (as on a call), ⇧⌫ on a step not needed brings it back (the opposite of ⌫).
   function onBackKey(event: KeyboardEvent<HTMLElement>, id: GoLiveId, key: 'H' | 'Backspace') {
     if (quiet || !event.shiftKey || event.metaKey || event.ctrlKey || event.altKey || event.key !== key) return
@@ -482,77 +482,67 @@ export function GoLiveChecklist({
       {(view.later.length > 0 || view.skipped.length > 0) && (
         <div className="golive-set">
           {view.later.length > 0 && (
-            <>
-              <button
-                type="button"
-                className="golive-more"
-                aria-expanded={expanded === 'later'}
-                title={t('common.withKey', {
-                  label: expanded === 'later' ? t('inbox.goLive.hideReminders') : t('inbox.goLive.showReminders'),
-                  key: 'Enter',
-                })}
-                onClick={() => toggleSet('later')}
-              >
-                <Icon name="down" size={12} />
-                {t('inbox.goLive.reminders', { count: view.later.length })}
-                <span>{t('inbox.goLive.nextOn', { date: goLiveDate(view.later[0]!.until) })}</span>
-              </button>
-              {expanded === 'later' && (
-                <ul>
-                  {view.later.map(({ item, until }) => (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        className="golive-back"
-                        title={t('common.withKey', { label: t('inbox.goLive.clearReminder'), key: '⇧H' })}
-                        onClick={() => restore(item.id)}
-                        onKeyDown={event => onBackKey(event, item.id, 'H')}
-                      >
-                        <b>{item.label}</b>
-                        <span>{t('inbox.goLive.backOn', { date: goLiveDate(until) })}</span>
-                        <Icon name="restart" size={12} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
+            <FoldOut
+              open={expanded === 'later'}
+              onToggle={open => setExpanded(now => (open ? 'later' : now === 'later' ? null : now))}
+              title={t('common.withKey', {
+                label: expanded === 'later' ? t('inbox.goLive.hideReminders') : t('inbox.goLive.showReminders'),
+                key: 'Enter',
+              })}
+              summary={
+                <>
+                  {t('inbox.goLive.reminders', { count: view.later.length })}{' '}
+                  <span>{t('inbox.goLive.nextOn', { date: goLiveDate(view.later[0]!.until) })}</span>
+                </>
+              }
+            >
+              <ul>
+                {view.later.map(({ item, until }) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className="golive-back"
+                      title={t('common.withKey', { label: t('inbox.goLive.clearReminder'), key: '⇧H' })}
+                      onClick={() => restore(item.id)}
+                      onKeyDown={event => onBackKey(event, item.id, 'H')}
+                    >
+                      <b>{item.label}</b>
+                      <span>{t('inbox.goLive.backOn', { date: goLiveDate(until) })}</span>
+                      <Icon name="restart" size={12} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </FoldOut>
           )}
           {view.skipped.length > 0 && (
-            <>
-              <button
-                type="button"
-                className="golive-more"
-                aria-expanded={expanded === 'skipped'}
-                title={t('common.withKey', {
-                  label: expanded === 'skipped' ? t('inbox.goLive.hideSkipped') : t('inbox.goLive.showSkipped'),
-                  key: 'Enter',
-                })}
-                onClick={() => toggleSet('skipped')}
-              >
-                <Icon name="down" size={12} />
-                {t('inbox.goLive.skipped', { count: view.skipped.length })}
-              </button>
-              {expanded === 'skipped' && (
-                <ul>
-                  {view.skipped.map(item => (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        className="golive-back"
-                        title={t('common.withKey', { label: t('inbox.goLive.neededAfterAll'), key: '⇧⌫' })}
-                        onClick={() => restore(item.id)}
-                        onKeyDown={event => onBackKey(event, item.id, 'Backspace')}
-                      >
-                        <b>{item.label}</b>
-                        <span>{t('inbox.goLive.bringBack')}</span>
-                        <Icon name="restart" size={12} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
+            <FoldOut
+              open={expanded === 'skipped'}
+              onToggle={open => setExpanded(now => (open ? 'skipped' : now === 'skipped' ? null : now))}
+              title={t('common.withKey', {
+                label: expanded === 'skipped' ? t('inbox.goLive.hideSkipped') : t('inbox.goLive.showSkipped'),
+                key: 'Enter',
+              })}
+              summary={t('inbox.goLive.skipped', { count: view.skipped.length })}
+            >
+              <ul>
+                {view.skipped.map(item => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className="golive-back"
+                      title={t('common.withKey', { label: t('inbox.goLive.neededAfterAll'), key: '⇧⌫' })}
+                      onClick={() => restore(item.id)}
+                      onKeyDown={event => onBackKey(event, item.id, 'Backspace')}
+                    >
+                      <b>{item.label}</b>
+                      <span>{t('inbox.goLive.bringBack')}</span>
+                      <Icon name="restart" size={12} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </FoldOut>
           )}
         </div>
       )}

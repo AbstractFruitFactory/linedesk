@@ -365,8 +365,9 @@ export type StartForm = {
 export type OpenLink = { label: string; href: string; text: string; title?: string }
 /**
  * How to start each agent with the setup, with the key in the URL (`url` from agentSetup.createKey): as few steps as
- * the agent allows. Agents that run commands connect themselves (one command, or a link that opens them with the
- * prompt filled in; without the MCP they call the tools over HTTP, as the prompt says). Cloud chat apps cannot add
+ * the agent allows, and always with the same prompt. Agents that run commands start from one command or a link that
+ * opens them with the prompt filled in, and call the tools over HTTP, as the prompt says (or through the setup MCP
+ * where the person added it). Cloud chat apps cannot add
  * an MCP server on their own, so connecting it stays a step there. `prompt` is what to paste instead (or after the
  * connector for the cloud apps); `promptFirst` when pasting it is the main way.
  *
@@ -394,7 +395,10 @@ export function startPlan(
 ): StartPlan {
   const t = words.t
   const prompt = agentSetupPrompt(url, { scope, change, words, edit })
-  const COMMAND_PROMPT = commandPrompt(scope, change, words, edit)
+  // Every way starts the agent with this one prompt: the link, the prompt to paste and the terminal commands. No command
+  // adds the setup server as an MCP server: the prompt reaches the tools over HTTP when they are not there, so a command
+  // pasted into a session that is already open works too, and nothing with the key stays in the agent's settings.
+  const command = (cli: string) => `${cli} ${shellQuote(prompt)}`
   switch (client) {
     case 'claude_code':
       return {
@@ -405,10 +409,8 @@ export function startPlan(
         },
         otherWay: t('onboarding.agentSetup.start.claudeCode.otherWay'),
         steps: [
-          {
-            text: t('onboarding.agentSetup.start.runCommand'),
-            code: `claude ${shellQuote(COMMAND_PROMPT)} --mcp-config ${shellQuote(JSON.stringify({ mcpServers: { [MCP_NAME]: { type: 'http', url } } }))}`,
-          },
+          { text: t('onboarding.agentSetup.start.claudeCode.paste'), prompt: true },
+          { text: t('onboarding.agentSetup.start.claudeCode.runCommand'), code: command('claude') },
         ],
         prompt,
         promptFirst: false,
@@ -419,7 +421,7 @@ export function startPlan(
         steps: [
           {
             text: t('onboarding.agentSetup.start.runCommand'),
-            code: `codex -c ${shellQuote(`mcp_servers.${MCP_NAME}.url="${url}"`)} ${shellQuote(COMMAND_PROMPT)}`,
+            code: command('codex'),
           },
         ],
         prompt,
@@ -443,15 +445,13 @@ export function startPlan(
         promptFirst: false,
       }
     case 'gemini':
-      // Gemini CLI: `gemini mcp add` (docs/tools/mcp-server.md); user scope, as project scope is refused in the home
-      // folder and in untrusted folders; an existing linedesk-setup is replaced, so a new link just runs it again.
-      // `-i` starts the session with the prompt and stays interactive (docs/cli/cli-reference.md).
+      // Gemini CLI: `-i` starts the session with the prompt and stays interactive (docs/cli/cli-reference.md).
       return {
         open: null,
         steps: [
           {
             text: t('onboarding.agentSetup.start.gemini.runCommand'),
-            code: `gemini mcp add --scope user --transport http ${MCP_NAME} ${shellQuote(url)} && gemini -i ${shellQuote(COMMAND_PROMPT)}`,
+            code: command('gemini -i'),
           },
           {
             summary: t('onboarding.agentSetup.start.gemini.webSummary'),
@@ -553,23 +553,6 @@ export function startPlan(
   }
 }
 
-const MCP_NAME = 'linedesk-setup'
-/** The first message of the one-command start: the setup server's own instructions carry the playbook. */
-const commandPrompt = (scope: SetupScope, change: SetupChange | undefined, words: Words, edit = false) =>
-  change
-    ? change.assistant
-      ? words.t('server.setupAgent.command.changeAssistant', {
-          assistant: JSON.stringify(change.assistant.name),
-          workspace: JSON.stringify(change.workspaceName),
-        })
-      : words.t('server.setupAgent.command.changeWorkspace', { workspace: JSON.stringify(change.workspaceName) })
-    : scope === 'partner'
-      ? words.t('server.setupAgent.partner.command')
-      : scope === 'workspace'
-        ? words.t('server.setupAgent.command.workspace')
-        : edit
-          ? words.t('server.setupAgent.command.installEdit')
-          : words.t('server.setupAgent.command.install')
 /** A POSIX shell word: single quotes, a single quote inside written as '\''. */
 export const shellQuote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`
 
@@ -612,18 +595,33 @@ export function agentSetupPrompt(
   })
 }
 
+/**
+ * A setup link (`<PUBLIC_URL>/mcp/setup/<key>`) split into the server's address and the key: the prompt's HTTP way sends
+ * the key as a Bearer header, so it is in no address (proxy and server logs, a pasted URL). An address that is not a
+ * setup link stays whole, with no key.
+ */
+export function splitSetupUrl(url: string): { address: string; key: string | null } {
+  const match = /^(.*\/mcp\/setup)\/([^/?#]+)$/.exec(url)
+  return match ? { address: match[1]!, key: match[2]! } : { address: url, key: null }
+}
+
 /** One tool call over HTTP, for an agent with a shell but without MCP (the prompt's way in without the tools). */
-const curlCall = (url: string) =>
-  `curl -s ${url} -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"setup_status","arguments":{}}}'`
+const curlCall = (address: string, key: string | null) =>
+  `curl -s ${address}${key ? ` -H 'authorization: Bearer ${key}'` : ''} -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"setup_status","arguments":{}}}'`
 
 /** How a pasted prompt reaches the tools: through the connector the person added, or the setup server's address. */
 function toolsLines(url: string, connector: boolean, example: string, words: Words) {
+  const { address, key } = splitSetupUrl(url)
   return connector
     ? words.t('server.setupAgent.prompt.toolsConnector', { example })
-    : words.t('server.setupAgent.prompt.toolsServer', {
+    : words.t('server.setupAgent.prompt.toolsHttp', {
         url,
+        address,
+        key: key ?? '',
         example,
-        curl: curlCall(url),
+        curl: curlCall(address, key),
+        // One tool in full, with a tool of this prompt's own (the last example: the one that changes something).
+        listOne: `"method":"tools/list","params":{"name":"${example.split(', ').at(-1)}"}`,
         hours: SETUP_KEY_HOURS,
       })
 }
@@ -651,7 +649,7 @@ function changeSettingsPrompt(url: string, connector: boolean, change: SetupChan
  * How to talk to the person, in every setup MCP's `instructions`: in their own language (setup_status.you_act_as names
  * it, the language they use the app in) and, first, a short plan a business owner without tech knowledge follows.
  */
-const TALKING_TO_THEM = `Talking to the person: use the language setup_status.you_act_as.language names (the language they use Linedesk in), unless they write to you in another one. Your first reply: one short greeting, then the business setup_status already knows (workspaces[].known) in one line to confirm, and nothing else: no plan, no list of steps (several workspaces: suggest which one to start with). Then go step by step, one question at a time, and set up only what matters for the first calls. Use what you already know (setup_status, the business's website, your own memory of the person) to propose concrete values (greeting, services, hours, the mobile for urgent calls, an area code) and ask only to confirm or correct them; say when a value is your suggestion. When you reach a step, say in one plain sentence what it is for. Right after the business is confirmed, offer once to look through their emails for typical customer requests and their usual answers (the business step's how in setup_status says how, and what may be saved: only general questions and answers, never anyone's personal data). Never use internal terms (workspace id, pickup mode, transfers, onboarding step, KYC) without saying in plain words what they mean.`
+const TALKING_TO_THEM = `Talking to the person: use the language setup_status.you_act_as.language names (the language they use Linedesk in), unless they write to you in another one. Your first reply: one short greeting, then the business setup_status already knows (workspaces[].known) in one line to confirm, and nothing else: no plan, no list of steps (several workspaces: suggest which one to start with). If you were asked to change something that is set up already (a provider, a workspace's or an assistant's settings), not to set it up, your first reply is instead one short greeting and the question what to change, with what is set now where it helps. Then go step by step, one question at a time, and set up only what matters for the first calls. Use what you already know (setup_status, the business's website, your own memory of the person) to propose concrete values (greeting, services, hours, the mobile for urgent calls, an area code) and ask only to confirm or correct them; say when a value is your suggestion. When you reach a step, say in one plain sentence what it is for. Right after the business is confirmed, offer once to look through their emails for typical customer requests and their usual answers (the business step's how in setup_status says how, and what may be saved: only general questions and answers, never anyone's personal data). Never use internal terms (workspace id, pickup mode, transfers, onboarding step, KYC) without saying in plain words what they mean.`
 
 /**
  * The setup MCP's `instructions` for a workspace owner's link: one workspace's steps, nothing of the server's. Its

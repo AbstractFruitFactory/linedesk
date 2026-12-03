@@ -1,18 +1,21 @@
 // What happened in one call, and how it ends: every call that was started gets finished.
 import type { VoiceStage } from '@linedesk/actions'
 import type { CallResult, CallSession, CallTimings, Speaker } from './call-session.ts'
-import type { ReplyTimes } from './turn-metrics.ts'
-import { withRetry, type RetryOptions } from './retry.ts'
 import { callerIdOf, hasCallbackNumber } from './callback-number.ts'
+import { type RetryOptions, withRetry } from './retry.ts'
 import {
   type CollectedDetail,
+  type CompleteJson,
   mergeToolResults,
+  type NotReachedReason,
+  notReachedResult,
   summarizeCall,
+  type TranscriptLine,
   unsummarizedResult,
   voiceFailedResult,
-  type CompleteJson,
-  type TranscriptLine,
 } from './summary.ts'
+import { teamWords } from './team-text.ts'
+import type { ReplyTimes } from './turn-metrics.ts'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -65,12 +68,21 @@ export class CallLog {
   timing: Omit<CallTimings, 'replies'> | null = null
   /** The first stage of the voice pipeline that failed on this call ("tts"); null while it works. */
   voiceFailed: VoiceStage | null = null
+  /** An outbound call that never connected (busy, not answered): why; null when the person picked up or on any other call. */
+  notReached: NotReachedReason | null = null
+  /** The assistant reached a voicemail on an outbound call (end_call with voicemail): not the person, so call.dial's retry may call again. */
+  voicemail = false
   private pending: Promise<unknown>[] = []
 
   private call: CallSession
 
   constructor(call: CallSession) {
     this.call = call
+  }
+
+  /** The team's language (callLanguageOf), which the lines on the transcript are written in, like the summary. */
+  get words() {
+    return teamWords(this.call.teamLanguage)
   }
 
   record(speaker: Speaker, text: string, tool?: string) {
@@ -119,12 +131,14 @@ export async function finishCall(
     country: call.country,
   })
   const summary =
-    silent && log.voiceFailed
-      ? voiceFailedResult(log.voiceFailed, call.teamLanguage)
-      : await summarizeWithRetry(call, log.lines, log, complete, callbackKnown, retry).catch(e => {
-          console.error(`could not summarize call ${call.callId}, finishing it without a summary: ${message(e)}`)
-          return unsummarizedResult(log.lines, log.messages, call.teamLanguage, log.details)
-        })
+    silent && log.notReached
+      ? notReachedResult(log.notReached, call.teamLanguage)
+      : silent && log.voiceFailed
+        ? voiceFailedResult(log.voiceFailed, call.teamLanguage)
+        : await summarizeWithRetry(call, log.lines, log, complete, callbackKnown, retry).catch(e => {
+            console.error(`could not summarize call ${call.callId}, finishing it without a summary: ${message(e)}`)
+            return unsummarizedResult(log.lines, log.messages, call.teamLanguage, log.details)
+          })
   const result = mergeToolResults(summary, log, callbackKnown, call.teamLanguage)
   // A silent call has no caller line to correct.
   const done = await withRetry(
@@ -136,6 +150,10 @@ export async function finishCall(
         ...(call.keySources ? { keySources: call.keySources } : {}),
         // The summary above and every retry come after the hang-up: the API takes them off the call's duration.
         endedAgoMs: Math.max(0, Date.now() - endedAt),
+        // Not reached (no answer, busy, failed) or a voicemail: call.dial's retry calls again; declined ends it (LIN-873).
+        ...(log.notReached || log.voicemail
+          ? { notReached: true, notReachedReason: log.voicemail ? ('voicemail' as const) : log.notReached! }
+          : {}),
       }),
     retry,
   )
@@ -243,13 +261,18 @@ async function summarizeWithRetry(
     return await summarizeCall(lines, complete, log.messages, call.teamLanguage, {
       callbackKnown,
       details: log.details,
+      outboundGoal: call.outbound?.goal ?? null,
     })
   } catch (e) {
     if (isTimeout(e)) throw e
     console.warn(`summary of call ${call.callId} failed, trying once more: ${message(e)}`)
     const pause = retry?.wait ?? ((ms: number) => new Promise(resolve => setTimeout(resolve, ms)))
     await pause(SUMMARY_RETRY_DELAY_MS)
-    return summarizeCall(lines, complete, log.messages, call.teamLanguage, { callbackKnown, details: log.details })
+    return summarizeCall(lines, complete, log.messages, call.teamLanguage, {
+      callbackKnown,
+      details: log.details,
+      outboundGoal: call.outbound?.goal ?? null,
+    })
   }
 }
 

@@ -112,6 +112,7 @@ function Refused({ text, errorTo, onLeave }: { text: string; errorTo: string | n
       <AuthError message={text} />
       {errorTo && (
         <Button
+          size="lg"
           variant="secondary"
           title={t('account.connectAgent.returnToAgentTip')}
           onClick={() => window.location.assign(errorTo)}
@@ -119,7 +120,12 @@ function Refused({ text, errorTo, onLeave }: { text: string; errorTo: string | n
           {t('account.connectAgent.returnToAgent')}
         </Button>
       )}
-      <Button variant="secondary" title={t('account.connectAgent.backTip', { brand: brandName() })} onClick={onLeave}>
+      <Button
+        size="lg"
+        variant="secondary"
+        title={t('account.connectAgent.backTip', { brand: brandName() })}
+        onClick={onLeave}
+      >
         {t('account.connectAgent.back', { brand: brandName() })}
       </Button>
     </Card>
@@ -245,6 +251,7 @@ function Consent({ request, about }: { request: OAuthRequest; about: Extract<OAu
           disabled={leaving || !armed}
         />
         <Button
+          size="lg"
           variant="secondary"
           shortcut={['esc']}
           disabled={leaving}

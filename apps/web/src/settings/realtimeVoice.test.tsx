@@ -52,16 +52,16 @@ function picker(voice: string, language = 'en') {
 describe('the realtime voice picker', () => {
   it("lists the server's default voice first, checked while the assistant picked none, then OpenAI's recommended ones", () => {
     expect(rowsOf(picker(''))).toEqual([
-      { name: 'Cedar (default)', facts: 'Native English', checked: true },
-      { name: 'Marin', facts: 'Native English', checked: false },
+      { name: 'Cedar', facts: '', checked: true },
+      { name: 'Marin', facts: '', checked: false },
     ])
   })
 
   it('shows the picked voice as checked, also one that is not suggested', () => {
     expect(rowsOf(picker('marin')).find(r => r.checked)?.name).toBe('Marin')
     const ash = rowsOf(picker('ash'))
-    expect(ash.find(r => r.checked)).toEqual({ name: 'Ash', facts: 'Native English', checked: true })
-    expect(ash[0]).toMatchObject({ name: 'Cedar (default)', checked: false })
+    expect(ash.find(r => r.checked)).toEqual({ name: 'Ash', facts: '', checked: true })
+    expect(ash[0]).toMatchObject({ name: 'Cedar', checked: false })
     // The default voice picked by name: its own row is the checked one, next to the default row.
     expect(
       rowsOf(picker('cedar'))
@@ -72,7 +72,7 @@ describe('the realtime voice picker', () => {
 
   it('says the voices speak another main language with the accent of their own, English (no gender claimed)', () => {
     expect(rowsOf(picker('', 'de'))[0]).toEqual({
-      name: 'Cedar (default)',
+      name: 'Cedar',
       facts: 'German with an English accent',
       checked: true,
     })

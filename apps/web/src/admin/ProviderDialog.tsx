@@ -49,6 +49,7 @@ import { Logo, presetMeta, providerMeta, redirectUris } from './ProviderLogo.tsx
 import { testedAgo } from './providerStatus.ts'
 import { TryOut, tryKindOf } from './TryOut.tsx'
 import { i18n } from '../i18n/index.tsx'
+import { FoldOut } from '../ui/FoldOut.tsx'
 
 /** A value that comes from the server's settings: a small server icon, the rest in its tooltip. */
 export function ServerSet() {
@@ -417,8 +418,7 @@ export function KeyGuide({ provider, open }: { provider: ProviderStatus; open: b
   const { label } = providerSpec(provider.provider)
   const guide = providerGuide(provider.provider, i18n())
   return (
-    <details className="adm-guide" open={open}>
-      <summary>{t('admin.providerDialog.howToGetKey')}</summary>
+    <FoldOut className="adm-guide" defaultOpen={open} summary={t('admin.providerDialog.howToGetKey')}>
       <ol className="adm-guide-steps">
         {guide.steps.map(step => (
           <li key={step}>{step}</li>
@@ -435,7 +435,7 @@ export function KeyGuide({ provider, open }: { provider: ProviderStatus; open: b
         )}
         {guide.cost}
       </p>
-    </details>
+    </FoldOut>
   )
 }
 

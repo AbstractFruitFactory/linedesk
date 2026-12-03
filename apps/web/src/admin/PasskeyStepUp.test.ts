@@ -62,7 +62,7 @@ test('the passkey dialog says what it confirms: a workspace to delete by its nam
   const what = stepUpLabel('workspace.delete', { workspaceId: 'ws_1', name: 'Riverside Electric' })
   expect(what).toBe('delete workspace Riverside Electric')
   expect(stepUpReason(what)).toMatch(/^Delete workspace Riverside Electric\. /)
-  expect(stepUpLabel('instanceAdmin.grant')).toBe('make an instance admin')
+  expect(stepUpLabel('instanceAdmin.grant')).toBe('make a server admin')
 })
 
 test('the passkey texts follow the active language (pseudo-locale)', async () => {

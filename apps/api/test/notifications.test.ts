@@ -50,7 +50,8 @@ describe('notification settings', () => {
       own: { email: null, browser: null },
       defaults: { email: true, browser: true },
       canEditDefaults: false,
-      push: { publicKey: null, devices: [], summary: false },
+      // `native`: whether the server can push to the Linedesk app on iOS and Android (LIN-874).
+      push: { publicKey: null, devices: [], summary: false, native: { ios: false, android: false } },
       setupEmails: null,
       assignedEmail: true,
       // The tests send no email (no SMTP_URL): the step and Settings say so.

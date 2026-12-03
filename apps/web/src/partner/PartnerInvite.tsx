@@ -78,7 +78,7 @@ function Gone({ signedIn, onDone }: { signedIn: boolean; onDone: (joined: boolea
   return (
     <Card title={t('team.invite.invalid')} signedIn={signedIn}>
       <p>{t('team.invite.askAgain')}</p>
-      <Button variant="secondary" onClick={() => onDone(false)}>
+      <Button size="lg" variant="secondary" onClick={() => onDone(false)}>
         {t('team.invite.continueTo', { brand: brandName() })}
       </Button>
     </Card>
@@ -203,7 +203,13 @@ function SignedInInvite({ token, onDone }: Props) {
       {problemLine}
       {view.state === 'open' && (
         <>
-          <Button variant="primary" busy={busy === 'join'} disabled={busy !== null} onClick={() => void join()}>
+          <Button
+            size="lg"
+            variant="primary"
+            busy={busy === 'join'}
+            disabled={busy !== null}
+            onClick={() => void join()}
+          >
             {t('team.partner.invite.join')}
           </Button>
           {notNow}
@@ -211,7 +217,7 @@ function SignedInInvite({ token, onDone }: Props) {
       )}
       {view.state === 'member' && (
         <>
-          <Button variant="primary" onClick={() => onDone(true)}>
+          <Button size="lg" variant="primary" onClick={() => onDone(true)}>
             {t('team.partner.invite.open')}
           </Button>
           {notNow}
@@ -220,6 +226,7 @@ function SignedInInvite({ token, onDone }: Props) {
       {view.state === 'other_email' && (
         <>
           <Button
+            size="lg"
             variant="primary"
             busy={busy === 'signOut'}
             disabled={busy !== null}

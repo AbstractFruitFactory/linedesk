@@ -7,7 +7,8 @@ import type { Call } from '@linedesk/db/types'
 import { type KeyboardEvent, useState } from 'react'
 import { callTitle, tabOf } from '../inbox-model.ts'
 import { type Change, doneChange, notDoneChange, unreadChange } from '../inbox/changes.ts'
-import { RowAction, Status } from '../inbox/Row.tsx'
+import { openInNewTabOnly, RowAction, Status } from '../inbox/Row.tsx'
+import { callHash } from '../shell/useRoute.ts'
 import { parseTs, listDuration, timeLabel } from '../time.ts'
 import { cx } from '../ui/kit.tsx'
 import { useT } from '@linedesk/i18n/react'
@@ -17,21 +18,27 @@ const COLLAPSED_ROWS = 5
 
 type Props = {
   calls: Call[]
+  /** The call open beside the list (the call view's panel): highlighted, "This call" instead of its date. */
+  currentId?: string
   onOpen: (call: Call) => void
   onChange: (change: Change) => void
 }
 
-export function ContactCalls({ calls, onOpen, onChange }: Props) {
+export function ContactCalls({ calls, currentId, onOpen, onChange }: Props) {
   const t = useT()
   const [expanded, setExpanded] = useState(false)
   if (!calls.length) return <p className="ct-calls-empty">{t('contacts.calls.empty')}</p>
   const collapsible = calls.length > COLLAPSED_ROWS + 1 // never hide a single row behind a button
-  const shown = collapsible && !expanded ? calls.slice(0, COLLAPSED_ROWS) : calls
+  const collapsed = calls.slice(0, COLLAPSED_ROWS)
+  const current = calls.find(c => c.id === currentId)
+  // The open call always shows, also when it is older than the first few.
+  const shown =
+    collapsible && !expanded ? (current && !collapsed.includes(current) ? [...collapsed, current] : collapsed) : calls
   return (
     <div className="ct-calls">
       <div role="list" aria-label={t('contacts.column.calls')}>
         {shown.map(call => (
-          <CallItem key={call.id} call={call} onOpen={onOpen} onChange={onChange} />
+          <CallItem key={call.id} call={call} current={call.id === currentId} onOpen={onOpen} onChange={onChange} />
         ))}
       </div>
       {collapsible && (
@@ -43,16 +50,29 @@ export function ContactCalls({ calls, onOpen, onChange }: Props) {
   )
 }
 
-function CallItem({ call, onOpen, onChange }: { call: Call; onOpen: Props['onOpen']; onChange: Props['onChange'] }) {
+function CallItem({
+  call,
+  current,
+  onOpen,
+  onChange,
+}: {
+  call: Call
+  current: boolean
+  onOpen: Props['onOpen']
+  onChange: Props['onChange']
+}) {
   const t = useT()
   const done = call.inbox_state === 'done'
   const live = call.status === 'live'
   const title = callTitle(call)
+  const open = () => {
+    if (!current) onOpen(call) // the open call is already open
+  }
   const toggleUnread = () => onChange(unreadChange(call))
   const toggleDone = () => onChange(done ? notDoneChange(call) : doneChange(call))
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget || e.metaKey || e.ctrlKey || e.altKey) return
-    const run = rowKeys(e, { open: () => onOpen(call), toggleUnread, toggleDone })
+    const run = rowKeys(e, { open, toggleUnread, toggleDone })
     if (!run) return
     e.preventDefault()
     e.stopPropagation() // the page's own keys (j/k, Enter on the contact list) stay out of it
@@ -64,25 +84,39 @@ function CallItem({ call, onOpen, onChange }: { call: Call; onOpen: Props['onOpe
       // biome-ignore lint/a11y/noNoninteractiveTabindex: the row is the list's item and opens the call (Enter, Space, click), as in the inbox
       tabIndex={0}
       aria-label={[title, call.unread && t('inbox.row.unread'), done && t('inbox.row.done')].filter(Boolean).join(', ')}
-      className={cx('ct-call', call.unread && 'is-unread', done && 'is-done')}
-      onClick={() => onOpen(call)}
+      aria-current={current || undefined}
+      data-call-id={call.id}
+      data-state={live ? 'live' : done ? 'done' : 'open'}
+      data-unread={call.unread || undefined}
+      className={cx('ct-call', call.unread && 'is-unread', done && 'is-done', current && 'is-current')}
+      onClick={open}
       onKeyDown={onKeyDown}
     >
       <span
         className="ct-call-dot"
         role="button"
         tabIndex={-1}
-        title={t('common.withKey', { label: call.unread ? t('inbox.row.markRead') : t('inbox.row.markUnread'), key: 'U' })}
+        title={t('common.withKey', {
+          label: call.unread ? t('inbox.row.markRead') : t('inbox.row.markUnread'),
+          key: 'U',
+        })}
         aria-label={call.unread ? t('inbox.row.unreadMarkRead') : t('inbox.row.readMarkUnread')}
         onClick={e => {
           e.stopPropagation()
           toggleUnread()
         }}
       />
-      <span className="ct-call-title" title={title}>
+      <a
+        className="ct-call-title r-link"
+        href={callHash(call.id)}
+        tabIndex={-1}
+        title={title}
+        draggable={false}
+        onClick={openInNewTabOnly}
+      >
         {title}
-      </span>
-      <span className="ct-call-when">{timeLabel(parseTs(call.started_at))}</span>
+      </a>
+      <span className="ct-call-when">{current ? t('call.contact.thisCall') : timeLabel(parseTs(call.started_at))}</span>
       <span className="ct-call-line">
         <span className="ct-call-status">
           <Status call={call} tab={tabOf(call)} markDone={done} segments={[]} />
@@ -102,6 +136,8 @@ function CallItem({ call, onOpen, onChange }: { call: Call; onOpen: Props['onOpe
               : t('common.withKey', { label: t('shell.command.markDone'), key: 'E' })
           }
           icon={done ? 'restart' : 'check'}
+          // In the page for every row now; Tab goes from row to row, and E on the row does the same.
+          tabbable={false}
           onClick={toggleDone}
         />
       </span>

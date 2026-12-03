@@ -7,7 +7,7 @@ import type { MouseEventHandler, ReactNode } from 'react'
 import { providerAudience } from '../providerAudience.ts'
 
 type AppLinkProps = {
-  /** The place: a hash route (`#account/preferences`, `#admin/providers/answering`). */
+  /** The place: a hash route (`#account/profile`, `#admin/providers/answering`). */
   to: string
   /** Opens in a new tab: only where the page must stay as it is (a walkthrough step, design principle 14). */
   newTab?: boolean
@@ -44,16 +44,18 @@ export function LinkButton({
   onClick,
   title,
   id,
+  disabled,
   children,
 }: {
   onClick: () => void
   title?: string
   /** To put the focus back on it. */
   id?: string
+  disabled?: boolean
   children: ReactNode
 }) {
   return (
-    <button type="button" id={id} className="k-link" title={title} onClick={onClick}>
+    <button type="button" id={id} className="k-link" title={title} disabled={disabled} onClick={onClick}>
       {children}
     </button>
   )
@@ -61,7 +63,7 @@ export function LinkButton({
 
 type TagRenderer = (chunks: ReactNode[]) => ReactNode
 
-/** A message tag rendered as a link to `to`: `<T k="…" values={{ link: appLink('#account/preferences') }} />`. */
+/** A message tag rendered as a link to `to`: `<T k="…" values={{ link: appLink('#account/profile') }} />`. */
 export const appLink =
   (to: string, options: Omit<AppLinkProps, 'to' | 'children'> = {}): TagRenderer =>
   chunks => (

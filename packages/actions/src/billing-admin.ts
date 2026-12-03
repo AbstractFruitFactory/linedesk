@@ -1,7 +1,8 @@
 // Server admin › Billing: the bills of this install, their ledger and payments, the
 // Stripe event inbox, the review holds, the install's billing rules and whether anyone may sign up. Instance admins
 // only. Every write that moves money or changes what a bill may spend also needs the admin signed in as themselves
-// with their passkey (no setup link, API key, personal key or impersonation), carries a reason for the audit log, and the ones that
+// with their passkey (no setup link, API key, personal key or impersonation), carries a reason for the audit log (not the
+// self-serve and Stripe Tax switches, which act at once with Undo), and the ones that
 // ask Stripe carry a request id, the idempotency key of every Stripe request it makes.
 import type { BillingRules, SignupRules } from '@linedesk/db/types'
 import type { BillingEnabledData } from './billing.ts'
@@ -181,7 +182,7 @@ export const billingSetConcurrency = defineAction({
 export const billingMoveWorkspace = defineAction({
   name: 'billing.moveWorkspace',
   description:
-    'Move a workspace to another bill: refused while it has calls running. The seat quantities of both subscriptions follow in Stripe.',
+    'Move a workspace to another bill, or put a workspace on no bill (free) on one: refused while it has calls running. The seat quantities of both subscriptions follow in Stripe.',
   input: z.object({ workspaceId: z.string().min(1).max(100), toBillingAccountId: billId, reason, requestId }),
   permission: 'instance:admin',
 })
@@ -204,16 +205,30 @@ export const billingReviewHold = defineAction({
 export const billingRulesSet = defineAction({
   name: 'billingRules.set',
   description:
-    "Set the install's billing rules. Every field is checked; anything out of range refuses the whole change. Merged over the stored rules: a field left out keeps its value, a field set to null goes back to its default (a level too, inside levels). Plan prices have a floor (the server's BILLING_MIN_PLAN_CENTS, else the included minutes at the Standard price; yearly 12 times it) and a yearly price is at most 12 monthly ones. Every instance admin is emailed.",
-  input: z.object({ rules: z.record(z.string(), z.unknown()), reason }),
+    "Set the install's billing rules. Every field is checked; anything out of range refuses the whole change. Merged over the stored rules: a field left out keeps its value, a field set to null goes back to its default (a level too, inside levels). Plan prices have a floor (the server's BILLING_MIN_PLAN_CENTS, else the included minutes at the Standard price; yearly 12 times it) and a yearly price is at most 12 monthly ones. A reason is required, except for a change of only `automaticTax` (the Stripe Tax switch). Every instance admin is emailed.",
+  input: z
+    .object({ rules: z.record(z.string(), z.unknown()), reason: reason.optional() })
+    .refine(i => i.reason !== undefined || onlyAutomaticTax(i.rules), {
+      message: msg('server.input.billing.reason'),
+      path: ['reason'],
+    }),
   permission: 'instance:admin',
 })
+
+/**
+ * The Stripe Tax switch is a billing rule of its own: a change of only it needs no reason (Janik, 2026-11-26). It is
+ * still audited, emailed to every instance admin and needs the passkey, like every billing rule.
+ */
+export const onlyAutomaticTax = (rules: Record<string, unknown>) => {
+  const keys = Object.keys(rules)
+  return keys.length === 1 && keys[0] === 'automaticTax'
+}
 
 export const signupSetSelfServe = defineAction({
   name: 'signup.setSelfServe',
   description:
-    'Let anyone sign up and start a trial on their own (off by default). Works only while billing through Stripe is in effect.',
-  input: z.object({ on: z.boolean(), reason }),
+    'Let anyone sign up and start a trial on their own (off by default). Works only while billing through Stripe is in effect. Every instance admin is emailed.',
+  input: z.object({ on: z.boolean() }),
   permission: 'instance:admin',
 })
 
@@ -325,6 +340,8 @@ export type AdminBillDetail = AdminBillRow & {
   members: { id: string; email: string; name: string }[]
   /** Every other bill, to move a workspace to. */
   otherBills: { id: string; owner: string | null; kind: 'cloud' | 'partner'; status: AdminBillStatus }[]
+  /** Workspaces on no bill (free) that this bill can take over with billing.moveWorkspace; none on a partner bill. */
+  unbilledWorkspaces: { id: string; name: string }[]
 }
 
 export type AdminStripeEvent = {
@@ -383,8 +400,8 @@ export type BillingRulesData = {
 }
 
 /**
- * billing.adminTaxAddressMissing: how many paying customers have no address Stripe can tax, shown before the admin
- * turns Stripe Tax on (their recharges are then charged without tax until they add one). Null: not known (billing off,
+ * billing.adminTaxAddressMissing: how many paying customers have no address Stripe can tax, shown right after the
+ * admin turns Stripe Tax on (their recharges are then charged without tax until they add one). Null: not known (billing off,
  * Stripe not answering).
  */
 export type TaxAddressMissingData = { taxAddressMissing: number | null }

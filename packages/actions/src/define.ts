@@ -19,6 +19,7 @@ import type { z } from 'zod'
  * and never to a key, so a key never makes or revokes keys.
  */
 /** `call:export`: every call of a date range at once (call.export), owners and admins only. */
+/** `call:dial`: the assistant phones someone (call.dial, outbound AI calls), owners and admins only: it costs money. */
 /**
  * `call:erase`: a deleted call erased at once instead of after 30 days (call.delete with `permanent`), owners and admins
  * only: it cannot be undone. Not an action's permission; the call.delete handler checks it.
@@ -56,6 +57,7 @@ export type Permission =
   | 'call:write'
   | 'call:export'
   | 'call:erase'
+  | 'call:dial'
   | 'contact:write'
   | 'settings:write'
   | 'calendar:read'
@@ -82,6 +84,7 @@ export const rolePermissions: Record<Role, readonly Permission[]> = {
     'call:write',
     'call:export',
     'call:erase',
+    'call:dial',
     'contact:write',
     'settings:write',
     'calendar:read',
@@ -97,6 +100,7 @@ export const rolePermissions: Record<Role, readonly Permission[]> = {
     'call:write',
     'call:export',
     'call:erase',
+    'call:dial',
     'contact:write',
     'settings:write',
     'calendar:read',

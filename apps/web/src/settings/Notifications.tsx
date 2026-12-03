@@ -1,26 +1,29 @@
 // User settings › Preferences, under Language: your own notifications in this workspace: one switch for notifications
 // on this device (push where the browser and server can, else while Linedesk is open; it asks for the browser's
-// permission itself), assigned-call and setup emails. Call emails are set in one place for the whole team, Assistant ›
+// permission itself) and setup emails. Call emails (also for assigned calls) are set in one place for the whole team, Assistant ›
 // Email notifications (CallEmails.tsx); the line under the switches links there.
 import type { NotificationSettingsData } from '@linedesk/actions'
+import { T, useT } from '@linedesk/i18n/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { brandName } from '../brand.ts'
-import { currentSubscription, pushSupport, subscribeThisBrowser, thisDeviceId } from '../push.ts'
+import { i18n } from '../i18n/index.tsx'
+import { isDesktopApp } from '../native/desktop/bridge.ts'
+import { nativePlatform } from '../native/mobile/platform.ts'
+import { registerNativePush } from '../native/mobile/push.ts'
+import { currentEndpoint, pushSupport, subscribeThisBrowser, thisDeviceId } from '../push.ts'
 import {
   browserNotificationsSupported,
   setNotificationSettings,
   useNotificationQuery,
 } from '../shell/useCallNotifications.ts'
-import { useRun } from '../store.tsx'
-import { useCanAssign } from '../team/members.ts'
-import { changedByLabel } from '../team/team-model.ts'
 import { useWorkspaces } from '../shell/WorkspaceSwitcher.tsx'
-import { Loading } from '../ui/LoadStates.tsx'
-import { SkeletonSwitchRows, SwitchRow } from './fields.tsx'
-import { permissionText, useNotificationPermission } from './notificationPermission.ts'
-import { T, useT } from '@linedesk/i18n/react'
+import { useRun } from '../store.tsx'
+import { changedByLabel } from '../team/team-model.ts'
 import { appLink } from '../ui/AppLink.tsx'
-import { i18n } from '../i18n/index.tsx'
+import { Switch } from '../ui/controls.tsx'
+import { Loading } from '../ui/LoadStates.tsx'
+import { SettingRow, SkeletonSettingRows } from '../ui/SettingRow.tsx'
+import { permissionText, useNotificationPermission } from './notificationPermission.ts'
 
 /** Where call emails are set for the whole team: Assistant › Email notifications (the first assistant's). */
 export const WHO_HEARS_HASH = '#assistant/emails'
@@ -30,12 +33,18 @@ export const WhoHearsLine = () => <T k="account.notify.oneplace" values={{ link:
 
 const blockedText = () => i18n().t('account.notify.blocked')
 
+/** Whether this server can push here: to this browser (Web Push key), or in the app to this kind of phone. */
+const serverPushes = (push: Pick<NotificationSettingsData['push'], 'publicKey' | 'native'>) => {
+  const platform = nativePlatform()
+  return platform ? push.native?.[platform] === true : !!push.publicKey
+}
+
 /** Why push cannot be turned on here, or null when it can. */
-export function pushBlocker(publicKey: string | null): string | null {
+export function pushBlocker(push: Pick<NotificationSettingsData['push'], 'publicKey' | 'native'>): string | null {
   const support = pushSupport()
   if (support === 'ios-needs-install') return i18n().t('account.notify.iosInstall', { brand: brandName() })
   if (support === 'unsupported') return i18n().t('account.notify.pushUnsupported')
-  if (!publicKey) return i18n().t('account.notify.pushNotSetUp')
+  if (!serverPushes(push)) return i18n().t('account.notify.pushNotSetUp')
   return null
 }
 
@@ -63,9 +72,23 @@ export async function turnOnPush(
   settings: NotificationSettingsData,
   run: (name: string, input: object) => unknown,
 ): Promise<{ id: string | null; note: string | null }> {
-  if (!settings.push.publicKey) return { id: null, note: pushBlocker(null) }
+  const blocked = pushBlocker(settings.push)
+  if (blocked) return { id: null, note: blocked }
   try {
-    const subscription = await subscribeThisBrowser(settings.push.publicKey)
+    if (nativePlatform()) {
+      // The app: Apple's or Google's device token (native/mobile/push.ts), registered like a browser's subscription.
+      const device = await registerNativePush(i18n().t('account.notify.callsChannel'))
+      if (device === 'denied') return { id: null, note: blockedText() }
+      const id = await thisDeviceId()
+      if (id)
+        setNotificationSettings({
+          ...settings,
+          push: { ...settings.push, devices: [...settings.push.devices.filter(d => d !== id), id] },
+        })
+      void run('push.registerDevice', device)
+      return { id, note: null }
+    }
+    const subscription = await subscribeThisBrowser(settings.push.publicKey!)
     if (subscription === 'denied') return { id: null, note: blockedText() }
     const id = await thisDeviceId()
     if (id)
@@ -89,12 +112,12 @@ export async function turnOffPush(
   deviceId: string | null,
   run: (name: string, input: object) => unknown,
 ) {
-  const subscription = await currentSubscription()
+  const endpoint = await currentEndpoint()
   setNotificationSettings({
     ...settings,
     push: { ...settings.push, devices: settings.push.devices.filter(d => d !== deviceId) },
   })
-  if (subscription) void run('push.unsubscribe', { endpoint: subscription.endpoint })
+  if (endpoint) void run('push.unsubscribe', { endpoint })
 }
 
 /** Sets the member's own in-tab setting (the fallback where push cannot work); applies at once, saved through the outbox. */
@@ -119,7 +142,7 @@ export function useDeviceNotifications(settings: NotificationSettingsData) {
   const device = useThisDevice(settings.push.devices)
   const [permission, askPermission] = useNotificationPermission()
   const [busyNote, setBusyNote] = useState<string | null>(null)
-  const viaPush = pushBlocker(settings.push.publicKey) === null
+  const viaPush = pushBlocker(settings.push) === null
   const granted = permission === 'granted'
   const on = granted && (viaPush ? device.on : settings.effective.browser)
   const unavailable = permission === 'denied' || permission === 'unsupported' || permission === 'ios-needs-install'
@@ -132,7 +155,8 @@ export function useDeviceNotifications(settings: NotificationSettingsData) {
       return
     }
     await askPermission()
-    if (!browserNotificationsSupported() || Notification.permission !== 'granted') return
+    // The app asks the phone itself when it registers (turnOnPush); a browser has answered by now.
+    if (!nativePlatform() && (!browserNotificationsSupported() || Notification.permission !== 'granted')) return
     if (!viaPush) return setOwnBrowser(settings, true, run)
     // Registering with the browser's push service can take a while the first time.
     setBusyNote(t('account.notify.turningOn'))
@@ -141,8 +165,9 @@ export function useDeviceNotifications(settings: NotificationSettingsData) {
     if (result.id) device.setId(result.id)
   }
 
-  const fallback =
-    pushSupport() === 'supported'
+  const fallback = isDesktopApp()
+    ? t('account.notify.desktopApp', { brand: brandName() })
+    : pushSupport() === 'supported'
       ? t('account.notify.whileOpenNoPush', { brand: brandName() })
       : t('account.notify.whileOpenNoBrowser', { brand: brandName() })
   const note = unavailable
@@ -168,7 +193,7 @@ export function Notifications() {
         loading
         error={error}
         onRetry={() => void query.reload()}
-        skeleton={<SkeletonSwitchRows rows={2} />}
+        skeleton={<SkeletonSettingRows rows={2} />}
       >
         {null}
       </Loading>
@@ -181,17 +206,15 @@ export function Notifications() {
 
 /** The settings a member keeps per workspace that NotificationSwitches changes (call emails: Email notifications). */
 export type NotificationChange = {
-  assignedEmail?: boolean
   setupEmails?: boolean
   pushSummary?: boolean
 }
 
 /** `settings` with `change` applied, as the page shows it before the server answers. */
 export function withChange(settings: NotificationSettingsData, change: NotificationChange): NotificationSettingsData {
-  const { assignedEmail, setupEmails, pushSummary } = change
+  const { setupEmails, pushSummary } = change
   return {
     ...settings,
-    ...(assignedEmail === undefined ? {} : { assignedEmail }),
     ...(setupEmails === undefined ? {} : { setupEmails }),
     ...(pushSummary === undefined ? {} : { push: { ...settings.push, summary: pushSummary } }),
   }
@@ -205,7 +228,6 @@ export function withChange(settings: NotificationSettingsData, change: Notificat
  */
 export function NotificationSwitches({
   settings,
-  canAssign,
   pushOn,
   device,
   them,
@@ -213,7 +235,6 @@ export function NotificationSwitches({
   onChange,
 }: {
   settings: NotificationSettingsData
-  canAssign: boolean
   pushOn: boolean
   device?: ReactNode
   them?: boolean
@@ -223,32 +244,34 @@ export function NotificationSwitches({
 }) {
   const t = useT()
   return (
-    <div className="st-swlist">
+    <div className="k-setrows">
       {device}
       {pushOn && (
-        <SwitchRow
-          nested={!!device}
+        <SettingRow
           title={them ? t('account.notify.summaryThem') : t('account.notify.summaryMe')}
           description={them ? t('account.notify.summaryThemDescription') : t('account.notify.summaryMeDescription')}
-          on={settings.push.summary}
-          onChange={pushSummary => onChange({ pushSummary })}
-          disabled={pushSummaryOffOnly && !settings.push.summary}
-        />
-      )}
-      {canAssign && (
-        <SwitchRow
-          title={them ? t('account.notify.assignedThem') : t('account.notify.assignedMe')}
-          description={them ? t('account.notify.assignedThemDescription') : t('account.notify.assignedMeDescription')}
-          on={settings.assignedEmail}
-          onChange={assignedEmail => onChange({ assignedEmail })}
+          nested={!!device}
+          control={
+            <Switch
+              label={them ? t('account.notify.summaryThem') : t('account.notify.summaryMe')}
+              on={settings.push.summary}
+              onChange={pushSummary => onChange({ pushSummary })}
+              disabled={pushSummaryOffOnly && !settings.push.summary}
+            />
+          }
         />
       )}
       {settings.setupEmails !== null && (
-        <SwitchRow
+        <SettingRow
           title={t('account.notify.setupEmails')}
           description={them ? t('account.notify.setupEmailsThem') : t('account.notify.setupEmailsMe')}
-          on={settings.setupEmails}
-          onChange={setupEmails => onChange({ setupEmails })}
+          control={
+            <Switch
+              label={t('account.notify.setupEmails')}
+              on={settings.setupEmails}
+              onChange={setupEmails => onChange({ setupEmails })}
+            />
+          }
         />
       )}
     </div>
@@ -258,7 +281,6 @@ export function NotificationSwitches({
 function OwnNotifications({ settings }: { settings: NotificationSettingsData }) {
   const t = useT()
   const run = useRun()
-  const canAssign = useCanAssign()
   const device = useDeviceNotifications(settings)
   // Someone in several workspaces changes another's notifications there.
   const several = (useWorkspaces()?.length ?? 1) > 1
@@ -274,17 +296,21 @@ function OwnNotifications({ settings }: { settings: NotificationSettingsData }) 
       {/* No sentence above the switches repeating what they say (UI cleanup S8): the switches are the summary. */}
       <NotificationSwitches
         settings={settings}
-        canAssign={canAssign}
         pushOn={device.pushOn}
         onChange={change}
         device={
-          <SwitchRow
+          <SettingRow
             title={t('account.notify.thisDevice')}
             description={device.note}
-            on={device.on}
-            onChange={on => void device.set(on)}
-            disabled={device.disabled}
             dimmed={device.disabled}
+            control={
+              <Switch
+                label={t('account.notify.thisDevice')}
+                on={device.on}
+                onChange={on => void device.set(on)}
+                disabled={device.disabled}
+              />
+            }
           />
         }
       />

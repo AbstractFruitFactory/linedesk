@@ -379,6 +379,129 @@
     ]
   },
   {
+    "name": "call.dial",
+    "key": "call_dial",
+    "kind": "create",
+    "label": "Dial Call",
+    "noun": "Call",
+    "description": "Have the assistant phone someone now: it calls `to` (E.164, in a country the workspace may call, see outbound.countries) from its own Linedesk number and works towards `goal` (what to find out, pass on or arrange, and when to end the call; in full sentences). `first_sentence`: the first thing it says when the person picks up, in the call's language (e.g. \"Hello, this is Maya from Brightwater Plumbing, I'm calling about your appointment tomorrow.\"). `language`: the language it speaks on this call (a language code, e.g. de or en; missing: the assistant's main language). `assistantId`: which assistant calls (missing: the one answering the workspace's first number). The answer has the call's `room`; the call shows up in calls_list (direction out) once it rings, with its transcript and summary after it ends, and the call-end webhook is sent like for every call. `retry`: when the person is not reached (no answer, busy, the call failed to connect, or a voicemail), call again after these delays, one try per delay: `10m`, `1h`, `1d` (`d`: that many days later at the time of day of this call); at most 5, each 5 minutes to 7 days. No try rings between 21:00 and 08:00 in the workspace's time zone (it moves to 08:00); each try is checked like a new call.dial and the tries stop once the person answers. A voicemail counts as not reached: the assistant leaves its message and the next try still rings. calls_get shows `retry` (next_at, remaining); call_cancelRetry stops them.",
+    "permission": "call:dial",
+    "destructive": true,
+    "fields": [
+      {
+        "key": "to",
+        "label": "To",
+        "type": "string",
+        "required": true
+      },
+      {
+        "key": "goal",
+        "label": "Goal",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "first_sentence",
+        "label": "First_sentence",
+        "type": "string",
+        "required": true
+      },
+      {
+        "key": "language",
+        "label": "Language",
+        "type": "string",
+        "required": false,
+        "choices": [
+          "en",
+          "es",
+          "fr",
+          "de",
+          "it",
+          "pt",
+          "nl",
+          "ru",
+          "hi",
+          "ja",
+          "zh",
+          "ko",
+          "pl",
+          "tr",
+          "vi",
+          "id",
+          "sv",
+          "ar",
+          "uk",
+          "ro",
+          "cs",
+          "el",
+          "da",
+          "fi",
+          "no",
+          "hu"
+        ]
+      },
+      {
+        "key": "assistantId",
+        "label": "Assistant",
+        "type": "string",
+        "required": false,
+        "dynamic": "assistants"
+      },
+      {
+        "key": "retry",
+        "label": "Retry",
+        "type": "string",
+        "required": false,
+        "json": true
+      }
+    ]
+  },
+  {
+    "name": "call.guide",
+    "key": "call_guide",
+    "kind": "create",
+    "label": "Guide Call",
+    "noun": "Call",
+    "description": "Give the assistant a new instruction during a running phone call (one that has not ended; see calls_get, `live`). It follows it from then on, over the call's goal where they differ, and acts on it at once when it is not speaking. `instruction`: in full sentences, as you would tell a colleague on the call (e.g. \"Offer Thursday at 2 pm instead; Monday is taken.\"). The call's transcript shows it as an instruction line. A call keeps the last 10 instructions.",
+    "permission": "call:dial",
+    "fields": [
+      {
+        "key": "callId",
+        "label": "Call",
+        "type": "string",
+        "required": true,
+        "helpText": "The Call ID, e.g. from the Call Finished trigger.",
+        "dynamic": "calls"
+      },
+      {
+        "key": "instruction",
+        "label": "Instruction",
+        "type": "text",
+        "required": true
+      }
+    ]
+  },
+  {
+    "name": "call.cancelRetry",
+    "key": "call_cancel_retry",
+    "kind": "create",
+    "label": "Cancel Retry Call",
+    "noun": "Call",
+    "description": "Stop the tries still to come of an outbound call that did not reach the person (call.dial with `retry`). `callId`: any call of those tries (calls_get shows `retry`). A try that is ringing goes on; no further try is made. Answers `data: { cancelled }` (false: no try was waiting).",
+    "permission": "call:dial",
+    "destructive": true,
+    "fields": [
+      {
+        "key": "callId",
+        "label": "Call",
+        "type": "string",
+        "required": true,
+        "helpText": "The Call ID, e.g. from the Call Finished trigger.",
+        "dynamic": "calls"
+      }
+    ]
+  },
+  {
     "name": "contact.update",
     "key": "contact_update",
     "kind": "create",

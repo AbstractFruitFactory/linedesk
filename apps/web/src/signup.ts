@@ -1,5 +1,6 @@
 // The sign-up page's requests (apps/api/src/self-serve.ts and app.ts): whether sign-up is open, the email code with
 // its checks, and account.signUp. What the page reads from its address: the plan and the interval, nothing else.
+import { clearAttribution, readAttribution } from './attribution.ts'
 import { PARTNER_AGENT_HASH } from './onboarding/setup-choice.ts'
 
 /** The plan's prices and the trial at the install's rules (Server admin › Billing), in cents before tax. */
@@ -173,7 +174,7 @@ export async function signUpBusiness(
       method: 'POST',
       credentials: 'include',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(input),
+      body: JSON.stringify({ ...input, attribution: readAttribution() }),
     })
     const body = (await res.json().catch(() => null)) as {
       ok?: boolean
@@ -182,7 +183,10 @@ export async function signUpBusiness(
     } | null
     const workspaceId = body?.data?.workspace?.id ?? null
     const partnerId = body?.data?.partner?.id ?? null
-    if (res.ok && body?.ok && (workspaceId || partnerId)) return { ok: true, workspaceId, partnerId }
+    if (res.ok && body?.ok && (workspaceId || partnerId)) {
+      clearAttribution()
+      return { ok: true, workspaceId, partnerId }
+    }
     if (body?.code === 'already_partner')
       return { ok: false, notYet: false, closed: false, termsChanged: false, partnerOwned: true }
     // 409 with `terms_changed`: the terms changed while the page was open (A9); `country_not_served` (an older API: 409

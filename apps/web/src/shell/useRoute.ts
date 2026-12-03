@@ -5,7 +5,8 @@
 // (`#call/<id>?ws=<workspace id>`); the app switches to it before the page opens (linkWorkspaceTarget).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { InboxTab } from '../inbox-model.ts'
-import { hasSections, isPageRoute, type Route } from './pages.tsx'
+import { DIALOG_PLACES, dialogOf } from './dialogAddress.ts'
+import { hasSections, isPageRoute, type PageRoute, type Route } from './pages.tsx'
 import { i18n } from '../i18n/index.tsx'
 
 /** `member`: whose calls the `member` view lists (null in every other view). */
@@ -26,7 +27,8 @@ export const contactHash = (id: string) => `#contacts/${encodeURIComponent(id)}`
 export function contactIdOf(hash: string): string | null {
   const [path = ''] = hash.replace(/^#/, '').split('?')
   const [page, id, ...rest] = path.split('/')
-  return page === 'contacts' && id && rest.length === 0 ? decode(id) : null
+  // `#contacts/new` and `#contacts/import` are dialogs of the page (dialogAddress.ts), not contacts.
+  return page === 'contacts' && id && rest.length === 0 && !dialogOf(hash) ? decode(id) : null
 }
 export function listHash({ tab, search, member }: InboxPlace): string {
   const view =
@@ -65,6 +67,9 @@ export function parseHash(hash: string, last: InboxPlace = HOME): Location {
   )
     return { ...last, route: page, callId: null, known: true }
   if (contactIdOf(path)) return { ...last, route: 'contacts', callId: null, known: true }
+  // A dialog with its own address lies on its page (dialogAddress.ts).
+  const dialog = dialogOf(path)
+  if (dialog) return { ...last, route: DIALOG_PLACES[dialog].split('/')[0] as PageRoute, callId: null, known: true }
   // Admin mode has sections of its own (`#admin/users/<id>`); admin/route.ts reads them.
   if (path.startsWith('admin/')) return { ...last, route: 'admin', callId: null, known: true }
   const params = query?.split('&') ?? []
@@ -136,20 +141,29 @@ export function linkNotice(target: LinkTarget): string | null {
 }
 
 /**
- * Old links, exact paths first. Settings became Workspace settings (Team is a section of it), your notifications
- * are in Account › Preferences, Business hours and the webhook (Advanced) in the assistant's settings, Call details became Export calls, Needs
+ * Old links, exact paths first. Settings' sections went to Workspace settings (Team is a section of it), your notifications
+ * are in User settings › Profile, Business hours and the webhook (Advanced) in the assistant's settings, Call details became Export calls, Needs
  * review became How <assistant> did.
  */
 const MOVED: Record<string, string> = {
-  settings: 'workspace',
+  // `#settings` itself is Settings again (LIN-827); its old sections still go to Workspace settings (movedPath).
   'settings/assistant': 'assistant',
   'settings/hours': 'assistant/hours',
   'settings/webhooks': 'assistant/advanced/webhook',
-  'settings/fields': 'workspace/export',
-  'settings/notifications': 'account/preferences',
-  'assistant/notifications': 'account/preferences',
+  'settings/fields': 'workspace/general/export',
+  // Recordings and Export calls became lines of Workspace settings › General (LIN-837).
+  'settings/recordings': 'workspace/general/recordings',
+  'settings/export': 'workspace/general/export',
+  'workspace/recordings': 'workspace/general/recordings',
+  'workspace/export': 'workspace/general/export',
+  'settings/notifications': 'account/profile',
+  'assistant/notifications': 'account/profile',
   // Your notifications became a part of Preferences.
-  'account/notifications': 'account/preferences',
+  'account/notifications': 'account/profile',
+  // Preferences became a part of Profile (LIN-837).
+  'account/preferences': 'account/profile',
+  // Sessions became the last card of Sign-in & security.
+  'account/sessions': 'account/security/sessions',
   team: 'workspace/team',
   // API keys and Zapier left Workspace settings for their own page (LIN-340).
   'settings/developers': 'integrations/api-keys',
@@ -166,7 +180,7 @@ function movedPath(path: string): string | null {
   const [head, ...rest] = path.split('/')
   if (head === 'team') return 'workspace/team'
   // The assistant's notifications (`#assistant/<id>/notifications`) were always your own.
-  if (head === 'assistant' && rest.length === 2 && rest[1] === 'notifications') return 'account/preferences'
+  if (head === 'assistant' && rest.length === 2 && rest[1] === 'notifications') return 'account/profile'
   // Phone numbers (also one number), recordings, export and unknown sections: the same place in
   // Workspace settings; an unknown one then shows General (knownSectionHash).
   if (head === 'settings' && rest.length > 0) return `workspace/${rest.join('/')}`

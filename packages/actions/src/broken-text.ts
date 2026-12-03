@@ -23,7 +23,7 @@ export function brokenTextPaths(value: unknown, path: PropertyKey[] = [], out: P
   return out
 }
 
-/** The Zod refinement: one issue per broken field (input-errors.ts turns it into "Recording notice: …"). */
+/** The Zod refinement: one issue per broken field (input-errors.ts turns it into "Greeting: …"). */
 export function refuseBrokenText(value: unknown, ctx: z.RefinementCtx) {
   for (const path of brokenTextPaths(value))
     ctx.addIssue({ code: 'custom', path, message: msg('server.input.brokenText') })

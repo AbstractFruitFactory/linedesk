@@ -13,8 +13,8 @@ import { tabWorkspace } from '../tabWorkspace.ts'
 import { ImageCrop } from '../ui/ImageCrop.tsx'
 import { IMAGE_ACCEPT } from '../ui/imageAsPng.ts'
 import { Button } from '../ui/kit.tsx'
-import { Field } from './fields.tsx'
 import { callAction } from './settings-api.ts'
+import { FormField } from '../ui/form.tsx'
 
 type Props = {
   canEdit: boolean
@@ -67,11 +67,11 @@ export function WorkspaceIconField({ canEdit, name, readOnlyNote, toast }: Props
   }
 
   return (
-    <Field
+    <FormField
       id="ws-icon"
       label={t('settings.icon.label')}
-      help={canEdit ? t('settings.icon.help') : readOnlyNote}
-      tip={t('settings.icon.tip')}
+      description={canEdit ? t('settings.icon.help') : readOnlyNote}
+      help={t('settings.icon.tip')}
       error={problem}
     >
       <div className="st-ws-icon">
@@ -114,7 +114,7 @@ export function WorkspaceIconField({ canEdit, name, readOnlyNote, toast }: Props
             {iconUrl && (
               <Button
                 size="sm"
-                variant="ghost"
+                variant="secondary"
                 busy={busy === 'remove'}
                 disabled={!!busy}
                 onClick={remove}
@@ -126,6 +126,6 @@ export function WorkspaceIconField({ canEdit, name, readOnlyNote, toast }: Props
           </>
         )}
       </div>
-    </Field>
+    </FormField>
   )
 }

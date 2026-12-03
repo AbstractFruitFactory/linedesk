@@ -1,8 +1,10 @@
-// What an admin can do to a user or a workspace, in one place: the detail page shows the actions as
-// a row of buttons, the list as quick icon buttons on each row (and a ⋯ menu on phones and touch screens).
-// Actions that change access ask once in a dialog; the rest run at once.
+// What an admin can do to a user or a workspace, in one place: the detail page shows the actions in its header
+// (buttons, the rest in a ⋯ menu), the list as quick icon buttons on each row (and a ⋯ menu on phones and touch
+// screens). Actions that change access or can't be undone ask once in a dialog; the rest run at once, with Undo where
+// they can be taken back (Disable workspace).
 import { useT } from '@linedesk/i18n/react'
 import { type ReactNode, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { brandName } from '../brand.ts'
 import { fmt } from '../i18n/format.ts'
 import { i18n } from '../i18n/index.tsx'
@@ -41,6 +43,10 @@ export type AdminAction = {
   subject?: string
   /** Destroys data (Delete workspace): its button is red, as in Workspace settings › Danger zone. */
   danger?: boolean
+  /** On a detail page: in the ⋯ menu instead of a button of its own (the less frequent actions, and Delete). */
+  menu?: boolean
+  /** Takes it back (the toast's Undo and Z): an action that acts at once instead of asking (Disable). */
+  undo?: () => Promise<unknown>
   /** Why it cannot run now: the detail page shows the button disabled with this next to it. */
   disabledReason?: string
   /** A dialog of its own instead of the confirmation (it runs the action itself; `run` is not called). */
@@ -155,6 +161,7 @@ export function userActions(u: AdminUser, currentUserId: string, reload: () => P
   if (!u.instance_admin && !u.disabled_at)
     actions.push({
       id: 'grant',
+      menu: true,
       label: t('admin.actions.user.grant.label'),
       icon: 'shield',
       tip: t('admin.actions.user.grant.tip'),
@@ -185,6 +192,7 @@ export function userActions(u: AdminUser, currentUserId: string, reload: () => P
   if (u.instance_admin && !isSelf && !u.instance_admin_by_env)
     actions.push({
       id: 'revoke',
+      menu: true,
       label: t('admin.actions.user.revoke.label'),
       icon: 'shield',
       tip: t('admin.actions.user.revoke.tip'),
@@ -199,6 +207,7 @@ export function userActions(u: AdminUser, currentUserId: string, reload: () => P
   if (u.instance_admin && !isSelf && !u.disabled_at && u.passkeys?.length === 0)
     actions.push({
       id: 'enrolment-code',
+      menu: true,
       label: t('admin.actions.user.enrolmentCode.label'),
       icon: 'shield',
       tip: t('admin.actions.user.enrolmentCode.tip'),
@@ -214,6 +223,7 @@ export function userActions(u: AdminUser, currentUserId: string, reload: () => P
   if (!isSelf && !u.disabled_at)
     actions.push({
       id: 'reset-passkeys',
+      menu: true,
       label: t('admin.actions.user.resetPasskeys.label'),
       icon: 'restart',
       tip: t('admin.actions.user.resetPasskeys.tip'),
@@ -240,6 +250,7 @@ export function userActions(u: AdminUser, currentUserId: string, reload: () => P
   else if (!isSelf)
     actions.push({
       id: 'disable',
+      menu: true,
       label: t('admin.actions.user.disable.label'),
       icon: 'ban',
       tip: t('admin.actions.user.disable.tip'),
@@ -358,6 +369,7 @@ export function workspaceActions(
     label: t('admin.actions.workspace.delete.label'),
     icon: 'trash',
     danger: true,
+    menu: true,
     tip: t('admin.actions.workspace.delete.tip'),
     confirm: {
       ...deleteWorkspaceText(w, viewerIsMember),
@@ -390,12 +402,10 @@ export function workspaceActions(
           label: t('admin.actions.workspace.disable.label'),
           icon: 'ban',
           tip: t('admin.actions.workspace.disable.tip'),
-          confirm: {
-            text: t('admin.actions.workspace.disable.text', { name: w.name }),
-            action: t('admin.actions.workspace.disable.action'),
-            typed: w.name,
-          },
+          menu: true,
+          // It can be taken back at once (Enable), so it acts without asking and offers Undo (rule 5).
           run: set(true),
+          undo: set(false),
           done: t('admin.actions.workspace.disable.done', { name: w.name }),
         },
       ]
@@ -409,7 +419,7 @@ export function workspaceActions(
     run: async () => {},
     dialog: (close, notify) => <ClientPartnerDialog workspace={w} onClose={close} notify={notify} reload={reload} />,
   }
-  return [...toggle, partner, remove]
+  return [partner, ...toggle, remove]
 }
 
 const doneText = (action: AdminAction, made: unknown) =>
@@ -455,7 +465,7 @@ export function useActionRunner(notify: Notify) {
     if (action.confirm || action.dialog) return setPending(action)
     try {
       const made = await action.run()
-      if (action.done) notify(doneText(action, made))
+      if (action.done) notify(doneText(action, made), action.undo)
     } catch (err) {
       notify(errorText(err))
     }
@@ -471,32 +481,63 @@ export function useActionRunner(notify: Notify) {
   return { pick: (action: AdminAction) => void pick(action), dialog }
 }
 
-/** The detail page's actions: a row of buttons under the title. */
-export function ActionBar({ actions, onPick }: { actions: AdminAction[]; onPick: (action: AdminAction) => void }) {
+/**
+ * A detail page's actions (a workspace, a user, a bill), in the page header's slot at the right of its title: the
+ * everyday ones as buttons, the rest (`menu`) in one ⋯ menu, a red item for what destroys data. Why a button is off
+ * shows as its tooltip and as a quiet line on the page (`slot` null: that line only, until the header is there).
+ */
+export function DetailActions({
+  actions,
+  onPick,
+  slot,
+}: {
+  actions: AdminAction[]
+  onPick: (action: AdminAction) => void
+  slot: HTMLElement | null
+}) {
+  const t = useT()
   if (!actions.length) return null
-  const blocked = actions.filter(a => a.disabledReason)
+  const buttons = actions.filter(a => !a.menu)
+  const menu: MenuItem[] = actions
+    .filter(a => a.menu)
+    .map(a => ({
+      id: a.id,
+      label: a.label,
+      lead: <Icon name={a.icon} size={15} />,
+      danger: a.danger,
+      disabled: !!a.disabledReason,
+      title: a.disabledReason ?? a.tip,
+      onSelect: () => onPick(a),
+    }))
+  const blocked = buttons.filter(a => a.disabledReason)
   return (
-    <div className="adm-actbar">
-      {actions.map(a => (
-        <Button
-          key={a.id}
-          size="sm"
-          icon={a.icon}
-          variant={a.danger ? 'danger-outline' : undefined}
-          title={a.disabledReason ?? a.tip}
-          disabled={!!a.disabledReason}
-          aria-describedby={a.disabledReason ? `adm-act-why-${a.id}` : undefined}
-          onClick={() => onPick(a)}
-        >
-          {a.label}
-        </Button>
-      ))}
+    <>
+      {slot &&
+        createPortal(
+          <>
+            {buttons.map(a => (
+              <Button
+                key={a.id}
+                size="sm"
+                icon={a.icon}
+                title={a.disabledReason ?? a.tip}
+                disabled={!!a.disabledReason}
+                aria-describedby={a.disabledReason ? `adm-act-why-${a.id}` : undefined}
+                onClick={() => onPick(a)}
+              >
+                {a.label}
+              </Button>
+            ))}
+            {menu.length > 0 && <MenuButton items={menu} title={t('admin.actions.menu')} variant="secondary" />}
+          </>,
+          slot,
+        )}
       {blocked.map(a => (
-        <span key={a.id} id={`adm-act-why-${a.id}`} className="adm-actbar-why">
+        <p key={a.id} id={`adm-act-why-${a.id}`} className="help adm-actbar-why">
           {a.disabledReason}
-        </span>
+        </p>
       ))}
-    </div>
+    </>
   )
 }
 

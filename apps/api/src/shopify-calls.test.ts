@@ -2,6 +2,7 @@ import type { ShopifyOrder, ShopifyStore } from '@linedesk/connectors'
 import { describe, expect, it } from 'vitest'
 import {
   checkProof,
+  nameFits,
   nameQueries,
   orderView,
   phoneForSearch,
@@ -78,7 +79,8 @@ describe('finding orders', () => {
   const store = (orders: ShopifyOrder[], seen: string[] = []) =>
     ({
       findCustomers: async (_t: unknown, q: string) => (
-        seen.push(`customers ${q}`), q.includes('+1503') ? [{ id: 'gid://shopify/Customer/7' }] : []
+        seen.push(`customers ${q}`),
+        q.includes('+1503') || q.includes('"Brennan"') ? [{ id: 'gid://shopify/Customer/7', name: 'Mike Brennan' }] : []
       ),
       findOrders: async (_t: unknown, q: string) => (seen.push(`orders ${q}`), orders),
     }) as unknown as ShopifyStore
@@ -105,24 +107,28 @@ describe('finding orders', () => {
   it('quotes what the caller said', async () => {
     const seen: string[] = []
     await searchOrders(store([], seen), token, { name: 'O"Brien OR status:any' })
-    expect(seen[0]).toBe('orders "O\\"Brien" AND "OR" AND "status:any"')
+    expect(seen[0]).toBe('customers first_name:"O\\"Brien OR" AND last_name:"status:any"')
   })
   it('tries each detail alone when all together find nothing, the order number first', async () => {
     const seen: string[] = []
     const byNumber = {
-      findCustomers: async () => [],
+      findCustomers: async () => [{ id: 'gid://shopify/Customer/7', name: 'Mike Brennan' }],
       findOrders: async (_t: unknown, q: string) => (
         seen.push(q), q.startsWith('(name:') && !q.includes('AND') ? [order()] : []
       ),
     } as unknown as ShopifyStore
     const found = await searchOrders(byNumber, token, { orderNumber: '1001', name: 'Mike Brenan' })
     expect(found!.map(o => o.name)).toEqual(['#1001'])
-    expect(seen).toEqual(['(name:"#1001" OR name:"1001") AND "Mike" AND "Brenan"', '(name:"#1001" OR name:"1001")'])
+    expect(seen).toEqual(['(name:"#1001" OR name:"1001") AND (customer_id:7)', '(name:"#1001" OR name:"1001")'])
   })
-  it('falls back from the full name to the family name and its first letters', async () => {
+  it('falls back from the full name to the family name and its first letters, all on the customer', async () => {
     const seen: string[] = []
-    await searchOrders(store([], seen), token, { name: 'Mike Brenan' })
-    expect(seen).toEqual(['orders "Mike" AND "Brenan"', 'orders "Brenan"', 'orders bren*'])
+    expect(await searchOrders(store([], seen), token, { name: 'Mike Brenan' })).toEqual([])
+    expect(seen).toEqual([
+      'customers first_name:"Mike" AND last_name:"Brenan"',
+      'customers last_name:"Brenan"',
+      'customers last_name:bren*',
+    ])
   })
   it('searches at most six times for one lookup', async () => {
     const seen: string[] = []
@@ -199,9 +205,138 @@ describe('phoneForSearch', () => {
 })
 
 describe('nameQueries', () => {
-  it('searches every word, then the family name, then its first letters', () => {
-    expect(nameQueries('Michael Brennan')).toEqual(['"Michael" AND "Brennan"', '"Brennan"', 'bren*'])
-    expect(nameQueries('José Núñez')).toEqual(['"José" AND "Núñez"', '"Núñez"', 'nune*'])
-    expect(nameQueries('Lee')).toEqual(['"Lee"'])
+  it('searches customers by first and family name, then the family name, then its first letters', () => {
+    expect(nameQueries('Michael Brennan')).toEqual([
+      'first_name:"Michael" AND last_name:"Brennan"',
+      'last_name:"Brennan"',
+      'last_name:bren*',
+    ])
+    expect(nameQueries('José Núñez')).toEqual([
+      'first_name:"José" AND last_name:"Núñez"',
+      'last_name:"Núñez"',
+      'last_name:nune*',
+    ])
+  })
+  it('takes one word as the family name, and leaves out titles and initials', () => {
+    expect(nameQueries('Lee')).toEqual(['last_name:"Lee"'])
+    expect(nameQueries('Mr. Weber')).toEqual(['last_name:"Weber"', 'last_name:webe*'])
+    expect(nameQueries('Frau Dr. Anna Weber')).toEqual([
+      'first_name:"Anna" AND last_name:"Weber"',
+      'last_name:"Weber"',
+      'last_name:webe*',
+    ])
+    expect(nameQueries('J. Weber')[0]).toBe('last_name:"Weber"')
+    expect(nameQueries('Mr')).toEqual([])
+  })
+  it('keeps a double-barrel first name together', () => {
+    expect(nameQueries('Jonas-Peter Haller')[0]).toBe('first_name:"Jonas-Peter" AND last_name:"Haller"')
+    expect(nameQueries('Jonas Peter Haller')[0]).toBe('first_name:"Jonas Peter" AND last_name:"Haller"')
+  })
+})
+
+describe('finding orders by name', () => {
+  type Person = { id: number; first: string; last: string }
+  const people: Person[] = [
+    { id: 1, first: 'Jonas-Peter', last: 'Haller' },
+    { id: 2, first: 'Jonas', last: 'Weber' },
+    { id: 3, first: 'Michael', last: 'Brennan' },
+  ]
+  const orderOf = (p: Person, name: string, shipTo = `${p.first} ${p.last}`) =>
+    order({
+      id: `gid://shopify/Order/${name.slice(1)}`,
+      name,
+      customer: { id: `gid://shopify/Customer/${p.id}`, name: `${p.first} ${p.last}`, email: null, phone: null },
+      shippingAddress: { ...order().shippingAddress!, name: shipTo },
+    })
+  const orders = [orderOf(people[0]!, '#2002'), orderOf(people[1]!, '#8001'), orderOf(people[2]!, '#7001')]
+  const unquote = (v: string) => v.replace(/^"|"$/g, '').toLowerCase()
+  /**
+   * A shop like Shopify's: field searches on customers, orders by customer id. `loose`: its customer search also
+   * returns customers that share only the first name, and free text on orders matches every order (stemming, LIN-899).
+   */
+  const shop = (seen: string[] = [], loose = false) =>
+    ({
+      findCustomers: async (_t: unknown, q: string) => {
+        seen.push(`customers ${q}`)
+        const first = /first_name:("[^"]*"|\S+)/.exec(q)?.[1]
+        const last = /last_name:("[^"]*"|\S+)/.exec(q)?.[1]
+        return people
+          .filter(p => {
+            const firstOk = !first
+              ? true
+              : loose
+                ? p.first.toLowerCase().startsWith(unquote(first))
+                : p.first.toLowerCase() === unquote(first)
+            const lastOk = !last
+              ? true
+              : last.endsWith('*')
+                ? p.last.toLowerCase().startsWith(last.slice(0, -1))
+                : p.last.toLowerCase() === unquote(last)
+            return loose ? firstOk || lastOk : firstOk && lastOk
+          })
+          .map(p => ({ id: `gid://shopify/Customer/${p.id}`, name: `${p.first} ${p.last}` }))
+      },
+      findOrders: async (_t: unknown, q: string) => {
+        seen.push(`orders ${q}`)
+        const ids = [...q.matchAll(/customer_id:(\d+)/g)].map(m => m[1])
+        if (ids.length) {
+          const mine = orders.filter(o => ids.includes(gidOf(o)))
+          // Loose: the free text in the query hits every order.
+          return loose ? orders : mine
+        }
+        return loose ? orders : []
+      },
+    }) as unknown as ShopifyStore
+  const gidOf = (o: ShopifyOrder) => o.customer!.id.split('/').at(-1)!
+  const token = async () => 'a.myshopify.com|t'
+  const numbers = (found: ShopifyOrder[] | null) => found!.map(o => o.name)
+
+  it('finds the customer by first and family name, then their orders', async () => {
+    const seen: string[] = []
+    expect(numbers(await searchOrders(shop(seen), token, { name: 'Jonas Weber' }))).toEqual(['#8001'])
+    expect(seen).toEqual(['customers first_name:"Jonas" AND last_name:"Weber"', 'orders (customer_id:2)'])
+  })
+  it('never gives Jonas Weber the order of another Jonas, even from a loose store', async () => {
+    const found = await searchOrders(shop([], true), token, { name: 'Jonas Weber' })
+    expect(numbers(found)).toEqual(['#8001'])
+  })
+  it('finds a double-barrel first name', async () => {
+    expect(numbers(await searchOrders(shop(), token, { name: 'Jonas-Peter Haller' }))).toEqual(['#2002'])
+    // Said without the hyphen: the family name alone finds them.
+    expect(numbers(await searchOrders(shop(), token, { name: 'Jonas Peter Haller' }))).toEqual(['#2002'])
+  })
+  it('finds a family name with another first name, a title, or one letter misheard', async () => {
+    expect(numbers(await searchOrders(shop(), token, { name: 'Mike Brennan' }))).toEqual(['#7001'])
+    expect(numbers(await searchOrders(shop(), token, { name: 'Mr Brennan' }))).toEqual(['#7001'])
+    expect(numbers(await searchOrders(shop(), token, { name: 'Mike Brenan' }))).toEqual(['#7001'])
+  })
+  it('finds no order for a name no customer has', async () => {
+    const seen: string[] = []
+    expect(await searchOrders(shop(seen), token, { name: 'Anna Schmidt' })).toEqual([])
+    expect(seen.some(q => q.startsWith('orders'))).toBe(false)
+    // A first name alone is no family name.
+    expect(await searchOrders(shop(), token, { name: 'Jonas' })).toEqual([])
+  })
+  it('drops an order a name search returns for another name', async () => {
+    expect(nameFits('Jonas Weber', orders[0]!)).toBe(false)
+    expect(nameFits('Jonas Weber', orders[1]!)).toBe(true)
+    // The shipping name counts too.
+    expect(nameFits('Anna Keller', orderOf(people[1]!, '#8002', 'Anna Keller'))).toBe(true)
+    // One letter off only from five letters on.
+    expect(nameFits('Mike Brenan', orders[2]!)).toBe(true)
+    expect(
+      nameFits('Ann Lee', order({ customer: null, shippingAddress: { ...order().shippingAddress!, name: 'Ann Leo' } })),
+    ).toBe(false)
+  })
+  it('keeps the order number when the name does not fit', async () => {
+    const found = await searchOrders(
+      {
+        findCustomers: async () => [],
+        findOrders: async (_t: unknown, q: string) => (q.startsWith('(name:') ? [orders[0]!] : []),
+      } as unknown as ShopifyStore,
+      token,
+      { orderNumber: '2002', name: 'Jonas Weber' },
+    )
+    expect(numbers(found)).toEqual(['#2002'])
   })
 })

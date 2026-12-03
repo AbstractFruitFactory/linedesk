@@ -503,7 +503,7 @@ export function WorkspaceMembersCard({ workspace: w, users, notify, reload }: Wo
       )}
       {adding && (
         <AddDialog
-          title={t('admin.memberships.workspace.addTitle', { workspace: w.name })}
+          title={t('admin.memberships.workspace.addMember')}
           submitLabel={t('admin.memberships.workspace.addSubmit')}
           ready={!!pick}
           onClose={() => setAdding(false)}

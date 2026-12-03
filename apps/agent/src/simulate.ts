@@ -50,14 +50,20 @@ export async function defaultNumber(api: ApiClient): Promise<string> {
   const { data } = await api.run(callListNumbers, {})
   const numbers = (data as { numbers: string[] }).numbers
   if (numbers.length === 1) return numbers[0]!
-  if (!numbers.length) throw new Error('This install has no Linedesk number yet. Add one in onboarding or Settings › Phone numbers, or pass --to <number>.')
-  throw new Error(`This install has ${numbers.length} Linedesk numbers (${numbers.join(', ')}). Pass --to <your Linedesk number>.`)
+  if (!numbers.length)
+    throw new Error(
+      'This install has no Linedesk number yet. Add one in onboarding or Settings › Phone numbers, or pass --to <number>.',
+    )
+  throw new Error(
+    `This install has ${numbers.length} Linedesk numbers (${numbers.join(', ')}). Pass --to <your Linedesk number>.`,
+  )
 }
 
 /** What went wrong in words that say what to do; anything else as it came. */
 export function explain(e: unknown): unknown {
   if (!(e instanceof ActionError)) return e
-  if (e.status === 401) return new Error("AGENT_API_TOKEN does not match the API's. Use the same value as the API's .env.")
+  if (e.status === 401)
+    return new Error("AGENT_API_TOKEN does not match the API's. Use the same value as the API's .env.")
   if (e.action === 'call.start' && e.status === 409 && /no workspace for number/.test(e.message)) {
     return new Error('No workspace has this number. Pass --to <your Linedesk number>.')
   }

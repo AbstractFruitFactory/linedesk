@@ -14,8 +14,8 @@
 // country" (OTHER_COUNTRY), gets the GSM codes with the number written internationally, and the phone's own settings.
 // The US guides are below; the other countries are in ./forwarding-guides/, one file per region, and the phone
 // systems (with the countries each sells numbers in) in ./forwarding-guides/phone-systems.ts.
-import { getCountryCallingCode, parsePhoneNumberFromString } from 'libphonenumber-js/max'
 
+import { getCountryCallingCode, parsePhoneNumberFromString } from 'libphonenumber-js/max'
 import { americasGuides } from './forwarding-guides/americas.ts'
 import { apacMeaGuides } from './forwarding-guides/apac-mea.ts'
 import { europeNorthWestGuides } from './forwarding-guides/europe-north-west.ts'
@@ -33,7 +33,9 @@ import {
   type NumberFormat,
   OTHER_COUNTRY,
   phoneMenuModes,
+  type SettingsGuide,
 } from './forwarding-guides/shared.ts'
+import { english, type Words } from './words.ts'
 
 export type {
   DialCode,
@@ -732,7 +734,9 @@ export const isInternationalSystem = (g: ForwardingGuide): boolean =>
   g.kind === 'phone_system' && (g.countries === 'any' || g.countries.length >= INTERNATIONAL_SYSTEM_MIN_COUNTRIES)
 
 /** The EU and EEA countries, Switzerland and the United Kingdom: where AVM sells the FRITZ!Box. */
-const EUROPE = 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO CH GB'.split(' ')
+const EUROPE = 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO CH GB'.split(
+  ' ',
+)
 
 /**
  * Guides also listed in countries beyond their own (whose carrier guides they don't make): the FRITZ!Box router is
@@ -793,7 +797,12 @@ export function preselectForwardingCountry(from: {
   businessNumber?: string | null
   locale?: string | null
 }): string {
-  for (const strong of [from.country, phoneCountry(from.assistantNumber), from.workspaceCountry, phoneCountry(from.businessNumber)]) {
+  for (const strong of [
+    from.country,
+    phoneCountry(from.assistantNumber),
+    from.workspaceCountry,
+    phoneCountry(from.businessNumber),
+  ]) {
     if (strong) return hasForwardingCountry(strong) ? strong.toUpperCase() : OTHER_COUNTRY
   }
   const locale = localeCountry(from.locale)
@@ -961,7 +970,16 @@ export const dialHref = (code: string) => `tel:${encodeURIComponent(code.replace
 export type ResolvedCode = { code: string; when?: string; href: string }
 export type ForwardingInstructions =
   | { how: 'dial'; on: ResolvedCode[]; off: ResolvedCode[]; check: ResolvedCode[] }
-  | { how: 'settings'; where: string; on: string[]; off: string[]; check: string | null }
+  | {
+      how: 'settings'
+      where: string
+      on: string[]
+      off: string[]
+      check: string | null
+      /** Phone systems: the page where the setting is, and the same for the main number or a call queue. */
+      portal?: { url: string; label: string }
+      mainNumber?: string
+    }
 
 /**
  * What to dial or change to forward to `e164` in `mode`, and how to undo and check it; null when the guide has no
@@ -973,6 +991,7 @@ export function forwardingInstructions(
   mode: ForwardingMode,
   e164: string,
   country?: string | null,
+  words: Words = english,
 ): ForwardingInstructions | null {
   if (guide.how === 'dial') {
     const steps = guide.modes[mode]
@@ -1000,8 +1019,22 @@ export function forwardingInstructions(
     on: steps.on.map(fill),
     off: steps.off.map(fill),
     check: guide.check ?? null,
+    ...systemExtras(guide, written, words),
   }
 }
+
+/**
+ * A phone system's admin page and main-number line, when the guide has them, in `words` (the setup MCP passes them on
+ * too, in English), with `number` written into the line.
+ */
+export const systemExtras = (
+  guide: SettingsGuide,
+  number: string,
+  words: Words = english,
+): { portal?: { url: string; label: string }; mainNumber?: string } => ({
+  ...(guide.portal ? { portal: { url: guide.portal.url, label: words.t(guide.portal.label) } } : {}),
+  ...(guide.mainNumber ? { mainNumber: words.t(guide.mainNumber, { number }) } : {}),
+})
 
 /**
  * +15035550142 → (503) 555-0142, the way US settings pages take it; any other number internationally

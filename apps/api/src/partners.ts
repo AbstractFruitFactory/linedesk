@@ -13,8 +13,6 @@ import {
   type ClientProblem,
   type MyPartner,
   type MyPartnerInvitation,
-  PARTNER_CLIENT_LIMIT_DEFAULT,
-  PARTNER_CLIENT_LIMIT_MAX,
   type PartnerBillSummary,
   type PartnerClient,
   type PartnerClientList,
@@ -32,7 +30,6 @@ import {
   call_reservations,
   calls,
   forwarding_checks,
-  instance_settings,
   invitation,
   member,
   organization,
@@ -192,17 +189,6 @@ export async function partnersOf(userId: string, tx: Tx | typeof db = db): Promi
     .where(eq(partner_members.user_id, userId))
     .orderBy(asc(partners.name))
   return rows.map(r => ({ ...r, status: r.status as PartnerStatus, role: r.role as PartnerRole }))
-}
-
-const CLIENT_LIMIT_KEY = 'partners.client_limit'
-
-/** How many client workspaces a partner may make while billing is off (Server admin › Partners; partner.setClientLimit). */
-export async function partnerClientLimit(tx: Tx): Promise<number> {
-  const [row] = await tx.select().from(instance_settings).where(eq(instance_settings.key, CLIENT_LIMIT_KEY))
-  const limit = Number(row?.value)
-  return Number.isInteger(limit) && limit >= 1 && limit <= PARTNER_CLIENT_LIMIT_MAX
-    ? limit
-    : PARTNER_CLIENT_LIMIT_DEFAULT
 }
 
 /**
@@ -511,25 +497,19 @@ async function partnerData(
       invitedByTeam: invitedByTeam.get(c.id) ?? [],
     })),
     bill: await billSummary(tx, partner, actorId),
-    newClientRefused: await newClientRefused(tx, partner, clients.length),
+    newClientRefused: await newClientRefused(tx, partner),
     offers: { domain: await domainOffered(tx, partner.id), sender: await senderOffered(tx, partner.id) },
   }
 }
 
 /**
  * What would refuse a new client workspace whatever is typed in the form (createForClient), so Partner › Clients says it
- * before the form: a billed server and no partner plan (billForNewClient), or, off billing, the server's limit
- * (refuseOverCeiling). A pending partner without a bill, a suspended one and the drafts before the Checkout are said
- * by the page already.
+ * before the form: a billed server and no partner plan (billForNewClient). A pending partner without a bill, a
+ * suspended one and the drafts before the Checkout are said by the page already.
  */
-async function newClientRefused(
-  tx: Tx,
-  partner: PartnerRow,
-  clients: number,
-): Promise<PartnerData['newClientRefused']> {
+async function newClientRefused(tx: Tx, partner: PartnerRow): Promise<PartnerData['newClientRefused']> {
   if (partner.billing_account_id) return null
   if (await billingSwitchOn(tx)) return 'client_needs_bill'
-  if (partner.status === 'approved' && clients >= (await partnerClientLimit(tx))) return 'client_limit'
   return null
 }
 
@@ -624,17 +604,9 @@ type CreateForClientInput = {
   ownerEmail?: string
 }
 
-/**
- * No billing (self-host, dev): client workspaces only once a server admin approved the partner, and at most the
- * install's ceiling of them (security review of #1100, L-2). The caller holds the partner row's lock.
- */
-async function refuseOverCeiling(tx: Tx, partner: PartnerRow) {
+/** No billing (self-host, dev): client workspaces only once a server admin approved the partner. */
+function refuseUnapproved(partner: PartnerRow) {
   if (partner.status === 'pending') throw refusePartner('partner_pending')
-  const [{ count } = { count: 0 }] = await tx
-    .select({ count: sql<number>`count(*)::int` })
-    .from(organization)
-    .where(eq(organization.partnerId, partner.id))
-  if (count >= (await partnerClientLimit(tx))) throw refusePartner('client_limit')
 }
 
 async function createForClient(ctx: HandlerCtx, input: CreateForClientInput) {
@@ -645,7 +617,7 @@ async function createForClient(ctx: HandlerCtx, input: CreateForClientInput) {
   // first, live once paid. The bill is the gate there, so a partner waiting for a server admin's approval works with its
   // clients (approval gates its brand, S4).
   const bill = await billForNewClient(tx, partner, { draft: true })
-  if (!bill) await refuseOverCeiling(tx, partner)
+  if (!bill) refuseUnapproved(partner)
   // Its assistant starts on Standard, whatever the install's default and whoever on the partner team creates it: the
   // partner pays, and its team raises a client's assistant later (review L-1).
   const org = await insertWorkspace(
@@ -888,7 +860,7 @@ async function adminMoveClient(ctx: HandlerCtx, input: AdminMoveInput) {
   for (const id of [seen.bill, to.billing_account_id].filter((id): id is string => !!id).sort())
     await lockBalance(tx, id)
   const bill = await billForNewClient(tx, to)
-  if (!bill) await refuseOverCeiling(tx, to)
+  if (!bill) refuseUnapproved(to)
   const [org] = await tx.select().from(organization).where(eq(organization.id, seen.id)).for('update')
   if (!org || (org.partnerId ?? null) !== fromId || (org.billingAccountId ?? null) !== (seen.bill ?? null))
     throw refusePartner('client_not_found')
@@ -1509,7 +1481,7 @@ export const partnerHandlers: Record<string, Handler> = {
           : null,
       }
     })
-    return { rows: {}, data: { partners: list, clientLimit: await partnerClientLimit(tx) } }
+    return { rows: {}, data: { partners: list } }
   },
 
   /**
@@ -1551,15 +1523,6 @@ export const partnerHandlers: Record<string, Handler> = {
     rows: {},
     data: await adminMoveClient(ctx, input),
   }),
-
-  'partner.setClientLimit': async ({ tx, actor, now }, input: { limit: number }) => {
-    const value = String(input.limit)
-    await tx
-      .insert(instance_settings)
-      .values({ key: CLIENT_LIMIT_KEY, value, updated_at: now, updated_by: actor.actorId })
-      .onConflictDoUpdate({ target: instance_settings.key, set: { value, updated_at: now, updated_by: actor.actorId } })
-    return { rows: {}, data: { clientLimit: input.limit, subject: subject(null) } }
-  },
 
   'partner.suspend': async ({ tx, now, onCommit }, input: { partnerId: string }) => {
     const partner = await lockedPartner(tx, input.partnerId)

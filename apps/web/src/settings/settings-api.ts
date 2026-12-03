@@ -65,6 +65,12 @@ export async function callAction<T>(
 }
 
 /**
+ * Runs an action directly and gives back its whole result (rows, deleted, data) or throws the server's reason: for
+ * a caller outside React that shows the rows itself (agentTools.ts, with `store.applyResult`).
+ */
+export const runActionDirect = (name: string, input: object = {}): Promise<ActionResult> => runDirect(name, input)
+
+/**
  * Like callAction, for actions that write synced rows: the rows it wrote and deleted show in the
  * local store at once, not at the next read sync.
  */

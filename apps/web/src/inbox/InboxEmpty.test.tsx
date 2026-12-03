@@ -63,8 +63,11 @@ describe('InboxEmpty', () => {
     expect(render({ tab: 'you', setup: 'connect' })).not.toContain('Connect your number')
   })
 
-  test('search with no hit says what was searched, in the same component', () => {
-    expect(render({ tab: 'ai', search: 'faucet' })).toContain('<h2>No call mentions “faucet”</h2>')
+  test('search with no hit: one grey line under the headings with Clear search, no picture and no heading', () => {
+    const html = render({ tab: 'ai', search: 'faucet' })
+    expect(html).toBe(
+      '<div class="ib-search-none" role="status"><p class="k-list-empty">No call mentions “faucet”. <button type="button" class="k-link">Clear search</button></p></div>',
+    )
   })
 })
 

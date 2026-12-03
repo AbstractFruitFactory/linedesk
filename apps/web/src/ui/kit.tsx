@@ -91,7 +91,8 @@ export function Kbd({ keys, className }: { keys: string[]; className?: string })
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   /** `danger-outline`: a weighty step that destroys nothing (red text and border, no red fill). */
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-outline'
-  size?: 'sm' | 'md'
+  /** The control height (--control-h-sm, --control-h, --control-h-lg); lg only on onboarding and the sign-in cards. */
+  size?: 'sm' | 'md' | 'lg'
   icon?: IconName
   shortcut?: string[]
   /** Working on it: a small spinner in place of the icon, the button disabled, no shortcut shown. */
@@ -164,7 +165,7 @@ const initials = (name: string) =>
 
 type AvatarProps = {
   name: string
-  size?: 20 | 24 | 32 | 40 | 56
+  size?: 20 | 24 | 32 | 40 | 48 | 56
   /** The person's profile picture (avatarUrlOf); without one, or while it cannot load, their initials show. */
   src?: string | null
 }

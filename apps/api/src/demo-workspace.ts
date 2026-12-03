@@ -110,10 +110,10 @@ export function demoAssistantUpdate(assistantId: string, b: DemoBusiness, demoRu
   return {
     assistantId,
     name: b.assistant,
-    greeting: greetingFor(b.business, b.assistant),
+    // Demo calls are never recorded, so their greeting says nothing about recording.
+    greeting: greetingFor(b.business, b.assistant, 'en', false),
     ai_disclosure: 'at_start' as const,
     record_calls: false,
-    recording_notice_on: false,
     max_call_minutes: DEMO_MAX_CALL_MINUTES,
     transfers: [],
     languages: ENGLISH_ONLY,

@@ -15,24 +15,30 @@ import { spokenLines } from './spoken-lines.ts'
 const B = 'Brightwater Plumbing & Heating'
 
 describe('greetingFor', () => {
-  test('English stays exactly as before', () => {
+  test('English stays exactly as before, with the recording notice before the closing question (LIN-819)', () => {
     const english = 'Thanks for calling Brightwater Plumbing & Heating. This is Maya, the AI assistant. How can I help?'
-    expect(greetingFor(B, 'Maya')).toBe(english)
-    expect(greetingFor(B, 'Maya', 'en')).toBe(english)
+    const recorded =
+      'Thanks for calling Brightwater Plumbing & Heating. This is Maya, the AI assistant. This call may be recorded and transcribed. How can I help?'
+    expect(greetingFor(B, 'Maya')).toBe(recorded)
+    expect(greetingFor(B, 'Maya', 'en')).toBe(recorded)
+    expect(greetingFor(B, 'Maya', 'en', false)).toBe(english)
     // A language calls are not answered in, or none: English.
-    expect(greetingFor(B, 'Maya', 'xx')).toBe(english)
-    expect(greetingFor(B, 'Maya', null)).toBe(english)
+    expect(greetingFor(B, 'Maya', 'xx')).toBe(recorded)
+    expect(greetingFor(B, 'Maya', null)).toBe(recorded)
   })
 
-  test('German: the approved greeting with the AI note', () => {
-    expect(greetingFor(B, 'Maya', 'de')).toBe(
+  test('German: the approved greeting with the AI note, and the German notice', () => {
+    expect(greetingFor(B, 'Maya', 'de', false)).toBe(
       'Danke für Ihren Anruf bei Brightwater Plumbing & Heating. Hier ist Maya, die KI-Assistenz. Wie kann ich helfen?',
+    )
+    expect(greetingFor(B, 'Maya', 'de')).toBe(
+      'Danke für Ihren Anruf bei Brightwater Plumbing & Heating. Hier ist Maya, die KI-Assistenz. Dieser Anruf wird möglicherweise aufgezeichnet und transkribiert. Wie kann ich helfen?',
     )
   })
 
   test('every other spoken-lines language: its default greeting with the AI note', () => {
     for (const language of ['es', 'fr'])
-      expect(greetingFor(` ${B} `, ' Maya ', language)).toBe(spokenLines(language).greeting(B, 'Maya', true))
+      expect(greetingFor(` ${B} `, ' Maya ', language, false)).toBe(spokenLines(language).greeting(B, 'Maya', true))
   })
 })
 

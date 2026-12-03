@@ -36,23 +36,14 @@ const SPINNERS: Record<string, number> = {
   // The cards before setup (sign-in, sign-up, invitations) wait for the server's first answer, like the boot screen:
   // their one wait line (WaitLine), never a skeleton of data (onboarding harmony audit T1, 2026-11-18).
   'shell/SignedInAuthPage.tsx': 1,
-  // Send code, passkey, password Sign in, the code's Continue, the reset's two buttons, the first admin's Set up.
-  'Login.tsx': 7,
-  // Sign out and continue, Join, Send code, password Sign in.
-  'team/AcceptInvite.tsx': 4,
-  'AddPasskey.tsx': 1,
-  'SignInLink.tsx': 1,
-  'CreateWorkspace.tsx': 1,
-  // Send code, Continue, Continue to payment: each the button pressed.
-  'Signup.tsx': 3,
-  'admin/SecondFactorPrompt.tsx': 4,
+  // Send code and the passkey: their own three-column layout (mark, label, Last used), so not the kit's Button. Every
+  // other button on the sign-in and sign-up cards is Button busy (ui/kit.tsx).
+  'Login.tsx': 2,
   // "Waiting for your agent" under the link's steps: the page watching for the agent, a running line like the mail
   // review's, not page data (LIN-762).
   'onboarding/AgentSetup.tsx': 1,
   // The mail review the owner started runs for minutes in the background: its running line, not page data (LIN-643).
   'integrations/MailReview.tsx': 1,
-  // On the page Checkout returns to: Continue, and Start plan (or Back to the last step).
-  'CheckoutReturn.tsx': 2,
 }
 
 test('spinners only in buttons the user pressed, never for page data', () => {
@@ -64,8 +55,9 @@ test('spinners only in buttons the user pressed, never for page data', () => {
 
 /**
  * Components that read data (useQuery, useLoadState) but show nothing that is always there while it loads, so
- * they need no skeleton. Everything else that reads data uses ui/LoadStates.tsx. A new entry needs a reason that
- * holds: "always shown" means it gets a skeleton of its shape.
+ * they need no skeleton. Everything else that reads data uses ui/LoadStates.tsx, directly or through a shared part
+ * that draws its skeleton (SKELETON_PARTS). A new entry needs a reason that holds: "always shown" means it gets a
+ * skeleton of its shape.
  */
 const NO_SKELETON_NEEDED: Record<string, string> = {
   'Login.tsx': 'the sign-in page has its own connecting state before the methods are known (boot)',
@@ -74,20 +66,26 @@ const NO_SKELETON_NEEDED: Record<string, string> = {
   'admin/ShopifySetups.tsx': 'shown only while a Shopify store waits for its own app',
   'call/EvaluationCard.tsx': 'shown only when the call has an evaluation, or for a test call',
   'integrations/ShopifySetup.tsx': 'the not-connected Shopify card shows a short busy line until the request is read',
-  'onboarding/InstanceSetup.tsx': 'the notice shows only when a part of the server is missing or failing',
+  'onboarding/InstanceSetup.tsx': 'the notes show only when a part of the server is missing or failing',
   'partner/ClientSettingsDialog.tsx':
     'the AI keys switch shows only once the partner connected a key; the limit works at once',
   'settings/CarrierNumberInput.tsx': 'the input works at once; the carrier numbers only add suggestions',
-  'settings/OpenQuestions.tsx':
-    'open questions join the questions and answers list once read; the list itself shows at once (LIN-797)',
   'shell/BillingBanner.tsx': 'the billing line shows only when something about the bill needs the owner',
   'shell/WorkspaceSwitcher.tsx': 'shown only with more than one workspace or an invitation',
 }
 
+/**
+ * Shared parts that draw the skeleton of what they show from ui/LoadStates.tsx: a component that reads data and shows
+ * it through one of them uses the shared loading states. admin/FeatureLine.tsx: a line's state is null while it loads,
+ * and the line draws the badge's skeleton (Server admin › Features, Sign-up & access, Call quality).
+ */
+const SKELETON_PARTS = ['FeatureLine.tsx']
+
 test('every component that reads data uses the shared loading states, or says why it needs none', () => {
   const reading = files
     .filter(f => f.path.endsWith('.tsx') && f.path !== 'ui/LoadStates.tsx')
-    .filter(f => /\buse(Query|LoadState)\(/.test(code(f.text)) && !f.text.includes('LoadStates.tsx'))
+    .filter(f => /\buse(Query|LoadState)\(/.test(code(f.text)))
+    .filter(f => !['LoadStates.tsx', ...SKELETON_PARTS].some(part => f.text.includes(`/${part}'`)))
     .map(f => f.path)
     .sort()
   expect(reading, 'Give its always-shown parts a skeleton (rule 15), or add it here with the reason').toEqual(

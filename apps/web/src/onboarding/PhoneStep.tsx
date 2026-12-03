@@ -6,26 +6,28 @@ import type { PhoneNumber } from '@linedesk/db/types'
 import { T, useT } from '@linedesk/i18n/react'
 import { useEffect, useState } from 'react'
 import type { PhoneSetupStatus } from '../auth.ts'
+import { isNativeApp } from '../native/mobile/platform.ts'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
 import { AreaCodeInput } from '../settings/AreaCodeInput.tsx'
 import { CarrierNumberInput } from '../settings/CarrierNumberInput.tsx'
-import { Field } from '../settings/fields.tsx'
 import { NearbyAreaCodes } from '../settings/NearbyAreaCodes.tsx'
 import { useWorkspaceSettings, useWriteAction } from '../settings/settings-api.ts'
 import { useAssistant, useAssistantName, useRows, useRun } from '../store.tsx'
-import { appLink } from '../ui/AppLink.tsx'
+import { appLink, LinkButton } from '../ui/AppLink.tsx'
 import { RadioCard } from '../ui/controls.tsx'
+import { FormField } from '../ui/form.tsx'
 import { Button, Note } from '../ui/kit.tsx'
 import { useWorkspaceCountry } from '../workspaceLocale.ts'
 import { useClientWord } from './clientWords.tsx'
 import { ForwardingCheck } from './ForwardingCheck.tsx'
 import { AbroadWarning, ForwardingSteps, GuidePickers, useForwardingPick } from './ForwardingGuide.tsx'
-import { Foot } from './Frame.tsx'
+import { Foot, StepHead } from './Frame.tsx'
 import {
   areaCodeIn,
   areaCodeOf,
   beingSetUpText,
   billedNumberNote,
+  billedNumberPrice,
   buyingCountry,
   buyOffersOf,
   buyUnavailableText,
@@ -113,20 +115,22 @@ function Unavailable({
   return (
     <>
       <div className="ob-body">
-        <h1>{t('onboarding.phone.unavailable.title')}</h1>
-        <p className="ob-lede">
-          {/* The same as Settings › Phone numbers: admins get the place to fix it, everyone else whom to ask. */}
-          {admin ? (
-            <T
-              k="onboarding.phone.unavailable.ledeAdmin"
-              values={{
-                link: appLink('#admin/providers/telephony', { title: detail ?? undefined }),
-              }}
-            />
-          ) : (
-            t('onboarding.phone.unavailable.lede')
-          )}
-        </p>
+        {/* The same as Settings › Phone numbers: admins get the place to fix it, everyone else whom to ask. */}
+        <StepHead
+          title={t('onboarding.phone.unavailable.title')}
+          lede={
+            admin ? (
+              <T
+                k="onboarding.phone.unavailable.ledeAdmin"
+                values={{
+                  link: appLink('#admin/providers/telephony', { title: detail ?? undefined }),
+                }}
+              />
+            ) : (
+              t('onboarding.phone.unavailable.lede')
+            )
+          }
+        />
       </div>
       <Foot onBack={onBack} onContinue={onNext} canContinue={false} onSkipStep={onNext} {...later} />
     </>
@@ -156,7 +160,12 @@ function Choose({
   // The country the owner was shown (picked, the listing's, the workspace's, else its hint) when it has a buy offer.
   const country = buyingCountry(useWorkspaceCountry(), offers)
   const offer = buyOfferIn(offers, country)
-  const buyable = offersBuying(country, offers)
+  const boughtNumbers = useRows('phone_numbers').filter(n => n.purchased && n.carrier_account === 'install').length
+  // The iOS and Android app buys nothing (LIN-874): a number the plan does not include (paid from the balance) is not
+  // offered there; the plan's own first number still is.
+  const paidInApp =
+    isNativeApp() && !partnerManaged && billedNumberPrice(extraNumberCents, status.provider, boughtNumbers) !== null
+  const buyable = offersBuying(country, offers) && !paidInApp
   const settingUp = numbersBeingSetUp(country, offers)
   const noAreaCode = !offerHasAreaCode(offer)
   const [chosen, setOption] = useState<PhoneOption>(phoneOptions[0]!)
@@ -180,7 +189,6 @@ function Choose({
   const forwarding = pickupNumberMode(pickup)
   const buying = option !== 'existing'
   const dev = status.provider === 'dev'
-  const boughtNumbers = useRows('phone_numbers').filter(n => n.purchased && n.carrier_account === 'install').length
 
   // A rejection ends the wait; success shows up as the new phone_numbers row (this screen then unmounts).
   useEffect(() => {
@@ -222,31 +230,28 @@ function Choose({
   return (
     <>
       <div className="ob-body">
-        <h1>
-          {forwarding === 'forward_all'
-            ? t(word('onboarding.phone.choose.titleAll'))
-            : t(word('onboarding.phone.choose.titleMissed'))}
-        </h1>
-        <p className="ob-lede">
-          {forwarding === 'forward_all'
-            ? t('onboarding.phone.choose.ledeAll', { name })
-            : t(word('onboarding.phone.choose.ledeMissed'), { name })}
-        </p>
+        <StepHead title={t('onboarding.phone.choose.title', { name })} lede={t('onboarding.phone.choose.lede')} />
         {nothingToConnect ? (
           // Nothing this member can connect here: only why (numbers are being set up, or where they can be bought)
           // and "Connect later"; no carrier name, no button that cannot do anything.
-          <p className="ob2-note" role="status">
-            {settingUp ? beingSetUpText() : buyUnavailableText(carrier, canAttach, offers)}
+          <p className="help" role="status">
+            {paidInApp
+              ? t('common.plan.managedOnWeb')
+              : settingUp
+                ? beingSetUpText()
+                : buyUnavailableText(carrier, canAttach, offers)}
           </p>
         ) : option === 'existing' ? (
           <div className="ob-existing">
             <b>{existing.title}</b>
-            <span className="ob2-note">
+            <span className="help">
               {buyable
                 ? existing.description
-                : settingUp
-                  ? beingSetUpText()
-                  : buyUnavailableText(carrier, canAttach, offers)}
+                : paidInApp
+                  ? t('common.plan.managedOnWeb')
+                  : settingUp
+                    ? beingSetUpText()
+                    : buyUnavailableText(carrier, canAttach, offers)}
             </span>
           </div>
         ) : (
@@ -258,21 +263,21 @@ function Choose({
                   name="ob-mode"
                   checked={option === o}
                   onPick={() => pick(o)}
-                  {...phoneOptionText(o, name, carrier, word)}
+                  {...phoneOptionText(o, name, carrier, word, forwarding)}
                 />
               ))}
             </div>
             {canAttach && (
-              <button type="button" className="ob-link" onClick={() => pick('existing')}>
-                {existingLinkText(carrier)}
-              </button>
+              <p className="help">
+                <LinkButton onClick={() => pick('existing')}>{existingLinkText(carrier)}</LinkButton>
+              </p>
             )}
           </>
         )}
-        {dev && option === 'existing' && <p className="ob2-note">{t('onboarding.phone.choose.dev')}</p>}
+        {dev && option === 'existing' && <p className="help">{t('onboarding.phone.choose.dev')}</p>}
         {nothingToConnect ? null : option === 'existing' ? (
           <>
-            <Field
+            <FormField
               id="ob-number"
               label={carrier ? t('onboarding.phone.choose.numberIn', { carrier }) : t('onboarding.phone.choose.number')}
             >
@@ -286,22 +291,19 @@ function Choose({
                 }}
                 defaultCountry={phoneCountry}
               />
-            </Field>
+            </FormField>
             {buyable && (
-              <button
-                type="button"
-                className="ob-link"
-                onClick={toChoices}
-                title={t('onboarding.phone.choose.backToChoicesTip', { key: 'Esc' })}
-              >
-                {t('onboarding.phone.choose.backToChoices')}
-              </button>
+              <p className="help">
+                <LinkButton onClick={toChoices} title={t('onboarding.phone.choose.backToChoicesTip', { key: 'Esc' })}>
+                  {t('onboarding.phone.choose.backToChoices')}
+                </LinkButton>
+              </p>
             )}
           </>
         ) : (
           <>
             {!noAreaCode && (
-              <Field
+              <FormField
                 id="ob-area"
                 label={
                   option === 'forward'
@@ -320,10 +322,10 @@ function Choose({
                     clearError()
                   }}
                 />
-              </Field>
+              </FormField>
             )}
             {!partnerManaged && (
-              <p className="ob2-note">
+              <p className="help">
                 {/* The same note as Settings › Phone numbers: on a bill the first number is in the plan. */}
                 {billedNumberNote(extraNumberCents, status.provider, boughtNumbers) ??
                   priceNote(status.provider, priceCountry(areaCode, country))}
@@ -420,23 +422,28 @@ function Connected({
   return (
     <>
       <div className="ob-body">
-        <h1>
-          {all
-            ? t(word('onboarding.phone.connected.titleAll'))
-            : forwards
-              ? t(word('onboarding.phone.connected.titleMissed'))
-              : t(word('onboarding.phone.connected.titleReady'))}
-        </h1>
-        <Note tone="success">
-          {t('onboarding.phone.connected.answers', { name, number: formatNumber(number.e164) })}
-        </Note>
+        <StepHead
+          title={
+            all
+              ? t(word('onboarding.phone.connected.titleAll'))
+              : forwards
+                ? t(word('onboarding.phone.connected.titleMissed'))
+                : t(word('onboarding.phone.connected.titleReady'))
+          }
+        />
+        {/* Forwarding shows the assistant's number as a row of the number card (ForwardingCheck); said once. */}
+        {!forwards && (
+          <Note tone="success">
+            {t('onboarding.phone.connected.answers', { name, number: formatNumber(number.e164) })}
+          </Note>
+        )}
         {offer && (
           <>
             <p className="ob-lede">
               {t(word('onboarding.phone.connected.onlyNew'), { name, number: formatNumber(number.e164) })}
             </p>
             <div className="ob2-row">
-              <Button variant="secondary" onClick={forwardToo}>
+              <Button size="lg" variant="secondary" onClick={forwardToo}>
                 {offer === 'forward_all'
                   ? t(word('onboarding.phone.connected.forwardAllToo'))
                   : t(word('onboarding.phone.connected.forwardMissedToo'))}
@@ -458,22 +465,27 @@ function Connected({
               onCarrier={setCarrierId}
               pickedByOwner={pickedByOwner}
               lookupOnOpen
+              rows
+              carrierName={carrier?.name ?? null}
+              pickers={
+                <div className="field">
+                  <label htmlFor="ob-carrier" className="ob-label">
+                    {t(word('onboarding.phone.connected.carrier'))}
+                  </label>
+                  <GuidePickers
+                    id="ob-carrier"
+                    country={country}
+                    onCountry={setCountry}
+                    guideId={carrierId}
+                    onGuide={setCarrierId}
+                  />
+                </div>
+              }
             >
-              <div className="field">
-                <label htmlFor="ob-carrier" className="ob-label">
-                  {t(word('onboarding.phone.connected.carrier'))}
-                </label>
-                <GuidePickers
-                  id="ob-carrier"
-                  country={country}
-                  onCountry={setCountry}
-                  guideId={carrierId}
-                  onGuide={setCarrierId}
-                />
-              </div>
+              {/* Outside the Change area: a carrier that can't forward abroad must be read by everyone. */}
               <AbroadWarning e164={number.e164} country={country} guide={carrier} />
               {oldOff && (
-                <p className="ob2-note" role="status">
+                <p className="help" role="status">
                   {oldOff}
                 </p>
               )}
@@ -485,7 +497,7 @@ function Connected({
                   country={country}
                 />
               ) : (
-                <p className="ob2-note">{t(word('onboarding.phone.connected.pickCarrier'))}</p>
+                <p className="help">{t(word('onboarding.phone.connected.pickCarrier'))}</p>
               )}
             </ForwardingCheck>
           </>

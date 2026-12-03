@@ -1,12 +1,15 @@
-// Settings › Assistant › Email notifications (LIN-369, LIN-470, LIN-768): the one place for call emails. One row per
-// member with their "Email for every call" switch (their own notification setting in this workspace), a row for new
-// teammates (the team default they start with), then the rules: each rule has the calls it is about in a few words, the
-// members it sends to (also with "every call" off) and optionally one of them to assign the call to. After a call a
-// language model only says which rules fit; the code picks the recipients and the assignee
-// (apps/api/src/email-routing.ts). Rules are on only when the instance admin has set up a language model; without one
-// the page shows only the switches. The switches apply at once (everyone changes their own; owners and admins the
-// others' and the default, an admin never an owner's); the rules are part of the assistant's draft and saved with the
-// page. Recipients are members only, shown with their email address.
+// Settings › Assistant › Email notifications (LIN-369, LIN-470, LIN-768, LIN-836): the one place for call emails, as one
+// list of "which calls → who". First "Every call": the members whose "Email for every call" is on (their own notification
+// setting in this workspace) and "New teammates too" (the team default they start with); "Calls assigned to them": the
+// members who get an email when a teammate assigns them a call, with its own "New teammates too" (with two or more
+// members). Then one block per rule
+// ("Calls about" a topic): the members it sends to (also with every call off) and optionally one of them to assign the
+// call to. Under the list the members who get no call email at all. After a call a language model only says which
+// rules fit; the code picks the recipients and the assignee (apps/api/src/email-routing.ts). Rules are on only when the
+// instance admin has set up a language model; without one the page shows only "Every call". "Every call" applies at
+// once, and so does "Calls assigned to them" (everyone adds or removes themselves; owners and admins the others and the default, an admin never an owner);
+// the rules are part of the assistant's draft and saved with the page. Recipients are members only, shown with their
+// email address.
 import {
   type CallEmailsData,
   EMAIL_RULE_TO_MAX,
@@ -15,17 +18,17 @@ import {
   type EmailRoutingData,
 } from '@linedesk/actions'
 import type { EmailRule, EmailRules, WorkspaceMember } from '@linedesk/db/types'
-import { useT } from '@linedesk/i18n/react'
+import { useFormat, useT } from '@linedesk/i18n/react'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
 import { useRun } from '../store.tsx'
 import { useSupportAccess } from '../supportAccess.ts'
 import { memberAvatar, memberLabel, useMembers } from '../team/members.ts'
-import { Select, type SelectOption } from '../ui/controls.tsx'
+import { Checkbox, Select, type SelectOption } from '../ui/controls.tsx'
 import { Input } from '../ui/form.tsx'
 import { Avatar, Button, Icon } from '../ui/kit.tsx'
-import { Loading, useLoadState } from '../ui/LoadStates.tsx'
+import { Loading, Skeleton, useLoadState } from '../ui/LoadStates.tsx'
 import { type SearchOption, SearchSelect, searchOptions } from '../ui/SearchSelect.tsx'
-import { Section, SkeletonSwitchRows, SwitchRow } from './fields.tsx'
+import { Section } from './fields.tsx'
 import { readAction } from './settings-api.ts'
 import './call-emails.css'
 
@@ -103,9 +106,7 @@ export function CallEmails({ name, rules, onChange, canEdit, undoable, showError
     <Section
       id="as-emails"
       title={t('settings.assistant.emails.title')}
-      description={t(
-        showRules ? 'settings.assistant.emails.description' : 'settings.assistant.emails.descriptionNoRules',
-      )}
+      description={t('settings.assistant.emails.description')}
       help={t(showRules ? 'settings.assistant.emails.help' : 'settings.assistant.emails.helpNoRules', { name })}
       actions={
         canEdit &&
@@ -131,127 +132,153 @@ export function CallEmails({ name, rules, onChange, canEdit, undoable, showError
         loading={membersState === 'loading' || !hears.data}
         error={membersState === 'slow' ? true : hears.data ? null : hears.error}
         onRetry={() => void hears.reload()}
-        skeleton={<SkeletonSwitchRows rows={Math.max(2, members.filter(m => !m.disabled).length + 1)} lead />}
+        skeleton={<SkeletonBlocks />}
       >
-        {hears.data && <WhoHears data={hears.data} members={members} canEdit={canEdit} showRules={showRules} />}
-        {showRules && rules.rules.length > 0 && (
-          <ol className="ce-rules">
-            {rules.rules.map((rule, i) => (
-              <RuleCard
-                key={rule.id}
-                rule={rule}
-                index={i}
-                members={members}
-                emailOf={emailOf}
-                disabled={!canEdit}
-                showErrors={showErrors}
-                onChange={change => setRule(rule.id, change)}
-                onRemove={() => removeRule(rule, i)}
-              />
-            ))}
-          </ol>
+        {hears.data && (
+          <>
+            <ol className="ce-blocks">
+              <MembersBlock setting="everyCall" data={hears.data} members={members} canEdit={canEdit} />
+              {hears.data.members.length > 1 && (
+                <MembersBlock setting="assigned" data={hears.data} members={members} canEdit={canEdit} />
+              )}
+              {showRules &&
+                rules.rules.map((rule, i) => (
+                  <RuleCard
+                    key={rule.id}
+                    rule={rule}
+                    index={i}
+                    members={members}
+                    emailOf={emailOf}
+                    disabled={!canEdit}
+                    showErrors={showErrors}
+                    onChange={change => setRule(rule.id, change)}
+                    onRemove={() => removeRule(rule, i)}
+                  />
+                ))}
+            </ol>
+            <NoEmails data={hears.data} members={members} rules={showRules ? rules.rules : null} />
+          </>
         )}
       </Loading>
     </Section>
   )
 }
 
+/** What a members block switches per member: the email about every call, or the one when a call is assigned to them. */
+type MemberSetting = 'everyCall' | 'assigned'
+
 /**
- * One row per member (you first, then by name) with their "Email for every call", and the row for new teammates.
- * Yours is always yours to switch; the others' and the default only for owners and admins, an owner's only for an
- * owner (team.updateMemberNotifications refuses the rest).
+ * A block of members with one of their call emails on, as chips (you first), and a picker to add one: "Every call"
+ * and "Calls assigned to them", each with "New teammates too" (the team default). You always add or remove yourself; the
+ * others and the default only owners and admins, an owner only an owner (team.updateMemberNotifications refuses the
+ * rest).
  */
-function WhoHears({
+function MembersBlock({
+  setting,
   data,
   members,
   canEdit,
-  showRules,
 }: {
+  setting: MemberSetting
   data: CallEmailsData
   members: WorkspaceMember[]
   canEdit: boolean
-  showRules: boolean
 }) {
   const t = useT()
   const run = useRun()
   // Support access shows the workspace as its people see it; it changes nobody's settings.
   const readOnly = !!useSupportAccess()
   const myRole = members.find(m => m.user_id === data.you)?.role
-  const everyCall = (userId: string) => data.members.find(m => m.userId === userId)?.everyCall ?? false
-  const shown = members
-    .filter(m => !m.disabled && data.members.some(d => d.userId === m.user_id))
+  const shown = members.filter(m => !m.disabled && data.members.some(d => d.userId === m.user_id))
+  const on = shown
+    .filter(m => data.members.find(d => d.userId === m.user_id)?.[setting])
     .sort((a, b) => Number(b.user_id === data.you) - Number(a.user_id === data.you))
-  const mayChange = (m: WorkspaceMember) =>
-    !readOnly && (m.user_id === data.you || (canEdit && (m.role !== 'owner' || myRole === 'owner')))
-  const line = (on: boolean) =>
-    on
-      ? t('settings.assistant.emails.member.everyCall')
-      : showRules
-        ? t('settings.assistant.emails.member.onlyRules')
-        : t('settings.assistant.emails.member.none')
+    .map(m => m.user_id)
+  const mayChange = (userId: string) => {
+    if (readOnly) return false
+    if (userId === data.you) return true
+    return canEdit && (members.find(m => m.user_id === userId)?.role !== 'owner' || myRole === 'owner')
+  }
+  const emailOf = (userId: string) => data.members.find(m => m.userId === userId)?.email
 
-  function setMember(m: WorkspaceMember, on: boolean) {
+  function setMember(userId: string, value: boolean) {
+    const m = members.find(x => x.user_id === userId)
+    if (!m) return
     patchCallEmails(d => ({
       ...d,
-      members: d.members.map(x => (x.userId === m.user_id ? { ...x, everyCall: on } : x)),
+      members: d.members.map(x => (x.userId === userId ? { ...x, [setting]: value } : x)),
     }))
-    if (m.user_id === data.you) void run('notifications.update', { email: on })
-    else void run('team.updateMemberNotifications', { memberId: m.id, email: on })
+    const change = setting === 'everyCall' ? { email: value } : { assignedEmail: value }
+    if (userId === data.you) void run('notifications.update', change)
+    else void run('team.updateMemberNotifications', { memberId: m.id, ...change })
   }
 
-  function setNewTeammates(on: boolean) {
-    patchCallEmails(d => ({ ...d, newTeammates: on }))
-    void run('notifications.setDefaults', { email: on })
+  const newTeammates = setting === 'everyCall' ? data.newTeammates : data.newTeammatesAssigned
+
+  function setNewTeammates(next: boolean) {
+    if (setting === 'everyCall') {
+      patchCallEmails(d => ({ ...d, newTeammates: next }))
+      void run('notifications.setDefaults', { email: next })
+    } else {
+      patchCallEmails(d => ({ ...d, newTeammatesAssigned: next }))
+      void run('notifications.setDefaults', { assignedEmail: next })
+    }
   }
 
   return (
-    <div className="st-swlist ce-people">
-      {shown.map(m => {
-        const label = memberLabel(m, data.members.find(x => x.userId === m.user_id)?.email)
-        const editable = mayChange(m)
-        return (
-          <SwitchRow
-            key={m.user_id}
-            lead={<Avatar name={label} size={24} src={memberAvatar(m)} />}
-            title={m.user_id === data.you ? t('settings.assistant.emails.member.you', { name: label }) : label}
-            description={line(everyCall(m.user_id))}
-            on={everyCall(m.user_id)}
-            onChange={on => setMember(m, on)}
-            disabled={!editable}
-            tip={
-              editable || readOnly
-                ? undefined
-                : canEdit
-                  ? t('settings.assistant.emails.member.ownerOnly')
-                  : t('settings.assistant.emails.member.notYours')
-            }
-          />
-        )
-      })}
-      <SwitchRow
-        lead={
-          <span className="ce-lead-new" aria-hidden="true">
-            <Icon name="plus" size={12} />
-          </span>
-        }
-        title={t('settings.assistant.emails.newTeammates.title')}
-        description={
-          data.newTeammates
-            ? t('settings.assistant.emails.newTeammates.everyCall')
-            : showRules
-              ? t('settings.assistant.emails.newTeammates.onlyRules')
-              : t('settings.assistant.emails.newTeammates.none')
-        }
-        on={data.newTeammates}
-        onChange={setNewTeammates}
-        disabled={!canEdit || readOnly}
-        tip={canEdit || readOnly ? undefined : t('settings.assistant.emails.member.notYours')}
-      />
-    </div>
+    <li className="ce-block">
+      <div className="ce-block-head">
+        <h3 className="ce-block-title">
+          {setting === 'everyCall' ? t('settings.assistant.emails.everyCall') : t('settings.assistant.emails.assigned')}
+        </h3>
+      </div>
+      <div className="ce-block-body">
+        <span className="ce-rule-label">{t('settings.assistant.emails.rule.to')}</span>
+        <People
+          id={setting === 'everyCall' ? 'as-every-call' : 'as-assigned'}
+          ids={on}
+          members={shown}
+          you={data.you}
+          emailOf={emailOf}
+          disabled={false}
+          mayRemove={mayChange}
+          mayAdd={mayChange}
+          onAdd={userId => setMember(userId, true)}
+          onRemove={userId => setMember(userId, false)}
+        />
+        <span />
+        <Checkbox className="ce-new" checked={newTeammates} disabled={!canEdit || readOnly} onChange={setNewTeammates}>
+          {t('settings.assistant.emails.newTeammates')}
+        </Checkbox>
+      </div>
+    </li>
   )
 }
 
-/** One rule: its number, what the calls are about and delete on top, then who gets them and who gets them assigned. */
+/** "No call emails: …": the members in no block (every call, a rule, assigned calls); nothing when everyone gets some. */
+function NoEmails({
+  data,
+  members,
+  rules,
+}: {
+  data: CallEmailsData
+  members: WorkspaceMember[]
+  rules: EmailRule[] | null
+}) {
+  const t = useT()
+  const format = useFormat()
+  const names = members
+    .filter(m => !m.disabled)
+    .filter(m => {
+      const row = data.members.find(d => d.userId === m.user_id)
+      return row && !row.everyCall && !row.assigned && !rules?.some(r => r.to.includes(m.user_id))
+    })
+    .map(m => memberLabel(m, data.members.find(d => d.userId === m.user_id)?.email))
+  if (!names.length) return null
+  return <p className="ce-none">{t('settings.assistant.emails.none', { names: format.list(names) })}</p>
+}
+
+/** One rule: "Calls about" its topic and delete on top, then who gets the email and who gets the call assigned. */
 function RuleCard({
   rule,
   index,
@@ -280,13 +307,12 @@ function RuleCard({
       return { value: id, label: memberLabel(member, emailOf(id)) }
     }),
   ]
+  const setTo = (to: string[]) =>
+    onChange(r => ({ ...r, to, assign: r.assign && to.includes(r.assign) ? r.assign : null }))
   return (
-    <li className="ce-rule">
-      <div className="ce-rule-head">
-        <span className="ce-rule-n" aria-hidden>
-          {index + 1}
-        </span>
-        <label className="ce-rule-label" htmlFor={emailRuleWhenId(index)}>
+    <li className="ce-block">
+      <div className="ce-block-head">
+        <label className="ce-block-title" htmlFor={emailRuleWhenId(index)}>
           {t('settings.assistant.emails.rule.when')}
         </label>
         <Input
@@ -316,7 +342,7 @@ function RuleCard({
         )}
       </div>
       {whenMissing && <p className="ce-rule-error">{t('settings.assistant.emails.rule.whenMissing')}</p>}
-      <div className="ce-rule-body">
+      <div className="ce-block-body">
         <span className="ce-rule-label">{t('settings.assistant.emails.rule.to')}</span>
         <People
           id={`as-rule-to-${index}`}
@@ -325,7 +351,8 @@ function RuleCard({
           members={members}
           emailOf={emailOf}
           disabled={disabled}
-          onChange={to => onChange(r => ({ ...r, to, assign: r.assign && to.includes(r.assign) ? r.assign : null }))}
+          onAdd={userId => setTo([...rule.to, userId])}
+          onRemove={userId => setTo(rule.to.filter(x => x !== userId))}
         />
         <span className="ce-rule-label">{t('settings.assistant.emails.rule.assign')}</span>
         <div className="ce-rule-assign">
@@ -344,27 +371,55 @@ function RuleCard({
   )
 }
 
-/** Member chips (name and email address), each with a remove button, and a picker to add one more. */
+/** The list's shape while it loads: the "Every call" block with its title and a few chips. */
+function SkeletonBlocks() {
+  return (
+    <ol className="ce-blocks" aria-hidden="true">
+      <li className="ce-block">
+        <Skeleton shape="text" width={70} />
+        <div className="ce-chips">
+          <Skeleton width={120} height={24} />
+          <Skeleton width={100} height={24} />
+          <Skeleton width={150} height={30} />
+        </div>
+      </li>
+    </ol>
+  )
+}
+
+/**
+ * Member chips (name, the email address as its tooltip), each with a remove button, and a picker to add one more.
+ * `mayRemove` and `mayAdd` narrow it per member ("Every call": a member only themselves).
+ */
 function People({
   id,
   ids,
-  max,
+  max = Number.POSITIVE_INFINITY,
   members,
+  you,
   emailOf,
   disabled,
-  onChange,
+  mayRemove = () => true,
+  mayAdd = () => true,
+  onAdd,
+  onRemove,
 }: {
   id: string
   ids: string[]
-  max: number
+  max?: number
   members: WorkspaceMember[]
+  /** Your user id: your chip says "· You". */
+  you?: string
   emailOf: (userId: string) => string | undefined
   disabled: boolean
-  onChange: (ids: string[]) => void
+  mayRemove?: (userId: string) => boolean
+  mayAdd?: (userId: string) => boolean
+  onAdd: (userId: string) => void
+  onRemove: (userId: string) => void
 }) {
   const t = useT()
   const options = members
-    .filter(m => !m.disabled && !ids.includes(m.user_id))
+    .filter(m => !m.disabled && !ids.includes(m.user_id) && mayAdd(m.user_id))
     .map(m => {
       const email = emailOf(m.user_id)
       const label = memberLabel(m, email)
@@ -378,17 +433,16 @@ function People({
         const email = emailOf(userId)
         const label = memberLabel(member, email)
         return (
-          <span key={userId} className="ce-chip">
+          <span key={userId} className="ce-chip" title={email && email !== label ? email : undefined}>
             <Avatar name={label} size={20} src={memberAvatar(member)} />
-            {label}
-            {email && email !== label && <span className="ce-chip-email">{email}</span>}
-            {!disabled && (
+            {userId === you ? t('settings.assistant.emails.member.you', { name: label }) : label}
+            {!disabled && mayRemove(userId) && (
               <button
                 type="button"
                 className="ce-chip-x"
                 title={t('settings.assistant.emails.remove', { member: label })}
                 aria-label={t('settings.assistant.emails.remove', { member: label })}
-                onClick={() => onChange(ids.filter(x => x !== userId))}
+                onClick={() => onRemove(userId)}
               >
                 <Icon name="close" size={12} />
               </button>
@@ -406,7 +460,7 @@ function People({
             listWidth={380}
             label={t('settings.assistant.emails.add')}
             empty={t('settings.assistant.emails.add')}
-            onChange={userId => userId && onChange([...ids, userId])}
+            onChange={userId => userId && onAdd(userId)}
           />
         </span>
       )}

@@ -240,13 +240,10 @@ describe('access', () => {
       'partner.adminMoveClient',
       'partner.approve',
       'partner.create',
-      'partner.setClientLimit',
       'partner.suspend',
       'partnerBrand.approve',
-      'partnerBrand.protectedNames',
       'partnerBrand.reset',
       'partnerBrand.reviews',
-      'partnerBrand.setProtectedNames',
       'partnerDomain.adminRemove',
       'partnerKeys.adminDisable',
       'partnerKeys.adminEnable',
@@ -283,6 +280,7 @@ describe('access', () => {
       'workspace.delete',
       'workspace.disable',
       'workspace.enable',
+      'workspace.setOutboundCalls',
       'workspace.setSpendingCap',
       'zapierApp.get',
       'zapierApp.set',
@@ -537,6 +535,7 @@ describe('provider keys', () => {
       apps: { provider: null, chosen: false },
       bot_check: { provider: null, chosen: false },
       domains: { provider: null, chosen: false },
+      mobile: { provider: null, chosen: false },
     })
 
     // Only OpenRouter is set up: it is used although OpenAI, the default, comes first in the registry.
@@ -847,10 +846,13 @@ describe('provider keys', () => {
       'gmail',
       'google',
       'microsoft',
+      'apple',
       'calendly',
       'calcom',
       'github',
       'oidc',
+      'apns',
+      'fcm',
       'google_places',
       'stripe',
       'hubspot',
@@ -1164,10 +1166,35 @@ describe('users', () => {
       'name',
       // Name, device type and date only: never a credential id or key.
       'passkeys',
+      // Where they came from at sign-up (LIN-910): campaign words and the referring site's host, null when none.
+      'signup_referrer',
+      'signup_utm_campaign',
+      'signup_utm_medium',
+      'signup_utm_source',
       // The terms accepted last (LIN-420): versions, source and time, never the IP address or browser.
       'terms',
       'workspaces',
     ])
+  })
+
+  test('the list carries where a user came from at sign-up (LIN-910)', async () => {
+    await db
+      .update(user)
+      .set({
+        signupUtmSource: 'hackernews',
+        signupUtmMedium: 'social',
+        signupUtmCampaign: 'show-hn',
+        signupReferrer: 'news.ycombinator.com',
+      })
+      .where(eq(user.id, other.owner.userId))
+    const { users } = (await request(operator, 'GET', '/v1/admin/users')).body
+    expect(users.find((u: { id: string }) => u.id === other.owner.userId)).toMatchObject({
+      signup_utm_source: 'hackernews',
+      signup_utm_medium: 'social',
+      signup_utm_campaign: 'show-hn',
+      signup_referrer: 'news.ycombinator.com',
+    })
+    expect(users.find((u: { id: string }) => u.id === operator.userId)).toMatchObject({ signup_utm_source: null })
   })
 
   test('a disabled user is signed out and cannot sign in until enabled again', async () => {
@@ -2620,8 +2647,7 @@ describe('impersonation', () => {
       'partner.listClients',
       // Read-only and `partner`, as above: a partner's brand stays the partner's (partner-brand.ts).
       'partnerBrand.get',
-      // Read-only and instance:admin, as above (Server admin › Partners › Protected names).
-      'partnerBrand.protectedNames',
+      // Read-only and instance:admin, as above (Server admin › Partners › Brands).
       'partnerBrand.reviews',
       // Read-only and `partner`, as above: the partner's own address and its records (partner-domain.ts).
       'partnerDomain.get',
@@ -2656,6 +2682,8 @@ describe('impersonation', () => {
       'signup.getSelfServe',
       // Read-only and instance:admin, as above.
       'signupAccess.get',
+      // Where the workspace's own phone system sends calls and its user name; never the password (LIN-815).
+      'sipTrunk.get',
       // Read-only and instance:admin, like setupEmails.get: an impersonation never has instance:admin.
       'systemPrompt.get',
       // A teammate's profile and notifications as the Edit dialog shows them; changing them stays refused.
@@ -2671,7 +2699,7 @@ describe('impersonation', () => {
     ])
   })
 
-  test('with edits allowed, the session works as the user: every action passes the guard but invitations (LIN-708)', () => {
+  test('with edits allowed, the session works as the user: every action passes the guard but invitations and the own phone system password (LIN-708, LIN-815)', () => {
     const refused = [...actions.values()]
       .filter(def => !mayRunWhileImpersonating(def, { edits: true }))
       .map(d => d.name)
@@ -2679,6 +2707,11 @@ describe('impersonation', () => {
       'invitation.accept',
       'partnerInvitation.accept',
       'partnerInvitation.acceptMine',
+      // Both answer with the password of the workspace's own phone system, which would outlast the session.
+      'sipTrunk.connectNumber',
+      'sipTrunk.newPassword',
+      'sipTrunk.setOutbound',
+      'sipTrunk.testCall',
       'team.invite',
     ])
   })
@@ -2732,7 +2765,7 @@ describe('impersonation', () => {
       })
       expect((await act(as, 'workspace.updateSettings', { businessHoursOn: true })).status).toBe(200)
 
-      // As the user (LIN-708): call emails and the recording notice too.
+      // As the user (LIN-708): call emails and the greeting too.
       expect(
         (await act(as, 'assistant.update', { assistantId: other.assistant.id, email_rules: { rules: [] } })).status,
       ).toBe(200)
@@ -2740,7 +2773,7 @@ describe('impersonation', () => {
         (
           await act(as, 'assistant.update', {
             assistantId: other.assistant.id,
-            recording_notice: 'Dieses Gespräch kann aufgezeichnet werden.',
+            greeting: 'Hallo! Dieses Gespräch kann aufgezeichnet werden.',
           })
         ).status,
       ).toBe(200)

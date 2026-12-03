@@ -5,8 +5,8 @@ const all = { instanceAdmin: true, review: true, assign: true }
 const member = { instanceAdmin: false, review: false, assign: false }
 
 describe('G chords', () => {
-  it('G S opens Workspace settings at General, G T its Team section', () => {
-    expect(chordTarget('s', member)).toEqual({ kind: 'page', route: 'workspace' })
+  it('G S opens Settings, G T the team in Workspace settings', () => {
+    expect(chordTarget('s', member)).toEqual({ kind: 'page', route: 'settings' })
     expect(chordTarget('t', member)).toEqual({ kind: 'page', route: 'workspace', section: 'team' })
   })
 

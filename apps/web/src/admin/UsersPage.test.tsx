@@ -1,7 +1,7 @@
 // Server admin › Users › a user (UsersPage.tsx UserDetail): the terms they accepted last (A9, LIN-420), or none.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
-import type { AdminUser } from './api.ts'
+import { type AdminUser, signupSource } from './api.ts'
 import { UserDetail } from './UsersPage.tsx'
 
 const user: AdminUser = {
@@ -18,7 +18,14 @@ const user: AdminUser = {
 }
 const detail = (u: AdminUser) =>
   renderToStaticMarkup(
-    <UserDetail user={u} workspaces={[]} currentUserId="admin" notify={() => {}} reload={async () => {}} />,
+    <UserDetail
+      user={u}
+      workspaces={[]}
+      currentUserId="admin"
+      notify={() => {}}
+      reload={async () => {}}
+      headActions={null}
+    />,
   )
 
 test('the terms accepted last: the version and when', () => {
@@ -38,4 +45,19 @@ test('the terms accepted last: the version and when', () => {
 test('none recorded (or an older API without the field)', () => {
   expect(detail({ ...user, terms: null })).toContain('None recorded')
   expect(detail(user)).toContain('None recorded')
+})
+
+test('shows where the user came from at sign-up, or that none is recorded (LIN-910)', () => {
+  const none = detail(user)
+  expect(none).toContain('Not recorded')
+  const came = detail({
+    ...user,
+    signup_utm_source: 'hackernews',
+    signup_utm_medium: 'social',
+    signup_utm_campaign: 'show-hn',
+    signup_referrer: 'news.ycombinator.com',
+  })
+  for (const text of ['hackernews', 'social', 'show-hn', 'news.ycombinator.com']) expect(came).toContain(text)
+  expect(signupSource({ signup_utm_source: null, signup_referrer: 'reddit.com' })).toBe('reddit.com')
+  expect(signupSource({ signup_utm_source: 'x', signup_referrer: 'reddit.com' })).toBe('x')
 })

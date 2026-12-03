@@ -1,49 +1,50 @@
 // The one path for actions. Validate, authorize, run in a transaction, record the command.
 // Idempotent per command id: a replayed command returns its first result.
 // Read-only actions skip the command log: nothing to replay, nothing to audit.
-import { adminPasskeyRefusal, secondFactorRefusal } from './admin-second-factor.ts'
+
+import { createHmac, hkdfSync } from 'node:crypto'
 import {
-  leaveNeedsFreshSignIn,
-  leaveSignInRefusal,
-  OWNER_STEP_UP_ACTIONS,
-  ownerStepUpNeeded,
-  ownerStepUpRefusal,
-  removeNeedsFreshSignIn,
-  removeSignInRefusal,
-  setupLinkNeedsFreshSignIn,
-  personalKeyStepUpNeeded,
-  personalKeyStepUpRefusal,
-  setupLinkSignInRefusal,
-} from './owner-step-up.ts'
-import {
-  actions,
-  droppedFields,
-  english,
-  rolePermissions,
-  setsTransferNumber,
-  inputErrorText,
-  guardedInput,
-  redactInput,
-  UNKNOWN_FIELDS,
-  unknownFieldsText,
   type ActionDef,
   type ActionRejection,
   type ActionResult,
+  actions,
+  droppedFields,
+  english,
+  guardedInput,
+  inputErrorText,
+  redactInput,
+  rolePermissions,
+  setsTransferNumber,
+  UNKNOWN_FIELDS,
+  unknownFieldsText,
 } from '@linedesk/actions'
-import { createHmac, hkdfSync } from 'node:crypto'
 import { commands, organization } from '@linedesk/db'
 import { eq } from 'drizzle-orm'
 import type { z } from 'zod'
+import { adminPasskeyRefusal, secondFactorRefusal } from './admin-second-factor.ts'
 import { PARTNER_KEY_PARTNER_ACTIONS, PARTNER_KEY_WORKSPACE_ACTIONS } from './agent-setup.ts'
 import { replayedResult, storedInput, storedResult } from './command-log.ts'
 import type { Actor } from './context.ts'
 import { db } from './db.ts'
 import { type Reader, rejectionText, wordsOf } from './handler-context.ts'
 import { Forbidden, NotFound, preparers, Reject, runHandler, type Undo } from './handlers.ts'
-import { oauthKeyRefusal, personalKeyRefusal } from './personal-key-scope.ts'
-import { chargeSetupLookup, pendingPaymentRefusal, REFUSED_WHILE_PENDING_PAYMENT, SETUP_LOOKUPS } from './self-serve.ts'
 import { impersonatorOf, mayRunWhileImpersonating } from './impersonation-guard.ts'
+import {
+  leaveNeedsFreshSignIn,
+  leaveSignInRefusal,
+  OWNER_STEP_UP_ACTIONS,
+  ownerStepUpNeeded,
+  ownerStepUpRefusal,
+  personalKeyStepUpNeeded,
+  personalKeyStepUpRefusal,
+  removeNeedsFreshSignIn,
+  removeSignInRefusal,
+  setupLinkNeedsFreshSignIn,
+  setupLinkSignInRefusal,
+} from './owner-step-up.ts'
+import { oauthKeyRefusal, personalKeyRefusal } from './personal-key-scope.ts'
 import { MAIN_HOST_ONLY, mainHostOnlyAction } from './request-host.ts'
+import { chargeSetupLookup, pendingPaymentRefusal, REFUSED_WHILE_PENDING_PAYMENT, SETUP_LOOKUPS } from './self-serve.ts'
 
 export type RunResult = { status: 200 | 403 | 404 | 409 | 422; body: ActionResult | ActionRejection }
 
@@ -125,6 +126,13 @@ export const NEEDS_CONFIRMED_EMAIL: ReadonlySet<string> = new Set([
   'team.resendInvite',
   'carrier.set',
   'phoneNumber.setup',
+  // Where calls come in from, and the password a phone system signs in with.
+  'sipTrunk.connectNumber',
+  'sipTrunk.newPassword',
+  // Where the assistant's transfers are dialled, with a password of the business's phone system.
+  'sipTrunk.setOutbound',
+  // A real call on the business's lines.
+  'sipTrunk.testCall',
   // Where calls go: forwarding a number, bookings with callers' details into a calendar.
   'phoneNumber.update',
   // A real call to the business's phone, at the install's cost.
@@ -251,7 +259,8 @@ export function agentRefusal(def: ActionDef, input: unknown, actor: Actor): stri
  * Reads that still get a command row when an instance admin is behind them (impersonatorOf: signed in as the user, or
  * an API key made during support access), so `impersonated_by` puts them in the audit log: every call of a range.
  */
-export const READS_LOGGED_WHEN_IMPERSONATED: ReadonlySet<string> = new Set(['call.export'])
+// knowledge.try: with a connected store its answer can hold the store's orders (LIN-824).
+export const READS_LOGGED_WHEN_IMPERSONATED: ReadonlySet<string> = new Set(['call.export', 'knowledge.try'])
 
 async function runReadOnly(def: ActionDef, input: unknown, actor: Actor): Promise<RunResult> {
   const result = await runRead(def, input, actor)

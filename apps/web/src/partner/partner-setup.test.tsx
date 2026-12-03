@@ -236,9 +236,6 @@ test('Add client tells a partner without a plan before the form, not after it (B
   const html = clientsHtml(partnerData({ status: 'approved', bill: null, refused: 'client_needs_bill' }))
   expect(html).toContain('Client workspaces need a partner plan on this server')
   expect(html).toMatch(/disabled=""[^>]*>(<[^>]+>)*Add client|Add client[^"]*"[^>]*disabled=""/)
-  const limit = clientsHtml(partnerData({ status: 'approved', bill: null, refused: 'client_limit', clients: 2 }))
-  expect(limit).toContain('as many client workspaces as this server allows')
-  expect(limit).toContain('disabled=""')
   // Nothing stops it: no reason, nothing greyed.
   const fine = clientsHtml(partnerData({ status: 'approved', bill: null, clients: 1 }))
   expect(fine).not.toContain('disabled=""')

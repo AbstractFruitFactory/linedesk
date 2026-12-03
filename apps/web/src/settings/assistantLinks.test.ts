@@ -25,5 +25,10 @@ test('links that are already right stay as they are', () => {
 
 test('old section ids and notifications', () => {
   expect(canonicalAssistantHash('#assistant/as_1/calendar', ids)).toBe('#assistant/as_1/booking')
-  expect(canonicalAssistantHash('#assistant/as_1/notifications', ids)).toBe('#account/preferences')
+  expect(canonicalAssistantHash('#assistant/as_1/notifications', ids)).toBe('#account/profile')
+})
+
+test("a link to one number in the assistant's Phone section stays (the overview's Forwarding not checked)", () => {
+  expect(canonicalAssistantHash('#assistant/as_2/phone/pn_1', ids)).toBeNull()
+  expect(canonicalAssistantHash('#assistant/phone', ids)).toBe('#assistant/as_1/phone')
 })

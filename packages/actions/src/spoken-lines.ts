@@ -17,6 +17,8 @@ export type SpokenLines = {
   /** Asked in place of the greeting's closing question when the caller must agree to talk with an AI. */
   consentQuestion: string
   goodbye: string
+  /** The goodbye of an outbound call (LIN-873): the person did not call, so no "thanks for calling". Missing: `goodbye`. */
+  outboundGoodbye?: string
   stillThere: string
   /** Said once when a slow tool (a lookup, the calendar) still runs after seconds and the model wrote no line for it. */
   stillChecking: string
@@ -73,6 +75,7 @@ const en: SpokenLines = {
   aiNote: /,?\s*(?:the|an|your|a)\s+(?:virtual|AI)\s+assistant\b/i,
   consentQuestion: 'Is that okay with you?',
   goodbye: 'Thanks for calling. Goodbye!',
+  outboundGoodbye: 'Thank you for your time. Goodbye!',
   stillThere: 'Are you still there?',
   stillChecking: "This is taking a little longer, I'm still on it.",
   anythingElse: 'Is there anything else I can help you with?',
@@ -96,7 +99,8 @@ const en: SpokenLines = {
   onCallConnecting: 'Connecting you now.',
   onCallDeclined: "Okay, I'll take a message.",
   onCallFailed: "Sorry, I can't put the call through right now. I'll take a message.",
-  onCallYes: /\b(yes|yeah|yep|yup|sure|ok(ay)?|put (them|him|her|it) through|connect (me|them|us)|i'?ll take it|go ahead)\b/i,
+  onCallYes:
+    /\b(yes|yeah|yep|yup|sure|ok(ay)?|put (them|him|her|it) through|connect (me|them|us)|i'?ll take it|go ahead)\b/i,
   onCallNo: /\b(no|nope|can'?t|cannot|not now|busy|decline)\b/i,
 }
 
@@ -108,6 +112,7 @@ const es: SpokenLines = {
   aiNote: /\bIA\b/,
   consentQuestion: '¿Le parece bien?',
   goodbye: 'Gracias por llamar. ¡Adiós!',
+  outboundGoodbye: 'Gracias por su tiempo. ¡Adiós!',
   stillThere: '¿Sigue ahí?',
   stillChecking: 'Esto está tardando un poco más, sigo en ello.',
   anythingElse: '¿Hay algo más en lo que pueda ayudarle?',
@@ -144,6 +149,7 @@ const fr: SpokenLines = {
   aiNote: /\bIA\b/,
   consentQuestion: 'Cela vous convient-il ?',
   goodbye: "Merci d'avoir appelé. Au revoir !",
+  outboundGoodbye: 'Merci pour votre temps. Au revoir !',
   stillThere: 'Vous êtes toujours là ?',
   stillChecking: 'Cela prend un peu plus de temps, je m’en occupe toujours.',
   anythingElse: 'Puis-je vous aider pour autre chose ?',
@@ -166,9 +172,19 @@ const fr: SpokenLines = {
     `Appel entrant : ${w}${c ? `, qui dit être ${c}` : ''}${a ? `. Objet : ${a}` : ''}. Appuyez sur 1 ou dites oui pour le prendre, ou appuyez sur 2 ou dites non.`,
   aCaller: 'numéro inconnu',
   onCallConnecting: 'Je vous mets en relation.',
-  onCallDeclined: 'D\'accord, je prends un message.',
-  onCallFailed: 'Malheureusement, je ne peux pas transférer l\'appel pour le moment. Je prends un message.',
-  onCallYes: answerWords('oui', 'ouais', 'd\'accord', 'allez-y', 'vas-y', 'passez-le', 'passez-la', 'je le prends', 'je la prends'),
+  onCallDeclined: "D'accord, je prends un message.",
+  onCallFailed: "Malheureusement, je ne peux pas transférer l'appel pour le moment. Je prends un message.",
+  onCallYes: answerWords(
+    'oui',
+    'ouais',
+    "d'accord",
+    'allez-y',
+    'vas-y',
+    'passez-le',
+    'passez-la',
+    'je le prends',
+    'je la prends',
+  ),
   onCallNo: answerWords('non', 'pas maintenant', 'je ne peux pas', 'je peux pas', 'occupée?'),
 }
 
@@ -180,6 +196,7 @@ const de: SpokenLines = {
   aiNote: /\bKI\b/,
   consentQuestion: 'Ist das für Sie in Ordnung?',
   goodbye: 'Danke für Ihren Anruf. Auf Wiederhören!',
+  outboundGoodbye: 'Vielen Dank für Ihre Zeit. Auf Wiederhören!',
   stillThere: 'Sind Sie noch da?',
   stillChecking: 'Das dauert etwas länger, ich bin noch dran.',
   anythingElse: 'Kann ich Ihnen sonst noch mit etwas helfen?',
@@ -206,7 +223,17 @@ const de: SpokenLines = {
   onCallConnecting: 'Ich verbinde Sie jetzt.',
   onCallDeclined: 'In Ordnung, ich nehme eine Nachricht auf.',
   onCallFailed: 'Leider kann ich den Anruf gerade nicht durchstellen. Ich nehme eine Nachricht auf.',
-  onCallYes: answerWords('ja', 'jawohl', 'klar', 'gerne?', 'sicher', 'passt', 'stellen sie durch', 'stell durch', 'verbinden sie'),
+  onCallYes: answerWords(
+    'ja',
+    'jawohl',
+    'klar',
+    'gerne?',
+    'sicher',
+    'passt',
+    'stellen sie durch',
+    'stell durch',
+    'verbinden sie',
+  ),
   onCallNo: answerWords('nein', 'nö', 'nee', 'geht nicht', 'kann nicht', 'jetzt nicht', 'keine zeit', 'besetzt'),
 }
 
@@ -218,6 +245,7 @@ const it: SpokenLines = {
   aiNote: /\bIA\b/,
   consentQuestion: 'Le va bene?',
   goodbye: 'Grazie per aver chiamato. Arrivederci!',
+  outboundGoodbye: 'Grazie per il suo tempo. Arrivederci!',
   stillThere: 'È ancora in linea?',
   stillChecking: 'Ci vuole un po’ più del previsto, ci sto ancora lavorando.',
   anythingElse: "Posso aiutarla con qualcos'altro?",
@@ -239,9 +267,9 @@ const it: SpokenLines = {
     `Chiamata da ${w}${c ? `, che dice di essere ${c}` : ''}${a ? `. Motivo: ${a}` : ''}. Prema 1 o dica sì per rispondere, oppure prema 2 o dica no.`,
   aCaller: 'un numero sconosciuto',
   onCallConnecting: 'Le passo la chiamata ora.',
-  onCallDeclined: 'D\'accordo, prendo un messaggio.',
+  onCallDeclined: "D'accordo, prendo un messaggio.",
   onCallFailed: 'Mi dispiace, al momento non riesco a passare la chiamata. Prendo un messaggio.',
-  onCallYes: answerWords('sì', 'si', 'certo', 'va bene', 'd\'accordo', 'volentieri', 'me l[oa] passi', 'passamel[oa]'),
+  onCallYes: answerWords('sì', 'si', 'certo', 'va bene', "d'accordo", 'volentieri', 'me l[oa] passi', 'passamel[oa]'),
   onCallNo: answerWords('no', 'non posso', 'adesso no', 'ora no', 'occupat[oa]'),
 }
 
@@ -253,6 +281,7 @@ const pt: SpokenLines = {
   aiNote: /\bIA\b/,
   consentQuestion: 'Tudo bem para você?',
   goodbye: 'Obrigado por ligar. Até logo!',
+  outboundGoodbye: 'Obrigado pelo seu tempo. Até logo!',
   stillThere: 'Você ainda está aí?',
   stillChecking: 'Está demorando um pouco mais, ainda estou verificando.',
   anythingElse: 'Posso ajudar com mais alguma coisa?',
@@ -288,6 +317,7 @@ const nl: SpokenLines = {
   aiNote: /\bAI\b/,
   consentQuestion: 'Is dat goed voor u?',
   goodbye: 'Bedankt voor het bellen. Tot ziens!',
+  outboundGoodbye: 'Bedankt voor uw tijd. Tot ziens!',
   stillThere: 'Bent u er nog?',
   stillChecking: 'Dit duurt iets langer, ik ben er nog mee bezig.',
   anythingElse: 'Kan ik u ergens anders nog mee helpen?',
@@ -726,10 +756,10 @@ const uk: SpokenLines = {
   onCallBriefing: (w, c, a) =>
     `Вхідний дзвінок: ${w}${c ? `, ім'я зі слів абонента: ${c}` : ''}${a ? `. Тема: ${a}` : ''}. Натисніть 1 або скажіть «так», щоб прийняти дзвінок, або натисніть 2 або скажіть «ні».`,
   aCaller: 'номер невідомий',
-  onCallConnecting: 'З\'єдную вас.',
+  onCallConnecting: "З'єдную вас.",
   onCallDeclined: 'Добре, я запишу повідомлення.',
   onCallFailed: 'На жаль, зараз не вдається переадресувати дзвінок. Я запишу повідомлення.',
-  onCallYes: answerWords('так', 'добре', 'гаразд', 'звісно', 'авжеж', 'окей', 'з\'єднуйте'),
+  onCallYes: answerWords('так', 'добре', 'гаразд', 'звісно', 'авжеж', 'окей', "з'єднуйте"),
   onCallNo: answerWords('ні', 'не можу', 'не зараз', 'зайнят(?:ий|а)'),
 }
 
@@ -1029,6 +1059,27 @@ function parseDefaultGreeting(
 const DEFAULT_TEXTS = ['fallbackGreeting', 'silenceClosing', 'stillThere', 'goodbye', 'recordingNotice'] as const
 
 /**
+ * Words that say a call is recorded, in the languages calls are answered in (each language's recordingNotice matches,
+ * spoken-lines.test.ts). Only a hint for the settings (LIN-819): it finds the owner's own wording too, and a miss only
+ * shows a note.
+ */
+const RECORDING_WORDS =
+  /record|grabad|grabar|grabaci|enregistr|aufgezeichnet|aufgenommen|aufnahme|aufzeichnung|registrat[ao]|registrazion|gravad|gravaç|gravar|opgenomen|opname|запис|रिकॉर्ड|録音|录音|녹음|nagryw|kaydedil|kayıt|ghi âm|direkam|rekaman|spelas in|spelas? in|inspel|تسجيل|înregistr|nahráv|nahrává|καταγρ|ηχογραφ|optag|tallen|tatt opp|opptak|rögzít/i
+
+/** Whether a text says that the call is (or may be) recorded, in any language. */
+export const mentionsRecording = (text: string): boolean => RECORDING_WORDS.test(text)
+
+/** The text with its closing question last again after `sentence` was put in: before that question when it ends with one. */
+const beforeClosingQuestion = (text: string, sentence: string): string => {
+  const parts = text
+    .trim()
+    .match(/[^.!?。！？।]+[.!?。！？।]+|[^.!?。！？।]+$/g)
+    ?.map(s => s.trim()) ?? [text.trim()]
+  const question = parts.length > 1 && /[?？]$/.test(parts.at(-1) ?? '') ? parts.pop() : undefined
+  return [...parts, sentence, ...(question ? [question] : [])].join(' ')
+}
+
+/**
  * An owner-written text after the main language changed from `from` to `to`: `to`'s default when the text is still
  * `from`'s default (the greeting the app wrote, the closing line, the silence reminder, the recording notice),
  * else the text as written.
@@ -1036,6 +1087,15 @@ const DEFAULT_TEXTS = ['fallbackGreeting', 'silenceClosing', 'stillThere', 'good
 export function swapDefault(text: string, from: Language, to: Language): string {
   if (from === to) return text
   const trimmed = text.trim()
+  // A greeting with the default recording notice in it (LIN-819): the rest swapped, the notice in `to`'s words.
+  const notice = spokenLines(from).recordingNotice
+  if (trimmed !== notice && trimmed.includes(notice)) {
+    const rest = trimmed
+      .replace(notice, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+    return beforeClosingQuestion(swapDefault(rest, from, to), spokenLines(to).recordingNotice)
+  }
   const greeting = parseDefaultGreeting(trimmed, from)
   if (greeting) return spokenLines(to).greeting(greeting.business, greeting.name, greeting.ai)
   const key = DEFAULT_TEXTS.find(k => spokenLines(from)[k] === trimmed)
@@ -1047,6 +1107,17 @@ export function swapDefault(text: string, from: Language, to: Language): string 
  * Putting the AI sentence into it instead would name the assistant twice ("Soy Maya, asistente de IA. Soy Maya.").
  */
 export function defaultGreetingWithAi(text: string, language: Language): string | null {
+  const notice = spokenLines(language).recordingNotice
+  if (text.includes(notice)) {
+    const rest = defaultGreetingWithAi(
+      text
+        .replace(notice, ' ')
+        .replace(/\s{2,}/g, ' ')
+        .trim(),
+      language,
+    )
+    return rest === null ? null : beforeClosingQuestion(rest, notice)
+  }
   const greeting = parseDefaultGreeting(text.trim(), language)
   return greeting && !greeting.ai ? spokenLines(language).greeting(greeting.business, greeting.name, true) : null
 }

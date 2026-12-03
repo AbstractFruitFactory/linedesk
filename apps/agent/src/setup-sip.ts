@@ -18,9 +18,19 @@ import { RoomAgentDispatch, RoomConfiguration, SipClient } from 'livekit-server-
 import { AGENT_NAME, livekitHttpUrl, requireLivekitEnv, runScript } from './env.ts'
 import { inboundAllowlistFromEnv } from './inbound-allowlist.ts'
 import { parseSetupSipArgs } from './setup-args.ts'
-import { ensureInboundTrunk, INBOUND_TRUNK_NAME, MAX_CALL_MINUTES, openInboundWarnings, replaceOutboundTrunk, srtpPolicyFromEnv, TRANSFER_TRUNK_NAME } from './sip-trunks.ts'
+import {
+  ensureInboundTrunk,
+  INBOUND_TRUNK_NAME,
+  MAX_CALL_MINUTES,
+  openInboundWarnings,
+  replaceOutboundTrunk,
+  srtpPolicyFromEnv,
+  TRANSFER_TRUNK_NAME,
+} from './sip-trunks.ts'
 
 const NAME = INBOUND_TRUNK_NAME
+/** As SIP_TRUNK_PREFIX in apps/api/src/sip-trunk.ts. */
+const OWN_TRUNK_PREFIX = 'linedesk-sip-'
 
 async function main() {
   const args = parseSetupSipArgs(process.argv.slice(2))
@@ -35,30 +45,49 @@ async function main() {
   const sip = new SipClient(livekitHttpUrl(env.LIVEKIT_URL), env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET)
 
   const encryption = srtpPolicyFromEnv()
-  const before = (await sip.listSipInboundTrunk()).find(trunk => trunk.name === NAME)?.toJson() as { media?: { encryption?: string } } | undefined
-  const trunkId = await ensureInboundTrunk(sip, numbers, allowlist.addresses, NAME, { maxCallMinutes: MAX_CALL_MINUTES, encryption })
+  const before = (await sip.listSipInboundTrunk()).find(trunk => trunk.name === NAME)?.toJson() as
+    | { media?: { encryption?: string } }
+    | undefined
+  const trunkId = await ensureInboundTrunk(sip, numbers, allowlist.addresses, NAME, {
+    maxCallMinutes: MAX_CALL_MINUTES,
+    encryption,
+  })
   const was = before?.media?.encryption
   if (encryption === 'off' && was && was !== 'SIP_MEDIA_ENCRYPT_DISABLE') {
-    console.warn(`  WARNING: the inbound trunk took SRTP (${was}); LIVEKIT_SIP_TLS is not set here, so it is plain RTP only now. Calls a carrier sends with SRTP are refused until setup-sip runs where LIVEKIT_SIP_TLS is on.`)
+    console.warn(
+      `  WARNING: the inbound trunk took SRTP (${was}); LIVEKIT_SIP_TLS is not set here, so it is plain RTP only now. Calls a carrier sends with SRTP are refused until setup-sip runs where LIVEKIT_SIP_TLS is on.`,
+    )
   }
+  const ownTrunkIds = (await sip.listSipInboundTrunk())
+    .filter(trunk => trunk.name.startsWith(OWN_TRUNK_PREFIX))
+    .map(trunk => trunk.sipTrunkId)
   for (const rule of await sip.listSipDispatchRule())
     if (rule.name === NAME) await sip.deleteSipDispatchRule(rule.sipDispatchRuleId)
   const rule = await sip.createSipDispatchRule(
     { type: 'individual', roomPrefix: 'call-' },
     {
       name: NAME,
-      trunkIds: [trunkId],
+      // Workspaces' own phone systems have a trunk each ("linedesk-sip-<workspace id>", written by the API:
+      // apps/api/src/sip-trunk.ts): the new rule takes their calls from the first moment, not only after the API's next sync.
+      trunkIds: [trunkId, ...ownTrunkIds],
       roomConfig: new RoomConfiguration({ agents: [new RoomAgentDispatch({ agentName: AGENT_NAME })] }),
     },
   )
-  console.log(`inbound trunk ${trunkId} accepts ${numbers.join(', ')}; calls end after ${MAX_CALL_MINUTES} minutes; audio: ${{ off: 'plain RTP', on: 'SRTP or plain RTP (LIVEKIT_SIP_TLS=on)', require: 'SRTP only (LIVEKIT_SIP_TLS=require)' }[encryption]}`)
+  console.log(
+    `inbound trunk ${trunkId} accepts ${numbers.join(', ')}; calls end after ${MAX_CALL_MINUTES} minutes; audio: ${{ off: 'plain RTP', on: 'SRTP or plain RTP (LIVEKIT_SIP_TLS=on)', require: 'SRTP only (LIVEKIT_SIP_TLS=require)' }[encryption]}`,
+  )
   if (allowlist.addresses.length) {
-    console.log(`  only from ${allowlist.sources.join(' + ')} signaling addresses (${allowlist.addresses.length}): ${allowlist.addresses.join(' ')}`)
+    console.log(
+      `  only from ${allowlist.sources.join(' + ')} signaling addresses (${allowlist.addresses.length}): ${allowlist.addresses.join(' ')}`,
+    )
   } else {
-    console.warn('  WARNING: from any address (LIVEKIT_SIP_ALLOWED_ADDRESSES=any): anyone who reaches port 5060 can call the assistant')
+    console.warn(
+      '  WARNING: from any address (LIVEKIT_SIP_ALLOWED_ADDRESSES=any): anyone who reaches port 5060 can call the assistant',
+    )
   }
   console.log(`dispatch rule ${rule.sipDispatchRuleId}: one room per call (call-*), agent "${AGENT_NAME}"`)
-  for (const warning of openInboundWarnings(await sip.listSipInboundTrunk(), await sip.listSipDispatchRule())) console.warn(`WARNING: ${warning}`)
+  for (const warning of openInboundWarnings(await sip.listSipInboundTrunk(), await sip.listSipDispatchRule()))
+    console.warn(`WARNING: ${warning}`)
 
   if (outbound) {
     const destinations = [

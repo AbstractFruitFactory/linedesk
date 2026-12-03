@@ -11,6 +11,7 @@ import {
 } from '@linedesk/actions'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
+import { isNativeApp } from '../native/mobile/platform.ts'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { day } from '../admin/parts.tsx'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
@@ -141,9 +142,13 @@ function PartnerConsole({ partner, onExit, onFirstWorkspace }: Props) {
   const data = query.data
   const status = data?.partner.status ?? partner.status
   // Partner › Billing: the partner bill's own page, for its owner (the partner's owner). Until the partner has loaded,
-  // a link straight to it (`#partner/billing`) keeps its section, so the page does not fall back to Clients.
-  const billMine = !!data?.bill?.mine
-  const [linked] = useState(() => sectionParts('partner', window.location.hash).section)
+  // a link straight to it (`#partner/billing`) keeps its section, so the page does not fall back to Clients. Never in
+  // the iOS and Android app: nothing is bought there (LIN-874).
+  const billMine = !!data?.bill?.mine && !isNativeApp()
+  const [linked] = useState(() => {
+    const section = sectionParts('partner', window.location.hash).section
+    return section === 'billing' && isNativeApp() ? null : section
+  })
   const sections = useMemo(
     () =>
       partnerSections(
@@ -210,7 +215,9 @@ function PartnerConsole({ partner, onExit, onFirstWorkspace }: Props) {
               gates the brand in emails: said in Brand), and activating is the Clients section's own card. */}
           {status === 'suspended' && <Note tone="danger">{t('team.partner.suspended')}</Note>}
           {data?.bill && status !== 'suspended' && !RUNNING.includes(data.bill.status) && !unpaidPartner(data) && (
-            <Note tone="danger">{t('team.partner.bill.inactive')}</Note>
+            <Note tone="danger">
+              {isNativeApp() ? t('team.partner.bill.inactiveApp') : t('team.partner.bill.inactive')}
+            </Note>
           )}
           <Loading
             what={t('team.partner.page')}
@@ -266,6 +273,8 @@ function ActivateCard({ data, primary }: { data: PartnerData; primary: boolean }
   const t = useT()
   const { money } = usePrice()
   const breakdown = usePartnerBreakdown()
+  // The iOS and Android app (LIN-874): no price and no Activate, one neutral line.
+  if (isNativeApp()) return <Note tone="info">{t('team.partner.bill.notActiveApp')}</Note>
   const bill = data.bill!
   if (!bill.mine) return <Note tone="info">{t('team.partner.bill.waitsForOwner')}</Note>
   const clients = data.clients.length
@@ -301,7 +310,7 @@ function ActivateCard({ data, primary }: { data: PartnerData; primary: boolean }
 /**
  * Why Add client cannot be used now, said next to it before anyone fills in the form (never a disabled button alone,
  * never a refusal after the form): a pending partner without billing waits for approval; a server that bills and a
- * partner without a partner plan, or the server's limit reached (`newClientRefused`, B3); before the Checkout, the
+ * partner without a partner plan (`newClientRefused`, B3); before the Checkout, the
  * drafts used up. Null: Add client works (or the note above the sections says why not: suspended, plan not running).
  */
 export function addClientBlock(data: PartnerData, frozen: boolean): { key: MessageKey; limit?: number } | null {
@@ -313,7 +322,6 @@ export function addClientBlock(data: PartnerData, frozen: boolean): { key: Messa
 
 const CLIENT_REFUSED: Record<NonNullable<PartnerData['newClientRefused']>, MessageKey> = {
   client_needs_bill: msg('team.partner.clients.needsPlan'),
-  client_limit: msg('team.partner.error.client_limit'),
 }
 
 /** After a change: the partner as the server has it now, and the person's workspace list (a new client). */

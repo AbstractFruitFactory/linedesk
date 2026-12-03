@@ -47,13 +47,17 @@ import { onceEachStage, watchVoicePipeline } from './voice-failures.ts'
 import { retryEmptyReplies } from './empty-reply.ts'
 import { GREETING_WAIT_MS, lookUpCaller, PERSONAL_GREETING_WAIT_MS, within } from './caller-lookup.ts'
 import {
-  announceRecording,
   callLimitOf,
   callOrigin,
+  parseOutboundMetadata,
   parseTestMetadata,
   startCall,
   type CallSession,
 } from './call-session.ts'
+import { dialOutbound } from './outbound-dial.ts'
+import { type OpeningGate, openingGate } from './outbound-opening.ts'
+import { notReachedReason } from './summary.ts'
+import { ensurePaces, PACE_WAIT_MS } from './voice-pace.ts'
 import { earlyOrigin, livekitParticipants } from './early-origin.ts'
 import {
   type AgentConfig,
@@ -91,6 +95,7 @@ import {
   realtimeLine,
   spokeWithBackup,
   ttsFor,
+  ttsModelOf,
   realtimeRepliesEvent,
   type RealtimeEvents,
   summaryLlm,
@@ -116,6 +121,9 @@ import {
   asksCaller,
   closingFlow,
   END_CALL_ASKED,
+  OUTBOUND_WAIT_FOR_GOODBYE,
+  saysFarewell,
+  saysGoodbye,
   END_CALL_ENDS,
   endRoom,
   ROOM_DELETE_TIMEOUT_MS,
@@ -136,7 +144,7 @@ import {
 import { lineAudio, playLine, unansweredLine } from './busy-line.ts'
 import { realtimeLineSpeaker, type SayFixedLine } from './realtime-lines.ts'
 import { promisesUrgent, urgentFlagger } from './urgent-promise.ts'
-import { buildInstructions, collectLanguageRule, spokenLanguageRule } from './prompt.ts'
+import { buildInstructions, buildOutboundInstructions, collectLanguageRule, spokenLanguageRule } from './prompt.ts'
 import { shopifyContext, shopifyInstructions } from './shopify-tools.ts'
 import {
   describeRecording,
@@ -151,6 +159,7 @@ import { ALL_PARTICIPANT_KINDS, waitForCounterpart } from './counterpart.ts'
 import { runTestCaller } from './test-caller/caller.ts'
 import { type Dialable, transferContactsFor } from './transfer.ts'
 import { watchTakeOver } from './take-over.ts'
+import { guideLogLine, liveGuide, watchLiveGuide } from './live-guide.ts'
 import { dialerLookup, onCallDialerFor } from './transfer-tool.ts'
 import { parseTestCallerMetadata, type TestCallerMetadata } from './test-caller/scenarios.ts'
 import { type OnCallResponderMetadata, parseOnCallResponderMetadata, runOnCallResponder } from './oncall-responder.ts'
@@ -173,7 +182,7 @@ function callFlagger(api: ApiClient, call: CallSession, log: CallLog) {
   return urgentFlagger(async () => {
     await api.run(callFlagUrgent, { callId: call.callId }, call)
     log.urgent = true
-    log.record('system', 'Flagged as urgent', callFlagUrgent.name)
+    log.record('system', log.words.t('call.event.flaggedUrgent'), callFlagUrgent.name)
   })
 }
 
@@ -258,6 +267,8 @@ async function greet(
     return `cached${without}`
   }
   session.say(text)
+  // An outbound call's first sentence is written per call: said live, never stored as the assistant's greeting.
+  if (call.outbound) return `live${without}`
   const voiceOfGreeting = createTts(
     config.tts,
     call.assistant?.voice,
@@ -276,10 +287,14 @@ async function greet(
  * its transcript), and the agent says it on itself (VOICE_FAILURE_ATTRIBUTE), where a test call's browser shows it at once.
  */
 function reportVoiceFailure(room: Room, call: CallSession, log: CallLog, failure: VoiceFailure) {
-  const stage = voiceStageName(failure.stage)
   log.voiceFailed ??= failure.stage
   // No reason on the transcript: the first one may still be refined (below); the call's failure keeps the cause.
-  log.record('system', `${stage[0]!.toUpperCase()}${stage.slice(1)} failed: ${voiceProviderLabel(failure.provider)}`)
+  const stage = voiceStageName(failure.stage, log.words)
+  const stageName = `${stage[0]!.toLocaleUpperCase()}${stage.slice(1)}`
+  log.record(
+    'system',
+    log.words.t('call.event.voiceFailed', { stage: stageName, provider: voiceProviderLabel(failure.provider) }),
+  )
   const show = (shown: VoiceFailure) =>
     void room.localParticipant?.setAttributes({ [VOICE_FAILURE_ATTRIBUTE]: JSON.stringify(shown) }).catch(() => {})
   show(failure)
@@ -416,7 +431,11 @@ async function converse(
     stages?.stt,
   )
   const speed = talkingSpeedOf(call.assistant)
-  const pipeline = stages && createPipeline(stages, call.assistant?.voice, silence.firstGapS, languages, speed)
+  const pipeline =
+    stages && createPipeline(stages, call.assistant?.voice, silence.firstGapS, languages, speed, !!call.outbound)
+  // An outbound call's first sentence waits for the end of the person's greeting (outbound-opening.ts); it starts
+  // counting at the pickup, which came before this. A realtime model answers their greeting itself.
+  const opening: OpeningGate | null = stages && call.outbound ? openingGate() : null
   // The realtime session (again after a reconnect), and the caller's finished turns in it, for the fixed lines.
   let realtimeSession: RealtimeEvents | null = null
   let callerTurns = 0
@@ -530,6 +549,13 @@ async function converse(
   }
   session.on(voice.AgentSessionEventTypes.AgentStateChanged, onSpeaking)
   recordConversation(session, log)
+  if (opening) {
+    session.on(voice.AgentSessionEventTypes.UserStateChanged, ({ newState }) =>
+      opening.speaking(newState === 'speaking'),
+    )
+    session.on(voice.AgentSessionEventTypes.UserInputTranscribed, () => opening.heard())
+    session.on(voice.AgentSessionEventTypes.Close, () => opening.close())
+  }
   const flagUrgent = callFlagger(api, call, log)
   keepUrgentPromises(session, flagUrgent, call.callId)
   logTurnMetrics(session, call.callId)
@@ -599,7 +625,10 @@ async function converse(
     void hangUpWithGoodbye({
       toolReply,
       said,
-      sayGoodbye: () => sayLine(goodbyeLine()),
+      // An outbound call: the assistant said goodbye in its own words (buildOutboundInstructions); no inbound "thanks for calling".
+      // Always a goodbye before the hang-up, unless the last words said one already (hangUpWithGoodbye); on an
+      // outbound call without "thanks for calling".
+      sayGoodbye: () => sayLine(call.outbound ? (lines().outboundGoodbye ?? lines().goodbye) : goodbyeLine()),
       stopListening: () => session.input.setAudioEnabled(false),
       callerSpeaking: () => session.userState === 'speaking',
       callerLastWords: () => callerSince,
@@ -615,8 +644,27 @@ async function converse(
       session.input.setAudioEnabled(true)
     })
   }
-  const endCall = (toolReply: Reply): string => {
+  // An outbound call waiting for the person's goodbye after the assistant's thanks (LIN-873).
+  let outboundWaiting = false
+  const endCall = (toolReply: Reply, voicemail = false): string => {
     if (ending || asking) return END_CALL_ASKED
+    // An outbound call (LIN-873): the assistant is the caller and ends like one, with thanks and a goodbye; no "anything
+    // else?" step. hangUpWithGoodbye still says a goodbye when its words had none, and never hangs up after its own
+    // question or while the person speaks.
+    if (call.outbound) {
+      // Hang up after a goodbye (the assistant's, or the person's it answers) and on a voicemail. After only its thanks
+      // the call waits for the person's goodbye (Tim, 2026-11-28: no "anything else?"); silence then ends it with the
+      // goodbye line (closeOnSilence below).
+      const words = wordsOf(toolReply)
+      // A voicemail did not reach the person: call.dial's retry calls again (a documented choice, LIN-873).
+      if (voicemail) log.voicemail = true
+      if (voicemail || saysGoodbye(words) || (!!callerSince && saysFarewell(callerSince))) {
+        hangUp(toolReply)
+        return END_CALL_ENDS
+      }
+      outboundWaiting = true
+      return OUTBOUND_WAIT_FOR_GOODBYE
+    }
     if (closing.step(idsOf(toolReply)) === 'ask') {
       void askAnythingElse(toolReply)
       return END_CALL_ASKED
@@ -627,7 +675,7 @@ async function converse(
   // The assistant said it hangs up now (or wrote end_call) without the tool: the same flow.
   keepHangUpPromises(session, log, (id, said) => {
     if (ending || asking) return
-    if (closing.step(new Set([id])) === 'ask') void askAnythingElse(null)
+    if (!call.outbound && closing.step(new Set([id])) === 'ask') void askAnythingElse(null)
     else hangUp(null, said)
   })
   // After a warm transfer or a take-over the caller talks with a person and the assistant is out of it: neither silence on its
@@ -642,13 +690,19 @@ async function converse(
     hangUp: deleteRoom,
   })
   const stopSilence = remindOnSilence(session, silence, {
+    closeOnSilence: () => outboundWaiting,
     remind: () => {
       const line = silence.reminder ?? lines().stillThere
       reminders.add(line.trim())
       void speak(line)
     },
     close: () => {
-      log.record('system', 'Hung up after silence on the line')
+      log.record('system', log.words.t('call.event.hungUpSilence'))
+      // An outbound call: nobody to ask to call back; it ends after the reminder with a goodbye, never in silence.
+      if (call.outbound) {
+        lastLine(lines().outboundGoodbye ?? lines().goodbye)
+        return
+      }
       // The default closing line in the language spoken now (the reminder before it is too), not only in the main language.
       lastLine(swapDefault(silence.closing, languages.main, spokenNow()))
     },
@@ -660,7 +714,11 @@ async function converse(
   session.on(voice.AgentSessionEventTypes.Close, stopSilence)
   // A test call from the web app ends sooner, so a forgotten browser tab does not run up provider minutes; a public demo
   // call sooner still (callLimitOf).
-  const limit = callLimitOf(call, lines())
+  // An outbound call also ends before the outbound minutes the API left it run out (call.startOutbound).
+  const ownLimit = callLimitOf(call, lines())
+  const limit = call.outboundMaxMinutes
+    ? { ...ownLimit, ms: Math.min(ownLimit.ms, call.outboundMaxMinutes * 60_000) }
+    : ownLimit
   // A realtime call's lines in its voice are made now, so the first one does not wait for it (then cached for every call).
   if (realtimeLines && !languages.others.length) {
     const texts = [
@@ -676,7 +734,7 @@ async function converse(
   const cancelLimit = hangUpAtCallLimit(limit.ms, {
     transferred,
     goodbye: () => {
-      log.record('system', `Call ended after ${limit.ms / 60_000} minutes`)
+      log.record('system', log.words.t('call.event.endedAfterLimit', { minutes: limit.ms / 60_000 }))
       lastLine(limit.line)
     },
   })
@@ -687,6 +745,8 @@ async function converse(
   const known: { details: CallerDetails | null } = { details: null }
   // What the business's Shopify store knows about the caller: added to the instructions once it arrives.
   const store: { context: ShopifyCallContextData | null } = { context: null }
+  // The business's live instructions for this call (call.guide over MCP, live-guide.ts).
+  const guide = liveGuide()
   // A realtime model says the greeting itself; the voice provider says it before the model's first turn otherwise.
   // Once the caller switched to another allowed language, the assistant is told to reply in it (spokenLanguageRule).
   const callAssistant = withCallLanguages(call.assistant, languages)
@@ -695,21 +755,24 @@ async function converse(
   const notes = realtime ? callNotesKeeper(log, (): Promise<void> => agent.updateInstructions(instructionsNow())) : null
   const instructionsNow = (): string =>
     [
-      buildInstructions(
-        callAssistant,
-        call.businessHours,
-        call.booking,
-        transfer?.contacts ?? [],
-        call.caller,
-        call.timeZone,
-        undefined,
-        known.details,
-        call.lookups.length > 0,
-        call.teamLanguage,
-        call.promptOverrides,
-      ),
+      call.outbound
+        ? buildOutboundInstructions(callAssistant, call.outbound, call.caller, call.timeZone)
+        : buildInstructions(
+            callAssistant,
+            call.businessHours,
+            call.booking,
+            transfer?.contacts ?? [],
+            call.caller,
+            call.timeZone,
+            undefined,
+            known.details,
+            call.lookups.length > 0,
+            call.teamLanguage,
+            call.promptOverrides,
+          ),
       spokenLanguageRule(callAssistant, spokenNow()),
       shopifyInstructions(call.shopify ?? null, store.context),
+      guide.block(),
       notes?.current(),
     ]
       .filter(Boolean)
@@ -731,9 +794,10 @@ async function converse(
       }),
   }
   const filler = toolFiller(session, line => speak(line), { stillLine: () => lines().stillChecking })
+  // The person's greeting on an outbound call gets no reply of its own: the first sentence answers it (openingGate).
   const agent = new CallAgent(
     { instructions, tools: assistantTools(api, call, log, endCall, flagUrgent, transfer, collect, filler) },
-    filler.busy,
+    () => filler.busy() || opening?.takeTurn() === true,
   )
   switched.to = () => {
     const failed = (e: unknown) =>
@@ -821,6 +885,22 @@ async function converse(
     endCall: deleteRoom,
   })
   session.on(voice.AgentSessionEventTypes.Close, stopWatching)
+  // The business steers the call (call.guide): only a signed packet from the server counts, never one from the room.
+  const stopGuide = watchLiveGuide(ctx.room, requireLivekitEnv().LIVEKIT_API_SECRET, ({ instruction, by }) => {
+    // Taken over or put through: the assistant is out of the conversation.
+    if (log.transferred) return
+    guide.add(instruction)
+    log.record('system', guideLogLine(instruction, by, log.words), 'call.guide')
+    void agent
+      .updateInstructions(instructionsNow())
+      .then(() => {
+        if (session.agentState !== 'speaking' && session.userState !== 'speaking') session.generateReply()
+      })
+      .catch(e =>
+        console.warn(`call ${call.callId}: live instruction not given: ${e instanceof Error ? e.message : String(e)}`),
+      )
+  })
+  session.on(voice.AgentSessionEventTypes.Close, stopGuide)
   void callerDetails
     .then(async details => {
       if (!details) return
@@ -862,7 +942,12 @@ async function converse(
       key,
       personalGreeting ? callerDetails : null,
       () => setup.mark('greeting queued'),
-      heard,
+      opening
+        ? async () => {
+            const [, reason] = await Promise.all([heard(), opening.ready])
+            setup.mark(`first sentence after ${reason}`)
+          }
+        : heard,
     ),
   )
 }
@@ -958,9 +1043,12 @@ async function entry(ctx: JobContext) {
     return runAsOnCallResponder(ctx, responder)
   }
   const api = apiClientFromEnv()
+  // An outbound call call.dial started (LIN-873): registered first, then the person is dialled; it goes on like any
+  // call once they answer. Nobody answering ends it (filed with what happened).
+  const outbound = parseOutboundMetadata(ctx.job.metadata)
   // The call is registered while the agent joins the room when its origin is known already;
   // a failure there is not final: it is registered again the normal way after joining.
-  const early = registerEarly(ctx, api)
+  const early = outbound ? Promise.resolve(null) : registerEarly(ctx, api)
   await ctx.connect()
   setup.mark('connected')
   // When the agent's audio goes out and is subscribed: on a phone call that is when LiveKit SIP answers (setup-timing.ts).
@@ -971,7 +1059,34 @@ async function entry(ctx: JobContext) {
   // A test call's caller may be our own test-caller agent (no-phone call test), which LiveKit's own wait skips.
   // Nothing below waits for the caller, unless the call could not be registered without them.
   const isTest = parseTestMetadata(ctx.job.metadata) !== null
-  const callerJoined = (isTest ? waitForCounterpart(ctx) : ctx.waitForParticipant()).then(caller => {
+  const dialled = outbound ? await startCall(api, { kind: 'outbound', room: ctx.room.name ?? '', ...outbound }) : null
+  if (dialled?.blocked) {
+    // Not dialled: the API filed it (over the spending cap, every line busy, refused by billing).
+    await ctx.deleteRoom()
+    return ctx.shutdown('outbound call refused by the API')
+  }
+  const dialCancel = new AbortController()
+  ctx.addShutdownCallback(async () => dialCancel.abort())
+  const answered = dialled
+    ? dialOutbound(
+        api,
+        dialled,
+        ctx.room.name ?? '',
+        Math.min(
+          callLimitOf(dialled, { callLimit: '', testCallLimit: '' }).ms / 1000,
+          (dialled.outboundMaxMinutes ?? Number.POSITIVE_INFINITY) * 60,
+        ),
+        dialCancel.signal,
+      )
+    : null
+  // The person is in the call only once they picked up: the greeting must not play into the ringing.
+  const callerJoined = (
+    isTest
+      ? waitForCounterpart(ctx)
+      : answered
+        ? answered.then(() => ctx.waitForParticipant())
+        : ctx.waitForParticipant()
+  ).then(caller => {
     setup.mark('caller')
     return caller
   })
@@ -979,6 +1094,7 @@ async function entry(ctx: JobContext) {
   const lineOpen = phoneLineOpen(ctx.room, callerJoined).then(() => setup.mark('line open'))
   callerJoined.catch(() => {}) // a caller who never comes: the session closes with the room; awaited below where needed
   const registered =
+    dialled ??
     (await early) ??
     (await startCall(api, callOrigin(ctx.job.metadata, (await callerJoined).attributes, ctx.room.name ?? '')))
   setup.mark('registered')
@@ -1048,14 +1164,24 @@ async function entry(ctx: JobContext) {
   )
   if (isRealtime(config))
     console.log(`call ${registered.callId}: realtime model ${config.realtime.model}, voice ${config.realtime.voice}`)
+  // The voice's pace, measured once (voice-pace.ts): a voice not measured yet waits a moment, then speaks as before.
+  const stagesOfCall = isRealtime(config) ? config.stages : config
+  if (stagesOfCall?.tts.provider === 'elevenlabs') {
+    const language = mainLanguageOf(registered.assistant?.languages)
+    const voiceTts = ttsFor(stagesOfCall.tts, registered.assistant?.voice, language)
+    if (voiceTts.provider === 'elevenlabs')
+      await within(
+        ensurePaces({ apiKey: voiceTts.apiKey, voiceId: voiceTts.voiceId, model: ttsModelOf(voiceTts), language }),
+        PACE_WAIT_MS,
+        null,
+      )
+  }
   const recorder = livekitRecorder(
     config.recording,
     process.env,
     async () => (await api.run(callStartRecording, { callId: registered.callId }, registered)).data!.egressId as string,
   )
-  // The recording notice is said only when the call is recorded: with no recording store, or an assistant or workspace
-  // that does not record, nothing is.
-  const call = announceRecording(registered, recorder !== null)
+  const call = registered
   // Reported with call.finish: whose keys served the call (only a call that started on the partner's keys).
   if (registered.partnerKeys)
     call.keySources = registered.keySources ?? { stt: 'install', llm: 'install', tts: 'install' }
@@ -1083,7 +1209,25 @@ async function entry(ctx: JobContext) {
   }
   const finishOnce = once(finish, `could not finish call ${call.callId}`)
   ctx.addShutdownCallback(finishOnce)
+  // Nobody answered the outbound call (no answer, busy, refused): it is filed with the reason, and the room closes.
+  answered?.catch(async e => {
+    const reason = e instanceof Error ? e.message : String(e)
+    log.notReached = notReachedReason(reason)
+    log.record('system', log.words.t('call.event.outboundNotAnswered', { reason }))
+    await finishOnce()
+    await ctx.deleteRoom()
+    ctx.shutdown('outbound call not answered')
+  })
   try {
+    // An outbound call talks only once the person picked up; nobody answering is handled above.
+    if (
+      answered &&
+      !(await answered.then(
+        () => true,
+        () => false,
+      ))
+    )
+      return
     await converse(
       ctx,
       callerJoined,

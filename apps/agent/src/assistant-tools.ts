@@ -18,6 +18,10 @@ import { transferTool } from './transfer-tool.ts'
  * A tool that saves something (a booking, the urgent flag): from its start the caller can't interrupt the
  * turn, so an interruption never cancels the tool after the API saved and the assistant always hears the result.
  */
+/** end_call on an outbound call (LIN-873): hangs up after the goodbye (hangUpWithGoodbye), like a person ending a call. */
+export const OUTBOUND_END_CALL =
+  'Call it with your thanks once the goal is reached: the call then waits for their goodbye, and ends with a goodbye after a short silence. Call it again with your goodbye after theirs: it hangs up. Not while the person is still talking and not right after a question of yours. Never in the same response as another tool.'
+
 export function saving(opts: llm.ToolOptions): void {
   opts.ctx.disallowInterruptions()
 }
@@ -124,12 +128,28 @@ export function assistantTools(
   api: ApiClient,
   call: CallSession,
   log: CallLog,
-  endCall: (toolReply: Reply) => string,
+  endCall: (toolReply: Reply, voicemail?: boolean) => string,
   flagUrgent: () => Promise<void>,
   transfer: Transfer,
   collect: CollectContext,
   filler: ToolStarted,
 ) {
+  // An outbound call (LIN-873) asks only for what its goal needs: no messages, names, numbers, bookings or transfers.
+  if (call.outbound)
+    return {
+      end_call: llm.tool({
+        description: OUTBOUND_END_CALL,
+        parameters: z.object({
+          voicemail: z
+            .boolean()
+            .optional()
+            .describe(
+              'true when you reached a voicemail or answering machine and left your message: it hangs up at once.',
+            ),
+        }),
+        execute: async ({ voicemail }, { ctx }) => endCall(ctx.speechHandle, voicemail === true),
+      }),
+    }
   return {
     // A slow tool gets a filler when the assistant said nothing before it (tool-filler.ts).
     ...withFillers(

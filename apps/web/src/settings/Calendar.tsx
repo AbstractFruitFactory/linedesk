@@ -13,15 +13,15 @@ import type { AppointmentType, Assistant, AssistantCalendar, CalendarConnection 
 import { T, useFormat, useT } from '@linedesk/i18n/react'
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { useQuery } from '../cachedQuery.ts'
-import { intlLocale } from '../i18n/format.ts'
 import { i18n } from '../i18n/index.tsx'
 import { refreshOnReturn } from '../refreshOnReturn.ts'
 import { useRows, useRun } from '../store.tsx'
 import { LinkButton } from '../ui/AppLink.tsx'
 import { SignInMark } from '../ui/brand-logos.tsx'
 import { Checkbox, RadioCard, Switch } from '../ui/controls.tsx'
-import { Card, Dialog, Input } from '../ui/form.tsx'
+import { Card, Dialog, Input, FormField } from '../ui/form.tsx'
 import { Badge, Button, cx, Icon } from '../ui/kit.tsx'
+import { FoldOut } from '../ui/FoldOut.tsx'
 import { Loading, SkeletonList, useLoadState } from '../ui/LoadStates.tsx'
 import { EditButton, List, ListEmpty, ListRow, MenuButton } from '../ui/list.tsx'
 import { StatusMark } from '../ui/StatusMark.tsx'
@@ -47,10 +47,8 @@ import {
   rulesLabel,
   toolTypeRows,
 } from './calendarModel.ts'
-import { Field } from './fields.tsx'
 import { KeyConnectDialog } from './KeyConnect.tsx'
 import { MissingProviderNote } from './MissingProviderNote.tsx'
-import { kindLabel } from './businessKind.ts'
 import { callAction, useWorkspaceSettings, useWriteAction } from './settings-api.ts'
 import './calendar.css'
 
@@ -195,7 +193,6 @@ function Summary({
   const others = live.some(c => c !== fallback)
   return (
     <SummaryCard
-      icon="calendar"
       label={t('settings.calendar.summary.label')}
       needsYou={
         attention.length > 0
@@ -342,17 +339,19 @@ function WhenDialog({
       onSubmit={save}
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button type="submit" variant="primary" title={t('common.action.saveWithKey', { key: '⌘S' })}>
             {t('common.action.save')}
           </Button>
         </>
       }
     >
-      <Field
+      <FormField
         id="cal-when-input"
         label={kind === 'type' ? t('settings.calendar.condition.type') : t('settings.calendar.condition.calendar')}
-        tip={t('settings.calendar.type.conditionTip')}
+        help={t('settings.calendar.type.conditionTip')}
       >
         <Input
           id="cal-when-input"
@@ -367,7 +366,7 @@ function WhenDialog({
           }
           onChange={e => setText(e.target.value)}
         />
-      </Field>
+      </FormField>
       {offerDefault && (
         <Checkbox checked={makeDefault} disabled={calendar.is_default} onChange={setMakeDefault}>
           {t('settings.calendar.whenDialog.default')}
@@ -466,7 +465,7 @@ function EventTypeRow({
       title={
         <>
           <span className="k-row-text">{name}</span>
-          {added?.is_default && <Badge tone="outline">{t('settings.calendar.default')}</Badge>}
+          {added?.is_default && <Badge>{t('settings.calendar.default')}</Badge>}
           {connection && (
             <span className="cal-source" title={toolTypeSource(connection, listed?.group)}>
               {listed?.group ? `${provider} · ${listed.group}` : provider}
@@ -554,7 +553,7 @@ function TypeSuggestions({ types, canEdit }: { types: AppointmentType[]; canEdit
   if (!open.length) return types.length ? null : <ListEmpty>{t('settings.calendar.noType')}</ListEmpty>
   return (
     <div className={cx('cal-suggest', types.length > 0 && 'cal-suggest-after')}>
-      <p className="cal-suggest-lead">{t('settings.calendar.suggest.lead', { kind: kindLabel(kind!) })}</p>
+      <p className="cal-suggest-lead">{t('settings.calendar.suggest.lead')}</p>
       <div className="cal-suggest-list" role="group" aria-label={t('settings.calendar.suggest.label')}>
         {open.map(s => (
           <button
@@ -696,7 +695,7 @@ function CalendarRow({
       title={
         <>
           <span className="k-row-text">{calendar.name}</span>
-          {calendar.is_default && <Badge tone="outline">{t('settings.calendar.default')}</Badge>}
+          {calendar.is_default && <Badge>{t('settings.calendar.default')}</Badge>}
         </>
       }
       actions={
@@ -867,7 +866,9 @@ function CalendarPicker({
       size="sm"
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button
             type="submit"
             variant="primary"
@@ -973,7 +974,6 @@ function Accounts({
   onToggle: (open: boolean) => void
 }) {
   const t = useT()
-  const format = useFormat()
   const write = useWriteAction()
   const [busy, setBusy] = useState<string | null>(null)
   const attention = connections.filter(c => c.status !== 'connected')
@@ -990,26 +990,23 @@ function Accounts({
     }
   }
   return (
-    <details
+    // What most people don't need once it works: folded at the end of the page, its list in a card when open.
+    <FoldOut
       id="as-cal-accounts"
       className="cal-accounts"
       open={open}
-      onToggle={e => onToggle((e.currentTarget as HTMLDetailsElement).open)}
+      onToggle={onToggle}
+      title={open ? t('settings.calendar.accountsHide') : t('settings.calendar.accountsShow')}
+      summary={
+        <>
+          {t('settings.calendar.accountsCount', { count: connections.length })}
+          {attention.length > 0 && (
+            <Badge tone="danger">{t('settings.calendar.accountsToReconnect', { count: attention.length })}</Badge>
+          )}
+        </>
+      }
     >
-      <summary title={open ? t('settings.calendar.accountsHide') : t('settings.calendar.accountsShow')}>
-        <Icon name="down" size={14} className="cal-accounts-chevron" />
-        <span className="cal-accounts-title">{t('settings.calendar.accounts')}</span>
-        <span className="cal-accounts-marks" aria-hidden="true">
-          {connections.map(c => (
-            <SignInMark key={c.id} method={accountMark(c)} />
-          ))}
-        </span>
-        <span className="cal-accounts-count">{format.number(connections.length)}</span>
-        {attention.length > 0 && (
-          <Badge tone="danger">{t('settings.calendar.accountsToReconnect', { count: attention.length })}</Badge>
-        )}
-      </summary>
-      <div className="cal-accounts-body">
+      <section className="k-card cal-accounts-body" aria-label={t('settings.calendar.accounts')}>
         <List label={t('settings.calendar.accounts')}>
           {connections.map(c => (
             <AccountRow key={c.id} connection={c}>
@@ -1045,43 +1042,50 @@ function Accounts({
             <AddAccount {...connector} />
           </div>
         )}
-      </div>
-    </details>
+      </section>
+    </FoldOut>
   )
 }
 
-/** No account yet: a friendly start with one button per provider. */
+/**
+ * No account yet: the card every account will be listed in, empty, with one button per provider (a warning instead
+ * when the server has none).
+ */
 function Start({ name, canEdit, connector }: { name: string; canEdit: boolean; connector: Connector }) {
   const t = useT()
   return (
-    <section className="cal-start" aria-labelledby="cal-start-h">
-      <span className="cal-start-mark" aria-hidden="true">
-        <Icon name="calendar" size={22} />
-      </span>
-      <h2 id="cal-start-h">{t('settings.calendar.start.title', { name })}</h2>
-      <p>{t('settings.calendar.start.body', { name })}</p>
+    <Card
+      id="cal-start"
+      className="st-sec"
+      title={t('settings.calendar.accounts')}
+      description={t('settings.calendar.start.body', { name })}
+    >
       {connector.providers?.length === 0 ? (
         <MissingProviderNote kind="calendar" />
       ) : (
-        canEdit && (
-          <div className="cal-connect cal-start-buttons">
-            {(connector.providers ?? []).map(p => (
-              <Button
-                key={p}
-                disabled={connector.busy !== null}
-                onClick={() => void connector.connect(p)}
-                title={t('settings.calendar.connectTip', { provider: PROVIDER_LABEL[p] })}
-              >
-                <SignInMark method={connectMark(p)} />
-                {connector.busy === p
-                  ? t('settings.calendar.opening', { provider: PROVIDER_LABEL[p] })
-                  : t('settings.calendar.connect', { provider: PROVIDER_LABEL[p] })}
-              </Button>
-            ))}
-          </div>
-        )
+        <>
+          <ListEmpty>{t('settings.calendar.start.empty', { name })}</ListEmpty>
+          {canEdit && (
+            <div className="cal-connect">
+              {(connector.providers ?? []).map(p => (
+                <Button
+                  key={p}
+                  size="sm"
+                  disabled={connector.busy !== null}
+                  onClick={() => void connector.connect(p)}
+                  title={t('settings.calendar.connectTip', { provider: PROVIDER_LABEL[p] })}
+                >
+                  <SignInMark method={connectMark(p)} />
+                  {connector.busy === p
+                    ? t('settings.calendar.opening', { provider: PROVIDER_LABEL[p] })
+                    : t('settings.calendar.connect', { provider: PROVIDER_LABEL[p] })}
+                </Button>
+              ))}
+            </div>
+          )}
+        </>
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -1196,7 +1200,9 @@ function SwitchModeDialog({
       onSubmit={confirm}
       footer={
         <>
-          <Button onClick={onClose}>{t('common.action.cancel')}</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.action.cancel')}
+          </Button>
           <Button
             type="submit"
             variant="primary"

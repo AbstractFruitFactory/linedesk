@@ -111,8 +111,8 @@ describe('voice picker', () => {
       { value: 'de', label: 'German' },
     ])
     expect(facetValues(voices, 'accent').map(f => f.label)).toEqual(['American', 'British'])
-    expect(voiceFacts(voices[3]!, 'en', [], 'Cartesia')).toBe('Male · British · Native English · Cartesia')
-    expect(voiceFacts(voices[2]!, 'en')).toBe('Female · Native English')
+    expect(voiceFacts(voices[3]!, 'en', [], 'Cartesia')).toBe('Male · British · Cartesia')
+    expect(voiceFacts(voices[2]!, 'en')).toBe('Female')
     expect(voiceFacts(voices[1]!, 'en')).toBe('Female · English with a German accent')
     expect([...voices].sort(byLanguageFit('en')).map(v => v.name)).toEqual(['Brooke', 'Jessica', 'Ronald', 'Lea'])
     expect([...voices].sort(byLanguageFit('de')).map(v => v.name)).toEqual(['Lea', 'Brooke', 'Jessica', 'Ronald'])
@@ -296,7 +296,7 @@ describe('voices and the assistant’s languages', () => {
   const clone = voice('Mine', [])
 
   it('each row says how the voice speaks the main language', () => {
-    expect(languageLabel(lena, 'de')).toBe('Native German')
+    expect(languageLabel(lena, 'de')).toBeNull()
     expect(languageLabel(jessica, 'de')).toBe('German with an American accent')
     expect(languageLabel(lucia, 'de')).toBe('German with a Latin American accent')
     // Cartesia's own accent for the language says more than the voice's; "a German accent" for German says nothing.
@@ -309,7 +309,7 @@ describe('voices and the assistant’s languages', () => {
     )
     expect(languageLabel(voice('Odd', [{ code: 'de', accent: null, native: false }]), 'de')).toBe('German, non-native')
     expect(languageLabel(clone, 'de')).toBeNull()
-    expect(languageLabel(jessica, 'en')).toBe('Native English')
+    expect(languageLabel(jessica, 'en')).toBeNull()
   })
 
   it('older data (language and accent only) is read as that language, native', () => {

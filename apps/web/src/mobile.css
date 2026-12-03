@@ -1,0 +1,548 @@
+/*
+ * Phones (below 720px, in the Linedesk app and in a phone's browser): an iPhone-style app, not the desktop made small
+ * (LIN-874). A tab bar at the bottom (shell/TabBar.tsx), large titles, a segmented control for the inbox's views,
+ * controls of at least 44px, rows to tap with the thumb, and a call that opens as a page pushed over the inbox with
+ * "‹ Inbox" at the top left. Loaded after app.css, so these rules win at the same specificity.
+ */
+
+/* Phone-only parts are hidden on wider windows. */
+.tabbar,
+.ib-big,
+.cv-back-phone {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  :root {
+    /* Apple's minimum touch target is 44pt: every button and field on a phone is at least that (sm buttons 40). */
+    --control-h-sm: 40px;
+    --control-h: 44px;
+    --control-h-lg: 50px;
+    --gutter: 16px;
+    --phone-bar: 49px;
+    --phone-fill: #efede8;
+  }
+  body {
+    font-size: 16px;
+    line-height: 22px;
+  }
+  /* Fields at 16px: iOS zooms into anything smaller when it gets the focus. */
+  input,
+  textarea,
+  select,
+  .k-input input {
+    font-size: 16px !important;
+  }
+  .k-btn {
+    font-size: 15px;
+  }
+  .k-btn-sm {
+    font-size: 14px;
+    padding: 0 12px;
+  }
+  .k-btn-icon svg,
+  .k-btn-sm.k-btn-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  /* Keyboard hints mean nothing on a phone. */
+  .k-btn .k-kbds {
+    display: none;
+  }
+
+  /* The page reaches under the status bar in the app (viewport-fit=cover): the content starts below it. */
+  .main {
+    padding-top: env(safe-area-inset-top, 0px);
+    box-sizing: border-box;
+  }
+  .nav {
+    padding-top: max(12px, env(safe-area-inset-top, 0px));
+  }
+
+  /* ---- Menu: opened only by the tab bar's last tab (bottom right), never by a ☰ at the top ---- */
+  .menu-btn,
+  .menu-btn-wrap {
+    display: none !important;
+  }
+  /* It comes in from the right, next to the tab that opens it, and leaves out what the tab bar already has. */
+  .nav {
+    left: auto;
+    right: 0;
+    padding-left: 10px;
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
+    transform: translateX(105%);
+  }
+  .nav .nav-close svg {
+    transform: scaleX(-1);
+  }
+  .nav .nav-tabbed,
+  .nav .nav-keys {
+    display: none;
+  }
+  /* Without the Inbox above them, its views are places of their own, not indented. */
+  .nav .nav-sub {
+    padding-left: 8px;
+  }
+  .nav .nav-sub .k-icon {
+    width: 15px;
+    height: 15px;
+  }
+  .nav .nav-item {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  /* ---- Tab bar ---- */
+  .tabbar {
+    display: flex;
+    flex: none;
+    order: 99;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-top: 0.5px solid var(--line-soft);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+  .tabbar-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    height: var(--phone-bar);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    color: #8f8882;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tabbar-tab.is-current {
+    color: var(--ink);
+  }
+  .tabbar-icon {
+    position: relative;
+    display: grid;
+  }
+  .tabbar-label {
+    font-size: 10.5px;
+    line-height: 12px;
+    font-weight: 500;
+  }
+  .tabbar-badge {
+    position: absolute;
+    top: -5px;
+    left: 15px;
+    min-width: 18px;
+    height: 18px;
+    box-sizing: border-box;
+    padding: 0 5px;
+    border: 2px solid var(--surface);
+    border-radius: var(--radius-full);
+    background: #16a34a;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 14px;
+    text-align: center;
+  }
+  .tabbar-dot {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    width: 10px;
+    height: 10px;
+    box-sizing: border-box;
+    border: 2px solid var(--surface);
+    border-radius: var(--radius-full);
+    background: #16a34a;
+  }
+  button.tabbar-tab {
+    border: 0;
+    padding: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+  .app.has-tabbar .toast {
+    bottom: calc(var(--phone-bar) + 12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ---- Headers: a slim top line (menu, actions), then the large title ---- */
+  .cv > .ib-head {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 4px;
+    min-height: 0;
+    padding: 2px 8px 10px;
+    border-bottom: 0;
+  }
+  .cv > .ib-head > .menu-btn,
+  .cv > .ib-head > .menu-btn-wrap {
+    order: 0;
+  }
+  .cv > .ib-head .ib-right {
+    order: 1;
+    margin-left: auto;
+    gap: 0;
+  }
+  .ib-big,
+  .cv > .ib-head .ib-title {
+    order: 2;
+    flex: 1 0 100%;
+    display: block;
+    margin: 2px 0 8px;
+    padding: 0 8px;
+    font-size: 32px;
+    line-height: 38px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .cv > .ib-head .ib-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .cv > .ib-head .ib-title b {
+    font-weight: 700;
+  }
+  .cv > .ib-head .ib-title .n {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--ink-muted);
+  }
+  /* The header's quiet buttons are icons only on a phone (search, import): their names are in the tooltip. */
+  .cv > .ib-head .ib-right .k-btn-ghost {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .cv > .ib-head .ib-right .k-btn-ghost > span {
+    display: none;
+  }
+  .cv > .ib-head .ib-right .k-btn-ghost svg {
+    width: 22px;
+    height: 22px;
+  }
+  .cv > .ib-head .ib-right .k-btn-primary.k-btn-sm {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+    border-radius: var(--radius-full);
+  }
+  .cv > .ib-head .ib-right .k-btn-primary.k-btn-sm > span {
+    display: none;
+  }
+  .ib-maya:not(.is-live) .ib-maya-t {
+    display: none;
+  }
+  .cv > .ib-head .ib-trial {
+    order: 4;
+  }
+  .cv > .ib-head .k-input {
+    order: 2;
+    flex: 1 1 100%;
+    margin: 4px 8px 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--phone-fill);
+    box-shadow: none;
+  }
+
+  /* ---- The inbox's views: a segmented control ---- */
+  .cv > .ib-head .ib-tabs {
+    order: 3;
+    flex: 1 1 100%;
+    display: flex;
+    gap: 0;
+    margin: 0 8px;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--phone-fill);
+    overflow: visible;
+  }
+  .cv > .ib-head .ib-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    height: 32px;
+    padding: 0 6px;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+    background: transparent;
+  }
+  .cv > .ib-head .ib-tab[aria-selected="true"] {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow:
+      0 3px 8px rgb(0 0 0 / 0.08),
+      0 0 0 0.5px rgb(0 0 0 / 0.04);
+  }
+  .cv > .ib-head .ib-tab .n {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  /* ---- Lists: rows to tap, like Mail ---- */
+  .ib-list {
+    padding-bottom: 24px;
+  }
+  .ib-list .ib-day {
+    padding: 14px 16px 6px 32px;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--ink-muted);
+    background: var(--bg);
+  }
+  .ib-list {
+    overflow-x: hidden;
+  }
+  .ib-list .row {
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: none;
+  }
+  /* The hairline between rows starts at the text, as in iPhone lists. */
+  .ib-list .row::after {
+    content: "";
+    position: absolute;
+    left: 32px;
+    right: 0;
+    bottom: 0;
+    height: 0.5px;
+    background: var(--line-soft);
+    pointer-events: none;
+  }
+  .ib-list .row.is-cursor {
+    box-shadow: none;
+  }
+  .cust-row .c-mono,
+  .ib-list .row .r-time,
+  .ct-row .c-last,
+  .ct-row .c-count {
+    font-family: var(--font-sans);
+    font-size: 13px;
+  }
+  .ib-list .row:not(.cust-row) {
+    padding: 11px 16px 12px 32px;
+    row-gap: 2px;
+    min-height: 76px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .ib-list .row:not(.cust-row) .r-dot {
+    left: 10px;
+    top: 15px;
+    width: 14px;
+  }
+  .ib-list .row:not(.cust-row) .r-dot i {
+    width: 10px;
+    height: 10px;
+  }
+  .ib-list .row:not(.cust-row) .r-time {
+    font-family: var(--font-sans);
+  }
+  .ib-list .row:not(.cust-row) .r-status .r-next {
+    color: var(--ink-muted);
+  }
+  .ib-list .row.cust-row {
+    min-height: 64px;
+    padding: 10px 16px 10px 32px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .ib-list .row.cust-row b,
+  .ib-list .row.cust-row .r-name {
+    font-size: 16px;
+  }
+  .ib-list .row:not(.cust-row) .r-name {
+    font-size: 16px;
+    line-height: 21px;
+  }
+  .ib-list .row:not(.cust-row) .r-time {
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .ib-list .row:not(.cust-row) .r-sum {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .ib-list .row:not(.cust-row) .r-status {
+    font-size: 14px;
+  }
+  .ib-list .row.is-cursor:not(:active) {
+    background-color: transparent;
+  }
+  .ib-list .row:active {
+    background-color: var(--surface-hover);
+  }
+  .ib-list .row.is-swiping,
+  .ib-list .row.is-swiped {
+    background-color: var(--bg);
+  }
+  /* The row's ⋯: swipe instead (Done, Remind), or open the call. */
+  .ib-list .row:not(.cust-row) .r-acts {
+    display: none;
+  }
+
+  /* Swipe a row to the left: Remind and Done appear behind it (Row.tsx useSwipe). */
+  .row.is-swiping,
+  .row.is-swiped {
+    transform: translateX(var(--swipe, 0px));
+  }
+  .row.is-swiped {
+    transition: transform 0.2s ease-out;
+  }
+  .r-swipe {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    display: flex;
+  }
+  .r-swipe button {
+    width: 76px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 0;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: #fff;
+  }
+  .r-swipe .r-swipe-remind {
+    background: #6b645e;
+  }
+  .r-swipe .r-swipe-done {
+    background: var(--ink);
+  }
+
+  /* ---- Pages with the plain title bar: the large title under a slim line ---- */
+  .pagebar {
+    flex-wrap: wrap;
+    min-height: 0;
+    padding: 2px 8px 6px;
+    border-bottom: 0;
+    gap: 0;
+  }
+  .pagebar > b {
+    flex: 1 0 100%;
+    padding: 2px 8px 4px;
+    font-size: 32px;
+    line-height: 38px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  /* Settings › Assistant: "‹ Settings" back at the top left, the page's own title large below. */
+  .pagebar .pagebar-up {
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 8px;
+    font-size: 17px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .pagebar .pagebar-up::before {
+    content: "";
+    width: 11px;
+    height: 11px;
+    margin-right: 6px;
+    border-left: 2.5px solid currentColor;
+    border-bottom: 2.5px solid currentColor;
+    transform: rotate(45deg);
+  }
+  .pagebar .pagebar-sep {
+    display: none;
+  }
+  .pagebar:has(.pagebar-up) > .menu-btn,
+  .pagebar:has(.pagebar-up) > .menu-btn-wrap {
+    display: none;
+  }
+
+  /* ---- A call: a page pushed over the inbox ---- */
+  .cv-bar {
+    min-height: 52px;
+    padding: 0 8px 0 4px;
+    gap: 4px;
+    border-bottom: 0.5px solid var(--line);
+  }
+  .cv-bar > .menu-btn,
+  .cv-bar > .menu-btn-wrap,
+  .cv-bar .cv-back,
+  .cv-bar .cv-step,
+  .cv-bar .cv-pos {
+    display: none;
+  }
+  .cv-back-phone {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    height: 44px;
+    padding: 0 8px 0 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 17px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cv-bar .cv-acts {
+    gap: 0;
+  }
+  .cv-bar .cv-acts .k-btn-ghost.k-btn-icon {
+    width: 44px;
+  }
+  .cv-foot {
+    gap: 10px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-top: 0.5px solid var(--line);
+  }
+  .cv-foot .k-btn {
+    height: 50px;
+    border-radius: var(--radius-lg);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .cv-foot .cv-foot-done {
+    min-width: 108px;
+  }
+  .app:has(.cv-foot) .toast {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/*
+ * Touch screens: hovering must change nothing on a row. iOS treats the first tap on an element whose :hover shows or
+ * hides something as a hover only, so a call needed two taps to open (seen in the App Review recording, LIN-874).
+ * These rules undo every :hover reveal of the rows; while calls are selected the boxes still show.
+ */
+@media (hover: none) {
+  .row:hover .r-check {
+    opacity: 0;
+  }
+  .ib-list.is-selecting .row:hover .r-check {
+    opacity: 1;
+  }
+  .row:hover .r-dot > i {
+    visibility: visible;
+  }
+  .ib-list.is-selecting .row:hover .r-dot > i {
+    visibility: hidden;
+  }
+  .row:hover:not(.is-cursor) .r-time,
+  .row:hover:not(.is-cursor) .r-dur {
+    display: block;
+    visibility: visible;
+  }
+}

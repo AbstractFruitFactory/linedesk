@@ -175,7 +175,8 @@ export type KeyFixes = {
 }
 
 /** A command to run, in the row's text, with a Copy button that says "Copied" for a moment. */
-function Command({ code }: { code: string }) {
+/** `help`: the row's (?), kept with the Copy button so it never wraps onto a line of its own. */
+function Command({ code, help }: { code: string; help?: string }) {
   const t = useT()
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
   useEffect(() => {
@@ -195,7 +196,22 @@ function Command({ code }: { code: string }) {
         title={state === 'failed' ? t('common.copy.selectIt') : t('common.copy.copy')}
         aria-label={state === 'copied' ? t('common.copy.copied') : t('common.copy.copyThis', { text: code })}
       />
+      {help && <HelpTip text={help} />}
     </span>
+  )
+}
+
+/** A sentence with its (?) kept on the line of its last word, so the (?) never wraps onto a line of its own. */
+function WithHelp({ text, help }: { text: string; help: string }) {
+  const at = text.lastIndexOf(' ')
+  return (
+    <>
+      {text.slice(0, at + 1)}
+      <span className="adm-nowrap">
+        {text.slice(at + 1)}
+        <HelpTip text={help} />
+      </span>
+    </>
   )
 }
 
@@ -221,11 +237,11 @@ export function StatusRow({ row, link, keys }: { row: Row; link: boolean; keys?:
       sub={
         row.problem ? (
           <span className={cx('adm-status-problem', bad && 'adm-status-bad')}>
-            {row.problem}
+            {row.help && !row.command && !row.docs ? <WithHelp text={row.problem} help={row.help} /> : row.problem}
             {row.command && (
               <>
                 {' '}
-                <Command code={row.command} />
+                <Command code={row.command} help={row.help ?? undefined} />
               </>
             )}
             {row.docs && (
@@ -234,7 +250,7 @@ export function StatusRow({ row, link, keys }: { row: Row; link: boolean; keys?:
                 <ExternalLink href={row.docs}>{t('admin.status.agent.docs')}</ExternalLink>
               </>
             )}
-            {row.help && <HelpTip text={row.help} />}
+            {row.help && !row.command && row.docs && <HelpTip text={row.help} />}
           </span>
         ) : null
       }
@@ -426,7 +442,7 @@ const headlineMark = (state: ReturnType<typeof readiness>['state'], serverDown: 
 export function StatusCard({ status, keys }: { status: ProviderStatusState; keys?: KeyFixes }) {
   const t = useT()
   const [open, setOpen] = useState<boolean | null>(null)
-  if (!status.status) return <Skeleton className="adm-card adm-skel-card" />
+  if (!status.status) return <Skeleton className="k-card adm-skel-card" />
   const { groups } = status.status
   const ready = readiness(groups, i18n())
   const server = serverRows(status.health)
@@ -447,7 +463,7 @@ export function StatusCard({ status, keys }: { status: ProviderStatusState; keys
       ready.reason ??
       (serverDown ? t('admin.status.partProblem', { part: serverDown.label, problem: serverDown.problem }) : null))
   return (
-    <section className="adm-card adm-ready" aria-label={t('admin.status.readyLabel')}>
+    <section className="k-card adm-ready" aria-label={t('admin.status.readyLabel')}>
       <div className="adm-ready-head">
         <StatusMark state={mark} label={headline} />
         <div className="adm-ready-text">
@@ -475,9 +491,9 @@ export function StatusCard({ status, keys }: { status: ProviderStatusState; keys
       </button>
       {expanded && <StatusList groups={groups} health={status.health} keys={keys} />}
       {notSetUp ? (
-        <AgentFirst lead={t('admin.status.agentNotSetUpLead')} quiet />
+        <AgentFirst lead={t('admin.status.agentNotSetUpLead')} />
       ) : (
-        <AgentFirst lead={t('admin.status.agentAllSetLead')} quiet complete />
+        <AgentFirst lead={t('admin.status.agentAllSetLead')} complete />
       )}
     </section>
   )

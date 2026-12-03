@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react'
 import { ColorField, nameProblem, parsedColor } from '../admin/Branding.tsx'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
 import { goToCheckout } from '../checkout.ts'
+import { isNativeApp } from '../native/mobile/platform.ts'
 
 import { rememberDraftOpenedFrom } from '../onboarding/flow.ts'
 import { SetupFoot } from '../onboarding/SetupFoot.tsx'
@@ -38,7 +39,6 @@ import { usePrice } from '../ui/price.tsx'
 import { InviteOwnerDialog, NewClientDialog, roomForClient, unpaidPartner } from './PartnerArea.tsx'
 import {
   BRAND_QUERY,
-  brandErrorText,
   type Draft,
   draftOf,
   EmailSample,
@@ -52,13 +52,17 @@ import '../admin/admin.css'
 import '../onboarding/onboarding.css'
 import './partner-brand.css'
 import './partner-setup.css'
+import { StepHead } from '../onboarding/Frame.tsx'
 import { useSetupKeys } from '../onboarding/setup-keys.ts'
 
 export type PartnerSetupStep = 'agency' | 'clients' | 'activate'
 
-/** The steps this partner goes through: Activate only while White-label Cloud waits for its owner's Checkout. */
+/**
+ * The steps this partner goes through: Activate only while White-label Cloud waits for its owner's Checkout, and never
+ * in the iOS and Android app, where nothing is bought (LIN-874): there the clients step ends the setup.
+ */
 export function partnerSetupSteps(data: Pick<PartnerData, 'bill'>): PartnerSetupStep[] {
-  return data.bill?.status === 'pending_payment' && data.bill.mine
+  return data.bill?.status === 'pending_payment' && data.bill.mine && !isNativeApp()
     ? ['agency', 'clients', 'activate']
     : ['agency', 'clients']
 }
@@ -171,7 +175,11 @@ export function PartnerSetup({
     return () => window.removeEventListener('hashchange', follow)
   }, [])
   const data = query.data
-  const steps = data ? partnerSetupSteps(data) : (['agency', 'clients', 'activate'] as const)
+  const steps: readonly PartnerSetupStep[] = data
+    ? partnerSetupSteps(data)
+    : isNativeApp()
+      ? ['agency', 'clients']
+      : ['agency', 'clients', 'activate']
   const step = data && brand.data ? partnerSetupStart(hash, steps, { brand: !!brand.data.brand }) : 'agency'
   const index = steps.indexOf(step)
 
@@ -271,7 +279,7 @@ function AgencyStep({
       onSaved(await callAction<PartnerBrandData>('partnerBrand.set', inputOf(data.partner.id, draft)))
       onNext()
     } catch (err) {
-      setProblem(brandErrorText(err, t))
+      setProblem(partnerErrorText(err))
       setBusy(false)
     }
   }
@@ -280,8 +288,7 @@ function AgencyStep({
   return (
     <>
       <div className="ob-body">
-        <h1>{t('team.partner.setup.agency.title')}</h1>
-        <p className="ob-lede">{t('team.partner.setup.agency.lede')}</p>
+        <StepHead title={t('team.partner.setup.agency.title')} lede={t('team.partner.setup.agency.lede')} />
         <div className="ps-brand">
           <fieldset className="pb-fields" disabled={!brand.canEdit || busy}>
             <FormField id="ps-name" label={t('admin.branding.name')} error={nameKey && t(nameKey)}>
@@ -423,8 +430,7 @@ export function ClientsStep({
   return (
     <>
       <div className="ob-body">
-        <h1>{t('team.partner.setup.clients.title')}</h1>
-        <p className="ob-lede">{t('team.partner.setup.clients.lede')}</p>
+        <StepHead title={t('team.partner.setup.clients.title')} lede={t('team.partner.setup.clients.lede')} />
         {clients.length > 0 && (
           <List label={t('team.partner.setup.clients.title')} className="ps-clients">
             {clients.map(c => (
@@ -504,8 +510,7 @@ export function ActivateStep({ data, onBack }: { data: PartnerData; onBack: () =
   return (
     <>
       <div className="ob-body">
-        <h1>{t('team.partner.setup.activate.title')}</h1>
-        <p className="ob-lede">{t('team.partner.setup.activate.lede')}</p>
+        <StepHead title={t('team.partner.setup.activate.title')} lede={t('team.partner.setup.activate.lede')} />
         <PartnerTotal price={data.bill!.price} prices={data.bill!.prices} clients={inOrder(data.clients)} />
         {problem && <FormMessage>{problem}</FormMessage>}
       </div>

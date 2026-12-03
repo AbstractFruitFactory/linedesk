@@ -120,3 +120,9 @@ test('Users › No workspace: accounts without a membership, invited ones includ
   expect(filterUsers(users, 'noWorkspace').map(u => u.id)).toEqual(['none', 'invited'])
   expect(filterUsers(users, 'all').map(u => u.id)).toEqual(['in', 'none', 'invited'])
 })
+
+test('Users › Server admins: only the instance admins', () => {
+  const user = (id: string, instance_admin: boolean) => ({ id, instance_admin, workspaces: [] }) as unknown as AdminUser
+  const users = [user('admin', true), user('member', false)]
+  expect(filterUsers(users, 'admins').map(u => u.id)).toEqual(['admin'])
+})

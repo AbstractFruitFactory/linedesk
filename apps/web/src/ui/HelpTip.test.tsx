@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
-import { Field } from '../settings/fields.tsx'
-import { Card } from './form.tsx'
+import { Card, FormField } from './form.tsx'
 import {
   copyText,
   HelpBody,
@@ -120,9 +119,9 @@ describe('markup', () => {
 describe('in forms', () => {
   test('a field’s help is a "?" next to its label, not a line on the page; the line stays for what everyone needs', () => {
     const html = renderToStaticMarkup(
-      <Field id="f" label="Time zone" help="Read only." tip="Where the business is.">
+      <FormField id="f" label="Time zone" description="Read only." help="Where the business is.">
         <input id="f" />
-      </Field>,
+      </FormField>,
     )
     expect(html).toContain('class="k-help-btn"')
     expect(html).not.toContain('Where the business is.')

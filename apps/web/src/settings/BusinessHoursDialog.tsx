@@ -93,7 +93,6 @@ function BusinessHoursDialog({ canEdit, onClose }: { canEdit: boolean; onClose: 
             <Button
               variant="primary"
               disabled={!dirty}
-              shortcut={['⌘', 'S']}
               title={t('common.action.saveWithKey', { key: '⌘S' })}
               onClick={save}
             >

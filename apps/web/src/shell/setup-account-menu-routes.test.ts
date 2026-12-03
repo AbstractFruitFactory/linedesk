@@ -45,7 +45,15 @@ const SETUP_SCREENS: Record<string, string> = {
 const MENU_HOSTS = ['onboarding/SetupTopBar.tsx', 'shell/SignedInAuthPage.tsx']
 
 /** Pages before signing in: the bare card page, no account to show. */
-const SIGNED_OUT_ONLY = new Set(['Login.tsx', 'SignInLink.tsx', 'shell/SignedInAuthPage.tsx'])
+// native/sign-in/AppSignInPage.tsx: the app's sign-in hand-back in the system browser, which signs that browser out again.
+// native/desktop/OpenedInDesktopPage.tsx: a browser tab that handed its link to the desktop app; shown before the app starts.
+const SIGNED_OUT_ONLY = new Set([
+  'Login.tsx',
+  'SignInLink.tsx',
+  'shell/SignedInAuthPage.tsx',
+  'native/sign-in/AppSignInPage.tsx',
+  'native/desktop/OpenedInDesktopPage.tsx',
+])
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {

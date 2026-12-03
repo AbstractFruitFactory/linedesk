@@ -66,3 +66,22 @@ test('the stylesheet reserves the actions column and folds the icons into a 44px
   expect(phone).toMatch(/\.adm-rowacts-more \.k-menu-btn \{\s*width: 44px;\s*height: 44px;/)
   expect(phone).toMatch(/--adm-acts-w: 44px;/)
 })
+
+test('a list whose rows have no page of their own: rows open nothing, and ⏎ says it reaches the actions', () => {
+  const html = renderToStaticMarkup(
+    <AdminList
+      rows={rows}
+      rowId={r => r.id}
+      columns={columns}
+      initialSort={{ key: 'name', dir: 'asc' }}
+      searchText={r => r.name}
+      searchLabel="Search partners"
+      keysRef={{ current: null }}
+      empty="No partners yet."
+      rowActions={() => <RowActions actions={[action('approve')]} onPick={() => {}} />}
+    />,
+  )
+  expect(html).toContain('class="adm-list adm-list-acts adm-list-static"')
+  expect(html).toContain('actions')
+  expect(list(false)).not.toContain('adm-list-static')
+})

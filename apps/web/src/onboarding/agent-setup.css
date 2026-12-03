@@ -23,7 +23,6 @@
   gap: 14px;
   padding: 18px;
   background: var(--surface);
-  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
@@ -63,15 +62,6 @@
   align-items: center;
   gap: 8px;
   font-weight: 600;
-}
-.as-waiting {
-  color: var(--ink-muted);
-}
-.as-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--live-ok);
 }
 /* One part of the setup (This server, Workspace, Partner account): a group label over its steps, in sentence case. */
 .as-group {
@@ -195,14 +185,6 @@
   font-size: 13px;
   font-weight: 600;
   text-align: center;
-}
-/* On the start page (inside .auth-card), the kit's input keeps its own frame, not the sign-in page's input style. */
-.auth-card .as-card .k-input input {
-  height: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
 }
 /* The title and lede while the setup state is read (AgentSetup, rule 15): a bar in the h1's line, the lede's lines. */
 .as-sk-h1 {

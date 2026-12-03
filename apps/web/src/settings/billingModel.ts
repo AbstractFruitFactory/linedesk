@@ -11,6 +11,7 @@ import type {
 } from '@linedesk/actions'
 import { type Formatters, inTimeZone, knownTimeZone, type MessageKey, msg } from '@linedesk/i18n'
 import type { Me } from '../auth.ts'
+import { isNativeApp } from '../native/mobile/platform.ts'
 import { browserTimeZone, gmtOffset } from './timeZones.ts'
 
 /** Settings › Billing opens the add-calls dialog (`?addCalls=1`; the busy-line email and banner link there, LIN-450). */
@@ -553,10 +554,12 @@ export function trialRechargeInput(prompt: Pick<TrialMinutesPrompt, 'amountCents
  * settings:write (`usage`), and on an install that bills without a bill for this workspace, the "not on a bill" view
  * (`none`) for owners and admins. Off billing, and for members, no section (a member who owns the bill holds
  * billing:manage, LIN-400, and gets the bill's page). A white-label client without a bill: none.
+ * In the iOS and Android app no section either (LIN-874): nothing is bought there, plans are managed on the web
+ * (App Store 3.1.3(b), Google Play payments policy); with it go the trial's days left in the inbox header.
  */
 export function workspaceBillingView(me: Pick<Me, 'permissions' | 'workspace'>): 'owner' | 'usage' | 'none' | null {
   const workspace = me.workspace
-  if (!workspace) return null
+  if (!workspace || isNativeApp()) return null
   const manages = me.permissions.includes('billing:manage')
   if (!workspace.billingState) return workspace.billingOn && !workspace.partnerManaged && manages ? 'none' : null
   if (manages) return 'owner'
