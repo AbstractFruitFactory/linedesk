@@ -869,6 +869,9 @@ export function Workspace({ me, onSignedOut, onSessionStale, notice = null, onRe
                 document.querySelector('.ib-list')?.scrollTo({ top: 0, behavior: 'smooth' })
               else view.setTab('you')
             }}
+            menuOpen={navOpen}
+            onMenu={() => setNavOpen(true)}
+            menuBadge={invites.invitations.length > 0}
           />
         )}
         {asksNameIn(me) && <AskName impersonating={!!me.impersonation} />}

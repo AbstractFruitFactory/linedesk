@@ -59,14 +59,33 @@
     padding-top: max(12px, env(safe-area-inset-top, 0px));
   }
 
-  /* ---- Menu (☰): bigger, the way into the places the tab bar does not have ---- */
-  .menu-btn.k-btn {
-    width: 44px;
-    height: 44px;
+  /* ---- Menu: opened only by the tab bar's last tab (bottom right), never by a ☰ at the top ---- */
+  .menu-btn,
+  .menu-btn-wrap {
+    display: none !important;
   }
-  .menu-btn.k-btn svg {
-    width: 24px;
-    height: 24px;
+  /* It comes in from the right, next to the tab that opens it, and leaves out what the tab bar already has. */
+  .nav {
+    left: auto;
+    right: 0;
+    padding-left: 10px;
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
+    transform: translateX(105%);
+  }
+  .nav .nav-close svg {
+    transform: scaleX(-1);
+  }
+  .nav .nav-tabbed,
+  .nav .nav-keys {
+    display: none;
+  }
+  /* Without the Inbox above them, its views are places of their own, not indented. */
+  .nav .nav-sub {
+    padding-left: 8px;
+  }
+  .nav .nav-sub .k-icon {
+    width: 15px;
+    height: 15px;
   }
   .nav .nav-item {
     min-height: 44px;
@@ -125,6 +144,24 @@
     font-weight: 600;
     line-height: 14px;
     text-align: center;
+  }
+  .tabbar-dot {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    width: 10px;
+    height: 10px;
+    box-sizing: border-box;
+    border: 2px solid var(--surface);
+    border-radius: var(--radius-full);
+    background: #16a34a;
+  }
+  button.tabbar-tab {
+    border: 0;
+    padding: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
   }
   .app.has-tabbar .toast {
     bottom: calc(var(--phone-bar) + 12px + env(safe-area-inset-bottom, 0px));

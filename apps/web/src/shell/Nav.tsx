@@ -64,12 +64,12 @@ const inPlace = (run: () => void) => (e: ReactMouseEvent) => {
 }
 
 /** A page of the app: a real link (`href`), so the address shows where it leads and it opens in a new tab too. */
-function NavItem({ label, icon, keys, current, sub, muted, badge, count, title, href, onClick }: { label: string; icon: IconName; keys?: string[]; current?: boolean; sub?: boolean; muted?: boolean; badge?: ReactNode; count?: number | null; title?: string; href: string; onClick: () => void }) {
+function NavItem({ label, icon, keys, current, sub, muted, tabbed, badge, count, title, href, onClick }: { label: string; icon: IconName; keys?: string[]; current?: boolean; sub?: boolean; muted?: boolean; /** In the phone's tab bar too: the phone's menu leaves it out. */ tabbed?: boolean; badge?: ReactNode; count?: number | null; title?: string; href: string; onClick: () => void }) {
   // Folded to icons the label is gone: the tooltip names the page, its number and its keys.
   const named = title && !title.startsWith(label) ? `${label} · ${title}` : (title ?? label)
   const tip = [named, count ? String(count) : null, keys ? keys.join(' ') : null].filter(Boolean).join(' · ')
   return (
-    <a className={cx('nav-item', sub && 'nav-sub', muted && 'is-admin')} href={href} aria-current={current ? 'page' : undefined} title={tip} onClick={inPlace(onClick)}
+    <a className={cx('nav-item', sub && 'nav-sub', muted && 'is-admin', tabbed && 'nav-tabbed')} href={href} aria-current={current ? 'page' : undefined} title={tip} onClick={inPlace(onClick)}
       // Space opens it, as it did while this was a button.
       onKeyDown={e => { if (e.key === ' ') { e.preventDefault(); onClick() } }}>
       <Icon name={icon} size={15} /><span className="lbl">{label}</span>{badge}{keys && <Kbd keys={keys} />}
@@ -119,10 +119,10 @@ export function Nav({ open, docked = false, collapsed = false, onToggleCollapsed
               title={collapsed ? t('shell.nav.expand', { key: 'M' }) : t('shell.nav.collapse', { key: 'M' })} onClick={onToggleCollapsed} />
           )
         ) : (
-          <Button size="sm" variant="ghost" icon="left" aria-label={t('shell.nav.closeMenu')} title={t('common.action.closeWithKey', { key: 'esc' })} onClick={onClose} />
+          <Button size="sm" variant="ghost" icon="left" className="nav-close" aria-label={t('shell.nav.closeMenu')} title={t('common.action.closeWithKey', { key: 'esc' })} onClick={onClose} />
         )}
       </div>
-      <NavItem label={t('shell.nav.inbox')} icon="phone" keys={['G', 'I']} current={onCalls && tab !== 'reminders' && tab !== 'done' && !assigneeTabs.includes(tab)} href={listHash({ tab: 'you', search: null })} onClick={go(() => on.onInbox('you'))}
+      <NavItem tabbed label={t('shell.nav.inbox')} icon="phone" keys={['G', 'I']} current={onCalls && tab !== 'reminders' && tab !== 'done' && !assigneeTabs.includes(tab)} href={listHash({ tab: 'you', search: null })} onClick={go(() => on.onInbox('you'))}
         title={unreadCount ? t('shell.nav.inboxUnreadTip', { count: unreadCount }) : undefined}
         badge={unreadCount ? <UnreadDot label={t('shell.nav.inboxUnreadTip', { count: unreadCount })} /> : null} />
       <NavItem sub label={t('shell.nav.reminders')} icon="clock" keys={['G', 'H']} current={onCalls && tab === 'reminders'} href={listHash({ tab: 'reminders', search: null })} onClick={go(() => on.onInbox('reminders'))}
@@ -139,8 +139,8 @@ export function Nav({ open, docked = false, collapsed = false, onToggleCollapsed
       {outboundCalls && (
         <NavItem label={pages.outbound.title} icon="phone-out" current={route === 'outbound'} href="#outbound" onClick={go(() => on.onPage('outbound'))} />
       )}
-      <NavItem label={pages.contacts.title} icon="contact" keys={['G', 'C']} current={route === 'contacts'} href="#contacts" onClick={go(() => on.onPage('contacts'))} />
-      <NavItem label={pages.insights.title} icon="chart" keys={['G', 'N']} current={route === 'insights'} href="#insights" onClick={go(() => on.onPage('insights'))} />
+      <NavItem tabbed label={pages.contacts.title} icon="contact" keys={['G', 'C']} current={route === 'contacts'} href="#contacts" onClick={go(() => on.onPage('contacts'))} />
+      <NavItem tabbed label={pages.insights.title} icon="chart" keys={['G', 'N']} current={route === 'insights'} href="#insights" onClick={go(() => on.onPage('insights'))} />
       <NavItem label={pages.integrations.title} icon="plug" keys={['G', 'O']} current={route === 'integrations'} href="#integrations" onClick={go(() => on.onPage('integrations'))} />
       <hr className="nav-sep" />
       <NavItem label={pages.settings.title} icon="gear" keys={['G', 'S']} current={isSettingsRoute(route)} href="#settings" onClick={go(() => on.onPage('settings'))}
