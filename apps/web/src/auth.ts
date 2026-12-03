@@ -13,6 +13,7 @@ import { readLastUsedMethod } from './sign-in-methods.ts'
 import { announceSwitch } from './tabWorkspace.ts'
 import { brandName } from './brand.ts'
 import { i18n } from './i18n/index.tsx'
+import { desktopApp, isDesktopApp } from './native/desktop.ts'
 import { isNativeApp } from './native/platform.ts'
 
 export type { AuthMethods, LegalLinks, SsoMethod }
@@ -330,8 +331,13 @@ export function signInWithCode(email: string, otp: string) {
   return auth.signIn.emailOtp({ email, otp })
 }
 
-/** Whether this browser can use passkeys: WebAuthn, on https or localhost. */
+/**
+ * Whether this browser can use passkeys: WebAuthn, on https or localhost. Not in the macOS desktop app yet: Electron
+ * offers passkeys there only to a signed app with the server as its associated domain (app.configureWebAuthn), which
+ * the app does not have before its first signed release.
+ */
 export function passkeySupported(): boolean {
+  if (desktopApp()?.platform === 'mac') return false
   return typeof window !== 'undefined' && window.isSecureContext && typeof window.PublicKeyCredential === 'function'
 }
 
@@ -341,14 +347,14 @@ export function signInWithPasskey() {
 }
 
 /**
- * Leaves the page for the provider; the session exists when the browser comes back. In the Linedesk app the provider
- * page opens in the system's sign-in browser instead and the session comes back by a one-use code (native/appSignIn.ts):
+ * Leaves the page for the provider; the session exists when the browser comes back. In the Linedesk app (phone or
+ * desktop) the provider page opens in the system's sign-in browser instead and the session comes back by a one-use code (native/appSignIn.ts):
  * Google refuses sign-ins inside an app's web view. `cancelled`: the person closed that browser, nothing to say.
  */
 export async function startSso(
   method: SsoMethod,
 ): Promise<{ error: { code?: string; message?: string } | null; cancelled?: true }> {
-  if (!isNativeApp()) {
+  if (!isNativeApp() && !isDesktopApp()) {
     const res = await auth.signIn.social({ provider: method.id, ...back() })
     return { error: res.error }
   }

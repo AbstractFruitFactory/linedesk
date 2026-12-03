@@ -19,8 +19,11 @@ import {
 } from '../../i18n/LanguageSelect.tsx'
 import { browserLanguages, missingBrowserLanguage } from '../../i18n/locale.ts'
 import { chooseLocale } from '../../i18n/user.ts'
+import { canOpenInDesktop, opensLinksInDesktop, setOpensLinksInDesktop } from '../../native/openInDesktop.ts'
+import { Switch } from '../../ui/controls.tsx'
 import { FeatureLine, LineGroup } from '../../ui/FeatureLine.tsx'
 import { Button, Note } from '../../ui/kit.tsx'
+import { SettingRow } from '../../ui/SettingRow.tsx'
 import { Notifications } from '../Notifications.tsx'
 
 const DISMISSED_KEY = 'linedesk.languageNoteDismissed'
@@ -75,6 +78,29 @@ function MissingLanguageNote() {
         {t('account.language.ask')}
       </a>
     </Note>
+  )
+}
+
+/**
+ * In a browser on a Mac or a Windows PC: links from emails open in the desktop app (native/openInDesktop.ts). Kept in
+ * this browser, not on the account: another computer may not have the app.
+ */
+function DesktopLinks() {
+  const t = useT()
+  const [on, setOn] = useState(opensLinksInDesktop)
+  if (!canOpenInDesktop()) return null
+  const change = (next: boolean) => {
+    setOpensLinksInDesktop(next)
+    setOn(next)
+  }
+  return (
+    <section className="k-card ac-desktop-links" aria-label={t('account.desktopLinks.title')}>
+      <SettingRow
+        title={t('account.desktopLinks.title')}
+        description={t('account.desktopLinks.description', { brand: brandName() })}
+        control={<Switch label={t('account.desktopLinks.title')} on={on} onChange={change} />}
+      />
+    </section>
   )
 }
 
@@ -138,6 +164,7 @@ export function Preferences({
         />
         {error && <Note tone="danger">{error}</Note>}
       </FeatureLine>
+      <DesktopLinks />
       {hasWorkspace && (
         <>
           <LineGroup>{t('account.nav.notifications.label')}</LineGroup>

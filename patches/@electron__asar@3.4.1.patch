@@ -1,0 +1,14 @@
+diff --git a/lib/crawlfs.js b/lib/crawlfs.js
+index bc614aba8e5bd1a59df20d2e4b82287f4d0dd506..420f184f7f656795949177aa124b1bab5685fa5d 100644
+--- a/lib/crawlfs.js
++++ b/lib/crawlfs.js
+@@ -32,7 +32,8 @@ const util_1 = require("util");
+ const glob_1 = require("glob");
+ const wrapped_fs_1 = __importDefault(require("./wrapped-fs"));
+ const path = __importStar(require("path"));
+-const glob = (0, util_1.promisify)(glob_1.glob);
++// glob 14 (pnpm override: glob 7 is unsupported) has a promise API and no callback.
++const glob = (pattern, options) => glob_1.glob(pattern, options);
+ async function determineFileType(filename) {
+     const stat = await wrapped_fs_1.default.lstat(filename);
+     if (stat.isFile()) {

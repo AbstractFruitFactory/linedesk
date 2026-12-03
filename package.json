@@ -36,7 +36,9 @@
   "pnpm": {
     "overrides": {
       "@esbuild-kit/core-utils>esbuild": "^0.25.12",
-      "@livekit/throws-transformer>glob": "^14.0.6"
+      "@livekit/throws-transformer>glob": "^14.0.6",
+      "@electron/asar>glob": "^14.0.6",
+      "electron-builder-squirrel-windows": "-"
     },
     "auditConfig": {
       "ignoreGhsas": [
@@ -45,7 +47,8 @@
     },
     "ignorePatchFailures": false,
     "patchedDependencies": {
-      "@livekit/agents": "patches/@livekit__agents.patch"
+      "@livekit/agents": "patches/@livekit__agents.patch",
+      "@electron/asar@3.4.1": "patches/@electron__asar@3.4.1.patch"
     }
   }
 }

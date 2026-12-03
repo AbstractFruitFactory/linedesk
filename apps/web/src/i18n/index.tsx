@@ -103,6 +103,9 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener)
 }
 
+/** Calls `listener` after the language changed (outside React: the desktop app's menus). */
+export const onLocaleChange = subscribe
+
 /** Gives the app the active language; everything below re-renders when it changes. */
 export function LocaleRoot({ children }: { children: ReactNode }) {
   const value = useSyncExternalStore(subscribe, () => current)

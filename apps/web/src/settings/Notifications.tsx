@@ -7,6 +7,7 @@ import { T, useT } from '@linedesk/i18n/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { brandName } from '../brand.ts'
 import { i18n } from '../i18n/index.tsx'
+import { isDesktopApp } from '../native/desktop.ts'
 import { nativePlatform } from '../native/platform.ts'
 import { registerNativePush } from '../native/push.ts'
 import { currentEndpoint, pushSupport, subscribeThisBrowser, thisDeviceId } from '../push.ts'
@@ -164,8 +165,9 @@ export function useDeviceNotifications(settings: NotificationSettingsData) {
     if (result.id) device.setId(result.id)
   }
 
-  const fallback =
-    pushSupport() === 'supported'
+  const fallback = isDesktopApp()
+    ? t('account.notify.desktopApp', { brand: brandName() })
+    : pushSupport() === 'supported'
       ? t('account.notify.whileOpenNoPush', { brand: brandName() })
       : t('account.notify.whileOpenNoBrowser', { brand: brandName() })
   const note = unavailable

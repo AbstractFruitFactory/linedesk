@@ -1,0 +1,71 @@
+# Packages the desktop app (LIN-903): macOS .dmg (universal: Apple silicon and Intel) and a Windows installer (NSIS,
+# per user, x64 and arm64). Signing: macOS with a Developer ID certificate from the environment (CSC_LINK,
+# CSC_KEY_PASSWORD) and notarized with the App Store Connect API key (APPLE_API_KEY, APPLE_API_KEY_ID,
+# APPLE_API_ISSUER); without them the build is unsigned. Windows is unsigned until Linedesk has a code signing
+# certificate (WIN_CSC_LINK, WIN_CSC_KEY_PASSWORD). `--publish never` everywhere: nothing is uploaded from here.
+appId: ai.linedesk.desktop
+productName: Linedesk
+copyright: Copyright © Linedesk
+artifactName: Linedesk-${version}-${os}-${arch}.${ext}
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - static/**
+  - package.json
+asar: true
+# The package's own name is @linedesk/desktop (the workspace); installed, the app is `linedesk` (install folder, Linux
+# binary).
+extraMetadata:
+  name: linedesk
+# The app needs no node_modules at run time (scripts/build.mjs bundles its code; every package is a devDependency).
+npmRebuild: false
+protocols:
+  - name: Linedesk
+    schemes: [linedesk]
+# Electron's switches that a shipped app does not need (https://www.electronjs.org/docs/latest/tutorial/fuses).
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+mac:
+  category: public.app-category.business
+  icon: build/icon.png
+  target:
+    - target: dmg
+      arch: [universal]
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSMicrophoneUsageDescription: Linedesk uses the microphone for test calls with your assistant.
+  notarize: true
+dmg:
+  title: Linedesk
+  writeUpdateInfo: false
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+  differentialPackage: false
+  artifactName: Linedesk-${version}-win-setup.${ext}
+linux:
+  icon: build/icon.png
+  target: [dir]
+  category: Office
+  executableName: linedesk
+# Prepared for automatic updates (src/updates.ts, off): the feed electron-updater would read. Nothing is published there yet.
+publish:
+  provider: generic
+  url: https://downloads.linedesk.ai/desktop/${os}
