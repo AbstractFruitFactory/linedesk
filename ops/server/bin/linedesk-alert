@@ -2,21 +2,33 @@
 # Emails an alert about a failed systemd unit (OnFailure=linedesk-alert@%n.service) with the unit's last log lines.
 set -eu
 unit=${1:?unit}
-# At most one email per unit every 6 hours: a unit that runs every minute (WAL archiving) and keeps failing would
-# otherwise send one a minute. The state is in StateDirectory=linedesk-alert (the unit).
+# At most one email per unit a day (LIN-900; was every 6 hours, still so for the guard): a unit that runs every few minutes and keeps failing
+# (WAL archiving, the autopilot every 30 minutes) would otherwise fill the inbox, and the one email that matters gets
+# lost. The failures in between are counted and named in the next email. The state is in
+# StateDirectory=linedesk-alert (the unit): its time is the last email, its text the failures since.
 state=${STATE_DIRECTORY:-/var/lib/linedesk-alert}/$(printf '%s' "$unit" | tr -c 'A-Za-z0-9@._-' _)
-if [ -n "$(find "$state" -mmin -360 2>/dev/null)" ]; then
-  echo "linedesk-alert: $unit alerted less than 6 hours ago; not again"
+# The guard's own units (they end shell windows and write the SSH keys) keep the 6 hours: one of them broken for a
+# day is a risk, not noise.
+quiet=1440
+case $unit in linedesk-guard*) quiet=360 ;; esac
+if [ -n "$(find "$state" -mmin -"$quiet" 2>/dev/null)" ]; then
+  count=$(( $(head -c 12 "$state" | tr -cd 0-9 | sed 's/^$/0/') + 1 ))
+  printf '%s\n' "$count" > "$state.tmp" && touch -r "$state" "$state.tmp" && mv "$state.tmp" "$state"
+  echo "linedesk-alert: $unit mailed less than $((quiet / 60)) hours ago; failure $count since then, not mailed"
   exit 0
 fi
+again=''
+[ -f "$state" ] && again=$(head -c 12 "$state" | tr -cd 0-9)
 # The unit's last lines, shortened, without what a failed database step can print about rows (DETAIL, Failing row,
 # COPY data): enough to see what broke, the rest is on the server (journalctl -u <unit>).
 log=$(journalctl -u "$unit" -n 40 --no-pager -o short-iso 2>/dev/null |
   grep -viE 'DETAIL:|Failing row|COPY |INSERT INTO|VALUES ?\(' | tail -15 | cut -c1-240 || true)
-/usr/local/sbin/linedesk-alert-text "$unit failed on $(hostname)" "$unit failed at $(date -u '+%F %T UTC').
+more=''
+[ "${again:-0}" -gt 0 ] && more=" It also failed $again more times since the last email about it."
+/usr/local/sbin/linedesk-alert-text "$unit failed on $(hostname)" "$unit failed at $(date -u '+%F %T UTC').$more
 
 Last log lines:
 
 $log"
 # Only a sent email counts: a failed send is tried again on the next failure.
-touch "$state"
+printf '0\n' > "$state"

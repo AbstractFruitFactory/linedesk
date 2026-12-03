@@ -237,13 +237,16 @@ const keysChange = (provider: ProviderName, what: 'changed' | 'removed', actor: 
 
 /** Every instance admin hears about a change of email or sign-in (admin-alerts.ts), through `senders`. */
 async function alertChange({ change, provider, actor, money }: Change, senders: EmailSender[] = [emailSender]) {
+  const who = await actorOf(actor)
   const alert = settingsChangedAlert({
     change,
     provider,
-    actor: await actorOf(actor),
+    actor: who,
     agent: await agentOf(actor),
     ...(money ? { money } : {}),
   })
+  // Email, sign-in and money providers alert the admin who changed them too: with a stolen session, they are the one
+  // person who knows it was not them (security review of LIN-900).
   for (const sender of senders) await alertInstanceAdmins(alert, sender)
 }
 

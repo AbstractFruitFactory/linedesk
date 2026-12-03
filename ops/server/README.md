@@ -32,7 +32,7 @@ sudo ops/server/setup.sh --dry-run    # shows every file it would change, touche
 | `--harden-ssh`: keys only, no root login, 3 tries (refuses unless a sudo user with a full SSH key exists; checks `sshd -t` first and `sshd -T` after) | `etc/sshd-hardening.conf` | |
 | `--ufw`: only SSH reaches the host's own services (Docker's published ports go past ufw; the firewalls above cover them) | | |
 
-Both firewalls fail closed: every entry is checked before anything changes, and each chain is replaced in one step, so it never exists without its final DROP. A firewall, check or backup that fails sends an alert, at most one per unit every 6 hours. Alert emails carry a unit's last log lines without row data, and the SMTP password never shows on a command line.
+Both firewalls fail closed: every entry is checked before anything changes, and each chain is replaced in one step, so it never exists without its final DROP. A firewall, check or backup that fails sends an alert, at most one per unit a day, naming how often it failed since the last one. Alert emails carry a unit's last log lines without row data, and the SMTP password never shows on a command line.
 
 Settings live in `/etc/linedesk/ops.env` (no secrets). Test the email: `/usr/local/sbin/linedesk-alert-text Test "Alerts work."`.
 

@@ -52,7 +52,7 @@ import {
   user,
 } from '@linedesk/db'
 import { and, desc, eq, inArray, isNull, like, lt, ne, sql } from 'drizzle-orm'
-import { alertInstanceAdmins } from './admin-alerts.ts'
+import { alertInstanceAdmins, ownChange } from './admin-alerts.ts'
 import {
   BILLING_RULES_KEY,
   billingRules,
@@ -1191,9 +1191,12 @@ export const billingAdminHandlers: Record<string, Handler> = {
     const keys = [...new Set([...Object.keys(before), ...Object.keys(next)])].sort()
     const changed = keys.filter(k => JSON.stringify(before[k]) !== JSON.stringify(next[k]))
     const fields = Object.keys(next).length ? changed : []
-    onCommit?.(async () =>
-      alertInstanceAdmins(billingRulesAlert({ actor: await alertActor(actor), fields, reason: input.reason })),
-    )
+    onCommit?.(async () => {
+      const who = await alertActor(actor)
+      await alertInstanceAdmins(billingRulesAlert({ actor: who, fields, reason: input.reason }), undefined, {
+        actor: ownChange(actor, who),
+      })
+    })
     // Changed plan prices reach Stripe now, not at a customer's Checkout (security review of #1040, M-1).
     if (changed.some(k => PLAN_RULE_FIELDS.has(k))) syncCatalogAfterCommit(onCommit)
     // The Stripe Tax switch reaches running subscriptions too, not only new Checkouts (security review of #1105, M-1).
@@ -1212,7 +1215,12 @@ export const billingAdminHandlers: Record<string, Handler> = {
       throw Reject.t('server.api.signup.termsMissing', { vars: before.termsMissing.join(', ') })
     await writeSetting(tx, SELF_SERVE_KEY, input.on ? 'on' : 'off', actor, now)
     if (before.on !== input.on)
-      onCommit?.(async () => alertInstanceAdmins(selfServeAlert({ actor: await alertActor(actor), on: input.on })))
+      onCommit?.(async () => {
+        const who = await alertActor(actor)
+        await alertInstanceAdmins(selfServeAlert({ actor: who, on: input.on }), undefined, {
+          actor: ownChange(actor, who),
+        })
+      })
     return { rows: {}, data: await selfServe(tx) }
   },
 
@@ -1240,11 +1248,14 @@ export const billingAdminHandlers: Record<string, Handler> = {
     const ruleChanges = signupRuleChanges(stateBefore.rules, stateAfter.rules)
     const opened = !stateBefore.open && stateAfter.open
     if (ruleChanges.length || opened)
-      onCommit?.(async () =>
-        alertInstanceAdmins(
-          signupRulesAlert({ actor: await alertActor(actor), changes: ruleChanges, opened, reason: input.reason }),
-        ),
-      )
+      onCommit?.(async () => {
+        const who = await alertActor(actor)
+        await alertInstanceAdmins(
+          signupRulesAlert({ actor: who, changes: ruleChanges, opened, reason: input.reason }),
+          undefined,
+          { actor: ownChange(actor, who) },
+        )
+      })
     return { rows: {}, data: { ...(await selfServe(tx)), changed, ruleChanges } }
   },
 }

@@ -16,3 +16,4 @@ backups/
 *.dump
 email-previews/
 apps/agent/llm-test-results/
+__pycache__/
