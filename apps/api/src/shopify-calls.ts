@@ -241,24 +241,100 @@ export function phoneForSearch(spoken: string, callerNumber?: string | null): st
   return digits
 }
 
+/** Words that are a title, not part of the name ("Mr Weber", "Frau Dr. Weber"). */
+const TITLES = new Set([
+  'mr',
+  'mrs',
+  'ms',
+  'miss',
+  'mx',
+  'mister',
+  'missus',
+  'sir',
+  'madam',
+  'dr',
+  'prof',
+  'herr',
+  'frau',
+])
+
+/** A word of a name as compared: plain letters; null for a title or an initial ("J."). */
+const nameWord = (word: string) => {
+  const w = plain(word)[0]
+  return w && !TITLES.has(w) ? w : null
+}
+
+/** The name as the caller said it, without titles and initials: the first names (null: none) and the family name. */
+function nameParts(name: string): { first: string | null; family: string } | null {
+  const words = name.split(/\s+/).filter(word => nameWord(word))
+  if (words.length === 0) return null
+  return { first: words.length > 1 ? words.slice(0, -1).join(' ') : null, family: words.at(-1)! }
+}
+
+/** Whether two words differ in at most one letter (one added, left out or changed). */
+function oneEditApart(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false
+  let i = 0
+  while (i < a.length && i < b.length && a[i] === b[i]) i++
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1)
+}
+
 /**
- * The searches for a name, most exact first: every word (each quoted: as one phrase "Pat Guest" finds nothing at
- * Shopify), then the family name alone ("Michael Brennan" for Mike Brennan's orders), then its first four letters
- * ("Brenan" as speech recognition heard Brennan). Reads need no check, so a near match is fine: the assistant asks
- * which order the caller means.
+ * Whether one of these names has the family name the caller said or, from five letters on, one that differs in one
+ * letter ("Brenan" as speech recognition heard Brennan). Only the family name counts: speech recognition spells first
+ * names loosely, and a first name never makes up for another family name.
+ */
+function familyFits(given: string, names: (string | null | undefined)[]): boolean {
+  const said = given
+    .split(/\s+/)
+    .map(nameWord)
+    .filter((w): w is string => !!w)
+    .at(-1)
+  if (!said) return false
+  return names.some(name => {
+    const family = plain(name ?? '').at(-1)
+    return !!family && (family === said || (said.length >= 5 && oneEditApart(family, said)))
+  })
+}
+
+/** Whether an order a name search found belongs to that name (its customer or its shipping name); else it is dropped. */
+export const nameFits = (given: string, order: ShopifyOrder) =>
+  familyFits(given, [order.customer?.name, order.shippingAddress?.name])
+
+/**
+ * The customer searches for a name, most exact first: the first and the family name, then the family name alone
+ * ("Michael Brennan" for Mike Brennan), then its first four letters ("Brenan" as speech recognition heard Brennan).
+ * Only field searches: Shopify stems free text ("Weber" finds every order from the web shop), so a free-text first and
+ * family name found the order of another customer with the same first name (LIN-899). One word is a family name,
+ * never a first name.
  */
 export function nameQueries(name: string): string[] {
-  const words = name.split(/\s+/).filter(Boolean)
-  if (words.length === 0) return []
-  const queries = [words.map(quoteTerm).join(' AND ')]
-  const family = words.at(-1)!
-  if (words.length > 1) queries.push(quoteTerm(family))
-  const stem = plain(family)
+  const parts = nameParts(name)
+  if (!parts) return []
+  const family = `last_name:${quoteTerm(parts.family)}`
+  const queries = parts.first ? [`first_name:${quoteTerm(parts.first)} AND ${family}`, family] : [family]
+  const stem = plain(parts.family)
     .join('')
     .replace(/[^a-z]/g, '')
-  if (stem.length >= 5) queries.push(`${stem.slice(0, 4)}*`)
-  return [...new Set(queries)]
+  if (stem.length >= 5) queries.push(`last_name:${stem.slice(0, 4)}*`)
+  return queries
 }
+
+/** At most this many customers one name brings into the order search. */
+const CUSTOMERS_PER_NAME = 5
+
+/** The customers with the name the caller said: the first customer search that finds one whose family name fits. */
+async function customersNamed(store: ShopifyStore, token: TokenSource, name: string) {
+  for (const query of nameQueries(name)) {
+    const found = await store.findCustomers(token, query, CUSTOMERS_PER_NAME)
+    const named = found.filter(c => familyFits(name, [c.name]))
+    if (named.length) return named
+  }
+  return []
+}
+
+const byCustomers = (customers: { id: string }[]) =>
+  `(${customers.map(c => `customer_id:${gidNumber(c.id)}`).join(' OR ')})`
 
 /** At most this many searches at the store for one lookup. */
 const SEARCHES_PER_LOOKUP = 6
@@ -266,7 +342,8 @@ const SEARCHES_PER_LOOKUP = 6
 /**
  * The orders matching what the caller said, newest first. Everything they said together first; when that finds
  * nothing, each detail alone (order number, email, phone, name, in that order), so one detail the speech recognition
- * got wrong does not hide the order. A postcode narrows the others down; alone it finds none.
+ * got wrong does not hide the order. A postcode narrows the others down; alone it finds none. A phone number or a
+ * name finds the customers first, then their orders; an order a name search returns for another name is dropped.
  */
 export async function searchOrders(
   store: ShopifyStore,
@@ -276,21 +353,24 @@ export async function searchOrders(
 ): Promise<ShopifyOrder[] | null> {
   // Each detail the caller gave, with its searches, most exact first.
   const details: string[][] = []
+  // A phone number or name that no customer has: nothing found (not: nothing to search by).
+  let noCustomer = false
   const digits = search.orderNumber ? orderDigits(search.orderNumber) : null
   if (digits) details.push([`(name:${quoteTerm(`#${digits}`)} OR name:${quoteTerm(digits)})`])
   if (search.email?.trim()) details.push([`email:${quoteTerm(search.email.trim())}`])
   const phone = search.phone ? phoneForSearch(search.phone, callerNumber) : null
-  let phoneKnown = false
   if (phone) {
     // An order keeps the customer's number on the customer: find them by it, then their orders.
     const customers = await store.findCustomers(token, `phone:${quoteTerm(phone)}`, 3)
-    if (customers.length) {
-      phoneKnown = true
-      details.push([`(${customers.map(c => `customer_id:${gidNumber(c.id)}`).join(' OR ')})`])
-    }
+    if (customers.length) details.push([byCustomers(customers)])
+    else noCustomer = true
   }
-  if (search.name?.trim()) details.push(nameQueries(search.name.trim()))
-  if (details.length === 0) return phone && !phoneKnown ? [] : null
+  const name = search.name?.trim() || null
+  const named = name ? await customersNamed(store, token, name) : []
+  const byName = named.length ? byCustomers(named) : null
+  if (byName) details.push([byName])
+  else if (name) noCustomer = true
+  if (details.length === 0) return noCustomer ? [] : null
   const status = search.status && search.status !== 'any' ? STATUS_QUERY[search.status] : undefined
   const first = search.postcode ? 20 : ORDERS_SHOWN
   const tried = new Set<string>()
@@ -298,7 +378,8 @@ export async function searchOrders(
     const query = [...terms, status].filter(Boolean).join(' AND ')
     if (tried.has(query) || tried.size >= SEARCHES_PER_LOOKUP) return []
     tried.add(query)
-    const found = await store.findOrders(token, query, first)
+    let found = await store.findOrders(token, query, first)
+    if (name && byName && terms.includes(byName)) found = found.filter(o => nameFits(name, o))
     return search.postcode ? found.filter(o => samePostcode(o.shippingAddress?.zip, search.postcode)) : found
   }
   const together = await run(details.map(d => d[0]!))
