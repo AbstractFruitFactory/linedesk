@@ -134,7 +134,11 @@ export function Status({
         {text}
       </span>
     )
-  return <Badge tone={tone}>{text}</Badge>
+  return (
+    <Badge tone={tone} title={text}>
+      {text}
+    </Badge>
+  )
 }
 
 function Summary({ call, search, segments }: Pick<Props, 'call' | 'search' | 'segments'>) {

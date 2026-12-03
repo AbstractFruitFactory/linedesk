@@ -266,6 +266,14 @@ a.auth-switch {
 .r-status:has(.r-callback) {
   column-gap: 8px;
 }
+/* A badge (Urgent callback…) gives way too: it ends in … instead of pushing the pill under the row's actions. */
+.r-status:has(.r-callback) > .k-badge {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 18px;
+}
 .r-callback {
   flex: none;
   display: inline-flex;
@@ -300,13 +308,26 @@ a.auth-switch {
 }
 /* The row's actions float over the duration and the status column's end (right: 14px). With Call back shown, the
    status column ends 6px before them, so the pill and its key stay whole and the next step gives way (ellipsis):
-   actions (24px each, 2px apart, 8px lead) + 14px + 6px, less the duration column, its gap and the gutter. */
-.ib-list .row:not(.cust-row) .r-status:has(.r-callback) {
-  --r-acts-w: calc(3 * 24px + 2 * 2px + 8px);
-  padding-right: calc(var(--r-acts-w) + 14px + 6px - 56px - 14px - var(--gutter));
+   actions (24px each, 2px apart, 8px lead) + 14px + 6px, less the duration column, its gap and the gutter.
+   The number of actions comes from the row itself (Done, Read, Assign, Remind, All commands; fewer in some tabs). */
+.ib-list .row:not(.cust-row) {
+  --r-acts-n: 1;
 }
-.ib-list .row:not(.cust-row):has(.r-act-assign) .r-status:has(.r-callback) {
-  --r-acts-w: calc(4 * 24px + 3 * 2px + 8px);
+.ib-list .row:not(.cust-row):has(.r-acts > :nth-child(2)) {
+  --r-acts-n: 2;
+}
+.ib-list .row:not(.cust-row):has(.r-acts > :nth-child(3)) {
+  --r-acts-n: 3;
+}
+.ib-list .row:not(.cust-row):has(.r-acts > :nth-child(4)) {
+  --r-acts-n: 4;
+}
+.ib-list .row:not(.cust-row):has(.r-acts > :nth-child(5)) {
+  --r-acts-n: 5;
+}
+.ib-list .row:not(.cust-row) .r-status:has(.r-callback) {
+  --r-acts-w: calc(var(--r-acts-n) * 24px + (var(--r-acts-n) - 1) * 2px + 8px);
+  padding-right: calc(var(--r-acts-w) + 14px + 6px - 56px - 14px - var(--gutter));
 }
 /* Phones: a tap opens the call (its Call button) and the row's ⋯ lists Call back, so the row stays two short lines. */
 @media (max-width: 719px) {
