@@ -27,7 +27,7 @@
 
 - [api.md](api.md): the public API, API keys, MCP and the setup MCP for AI agents
 - [webhooks.md](webhooks.md): an assistant's webhook: hooks, payloads, signatures, the during-call lookup
-- [crm-sync.md](crm-sync.md): connected business apps: HubSpot, Slack, Jobber
+- [crm-sync.md](crm-sync.md): connected business apps: HubSpot, Slack, Jobber (coming soon)
 - [white-label.md](white-label.md): agencies and partners running workspaces for their clients
 
 **Work on the code**

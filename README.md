@@ -7,42 +7,54 @@
   </a>
 </p>
 
-<h3 align="center">The open-source AI receptionist for businesses</h3>
+<h3 align="center">The open-source AI receptionist. Run it on your own server.</h3>
 
 <p align="center">
   Answers every call, books the appointment and hands over to a person when needed.<br>
-  You own the code and the data. Every call lands in a fast, keyboard-first inbox.
+  Every call lands in a fast, keyboard-first inbox. You own the code and the data.
 </p>
 
 <p align="center">
-  <a href="https://linedesk.ai"><b>Talk to Maya in your browser</b></a> · Linedesk Cloud from $9 a month plus minutes · Self-hosted: free, every feature, MIT
+  <a href="https://linedesk.ai"><b>Talk to Maya in your browser</b></a> (free, no sign-up) · <a href="#self-hosting"><b>Self-host it</b></a> (free, MIT) · <a href="https://linedesk.ai/pricing">Linedesk Cloud</a> (from $9 a month plus minutes)
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1C1917?style=flat-square" alt="License: MIT"></a>
   <a href="https://registry.modelcontextprotocol.io/v0/servers?search=ai.linedesk"><img src="https://img.shields.io/badge/MCP-ai.linedesk%2Flinedesk-1C1917?style=flat-square" alt="MCP registry: ai.linedesk/linedesk"></a>
+  <a href="https://glama.ai/mcp/connectors/ai.linedesk/linedesk"><img src="https://img.shields.io/badge/Glama-MCP%20connector-1C1917?style=flat-square" alt="Linedesk MCP connector on Glama"></a>
+  <a href="https://github.com/linedesk/linedesk/releases"><img src="https://img.shields.io/github/v/release/linedesk/linedesk?style=flat-square&color=1C1917&label=release" alt="Latest release"></a>
 </p>
 
 <p align="center">
   <a href="https://linedesk.ai"><b>Website</b></a> ·
   <a href="docs/README.md"><b>Docs</b></a> ·
-  <a href="docs/hosting.md"><b>Self-hosting</b></a> ·
+  <a href="#self-hosting"><b>Self-hosting</b></a> ·
+  <a href="https://github.com/linedesk/linedesk/discussions"><b>Discussions</b></a> ·
   <a href="CONTRIBUTING.md"><b>Contributing</b></a> ·
-  <a href="ROADMAP.md"><b>Roadmap</b></a> ·
-  <a href="mailto:hello@linedesk.ai"><b>Contact</b></a>
+  <a href="ROADMAP.md"><b>Roadmap</b></a>
 </p>
 
-**Set it up with your AI agent.** Paste this into Claude Code, Codex or any coding agent with a shell:
+<p align="center">
+  <img src="docs/images/call-to-inbox.gif" alt="The Linedesk inbox: open a call to see its summary, next steps and transcript" width="900">
+</p>
+
+## Self-hosting
+
+On a new Ubuntu or Debian server, one command installs Docker, the code, the settings with random secrets and HTTPS, and ends with the address and a one-time setup code. [`scripts/install.sh`](scripts/install.sh) is short; read it before you pipe it into a shell.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/linedesk/linedesk/HEAD/scripts/install.sh | sudo sh
+```
+
+Or let your AI agent do it. Paste this into Claude Code, Codex or any coding agent with a shell:
 
 ```text
 Please set up Linedesk for me: linedesk.ai/self-host.md
 ```
 
-Or run the install script yourself on a new Ubuntu or Debian server ([self-hosting guide](docs/hosting.md)):
+Then open the address, enter the setup code and connect your providers in the app (phone carrier, speech, model, voice; [which ones](#bring-your-own-providers)). Real phone calls need a server with a public IP. More: [where to get a server and which size](docs/hosting.md), [settings, updates and backups](docs/self-hosting.md), and [by hand with Docker Compose](#by-hand-with-docker-compose).
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/linedesk/linedesk/HEAD/scripts/install.sh | sudo sh
-```
+**Rather not run a server?** [Linedesk Cloud](https://linedesk.ai/pricing) is the same code, hosted by us, with a phone number included.
 
 Linedesk picks up the phone for a business: a natural-sounding assistant that knows the business, books appointments into its calendar, takes messages and puts urgent callers through to the right person. Afterwards every call is in one inbox with a summary, next steps, the transcript and the recording. Run it on your own server with your own provider accounts, or use Linedesk Cloud.
 
@@ -81,7 +93,7 @@ Linedesk does two things, and tries to do them very well:
 - **Push notifications and emails** for new calls, urgent ones first, on desktop and phone.
 - **Contacts** with call history, CSV import, merging of duplicates and blocking of spam callers.
 - **Team:** invite people, assign calls, see who is handling what. Agencies can run workspaces for their clients from one partner team.
-- **Your business tools:** every finished call goes to HubSpot, Jobber or a Slack channel, or anywhere through Zapier.
+- **Your business tools:** every finished call goes to HubSpot or a Slack channel, or anywhere through Zapier. Jobber is coming soon.
 
 **For developers**
 
@@ -132,17 +144,9 @@ make outbound calls towards a goal and steer them while they run (owners and adm
 
 Linedesk speaks English, Español, Português, Français, Deutsch and 日本語. Translations are made by AI and improved by people. See a bad translation? Fix it in a pull request or open a [Translation improvement](https://github.com/linedesk/linedesk/issues/new?template=translation_improvement.yml) issue. Missing your language? [Ask for it](https://github.com/linedesk/linedesk/issues/new?template=language_request.yml). How it works: [docs/translations.md](docs/translations.md).
 
-## Quick start
+## By hand with Docker Compose
 
-**Linedesk Cloud:** sign up at [linedesk.ai](https://linedesk.ai) and we run it for you.
-
-**Self-hosted:** on a new Ubuntu or Debian server, one command installs Docker, the code, the settings with random secrets and HTTPS, and ends with the address and a one-time setup code. [`scripts/install.sh`](scripts/install.sh) is short; read it before you pipe it into a shell.
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/linedesk/linedesk/HEAD/scripts/install.sh | sudo sh
-```
-
-Or by hand on any machine with Docker (Compose v2.24 or newer) and about 2 GB of free RAM:
+On any machine with Docker (Compose v2.24 or newer) and about 2 GB of free RAM:
 
 ```sh
 git clone https://github.com/linedesk/linedesk.git && cd linedesk
@@ -153,9 +157,7 @@ docker compose logs api | grep -A3 "setup code"
 
 Open `PUBLIC_URL` (default `http://localhost`), enter the setup code and connect your providers in the app. Real phone calls need a server with a public IP; on your own computer everything else works, including test calls in the browser.
 
-- Where to get a server, which size, the one-command install and your own domain: [docs/hosting.md](docs/hosting.md)
-- Settings, HTTPS and reverse proxies, ports and firewall, memory, updates, backups and restore: [docs/self-hosting.md](docs/self-hosting.md)
-- Before you take real calls: [your responsibilities when you run Linedesk](docs/operator-responsibilities.md) (recording consent, AI disclosure, callers' data, emergencies)
+Before you take real calls: [your responsibilities when you run Linedesk](docs/operator-responsibilities.md) (recording consent, AI disclosure, callers' data, emergencies).
 
 ## Development quickstart
 
@@ -185,7 +187,7 @@ Your own test data in every local stack and worktree: `pnpm db:seed -- --user <y
 | [`apps/web`](apps/web) | The inbox: a local-first, keyboard-first web app (installable) |
 | [`apps/agent`](apps/agent) | The voice assistant (LiveKit Agents) and a call simulator |
 | [`packages/`](packages) | Database schema, actions, sync, telephony, calendar, billing and CRM adapters, translations |
-| [`integrations/`](integrations) | The HubSpot, Jobber, Slack and Zapier apps |
+| [`integrations/`](integrations) | The HubSpot, Slack and Zapier apps, and the Jobber app (coming soon) |
 | [`prototypes/inbox-html/`](prototypes/inbox-html) | The reference design as a single-file clickable prototype. Run: `cd prototypes/inbox-html && python3 -m http.server 4173` |
 | [`docs/`](docs/README.md) | Architecture, API, self-hosting, design principles and more |
 
@@ -205,10 +207,13 @@ Found something that looks wrong? Open an issue; we read all of them.
 ## Get involved
 
 - **Contribute:** read [CONTRIBUTING.md](CONTRIBUTING.md) and [CLAUDE.md](CLAUDE.md) (the conventions, for people and AI agents alike). Bigger changes start with an issue.
-- **Questions and help:** [SUPPORT.md](SUPPORT.md).
+- **Questions, ideas and your setup:** [GitHub Discussions](https://github.com/linedesk/linedesk/discussions); help: [SUPPORT.md](SUPPORT.md).
+- **A first contribution:** issues labeled [good first issue](https://github.com/linedesk/linedesk/labels/good%20first%20issue).
 - **Security:** never in a public issue; see [SECURITY.md](SECURITY.md).
 - **What comes next:** [ROADMAP.md](ROADMAP.md).
 - Everyone in the project follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+If Linedesk is useful to you, a star helps other people find it.
 
 ## License
 
