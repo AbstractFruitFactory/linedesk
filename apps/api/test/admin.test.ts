@@ -1166,10 +1166,35 @@ describe('users', () => {
       'name',
       // Name, device type and date only: never a credential id or key.
       'passkeys',
+      // Where they came from at sign-up (LIN-910): campaign words and the referring site's host, null when none.
+      'signup_referrer',
+      'signup_utm_campaign',
+      'signup_utm_medium',
+      'signup_utm_source',
       // The terms accepted last (LIN-420): versions, source and time, never the IP address or browser.
       'terms',
       'workspaces',
     ])
+  })
+
+  test('the list carries where a user came from at sign-up (LIN-910)', async () => {
+    await db
+      .update(user)
+      .set({
+        signupUtmSource: 'hackernews',
+        signupUtmMedium: 'social',
+        signupUtmCampaign: 'show-hn',
+        signupReferrer: 'news.ycombinator.com',
+      })
+      .where(eq(user.id, other.owner.userId))
+    const { users } = (await request(operator, 'GET', '/v1/admin/users')).body
+    expect(users.find((u: { id: string }) => u.id === other.owner.userId)).toMatchObject({
+      signup_utm_source: 'hackernews',
+      signup_utm_medium: 'social',
+      signup_utm_campaign: 'show-hn',
+      signup_referrer: 'news.ycombinator.com',
+    })
+    expect(users.find((u: { id: string }) => u.id === operator.userId)).toMatchObject({ signup_utm_source: null })
   })
 
   test('a disabled user is signed out and cannot sign in until enabled again', async () => {

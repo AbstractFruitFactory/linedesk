@@ -9,7 +9,7 @@ import { Avatar, Badge } from '../ui/kit.tsx'
 import { AddUser } from './AddUser.tsx'
 import { DetailActions, RowActions, useActionRunner, userActions } from './actions.tsx'
 import { AdminList, type Column, type ListKeys } from './AdminList.tsx'
-import { type AdminUser, type AdminWorkspace, filterUsers, USER_FILTERS, type UserFilter } from './api.ts'
+import { type AdminUser, type AdminWorkspace, filterUsers, signupSource, USER_FILTERS, type UserFilter } from './api.ts'
 import { UserWorkspaces } from './Memberships.tsx'
 import type { Notify } from './notify.ts'
 import { day, when } from './parts.tsx'
@@ -45,6 +45,12 @@ const userColumns = (t: Translate): Column<AdminUser>[] => [
     label: t('admin.users.column.workspaces'),
     wide: true,
     render: u => <WorkspacesCell user={u} />,
+  },
+  {
+    key: 'source',
+    label: t('admin.users.column.source'),
+    sort: u => signupSource(u),
+    render: u => signupSource(u) ?? <span className="adm-muted">–</span>,
   },
   {
     key: 'signin',
@@ -130,7 +136,9 @@ export function UsersList({
         rowId={u => u.id}
         columns={columns}
         initialSort={{ key: 'name', dir: 'asc' }}
-        searchText={u => `${u.name} ${u.email} ${u.workspaces.map(w => w.name).join(' ')}`}
+        searchText={u =>
+          `${u.name} ${u.email} ${u.workspaces.map(w => w.name).join(' ')} ${u.signup_utm_source ?? ''} ${u.signup_utm_medium ?? ''} ${u.signup_utm_campaign ?? ''} ${u.signup_referrer ?? ''}`
+        }
         searchLabel={t('admin.users.search')}
         label={t('admin.sections.users.label')}
         onOpen={u => onOpen(u.id)}
@@ -174,6 +182,10 @@ export function UserDetail({ user: u, workspaces, currentUserId, notify, reload,
           </Fact>
           <Fact label={t('admin.users.fact.lastSignIn')}>{when(u.last_sign_in_at)}</Fact>
           <Fact label={t('admin.users.fact.created')}>{day(u.created_at)}</Fact>
+          <Fact label={t('admin.users.fact.source')}>{u.signup_utm_source ?? t('admin.users.fact.sourceNone')}</Fact>
+          {u.signup_utm_medium && <Fact label={t('admin.users.fact.medium')}>{u.signup_utm_medium}</Fact>}
+          {u.signup_utm_campaign && <Fact label={t('admin.users.fact.campaign')}>{u.signup_utm_campaign}</Fact>}
+          {u.signup_referrer && <Fact label={t('admin.users.fact.referrer')}>{u.signup_referrer}</Fact>}
           <Fact label={t('admin.users.fact.terms')}>
             {u.terms
               ? t('admin.users.fact.termsAccepted', { version: u.terms.terms_version, when: when(u.terms.accepted_at) })

@@ -17,6 +17,7 @@ import '@fontsource/geist-mono/500.css'
 import './styles.css'
 import './app.css'
 import './mobile.css'
+import { captureAttribution } from './attribution.ts'
 import { captureOpenRouterReturn } from './admin/openrouterAuth.ts'
 import { fetchAuthMethods } from './auth.ts'
 import { activate, initialLocale, languageFromAddress, LocaleRoot } from './i18n/index.tsx'
@@ -43,6 +44,9 @@ void fetchAuthMethods({ attempts: 3 })
 installTooltips()
 void loadBrand()
 registerServiceWorker()
+
+// Where this visit came from (utm_* in the address, the referring site), kept for the sign-up (attribution.ts).
+captureAttribution()
 
 // Back from "Connect with OpenRouter": keep its answer for Server admin › Providers and clear the address.
 const openRouterBack = captureOpenRouterReturn(window.location.search)

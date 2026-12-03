@@ -79,7 +79,16 @@ export type AdminUser = {
    * none is recorded (absent from an older API).
    */
   terms?: { terms_version: string; privacy_version: string; source: string; accepted_at: string } | null
+  /** Where they came from at sign-up (LIN-910): the first landing's campaign words and referring site's host; null: none recorded. */
+  signup_utm_source?: string | null
+  signup_utm_medium?: string | null
+  signup_utm_campaign?: string | null
+  signup_referrer?: string | null
 }
+
+/** The channel a sign-up came from: its utm_source, else the referring site's host; null when none was recorded. */
+export const signupSource = (u: Pick<AdminUser, 'signup_utm_source' | 'signup_referrer'>): string | null =>
+  u.signup_utm_source || u.signup_referrer || null
 
 /**
  * Server admin › Users filter. `admins`: the server admins (instance admins). `noWorkspace`: accounts without a membership (kept on a removal or delete, or older

@@ -13,6 +13,40 @@ import { countryHintSchema } from './workspace-locale.ts'
 export const SIGNUP_PLANS = ['cloud', 'partner'] as const
 export const SIGNUP_INTERVALS = ['year', 'month'] as const
 
+/** A campaign word the page kept (utm_source, utm_medium, utm_campaign): trimmed, lower case, 100 characters at most; nothing usable: dropped. */
+const campaignWord = z
+  .string()
+  .max(500)
+  .transform(
+    v =>
+      v
+        // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters out of a value from the address
+        .replace(/[\u0000-\u001f\u007f]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase()
+        .slice(0, 100) || undefined,
+  )
+/** The referring site's host only (never a path or query); anything else: dropped. */
+const referrerHost = z
+  .string()
+  .max(500)
+  .transform(v => {
+    const host = v.trim().toLowerCase()
+    return /^[a-z0-9]([a-z0-9.-]{0,98}[a-z0-9])?$/.test(host) ? host : undefined
+  })
+/**
+ * Where a sign-up came from, as the browser kept it from its first landing (apps/web/src/attribution.ts). Stored once
+ * on the user (the first one wins); a value that is no good is dropped, and never refuses a sign-up.
+ */
+export const signupAttribution = z.object({
+  utmSource: campaignWord.optional(),
+  utmMedium: campaignWord.optional(),
+  utmCampaign: campaignWord.optional(),
+  referrer: referrerHost.optional(),
+})
+export type SignupAttribution = z.infer<typeof signupAttribution>
+
 export const accountSignUp = defineAction({
   name: 'account.signUp',
   description:
@@ -37,6 +71,8 @@ export const accountSignUp = defineAction({
       plan: z.enum(SIGNUP_PLANS),
       interval: z.enum(SIGNUP_INTERVALS),
       timeZone: z.string().max(64).optional(),
+      /** Where the person came from (the first landing the browser kept): stored on the user once, for the sign-up channels. */
+      attribution: signupAttribution.optional(),
       /**
        * The terms and privacy policy versions the page showed next to its button (GET /v1/signup/config): starting the
        * plan accepts them (A9). The server records them only when they are still the ones in effect.

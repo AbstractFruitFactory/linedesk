@@ -33,6 +33,12 @@ export const user = pgTable("user", {
   // resolved to in their browser (for emails).
   locale: text("locale"),
   localeAuto: text("locale_auto"),
+  // Not Better Auth's: where the person came from, the first landing the browser kept before the sign-up
+  // (apps/api/src/signup-attribution.ts). The campaign's own words, and the referring site's host, never an address.
+  signupUtmSource: text("signup_utm_source"),
+  signupUtmMedium: text("signup_utm_medium"),
+  signupUtmCampaign: text("signup_utm_campaign"),
+  signupReferrer: text("signup_referrer"),
 });
 
 export const session = pgTable(

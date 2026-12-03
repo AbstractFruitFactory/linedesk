@@ -31,6 +31,7 @@ import { WEB_ORIGIN } from '../src/auth.ts'
 import { db } from '../src/db.ts'
 import { emailSender } from '../src/email.ts'
 import { setJobQueue } from '../src/jobs.ts'
+import { storeSignupAttribution } from '../src/signup-attribution.ts'
 import { setProviderKeys } from '../src/provider-settings.ts'
 import { runAction } from '../src/run-action.ts'
 import {
@@ -425,6 +426,57 @@ describe("the sign-up code email's button, in any browser", () => {
 })
 
 describe('account.signUp', () => {
+  test('stores where the person came from, once (LIN-910)', async () => {
+    const { email, made } = await signUpThroughPage(address('source'), {
+      ...DETAILS,
+      attribution: {
+        utmSource: '  Hackernews ',
+        utmMedium: 'Social',
+        utmCampaign: 'show-hn',
+        referrer: 'News.YCombinator.com',
+      },
+    })
+    expect(made.status).toBe(200)
+    expect(await accountOf(email)).toMatchObject({
+      signupUtmSource: 'hackernews',
+      signupUtmMedium: 'social',
+      signupUtmCampaign: 'show-hn',
+      signupReferrer: 'news.ycombinator.com',
+    })
+    // The first one wins: the same person's later sign-up (or any other attribution) never replaces it.
+    const [me] = await db.select().from(user).where(eq(user.email, email))
+    await db.transaction(tx => storeSignupAttribution(tx, me!, { utmSource: 'reddit', referrer: 'reddit.com' }))
+    expect(await accountOf(email)).toMatchObject({
+      signupUtmSource: 'hackernews',
+      signupReferrer: 'news.ycombinator.com',
+    })
+  })
+
+  test('drops what is no good: an address instead of a host, nothing usable, and never refuses the sign-up', async () => {
+    const { email, made } = await signUpThroughPage(address('badsource'), {
+      ...DETAILS,
+      attribution: { utmSource: '   ', utmMedium: 'x'.repeat(300), referrer: 'https://evil.example/path?q=1' },
+    })
+    expect(made.status).toBe(200)
+    expect(await accountOf(email)).toMatchObject({
+      signupUtmSource: null,
+      signupUtmMedium: 'x'.repeat(100),
+      signupUtmCampaign: null,
+      signupReferrer: null,
+    })
+  })
+
+  test('no attribution: nothing stored', async () => {
+    const { email, made } = await signUpThroughPage(address('nosource'))
+    expect(made.status).toBe(200)
+    expect(await accountOf(email)).toMatchObject({
+      signupUtmSource: null,
+      signupUtmMedium: null,
+      signupUtmCampaign: null,
+      signupReferrer: null,
+    })
+  })
+
   test('makes the bill and its one workspace, waiting for Checkout, with the person as owner', async () => {
     const { email, who, made } = await signUpThroughPage()
     expect(made).toMatchObject({ status: 200, body: { ok: true, data: { existing: false } } })

@@ -93,6 +93,7 @@ const listUsers = (tx: Tx) =>
     sql`
   select u.id, u.name, u.email, u.email_verified, u.instance_admin,
     (select a.version from user_avatars a where a.user_id = u.id) as avatar_version,
+    u.signup_utm_source, u.signup_utm_medium, u.signup_utm_campaign, u.signup_referrer,
     ${utc('u.created_at')} as created_at, ${utc('u.disabled_at')} as disabled_at,
     ${utc('coalesce(u.last_sign_in_at, (select max(s.created_at) from session s where s.user_id = u.id))')} as last_sign_in_at,
     coalesce((select json_agg(json_build_object('id', o.id, 'name', o.name, 'role', m.role, 'member_id', m.id) order by o.name)

@@ -48,6 +48,24 @@ describe('signUpBusiness', () => {
     expect(JSON.parse(init!.body as string).acceptedTerms).toEqual(INPUT.acceptedTerms)
   })
 
+  it('sends the kept landing and removes it after the sign-up (LIN-910)', async () => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    })
+    localStorage.setItem(
+      'linedesk.attribution',
+      JSON.stringify({ utmSource: 'hn', referrer: 'news.ycombinator.com', at: Date.now() }),
+    )
+    answer(200, { ok: true, data: { workspace: { id: 'ws_1' }, partner: null } })
+    await signUpBusiness(INPUT)
+    const [, init] = vi.mocked(fetch).mock.calls[0]!
+    expect(JSON.parse(init!.body as string).attribution).toEqual({ utmSource: 'hn', referrer: 'news.ycombinator.com' })
+    expect(localStorage.getItem('linedesk.attribution')).toBeNull()
+  })
+
   it('a partner sign-up sends them too', async () => {
     answer(200, { ok: true, data: { workspace: null, partner: { id: 'ptn_1' } } })
     expect(await signUpBusiness({ ...INPUT, businessName: 'Cascade IT Partners', plan: 'partner' })).toEqual({

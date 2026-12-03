@@ -1,7 +1,7 @@
 // The handlers of self-serve sign-up (account.signUp, signup.*) and the daily sign-up sweep.
 // Apart from self-serve.ts, which the sign-in gate imports, so that the gate does not pull in workspace creation and
 // deletion (and with them the handler registry) while it loads.
-import type { AccountSignUpData, CountryHint } from '@linedesk/actions'
+import type { AccountSignUpData, CountryHint, SignupAttribution } from '@linedesk/actions'
 import {
   billing_accounts,
   billing_balances,
@@ -33,6 +33,7 @@ export { TERMS_CHANGED }
 import { queueBillingAlert } from './jobs.ts'
 import { addToWorkspace } from './memberships.ts'
 import { refusePartner } from './partner-refusals.ts'
+import { storeSignupAttribution } from './signup-attribution.ts'
 import { emailHash, SIGNUP_CODE_WINDOW_MS, selfServeState, signupRules } from './self-serve.ts'
 import { insertWorkspace } from './workspace-creation-handlers.ts'
 import { deleteAccounts, deleteWorkspace } from './workspace-delete.ts'
@@ -68,6 +69,8 @@ type SignUpInput = {
   plan: 'cloud' | 'partner'
   interval: 'year' | 'month'
   timeZone?: string
+  /** Where the person came from (the browser's first landing); stored once on the user (signup-attribution.ts). */
+  attribution?: SignupAttribution
   acceptedTerms: { termsVersion: string; privacyVersion: string }
 }
 
@@ -132,6 +135,7 @@ const signUp: Handler = async (ctx, input: SignUpInput) => {
     input.acceptedTerms.privacyVersion !== terms.privacyVersion
   )
     throw Reject.t('server.api.signup.termsChanged', undefined, TERMS_CHANGED)
+  await storeSignupAttribution(tx, me, input.attribution)
   if (input.plan === 'partner') return partnerSignUp(ctx, me, input, terms)
   const billId = crypto.randomUUID()
   // One free trial per account: decided now, so the activation step and Checkout sell the
