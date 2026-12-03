@@ -21,7 +21,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1C1917?style=flat-square" alt="License: MIT"></a>
   <a href="https://registry.modelcontextprotocol.io/v0/servers?search=ai.linedesk"><img src="https://img.shields.io/badge/MCP-ai.linedesk%2Flinedesk-1C1917?style=flat-square" alt="MCP registry: ai.linedesk/linedesk"></a>
-  <a href="https://glama.ai/mcp/connectors/ai.linedesk/linedesk"><img src="https://img.shields.io/badge/Glama-MCP%20connector-1C1917?style=flat-square" alt="Linedesk MCP connector on Glama"></a>
+  <a href="https://glama.ai/mcp/connectors/ai.linedesk/linedesk"><img src="https://glama.ai/mcp/connectors/ai.linedesk/linedesk/badges/score.svg" alt="Linedesk on Glama"></a>
   <a href="https://github.com/linedesk/linedesk/releases"><img src="https://img.shields.io/github/v/release/linedesk/linedesk?style=flat-square&color=1C1917&label=release" alt="Latest release"></a>
 </p>
 
@@ -35,7 +35,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/call-to-inbox.gif" alt="The Linedesk inbox: open a call to see its summary, next steps and transcript" width="900">
+  <img src="docs/images/call-to-inbox.gif" alt="A call to Maya, then the same call in the Linedesk inbox: summary, next step and transcript" width="900">
 </p>
 
 ## Self-hosting
