@@ -15,7 +15,7 @@ import { Button, Note } from '../ui/kit.tsx'
 import { nameKey } from './catalog.ts'
 
 export const SHOPIFY_SETUP = 'shopify.setupStatus'
-const loadSetup = () => readAction<ShopifySetupStatusData>('shopify.setupStatus')
+export const loadShopifySetup = () => readAction<ShopifySetupStatusData>('shopify.setupStatus')
 
 /** The store the installed app opened with (`#integrations/shopify?connect=<shop>`), or null. */
 export function shopToConnect(hash: string): string | null {
@@ -50,7 +50,7 @@ type Props = {
 
 export function ShopifyNotConnected({ canEdit, toast, connect, opening, openShop }: Props) {
   const t = useT()
-  const setup = useQuery(SHOPIFY_SETUP, loadSetup)
+  const setup = useQuery(SHOPIFY_SETUP, loadShopifySetup)
   const [asking, setAsking] = useState(false)
   const started = useRef(false)
   const data = setup.data

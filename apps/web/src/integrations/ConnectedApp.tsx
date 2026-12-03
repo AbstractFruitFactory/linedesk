@@ -37,7 +37,7 @@ import { Loading, SkeletonList, useLoadState } from '../ui/LoadStates.tsx'
 import { List, ListEmpty, ListRow } from '../ui/list.tsx'
 import { SettingRow } from '../ui/SettingRow.tsx'
 import { appConnectErrorKey, appConnectResult, appPushErrorKey, appSettingsWith, nameKey } from './catalog.ts'
-import { SHOPIFY_SETUP, ShopifyNotConnected, shopToConnect, withoutConnect } from './ShopifySetup.tsx'
+import { loadShopifySetup, SHOPIFY_SETUP, ShopifyNotConnected, shopToConnect, withoutConnect } from './ShopifySetup.tsx'
 
 type Props = {
   app: ConnectableApp
@@ -154,6 +154,12 @@ function useOpenShop(app: ConnectableApp) {
   return shop
 }
 
+/** Whether a connected Shopify store has yet to grant a permission the app asks for now (shopify.setupStatus). */
+function useShopifyNewPermission(app: ConnectableApp): boolean {
+  const setup = useQuery(app === 'shopify' ? SHOPIFY_SETUP : null, loadShopifySetup)
+  return setup.data?.newPermission === true
+}
+
 /** The `code` an action's rejection carries (settings-api.ts), which the page words itself. */
 const codeOf = (e: unknown) => (e as { code?: unknown }).code
 
@@ -221,6 +227,8 @@ function Connection({ app, connection, canEdit, toast }: Props & { connection: A
   /** Disconnect asks once in place (click again), like revoking a key: no browser dialog. */
   const [confirming, setConfirming] = useState(false)
   const attention = connection.status === 'needs_attention'
+  // A store connected before the app asked for a newer permission (orders older than 60 days): Connect again adds it.
+  const newPermission = useShopifyNewPermission(app)
 
   async function disconnect() {
     if (!confirming) return setConfirming(true)
@@ -243,11 +251,13 @@ function Connection({ app, connection, canEdit, toast }: Props & { connection: A
     ? connection.error_code
       ? t(appPushErrorKey(connection.error_code, app), { name })
       : t('settings.integrations.app.attentionFallback', { name })
-    : connection.last_push_at
-      ? t('settings.integrations.app.lastSent', {
-          when: format.dateTime(new Date(connection.last_push_at), { dateStyle: 'medium', timeStyle: 'short' }),
-        })
-      : t('settings.integrations.app.noneSent')
+    : newPermission
+      ? t('settings.integrations.app.shopify.newPermission')
+      : connection.last_push_at
+        ? t('settings.integrations.app.lastSent', {
+            when: format.dateTime(new Date(connection.last_push_at), { dateStyle: 'medium', timeStyle: 'short' }),
+          })
+        : t('settings.integrations.app.noneSent')
 
   return (
     <List label={t('settings.integrations.app.title')}>
@@ -277,7 +287,7 @@ function Connection({ app, connection, canEdit, toast }: Props & { connection: A
         actions={
           canEdit && (
             <>
-              {attention && (
+              {(attention || newPermission) && (
                 <Button
                   size="sm"
                   disabled={opening || busy}

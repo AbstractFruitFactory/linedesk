@@ -1055,6 +1055,7 @@
   "integrations.app.shopify.help": "During calls, the assistant finds the caller’s orders and your products in your Shopify store. After every call, Linedesk adds a note with the summary and the next steps to the caller’s Shopify customer.",
   "integrations.app.shopify.lastCheck": "At least one check stays ticked.",
   "integrations.app.shopify.lastCheckTip": "Tick another check first: at least one stays ticked",
+  "integrations.app.shopify.newPermission": "Click Connect again to also find orders older than 60 days.",
   "integrations.app.shopify.notConnected": "During calls, the assistant finds the caller’s orders and your products. Every call goes to the customer as a note. Shopify asks you to sign in and pick your store.",
   "integrations.app.shopify.pushError.noCallerId": "The caller has no number or email to find or add a customer.",
   "integrations.app.shopify.pushError.noContact": "Not sent: no Shopify customer matched the caller, and adding new callers is off.",
