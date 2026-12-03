@@ -49,7 +49,7 @@ import {
   offerHasAreaCode,
   phoneFromValue,
 } from '@linedesk/actions'
-import { isNativeApp } from '../native/platform.ts'
+import { isNativeApp } from '../native/mobile/platform.ts'
 import { useDefaultPhoneCountry } from '../phoneCountry.ts'
 import { providerAudience } from '../providerAudience.ts'
 import { notAnsweringWhy } from '../inbox/goLive.ts'

@@ -4,9 +4,9 @@
 // server's own https address (a universal link / verified app link only the real app receives). The desktop app
 // (apps/desktop) does the same, but its code comes back on a loopback address only it listens on (RFC 8252, 7.3):
 // `http://127.0.0.1:<port>/app-sign-in/back?code=…`, the port in the page's address (`port`).
-import { auth } from '../auth.ts'
-import { desktopApp } from './desktop.ts'
-import { LinedeskAuth } from './plugins.ts'
+import { auth } from '../../auth.ts'
+import { desktopApp } from '../desktop/bridge.ts'
+import { LinedeskAuth } from '../mobile/plugins.ts'
 
 /**
  * The browser page's own path (served like every path, the web app's index.html), and its parameters: the provider to
@@ -21,7 +21,6 @@ const DONE_PARAM = 'done'
 /** The desktop app's loopback port (its sign-in) and the note it sends the browser to afterwards. */
 const PORT_PARAM = 'port'
 const DESKTOP_PARAM = 'desktop'
-const CHALLENGE_KEY = 'linedesk.appSignInChallenge'
 
 const base64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes))

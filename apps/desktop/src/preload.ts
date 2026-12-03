@@ -1,4 +1,4 @@
-// The bridge the web app sees as `window.linedeskDesktop` (apps/web/src/native/desktop.ts), only on the app's own
+// The bridge the web app sees as `window.linedeskDesktop` (apps/web/src/native/desktop/bridge.ts), only on the app's own
 // server: a provider sign-in or Stripe page in this window gets nothing. The main process checks the sender's origin
 // again for every message.
 import { contextBridge, ipcRenderer } from 'electron'
@@ -18,6 +18,9 @@ if (server && window.location.origin === server) {
     notify: (notice: CallNotice) => ipcRenderer.send(CHANNEL.notify, notice),
     setLabels: (labels: Labels) => ipcRenderer.send(CHANNEL.labels, labels),
     setBadge: (count: number) => ipcRenderer.send(CHANNEL.badge, count),
+    /** Whether the app opens when the person signs in to the computer (null where it cannot: development). */
+    getOpenAtLogin: (): Promise<boolean | null> => ipcRenderer.invoke(CHANNEL.getOpenAtLogin),
+    setOpenAtLogin: (on: boolean): Promise<void> => ipcRenderer.invoke(CHANNEL.setOpenAtLogin, on),
     onOpenCall: (fn: (id: string) => void) => {
       const listener = (_: unknown, id: unknown) => typeof id === 'string' && fn(id)
       ipcRenderer.on(CHANNEL.openCall, listener)

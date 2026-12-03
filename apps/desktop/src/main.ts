@@ -23,6 +23,7 @@ import { APP_ID, E2E_BUILD, SERVER } from './config.ts'
 import { linkInArgs, navigationTarget, newWindowTarget, PROTOCOL, pageForLink } from './links.ts'
 import { appMenu, type MenuActions, makeTray, trayMenu } from './menu.ts'
 import { isStartPage, type Waiting, waitForSignIn } from './signIn.ts'
+import { firstStart, offerMoveToApplications, openAtLogin, setOpenAtLogin, startedAtLogin } from './install.ts'
 import { startUpdates } from './updates.ts'
 import { keepWindowState, readWindowState } from './windowState.ts'
 
@@ -169,7 +170,9 @@ function createMain() {
   main = new BrowserWindow({ ...windowOptions(), ...state, show: false })
   if (state.maximized) main.maximize()
   keepWindowState(main)
-  main.once('ready-to-show', () => main?.show())
+  // Started at login: the app waits for calls without a window (the Dock icon or the tray opens it).
+  const hidden = startedAtLogin()
+  main.once('ready-to-show', () => !hidden && main?.show())
   // Closing the window keeps the app running (Dock on macOS, tray on Windows), so calls still notify; Quit ends it.
   main.on('close', e => {
     if (quitting) return
@@ -234,8 +237,18 @@ ipcMain.on(CHANNEL.notify, (e, notice: unknown) => {
 })
 ipcMain.on(CHANNEL.labels, (e, next: unknown) => {
   if (!fromServer(e) || !isLabels(next)) return
+  const first = !labels
   labels = next
   setMenus()
+  if (first) void offerMoveToApplications(next)
+})
+ipcMain.handle(CHANNEL.getOpenAtLogin, e => {
+  if (!fromServer(e)) throw new Error('refused')
+  return app.isPackaged ? openAtLogin() : null
+})
+ipcMain.handle(CHANNEL.setOpenAtLogin, (e, on: unknown) => {
+  if (!fromServer(e) || typeof on !== 'boolean') throw new Error('refused')
+  setOpenAtLogin(on)
 })
 ipcMain.on(CHANNEL.badge, (e, count: unknown) => {
   if (!fromServer(e) || typeof count !== 'number' || !Number.isInteger(count) || count < 0) return
@@ -261,6 +274,7 @@ app.whenReady().then(() => {
     (_contents, permission, origin) => allowed.has(permission) && ownPage(origin),
   )
   app.on('web-contents-created', (_e, contents) => guard(contents))
+  firstStart()
   createMain()
   if (!isMac) {
     tray = makeTray(staticFile('tray.png'), actions)

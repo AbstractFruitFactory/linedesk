@@ -7,7 +7,7 @@
  */
 import { PSEUDO_LOCALE } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { brandName } from '../../brand.ts'
 import { activate } from '../../i18n/index.tsx'
 import {
@@ -19,7 +19,8 @@ import {
 } from '../../i18n/LanguageSelect.tsx'
 import { browserLanguages, missingBrowserLanguage } from '../../i18n/locale.ts'
 import { chooseLocale } from '../../i18n/user.ts'
-import { canOpenInDesktop, opensLinksInDesktop, setOpensLinksInDesktop } from '../../native/openInDesktop.ts'
+import { desktopApp } from '../../native/desktop/bridge.ts'
+import { canOpenInDesktop, opensLinksInDesktop, setOpensLinksInDesktop } from '../../native/desktop/openInDesktop.ts'
 import { Switch } from '../../ui/controls.tsx'
 import { FeatureLine, LineGroup } from '../../ui/FeatureLine.tsx'
 import { Button, Note } from '../../ui/kit.tsx'
@@ -82,7 +83,7 @@ function MissingLanguageNote() {
 }
 
 /**
- * In a browser on a Mac or a Windows PC: links from emails open in the desktop app (native/openInDesktop.ts). Kept in
+ * In a browser on a Mac or a Windows PC: links from emails open in the desktop app (native/desktop/openInDesktop.ts). Kept in
  * this browser, not on the account: another computer may not have the app.
  */
 function DesktopLinks() {
@@ -99,6 +100,36 @@ function DesktopLinks() {
         title={t('account.desktopLinks.title')}
         description={t('account.desktopLinks.description', { brand: brandName() })}
         control={<Switch label={t('account.desktopLinks.title')} on={on} onChange={change} />}
+      />
+    </section>
+  )
+}
+
+/**
+ * In the desktop app: whether it opens when the person signs in to the computer (on from the first start, so calls
+ * notify; apps/desktop/src/install.ts). Hidden where the app cannot say (a development build).
+ */
+function OpenAtLogin() {
+  const t = useT()
+  const desktop = desktopApp()
+  const [on, setOn] = useState<boolean | null>(null)
+  useEffect(() => {
+    void desktop
+      ?.getOpenAtLogin()
+      .then(setOn)
+      .catch(() => setOn(null))
+  }, [desktop])
+  if (!desktop || on === null) return null
+  const change = (next: boolean) => {
+    setOn(next)
+    void desktop.setOpenAtLogin(next).catch(() => setOn(!next))
+  }
+  return (
+    <section className="k-card ac-desktop-links" aria-label={t('account.desktopApp.openAtLogin')}>
+      <SettingRow
+        title={t('account.desktopApp.openAtLogin')}
+        description={t('account.desktopApp.openAtLoginDescription', { brand: brandName() })}
+        control={<Switch label={t('account.desktopApp.openAtLogin')} on={on} onChange={change} />}
       />
     </section>
   )
@@ -165,6 +196,7 @@ export function Preferences({
         {error && <Note tone="danger">{error}</Note>}
       </FeatureLine>
       <DesktopLinks />
+      <OpenAtLogin />
       {hasWorkspace && (
         <>
           <LineGroup>{t('account.nav.notifications.label')}</LineGroup>

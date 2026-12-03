@@ -1,5 +1,4 @@
-// The desktop app's own tests in a running app (LIN-903). `flow.spec.ts`: the whole sign-in hand-back, the inbox and
-// a call's notification against a local dev stack (apps/desktop/README.md). `smoke.spec.ts`: an installed build on
+// The desktop app's own tests in a running app (LIN-903). `ui.spec.ts`: the whole app against a local dev stack (sign-in through the browser, inbox, keyboard, menus, links, notifications, offline). `smoke.spec.ts`: an installed build on
 // macOS or Windows (CI), its window, a password sign-in and a notification, with screenshots.
 import { defineConfig } from '@playwright/test'
 

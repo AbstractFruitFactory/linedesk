@@ -2,8 +2,8 @@
 // Notifications and the onboarding notify step, which ask for it when turned on.
 import { useEffect, useState } from 'react'
 import { brandName } from '../brand.ts'
-import { isNativeApp } from '../native/platform.ts'
-import { askNativePermission, nativePermission, readNativePermission } from '../native/push.ts'
+import { isNativeApp } from '../native/mobile/platform.ts'
+import { askNativePermission, nativePermission, readNativePermission } from '../native/mobile/push.ts'
 import { pushSupport } from '../push.ts'
 import { browserNotificationsSupported } from '../shell/useCallNotifications.ts'
 import { i18n } from '../i18n/index.tsx'
@@ -11,7 +11,7 @@ import { i18n } from '../i18n/index.tsx'
 export type NotificationPermissionState = 'granted' | 'default' | 'denied' | 'unsupported' | 'ios-needs-install'
 
 const read = (): NotificationPermissionState => {
-  // The app: the phone's own permission (native/push.ts), read again on focus and after asking.
+  // The app: the phone's own permission (native/mobile/push.ts), read again on focus and after asking.
   if (isNativeApp()) return nativePermission()
   if (pushSupport() === 'ios-needs-install') return 'ios-needs-install'
   return browserNotificationsSupported() ? Notification.permission : 'unsupported'

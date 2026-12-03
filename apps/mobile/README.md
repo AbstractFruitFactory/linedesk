@@ -1,8 +1,10 @@
 # Linedesk app for iOS and Android
 
+How the web, mobile and desktop apps fit together: [docs/apps.md](../../docs/apps.md).
+
 A native shell around the web app (Capacitor). The app opens the server's own pages (`server.url` in
 `capacitor.config.ts`, default Linedesk Cloud), so the session, sync and every update come from the server as on the
-web. The native parts are called by the web app when it runs in here (`apps/web/src/native`):
+web. The native parts are called by the web app when it runs in here (`apps/web/src/native/mobile` and `sign-in`):
 
 - Sign-in with a provider (Google, Apple, Microsoft, GitHub, single sign-on) runs in the system's sign-in browser
   (iOS `ASWebAuthenticationSession`, Android Custom Tabs: `LinedeskAuthPlugin`) and the session comes back to the app

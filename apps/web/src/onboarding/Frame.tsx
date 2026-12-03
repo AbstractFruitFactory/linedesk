@@ -4,7 +4,7 @@
 import { useT } from '@linedesk/i18n/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { brandName, installBrandName } from '../brand.ts'
-import { isNativeApp } from '../native/platform.ts'
+import { isNativeApp } from '../native/mobile/platform.ts'
 import { Button } from '../ui/kit.tsx'
 import { Loading, SkeletonFields } from '../ui/LoadStates.tsx'
 import { useClientWord } from './clientWords.tsx'

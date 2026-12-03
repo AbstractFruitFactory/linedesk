@@ -11,7 +11,7 @@ import {
 } from '@linedesk/actions'
 import { type MessageKey, msg } from '@linedesk/i18n'
 import { useT } from '@linedesk/i18n/react'
-import { isNativeApp } from '../native/platform.ts'
+import { isNativeApp } from '../native/mobile/platform.ts'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { day } from '../admin/parts.tsx'
 import { setQueryData, useQuery } from '../cachedQuery.ts'

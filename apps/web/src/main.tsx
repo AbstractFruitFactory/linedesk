@@ -1,12 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
-import { AppSignInPage } from './native/AppSignInPage.tsx'
-import { readAppSignInPage } from './native/appSignIn.ts'
-import { desktopAppReady, startDesktopApp } from './native/desktop.ts'
-import { nativeAppReady, startNativeApp } from './native/init.ts'
-import { OpenedInDesktopPage } from './native/OpenedInDesktopPage.tsx'
-import { desktopLinkHere } from './native/openInDesktop.ts'
+import { AppSignInPage } from './native/sign-in/AppSignInPage.tsx'
+import { readAppSignInPage } from './native/sign-in/appSignIn.ts'
+import { desktopAppReady, startDesktopApp } from './native/desktop/bridge.ts'
+import { nativeAppReady, startNativeApp } from './native/mobile/init.ts'
+import { OpenedInDesktopPage } from './native/desktop/OpenedInDesktopPage.tsx'
+import { desktopLinkHere } from './native/desktop/openInDesktop.ts'
 // Fonts ship with the app: no request to a font CDN when a self-hosted install opens.
 import '@fontsource/geist/400.css'
 import '@fontsource/geist/500.css'
@@ -28,9 +28,9 @@ import { registerServiceWorker } from './serviceWorker.ts'
 import { watchUnauthorized } from './signedOutWatch.ts'
 import { installTooltips } from './ui/tooltips.ts'
 
-// Inside the iOS or Android app: status bar, back button, links (native/init.ts). Nothing in a browser.
+// Inside the iOS or Android app: status bar, back button, links (native/mobile/init.ts). Nothing in a browser.
 startNativeApp()
-// Inside the desktop app: notifications' clicks, its CSS class (native/desktop.ts). Nothing in a browser.
+// Inside the desktop app: notifications' clicks, its CSS class (native/desktop/bridge.ts). Nothing in a browser.
 startDesktopApp()
 // Signed out on any screen: the app goes to the sign-in page (signedOutWatch.ts, App.tsx).
 watchUnauthorized()
@@ -48,9 +48,9 @@ registerServiceWorker()
 const openRouterBack = captureOpenRouterReturn(window.location.search)
 if (openRouterBack) window.history.replaceState(null, '', `${window.location.pathname}${openRouterBack}`)
 
-// The Linedesk app's provider sign-in, in the system browser (native/appSignIn.ts): only its own page, not the app.
+// The Linedesk app's provider sign-in, in the system browser (native/sign-in/appSignIn.ts): only its own page, not the app.
 const appSignIn = readAppSignInPage()
-// A link from an email that this browser hands to the desktop app (native/openInDesktop.ts): only a note stays here.
+// A link from an email that this browser hands to the desktop app (native/desktop/openInDesktop.ts): only a note stays here.
 const toDesktop = appSignIn ? null : desktopLinkHere()
 if (toDesktop) window.location.href = toDesktop
 

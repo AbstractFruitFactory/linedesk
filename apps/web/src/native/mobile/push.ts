@@ -2,7 +2,7 @@
 // permission, its device token (registered with push.registerDevice, endpoint `apns:<token>` / `fcm:<token>`), and a
 // tap on a notification opening its call. The web push of browsers (../push.ts) does the same with a service worker.
 import { ANDROID_CALLS_CHANNEL, ANDROID_OLD_CALLS_CHANNEL, nativePushEndpoint } from '@linedesk/actions'
-import { readStored, writeStored } from '../safeStorage.ts'
+import { readStored, writeStored } from '../../safeStorage.ts'
 import { nativePlatform, type NativePlatform } from './platform.ts'
 import { PushNotifications } from './plugins.ts'
 

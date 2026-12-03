@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react'
 import { ColorField, nameProblem, parsedColor } from '../admin/Branding.tsx'
 import { setQueryData, useQuery } from '../cachedQuery.ts'
 import { goToCheckout } from '../checkout.ts'
-import { isNativeApp } from '../native/platform.ts'
+import { isNativeApp } from '../native/mobile/platform.ts'
 
 import { rememberDraftOpenedFrom } from '../onboarding/flow.ts'
 import { SetupFoot } from '../onboarding/SetupFoot.tsx'

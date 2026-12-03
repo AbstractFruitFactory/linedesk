@@ -14,7 +14,7 @@ import { ProviderButton } from './ui/brand-logos.tsx'
 import { CardFooter, CodeWait, HaveAccount, useAuthMethods } from './Login.tsx'
 import { browserPlace } from './countryHint.ts'
 import { signOutAndForget } from './localData.ts'
-import { isNativeApp } from './native/platform.ts'
+import { isNativeApp } from './native/mobile/platform.ts'
 import {
   CODE_LENGTH,
   codeErrorMessage,

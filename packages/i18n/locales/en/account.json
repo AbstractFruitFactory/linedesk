@@ -94,6 +94,8 @@
   "delete.buttonTitle": "Opens Workspace settings › Danger zone",
   "delete.text": "Deletes your account and your sign-in for good. Your account goes with your last workspace: leave it, or delete it if you own it. Both are under <link>Workspace settings › Danger zone</link>.",
   "delete.title": "Delete account",
+  "desktopApp.openAtLogin": "Open at login",
+  "desktopApp.openAtLoginDescription": "{brand} starts in the background when you sign in to this computer, so new calls reach you.",
   "desktopLinks.description": "Links from emails open in the {brand} app for Mac or Windows on this computer, not in this browser.",
   "desktopLinks.title": "Open links in the desktop app",
   "device.apiClient": "API client",

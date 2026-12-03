@@ -1,9 +1,11 @@
 # Linedesk app for macOS and Windows
 
+How the web, mobile and desktop apps fit together: [docs/apps.md](../../docs/apps.md).
+
 A native shell around the web app (Electron), like the mobile app (`apps/mobile`). The window opens the server's own
 pages (Linedesk Cloud by default), so the session, sync and every update of the web app come from the server as on the
 web. The web app finds the shell by `window.linedeskDesktop` (`src/preload.ts`, only on the server's own pages) and
-uses it for what a browser tab cannot do (`apps/web/src/native/desktop.ts`):
+uses it for what a browser tab cannot do (`apps/web/src/native/desktop/bridge.ts`):
 
 - **Sign-in with a provider** (Google, Apple, Microsoft, GitHub, single sign-on) runs in the system's browser. The
   session comes back with the same one-use code and PKCE as in the mobile app (`apps/api/src/app-sign-in.ts`), but on a
@@ -15,7 +17,7 @@ uses it for what a browser tab cannot do (`apps/web/src/native/desktop.ts`):
   while the app is not running.
 - **Links**: the app opens `linedesk://open/#call/…` (the start page with its page, like links in emails). A browser
   on a Mac or a PC hands links from emails to the app when "Open links in the desktop app" is on in that browser
-  (User settings › Profile; `apps/web/src/native/openInDesktop.ts`).
+  (User settings › Profile; `apps/web/src/native/desktop/openInDesktop.ts`).
 - **Menus**: the macOS menu bar (Settings ⌘,, Back ⌘[, Forward ⌘], Reload ⌘R, Edit, Window), the Windows tray. Their
   words come from the web app in the person's language. No menu key takes one the web app uses.
 - **Window**: only the server's pages and a fixed list of sites the web app sends it to and that lead back (Stripe
@@ -24,6 +26,10 @@ uses it for what a browser tab cannot do (`apps/web/src/native/desktop.ts`):
   (notifications, microphone for test calls), Electron's fuses set for a shipped app. A shipped app refuses a debugging
   port and ignores `LINEDESK_DESKTOP_SERVER`; both work only in development and in CI's test build
   (`LINEDESK_DESKTOP_E2E=1` at build time, never shipped).
+- **Install**: macOS: drag the app from the .dmg to Applications; started from anywhere else it offers once to move
+  itself there. Windows: one click, no admin rights; the installer adds Start menu and desktop shortcuts and opens the
+  app. From its first start the app opens at login, in the background, so calls keep notifying ("Open at login" in User
+  settings › Profile turns it off; `src/install.ts`).
 - **Updates**: built in (`electron-updater`, `src/updates.ts`) and off until Linedesk publishes desktop releases.
 
 Buying works in the desktop app as on the web (it is no store app).
@@ -49,8 +55,8 @@ and tests it with screenshots; the installers are kept as artifacts. Nothing is 
 ## Tests
 
 - `pnpm test`: the link and sign-in rules (`src/*.test.ts`).
-- `e2e/flow.spec.ts`, against a local dev stack with the demo data and a GitHub app set (`GITHUB_CLIENT_ID` and
+- `e2e/ui.spec.ts`, against a local dev stack with the demo data and a GitHub app set (`GITHUB_CLIENT_ID` and
   `GITHUB_CLIENT_SECRET`, any values: GitHub itself is never reached): the whole provider sign-in through the browser
   and the loopback port, the inbox, and an urgent call's notification with the window closed.
-  `E2E_SERVER=<web origin> pnpm e2e e2e/flow.spec.ts` (Linux without a screen: `xvfb-run -a`, `ELECTRON_DISABLE_SANDBOX=1`).
+  `E2E_SERVER=<web origin> pnpm e2e e2e/ui.spec.ts` (Linux without a screen: `xvfb-run -a`, `ELECTRON_DISABLE_SANDBOX=1`).
 - `e2e/smoke.spec.ts`: an installed test build (`LINEDESK_DESKTOP_E2E=1`; `E2E_APP=<its executable>`), as CI runs it.

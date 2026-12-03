@@ -82,7 +82,7 @@ export function newWindowTarget(address: string, server: string): 'app' | 'exter
 /**
  * The server page a link opens in the app: `linedesk://open/#call/…` (from the web app's "Open in the desktop app")
  * and the server's own `https://…/#call/…` (a link given to the app on the command line). Only the start page with
- * its page in the hash, like the links in emails, and like the mobile app (apps/web/src/native/init.ts pageToOpen).
+ * its page in the hash, like the links in emails, and like the mobile app (apps/web/src/native/mobile/init.ts pageToOpen).
  * Null for anything else.
  */
 export function pageForLink(link: string, server: string): string | null {

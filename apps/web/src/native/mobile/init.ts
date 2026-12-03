@@ -1,7 +1,7 @@
 // What the web app does once at start inside the Linedesk app (apps/mobile): the status bar, the splash screen, the
 // Android back button, links from emails (universal links / app links) and the page's edges around the notch.
 // Nothing here runs in a browser.
-import { i18n } from '../i18n/index.tsx'
+import { i18n } from '../../i18n/index.tsx'
 import { App, Keyboard, SplashScreen, StatusBar } from './plugins.ts'
 import { prepareNativePush } from './push.ts'
 import { nativePlatform } from './platform.ts'
@@ -9,7 +9,7 @@ import { nativePlatform } from './platform.ts'
 /**
  * A link to the app's own server that should show here: only its start page (`/`, with the page in the hash, as links
  * in emails are), the one path besides the sign-in hand-back that the app claims (apps/api/src/app-links.ts, the
- * Android intent filter). The hand-back belongs to the sign-in that waits for it (native/appSignIn.ts); any other path
+ * Android intent filter). The hand-back belongs to the sign-in that waits for it (native/sign-in/appSignIn.ts); any other path
  * (the API, a download) never loads in the app's web view. Links elsewhere open in the system browser (Capacitor's
  * default).
  */
@@ -62,7 +62,7 @@ export function startNativeApp() {
 
 /**
  * After the first paint of the app (its language is loaded): the splash screen goes, and when the phone already allows
- * notifications, Android's calls channel is made (native/push.ts prepareNativePush), signed in or not.
+ * notifications, Android's calls channel is made (native/mobile/push.ts prepareNativePush), signed in or not.
  */
 export function nativeAppReady() {
   if (!nativePlatform()) return

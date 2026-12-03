@@ -13,8 +13,8 @@ import { readLastUsedMethod } from './sign-in-methods.ts'
 import { announceSwitch } from './tabWorkspace.ts'
 import { brandName } from './brand.ts'
 import { i18n } from './i18n/index.tsx'
-import { desktopApp, isDesktopApp } from './native/desktop.ts'
-import { isNativeApp } from './native/platform.ts'
+import { desktopApp, isDesktopApp } from './native/desktop/bridge.ts'
+import { isNativeApp } from './native/mobile/platform.ts'
 
 export type { AuthMethods, LegalLinks, SsoMethod }
 
@@ -348,7 +348,7 @@ export function signInWithPasskey() {
 
 /**
  * Leaves the page for the provider; the session exists when the browser comes back. In the Linedesk app (phone or
- * desktop) the provider page opens in the system's sign-in browser instead and the session comes back by a one-use code (native/appSignIn.ts):
+ * desktop) the provider page opens in the system's sign-in browser instead and the session comes back by a one-use code (native/sign-in/appSignIn.ts):
  * Google refuses sign-ins inside an app's web view. `cancelled`: the person closed that browser, nothing to say.
  */
 export async function startSso(
@@ -358,7 +358,7 @@ export async function startSso(
     const res = await auth.signIn.social({ provider: method.id, ...back() })
     return { error: res.error }
   }
-  const { nativeProviderSignIn } = await import('./native/appSignIn.ts')
+  const { nativeProviderSignIn } = await import('./native/sign-in/appSignIn.ts')
   const { error } = await nativeProviderSignIn(method.id)
   if (error === 'cancelled' || error === 'user_cancelled_authorize' || error === 'access_denied')
     return { error: null, cancelled: true }

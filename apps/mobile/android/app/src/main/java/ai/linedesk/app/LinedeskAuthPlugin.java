@@ -10,7 +10,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * A provider sign-in in the system browser (Chrome Custom Tabs), for the web app's native/appSignIn.ts: Google refuses
+ * A provider sign-in in the system browser (Chrome Custom Tabs), for the web app's native/sign-in/appSignIn.ts: Google refuses
  * sign-ins inside an app's web view. `start` opens the server's sign-in page and resolves with the address the page
  * ends on: the server's own https address at `callbackPath`, a verified app link (assetlinks.json), so it comes back
  * to this activity and to no other app. Closing the tab without finishing rejects with "cancelled".

@@ -6,7 +6,7 @@
 import { useFormat, useT } from '@linedesk/i18n/react'
 import { useEffect, useRef, useState } from 'react'
 import type { Me } from '../auth.ts'
-import { isNativeApp } from '../native/platform.ts'
+import { isNativeApp } from '../native/mobile/platform.ts'
 import { useMembers } from '../team/members.ts'
 import { markAlreadyRunning, readTrialLink, takeTrialLink } from '../trialLink.ts'
 import { Dialog } from '../ui/form.tsx'

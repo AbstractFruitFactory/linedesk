@@ -1,8 +1,8 @@
-// Shown in the browser tab whose page went on to the desktop app (native/openInDesktop.ts): where it went, the link
+// Shown in the browser tab whose page went on to the desktop app (native/desktop/openInDesktop.ts): where it went, the link
 // again, and the way to stay here.
 import { useT } from '@linedesk/i18n/react'
-import { brandName } from '../brand.ts'
-import { AuthPage, Button } from '../ui/kit.tsx'
+import { brandName } from '../../brand.ts'
+import { AuthPage, Button } from '../../ui/kit.tsx'
 import { stayInBrowser } from './openInDesktop.ts'
 
 export function OpenedInDesktopPage({ link }: { link: string }) {

@@ -3,8 +3,8 @@
 // Profile, Preferences), and from then on a page that came from outside (a link in an email or another app, not a
 // click inside Linedesk) goes on to the app as `linedesk://open/<the same page>`, while this tab says so and offers to
 // stay. The app opens only the start page with its page in the hash (apps/desktop/src/links.ts pageForLink).
-import { isDesktopApp } from './desktop.ts'
-import { isNativeApp } from './platform.ts'
+import { isDesktopApp } from './bridge.ts'
+import { isNativeApp } from '../mobile/platform.ts'
 
 const SETTING_KEY = 'linedesk.openLinksInDesktop'
 /** This tab stays in the browser (the person chose "Open here instead"). */

@@ -11,7 +11,7 @@ import type {
 } from '@linedesk/actions'
 import { type Formatters, inTimeZone, knownTimeZone, type MessageKey, msg } from '@linedesk/i18n'
 import type { Me } from '../auth.ts'
-import { isNativeApp } from '../native/platform.ts'
+import { isNativeApp } from '../native/mobile/platform.ts'
 import { browserTimeZone, gmtOffset } from './timeZones.ts'
 
 /** Settings › Billing opens the add-calls dialog (`?addCalls=1`; the busy-line email and banner link there, LIN-450). */

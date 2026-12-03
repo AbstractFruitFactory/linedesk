@@ -4,7 +4,7 @@
 // `browser` setting. Only when the tab is in the background, only for calls that finished after the app
 // opened, never for test calls or spam; an urgent call already while it runs, when the assistant flags it (like the
 // push of kind `urgent`; the same tag, so its end replaces it). Clicking one opens the call. In the desktop app
-// (native/desktop.ts) the app shows them, also with its window closed.
+// (native/desktop/bridge.ts) the app shows them, also with its window closed.
 import type { NotificationSettingsData } from '@linedesk/actions'
 import type { Call } from '@linedesk/db/types'
 import { useEffect, useRef } from 'react'
@@ -15,7 +15,7 @@ import { readAction } from '../settings/settings-api.ts'
 import { useRows } from '../store.tsx'
 import { callHash } from './useRoute.ts'
 import { i18n } from '../i18n/index.tsx'
-import { desktopApp } from '../native/desktop.ts'
+import { desktopApp } from '../native/desktop/bridge.ts'
 
 // The member's settings, shared by this hook and Account settings, Notifications (which updates them on
 // change): the last known at once (also across page loads), checked again in the background.
@@ -76,7 +76,7 @@ function notificationTitle(call: Call): string {
 function show(call: Call, callerName: (call: Call) => string) {
   const title = notificationTitle(call)
   const body = [callerName(call), call.summary].filter(Boolean).join(' · ')
-  // The desktop app shows it itself: urgent ones stay, a click brings its window back (native/desktop.ts).
+  // The desktop app shows it itself: urgent ones stay, a click brings its window back (native/desktop/bridge.ts).
   const desktop = desktopApp()
   if (desktop) return desktop.notify({ id: call.id, title, body, urgent: call.urgency === 'urgent' })
   const notification = new Notification(title, {

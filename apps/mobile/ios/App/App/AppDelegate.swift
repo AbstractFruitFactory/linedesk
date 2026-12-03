@@ -11,7 +11,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return true
     }
 
-    // Push notifications (@capacitor/push-notifications; the web app registers the token, apps/web/src/native/push.ts).
+    // Push notifications (@capacitor/push-notifications; the web app registers the token, apps/web/src/native/mobile/push.ts).
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
     }

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { Activation, Me } from './auth.ts'
 
 const native = vi.hoisted(() => ({ on: false }))
-vi.mock('./native/platform.ts', () => ({
+vi.mock('./native/mobile/platform.ts', () => ({
   isNativeApp: () => native.on,
   nativePlatform: () => (native.on ? 'ios' : null),
 }))

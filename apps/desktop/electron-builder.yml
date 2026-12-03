@@ -46,17 +46,36 @@ mac:
   extendInfo:
     NSMicrophoneUsageDescription: Linedesk uses the microphone for test calls with your assistant.
   notarize: true
+# The .dmg window: the app, an arrow's distance from Applications, nothing else to read.
 dmg:
   title: Linedesk
   writeUpdateInfo: false
+  iconSize: 100
+  window:
+    width: 540
+    height: 380
+  contents:
+    - x: 140
+      y: 180
+      type: file
+    - x: 400
+      y: 180
+      type: link
+      path: /Applications
 win:
   icon: build/icon.ico
   target:
     - target: nsis
       arch: [x64, arm64]
+# One click, no admin rights, no questions: installs for this person, adds Start menu and desktop shortcuts and opens
+# the app (which then opens at login: src/install.ts).
 nsis:
   oneClick: true
   perMachine: false
+  runAfterFinish: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Linedesk
   deleteAppDataOnUninstall: false
   differentialPackage: false
   artifactName: Linedesk-${version}-win-setup.${ext}

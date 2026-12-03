@@ -2,9 +2,14 @@
 // whether it gets pushes in the open workspace, and ending its subscription on sign-out. The
 // subscription (endpoint and keys) only goes to the API (push.subscribe); it is never stored here.
 import { type NotificationSettingsData, pushDeviceId } from '@linedesk/actions'
-import { isDesktopApp } from './native/desktop.ts'
-import { isNativeApp, nativePlatform } from './native/platform.ts'
-import { nativeEndpointHere, onNativePushOpensCall, registerNativePush, unregisterNativePush } from './native/push.ts'
+import { isDesktopApp } from './native/desktop/bridge.ts'
+import { isNativeApp, nativePlatform } from './native/mobile/platform.ts'
+import {
+  nativeEndpointHere,
+  onNativePushOpensCall,
+  registerNativePush,
+  unregisterNativePush,
+} from './native/mobile/push.ts'
 import { serviceWorkerSupported } from './serviceWorker.ts'
 import { workspaceHeaders } from './tabWorkspace.ts'
 
@@ -17,7 +22,7 @@ const isInstalled = () =>
   (navigator as { standalone?: boolean }).standalone === true
 
 /**
- * iOS and iPadOS only offer push to an app added to the Home Screen. The Linedesk app has its own (native/push.ts).
+ * iOS and iPadOS only offer push to an app added to the Home Screen. The Linedesk app has its own (native/mobile/push.ts).
  * The desktop app has no push service (Electron has none): it notifies from its own sync while it runs, also with its
  * window closed (shell/useCallNotifications.ts).
  */

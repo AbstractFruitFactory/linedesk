@@ -84,6 +84,19 @@ test('installed app: sign-in page, inbox, notification', async () => {
     await page.waitForTimeout(2000)
     await page.screenshot({ path: join(shots, '2-inbox.png') })
     screen('2-inbox')
+    // The install set itself up: the app opens at login from its first start, and says so in User settings.
+    const atLogin = await page.evaluate(() =>
+      (window as { linedeskDesktop?: { getOpenAtLogin(): Promise<boolean | null> } }).linedeskDesktop?.getOpenAtLogin(),
+    )
+    console.log(`open at login: ${atLogin}`)
+    if (process.platform === 'win32') expect(atLogin).toBe(true)
+    await page.evaluate(() => {
+      window.location.hash = '#account/profile'
+    })
+    await expect(page.getByText('Notifications on this device')).toBeVisible({ timeout: 30_000 })
+    await page.waitForTimeout(1500)
+    await page.screenshot({ path: join(shots, '3-settings.png') })
+    screen('3-settings')
   }
 
   console.log('step: inbox')
@@ -99,6 +112,6 @@ test('installed app: sign-in page, inbox, notification', async () => {
   )
   console.log('step: notified')
   await page.waitForTimeout(4000)
-  screen('3-notification')
+  screen('4-notification')
   await browser.close()
 })

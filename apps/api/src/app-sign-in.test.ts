@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 
-// The PKCE check of the app's sign-in hand-back (app-sign-in.ts): the same S256 the web app computes (native/appSignIn.ts).
+// The PKCE check of the app's sign-in hand-back (app-sign-in.ts): the same S256 the web app computes (native/sign-in/appSignIn.ts).
 const s256 = (verifier: string) => createHash('sha256').update(verifier).digest('base64url')
 
 import { START_TTL_S, sessionFitsStart, verifierFits } from './app-sign-in-pkce.ts'

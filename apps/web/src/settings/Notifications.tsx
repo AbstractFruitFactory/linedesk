@@ -7,9 +7,9 @@ import { T, useT } from '@linedesk/i18n/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { brandName } from '../brand.ts'
 import { i18n } from '../i18n/index.tsx'
-import { isDesktopApp } from '../native/desktop.ts'
-import { nativePlatform } from '../native/platform.ts'
-import { registerNativePush } from '../native/push.ts'
+import { isDesktopApp } from '../native/desktop/bridge.ts'
+import { nativePlatform } from '../native/mobile/platform.ts'
+import { registerNativePush } from '../native/mobile/push.ts'
 import { currentEndpoint, pushSupport, subscribeThisBrowser, thisDeviceId } from '../push.ts'
 import {
   browserNotificationsSupported,
@@ -76,7 +76,7 @@ export async function turnOnPush(
   if (blocked) return { id: null, note: blocked }
   try {
     if (nativePlatform()) {
-      // The app: Apple's or Google's device token (native/push.ts), registered like a browser's subscription.
+      // The app: Apple's or Google's device token (native/mobile/push.ts), registered like a browser's subscription.
       const device = await registerNativePush(i18n().t('account.notify.callsChannel'))
       if (device === 'denied') return { id: null, note: blockedText() }
       const id = await thisDeviceId()

@@ -10,7 +10,7 @@ class LinedeskViewController: CAPBridgeViewController {
 }
 
 /// A provider sign-in in the system's sign-in browser (ASWebAuthenticationSession), for the web app's
-/// native/appSignIn.ts: Google refuses sign-ins inside an app's web view, and this sheet is the one Apple expects.
+/// native/sign-in/appSignIn.ts: Google refuses sign-ins inside an app's web view, and this sheet is the one Apple expects.
 /// `start` opens the server's sign-in page and resolves with the address it ends on: the server's own https address at
 /// `callbackPath` (`.https` callback, iOS 17.4: only an app with the server's associated domain gets it, no custom
 /// scheme another app could also claim). Closing the sheet rejects with "cancelled".

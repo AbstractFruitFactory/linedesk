@@ -2,7 +2,7 @@
 // packages/actions/src/usage-level.ts): their names and, where there are prices, the price a minute.
 import { CALL_QUALITY_LABELS, type CallQuality, type CallQualityLevelOption } from '@linedesk/actions'
 import { i18n } from '../i18n/index.tsx'
-import { isNativeApp } from '../native/platform.ts'
+import { isNativeApp } from '../native/mobile/platform.ts'
 
 /** The value of the "Default" option (the server's model for the level). */
 export const DEFAULT_CHOICE = ''

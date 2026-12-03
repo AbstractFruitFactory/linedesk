@@ -1,12 +1,12 @@
-// The page the Linedesk app opens in the system's sign-in browser (native/appSignIn.ts): straight on to the provider;
+// The page the Linedesk app opens in the system's sign-in browser (native/sign-in/appSignIn.ts): straight on to the provider;
 // back from it, who signed in and the person's OK; then the hand-back to the app. Shown in place of the whole web app.
 // The OK is a tap on purpose: no code ever leaves without it, and on Android a tap lets the verified link open the app.
 // For the desktop app (`port` in the address) the code goes to its loopback port, and the browser ends on a note.
 import { useT } from '@linedesk/i18n/react'
 import { useEffect, useState } from 'react'
-import { WaitLine } from '../shell/SignedInAuthPage.tsx'
-import { AuthError } from '../ui/AuthError.tsx'
-import { AuthPage, Button } from '../ui/kit.tsx'
+import { WaitLine } from '../../shell/SignedInAuthPage.tsx'
+import { AuthError } from '../../ui/AuthError.tsx'
+import { AuthPage, Button } from '../../ui/kit.tsx'
 import {
   type AppSignInPage as Page,
   appReturnUrl,

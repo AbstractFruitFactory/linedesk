@@ -1,10 +1,10 @@
 // The Linedesk desktop app for macOS and Windows (apps/desktop, Electron around these same pages). Its preload gives
 // the server's own pages `window.linedeskDesktop`; in a browser and in the mobile app it is missing and everything
-// here says "no". Unlike the mobile app (native/platform.ts isNativeApp), the desktop app is no store app: buying
+// here says "no". Unlike the mobile app (native/mobile/platform.ts isNativeApp), the desktop app is no store app: buying
 // works in it as on the web.
-import { brandName } from '../brand.ts'
-import { i18n, onLocaleChange } from '../i18n/index.tsx'
-import { callHash } from '../shell/useRoute.ts'
+import { brandName } from '../../brand.ts'
+import { i18n, onLocaleChange } from '../../i18n/index.tsx'
+import { callHash } from '../../shell/useRoute.ts'
 
 /** A notification about a call (one per call id; a newer one replaces it). */
 export type DesktopNotice = { id: string; title: string; body: string; urgent: boolean }
@@ -18,6 +18,9 @@ export interface DesktopBridge {
   notify(notice: DesktopNotice): void
   setLabels(labels: Record<string, string>): void
   setBadge(count: number): void
+  /** Whether the app opens when the person signs in to the computer; null where it cannot (a development build). */
+  getOpenAtLogin(): Promise<boolean | null>
+  setOpenAtLogin(on: boolean): Promise<void>
   onOpenCall(fn: (id: string) => void): () => void
 }
 
@@ -45,6 +48,10 @@ function menuLabels(): Record<string, string> {
     window: t('shell.desktop.window'),
     help: t('shell.desktop.help'),
     docs: t('shell.desktop.docs', { brand }),
+    moveTitle: t('shell.desktop.moveTitle', { brand }),
+    moveText: t('shell.desktop.moveText', { brand }),
+    moveButton: t('shell.desktop.moveButton'),
+    notNow: t('shell.desktop.notNow'),
   }
 }
 
