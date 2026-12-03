@@ -94,7 +94,9 @@ jobs:
             pnpm dist:mac
           else
             # Ad-hoc signed (identity "-"): macOS shows notifications only from a signed app, and this one runs on this Mac.
-            export CSC_IDENTITY_AUTO_DISCOVERY=false
+            # No certificate: the empty variables would make electron-builder look for one; a pull request signs too.
+            unset CSC_LINK CSC_KEY_PASSWORD
+            export CSC_IDENTITY_AUTO_DISCOVERY=false CSC_FOR_PULL_REQUEST=true
             pnpm dist:mac -c.mac.notarize=false -c.mac.identity=-
           fi
       - name: Check the signature
@@ -126,7 +128,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: |
           node scripts/build.mjs
-          pnpm exec electron-builder --mac dir --arm64 --publish never -c.directories.output=release-e2e -c.mac.notarize=false -c.mac.identity=-
+          pnpm exec electron-builder --mac dir --arm64 --publish never -c.directories.output=release-e2e -c.mac.notarize=false -c.mac.identity=null
           cp -R release-e2e/mac-arm64/Linedesk.app /Applications/
       - name: Test the installed app
         working-directory: apps/desktop
