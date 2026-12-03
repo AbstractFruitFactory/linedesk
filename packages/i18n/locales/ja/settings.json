@@ -1055,6 +1055,7 @@
   "integrations.app.shopify.help": "通話中、アシスタントはShopifyストアで発信者の注文とあなたの商品を探します。通話のたびに、Linedeskは要約と次のステップを含むメモを発信者のShopifyのお客様に追加します。",
   "integrations.app.shopify.lastCheck": "少なくとも1つの確認はオンのままです。",
   "integrations.app.shopify.lastCheckTip": "先に別の確認をオンにしてください：少なくとも1つはオンのままです",
+  "integrations.app.shopify.newPermission": "60日より前の注文も探すには「再接続」を押してください。",
   "integrations.app.shopify.notConnected": "通話中に、アシスタントが発信者の注文とあなたの商品を調べます。すべての通話は顧客にメモとして追加されます。Shopifyでサインインしてストアを選ぶよう求められます。",
   "integrations.app.shopify.pushError.noCallerId": "発信者に、お客様を探したり追加したりするための番号もメールアドレスもありません。",
   "integrations.app.shopify.pushError.noContact": "送信されませんでした：発信者に一致するShopifyのお客様がなく、新しい発信者の追加がオフでした。",

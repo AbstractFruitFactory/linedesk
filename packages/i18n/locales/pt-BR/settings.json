@@ -1055,6 +1055,7 @@
   "integrations.app.shopify.help": "Durante as chamadas, o assistente encontra os pedidos de quem ligou e os seus produtos na sua loja Shopify. Depois de cada chamada, o Linedesk adiciona ao cliente da Shopify de quem ligou uma nota com o resumo e os próximos passos.",
   "integrations.app.shopify.lastCheck": "Pelo menos uma verificação continua marcada.",
   "integrations.app.shopify.lastCheckTip": "Marque outra verificação primeiro: pelo menos uma continua marcada",
+  "integrations.app.shopify.newPermission": "Para pedidos com mais de 60 dias: Conectar de novo.",
   "integrations.app.shopify.notConnected": "Durante as chamadas, o assistente encontra os pedidos de quem liga e os seus produtos. Cada chamada vai como nota para o cliente. A Shopify pede que você entre e escolha sua loja.",
   "integrations.app.shopify.pushError.noCallerId": "Quem ligou não tem número nem e-mail para encontrar ou adicionar um cliente.",
   "integrations.app.shopify.pushError.noContact": "Não enviado: nenhum cliente da Shopify combinou com quem ligou, e adicionar novas pessoas está desativado.",

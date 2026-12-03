@@ -1055,6 +1055,7 @@
   "integrations.app.shopify.help": "Bei Anrufen findet der Assistent die Bestellungen des Anrufers und deine Produkte in deinem Shopify-Shop. Nach jedem Anruf fügt Linedesk beim Shopify-Kunden des Anrufers eine Notiz mit Zusammenfassung und nächsten Schritten hinzu.",
   "integrations.app.shopify.lastCheck": "Mindestens eine Prüfung bleibt angehakt.",
   "integrations.app.shopify.lastCheckTip": "Hake zuerst eine andere Prüfung an: Mindestens eine bleibt angehakt",
+  "integrations.app.shopify.newPermission": "Für Bestellungen über 60 Tage: „Erneut verbinden“.",
   "integrations.app.shopify.notConnected": "Bei Anrufen findet der Assistent die Bestellungen des Anrufers und deine Produkte. Jeder Anruf geht als Notiz an den Kunden. Shopify bittet dich, dich anzumelden und deinen Shop auszuwählen.",
   "integrations.app.shopify.pushError.noCallerId": "Der Anrufer hat keine Nummer oder E-Mail, um einen Kunden zu finden oder anzulegen.",
   "integrations.app.shopify.pushError.noContact": "Nicht gesendet: Kein Shopify-Kunde passte zum Anrufer, und das Hinzufügen neuer Anrufer ist ausgeschaltet.",

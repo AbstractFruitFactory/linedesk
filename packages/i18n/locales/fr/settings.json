@@ -1055,6 +1055,7 @@
   "integrations.app.shopify.help": "Pendant les appels, l'assistant retrouve les commandes de l'appelant et vos produits dans votre boutique Shopify. Après chaque appel, Linedesk ajoute au client Shopify de l'appelant une note avec le résumé et les prochaines étapes.",
   "integrations.app.shopify.lastCheck": "Au moins une vérification reste cochée.",
   "integrations.app.shopify.lastCheckTip": "Cochez d'abord une autre vérification : au moins une reste cochée",
+  "integrations.app.shopify.newPermission": "Pour les commandes de plus de 60 jours : Reconnecter.",
   "integrations.app.shopify.notConnected": "Pendant les appels, l'assistant retrouve les commandes de l'appelant et vos produits. Chaque appel est ajouté au client sous forme de note. Shopify vous demande de vous connecter et de choisir votre boutique.",
   "integrations.app.shopify.pushError.noCallerId": "L'appelant n'a ni numéro ni e-mail permettant de trouver ou d'ajouter un client.",
   "integrations.app.shopify.pushError.noContact": "Non envoyé : aucun client Shopify ne correspond à l'appelant, et l'ajout de nouveaux appelants est désactivé.",

@@ -32635,6 +32635,11 @@
       "out": "af8540985441be761502c7190fca75472465daca5744e9104660c1fe88a7c5bb",
       "src": "af8cc7f4eab97103cb4a8ee6c5d203092fe3a037713ce7c8a71fe1d81ba9d145"
     },
+    "settings.integrations.app.shopify.newPermission": {
+      "by": "ai",
+      "out": "a57e105d7169c6acd32c2b852d63eb4273050cf824f9b2eb8d19aa3a2091051c",
+      "src": "5be2342ec540b70e8ae942604e731578294ffd9110bcf4cac9dc6ddc9f701013"
+    },
     "settings.integrations.app.shopify.notConnected": {
       "by": "ai",
       "out": "9c6df0852e5c8e637f9cdde01df9e05ff12b4172ea31174a0b5f2bf4bed9486f",
@@ -74706,6 +74711,11 @@
       "by": "ai",
       "out": "fb8dbcb184bb1934098a3d7054940ec495c1121a0c5d2b8d8c15a730344b888a",
       "src": "af8cc7f4eab97103cb4a8ee6c5d203092fe3a037713ce7c8a71fe1d81ba9d145"
+    },
+    "settings.integrations.app.shopify.newPermission": {
+      "by": "ai",
+      "out": "349f7ba6c4fe54c75d9787aad4589e2f4c9d8b5c42675fb524ec17b964aa645b",
+      "src": "5be2342ec540b70e8ae942604e731578294ffd9110bcf4cac9dc6ddc9f701013"
     },
     "settings.integrations.app.shopify.notConnected": {
       "by": "ai",
@@ -116779,6 +116789,11 @@
       "out": "b54071462dd7ae69efd8d016d645ef148f5283a0adf90f2dbf9f87320de9d715",
       "src": "af8cc7f4eab97103cb4a8ee6c5d203092fe3a037713ce7c8a71fe1d81ba9d145"
     },
+    "settings.integrations.app.shopify.newPermission": {
+      "by": "ai",
+      "out": "0b53b24b25cdaea96d019bf001884feda60c065229af52b99ae16bc081cf147d",
+      "src": "5be2342ec540b70e8ae942604e731578294ffd9110bcf4cac9dc6ddc9f701013"
+    },
     "settings.integrations.app.shopify.notConnected": {
       "by": "ai",
       "out": "5456e7a8b479ede30c75c3ee5209e56e2c4c5c14035dbdf1a749bba00bcf5ce5",
@@ -158851,6 +158866,11 @@
       "out": "fedd2c23684779a5d715a47a9dc5b3a3e7fa036b86f4450144da3b99ee3b74c8",
       "src": "af8cc7f4eab97103cb4a8ee6c5d203092fe3a037713ce7c8a71fe1d81ba9d145"
     },
+    "settings.integrations.app.shopify.newPermission": {
+      "by": "ai",
+      "out": "015018d9c26bbe65d59037df9ca8c62978fd91358ee1485cf41a672da1f6d113",
+      "src": "5be2342ec540b70e8ae942604e731578294ffd9110bcf4cac9dc6ddc9f701013"
+    },
     "settings.integrations.app.shopify.notConnected": {
       "by": "ai",
       "out": "de0cbd547d83898dbbb71eb01bbe0f720155c4d99e082068aeb48d3bc9911f7b",
@@ -200922,6 +200942,11 @@
       "by": "ai",
       "out": "456f52b5c995ce26c6f4e4683e65936c55fd52c082a1037c2cbdf99392dd8389",
       "src": "af8cc7f4eab97103cb4a8ee6c5d203092fe3a037713ce7c8a71fe1d81ba9d145"
+    },
+    "settings.integrations.app.shopify.newPermission": {
+      "by": "ai",
+      "out": "b0acc7bc3c45bd7779c1de958a8b1c6d8614141ab9679fbac0af6fea8d782fc9",
+      "src": "5be2342ec540b70e8ae942604e731578294ffd9110bcf4cac9dc6ddc9f701013"
     },
     "settings.integrations.app.shopify.notConnected": {
       "by": "ai",
