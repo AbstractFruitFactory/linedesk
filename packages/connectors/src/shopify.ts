@@ -26,12 +26,15 @@ import {
 export const SHOPIFY_API_VERSION = '2026-10'
 /**
  * The scopes the app asks for in the consent URL: customers to find the caller and add the call note; orders,
- * returns and products for the assistant's tools; the shop's policies for what it knows. Write scopes include read.
+ * returns and products for the assistant's tools, `read_all_orders` so an order older than 60 days is found too (a
+ * caller asks about it by its number; Shopify grants it on request, LIN-899); the shop's policies for what it knows.
+ * Write scopes include read.
  */
 export const SHOPIFY_SCOPES = [
   'read_customers',
   'write_customers',
   'read_orders',
+  'read_all_orders',
   'write_orders',
   'read_returns',
   'write_returns',

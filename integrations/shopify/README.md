@@ -32,7 +32,10 @@ Linedesk.
 
 - Tokens: expiring offline tokens (one hour, rotating refresh token). A refresh token not used for 90 days runs out:
   the connection then needs to be connected again.
-- Orders older than 60 days need the `read_all_orders` scope, which Shopify grants on request.
+- Orders older than 60 days need the `read_all_orders` scope, which Shopify grants on request (Dev Dashboard › the app ›
+  Settings › Access requests › Read all orders). Without it, Shopify's searches see only the last 60 days: a caller's
+  older order is not found by its number. The app asks for it; a store connected before keeps its old scopes until it
+  connects again.
 - Every request names the Admin API version (`SHOPIFY_API_VERSION` in `packages/connectors/src/shopify.ts`). Shopify
   supports each version for 12 months: move it forward each year with the changelog at shopify.dev/changelog.
 
@@ -49,7 +52,7 @@ embedded = false
 
 [access_scopes]
 use_legacy_install_flow = true
-scopes = "read_customers,write_customers,read_orders,write_orders,read_returns,write_returns,read_products,read_inventory,read_legal_policies"
+scopes = "read_customers,write_customers,read_orders,read_all_orders,write_orders,read_returns,write_returns,read_products,read_inventory,read_legal_policies"
 
 [auth]
 redirect_urls = ["<origin>/v1/apps/callback/shopify"]
