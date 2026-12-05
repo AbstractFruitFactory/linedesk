@@ -228,9 +228,14 @@ export function addressFromLine(line: string | null | undefined): Partial<Regula
   const POSTAL = /^\d{4,6}(?:-\d{4})?$/
   if (cityPart) {
     const lead = cityPart.match(/^(\d{4,6})\s+(.+)$/)
+    // A postal code after the city: "London NW1 6XE" (UK), "Toronto M5X 1A9" (Canada), "Tegucigalpa 11101".
+    const trail = postalAfterCity(cityPart)
     if (lead) {
       address.postal_code = lead[1]
       address.city = lead[2]
+    } else if (trail) {
+      address.city = trail.city
+      address.postal_code = trail.postal
     } else address.city = cityPart
   }
   for (const part of rest) {
@@ -243,6 +248,22 @@ export function addressFromLine(line: string | null | undefined): Partial<Regula
     if (region && /^[A-Z]{2,3}$/.test(region)) address.region = region
   }
   return address
+}
+
+/** Postal codes written after the city: UK ("NW1 6XE"), Canada ("M5X 1A9"), digits ("11101", "97214-1234"). */
+const TRAILING_POSTAL = [/^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/, /^[A-Z]\d[A-Z]\d[A-Z]\d$/, /^\d{4,6}(?:-\d{4})?$/]
+
+/** "London NW1 6XE" → London and NW1 6XE: the last one or two words, when they are a postal code. */
+function postalAfterCity(part: string): { city: string; postal: string } | null {
+  const words = part.split(/\s+/).filter(Boolean)
+  for (const n of [2, 1]) {
+    if (words.length <= n) continue
+    const postal = words.slice(-n).join(' ')
+    if (TRAILING_POSTAL.some(re => re.test(postal.replace(' ', '')))) {
+      return { city: words.slice(0, -n).join(' '), postal }
+    }
+  }
+  return null
 }
 
 /** The saved profile over the suggestion, field by field: what the business typed always wins. */
@@ -319,7 +340,8 @@ export function requirementLabel(name: string): { label: string; hint: string | 
       .filter(Boolean)
       .map((word, i) => {
         const lower = word.toLowerCase()
-        if (i === 0) return word === word.toUpperCase() && word.length > 1 ? word : word[0]!.toUpperCase() + word.slice(1)
+        if (i === 0)
+          return word === word.toUpperCase() && word.length > 1 ? word : word[0]!.toUpperCase() + word.slice(1)
         return /^[A-Z][a-z]+$/.test(word) && LABEL_WORDS.has(lower) ? lower : word
       })
       .join(' ')
@@ -327,6 +349,46 @@ export function requirementLabel(name: string): { label: string; hint: string | 
   const label = sentence(head) || name.trim()
   const hint = sentence(rest.join(','))
   return { label, hint: hint || null }
+}
+
+/**
+ * How the form asks for a requirement of its own (`text` source): `choice` when the carrier takes only a fixed list
+ * (its acceptable values: a pick list, nothing else is accepted), `date` when it wants a day (an ISO date pattern, or a
+ * name saying "date of"), else `text`.
+ */
+export function requirementInput(field: Pick<RequirementField, 'name' | 'acceptance'>): 'choice' | 'date' | 'text' {
+  if (field.acceptance.values?.length) return 'choice'
+  const regex = field.acceptance.regex?.replace(/\\d/g, '[0-9]') ?? ''
+  if (/^\^?\[0-9\]\{4\}-\[0-9\]\{2\}-\[0-9\]\{2\}\$?$/.test(regex)) return 'date'
+  if (/\bdate of\b|\(iso 8601/i.test(field.name)) return 'date'
+  return 'text'
+}
+
+/**
+ * Why a value of a requirement of its own won't pass the carrier's rules, before it is sent: not one of its values
+ * (`choice`), too short or too long (`length`), not in its pattern (`format`); null when it passes or is empty (a
+ * missing value is missingRequirements' part). A pattern JavaScript can't read is not checked: the carrier still is.
+ */
+export function requirementValueProblem(
+  field: Pick<RequirementField, 'acceptance'>,
+  value: string | undefined,
+): 'choice' | 'length' | 'format' | null {
+  const text = value?.trim() ?? ''
+  if (!text) return null
+  const { values, minLength, maxLength, regex } = field.acceptance
+  if (values?.length && !values.includes(text)) return 'choice'
+  if ((minLength !== undefined && text.length < minLength) || (maxLength !== undefined && text.length > maxLength))
+    return 'length'
+  if (regex) {
+    let pattern: RegExp | null = null
+    try {
+      pattern = new RegExp(regex, 'u')
+    } catch {
+      pattern = null
+    }
+    if (pattern && !pattern.test(text)) return 'format'
+  }
+  return null
 }
 
 /** A requirement group of the workspace, as the app shows it. */
@@ -581,6 +643,54 @@ export const numberRequestCreate = defineAction({
   permission: 'settings:write',
   logged: 'ids',
   sensitive: ['letter'],
+})
+
+/** One address the owner can pick while typing it (Google Places Autocomplete). */
+export type AddressSuggestion = { placeId: string; main: string; secondary: string }
+/** A picked address in the request form's parts; parts Google does not know are missing. */
+export type AddressParts = Partial<RegulatoryAddress>
+
+/**
+ * `data` of numberRequest.addressSuggestions. `lookup` false: this install has no business lookup (Google Places) or
+ * it did not answer; the form's fields are typed as they are.
+ */
+export type AddressSuggestionsData = { lookup: boolean; results: AddressSuggestion[] }
+/** `data` of numberRequest.addressDetails: the picked address, null when Google did not answer. */
+export type AddressDetailsData = { address: AddressParts | null }
+
+/** A Google place ID: letters, digits, - and _ (it goes into a URL path). */
+const placeIdInput = z.string().regex(/^[A-Za-z0-9_-]{10,300}$/)
+/** The autocomplete session (one per address typed): Google bills its keystrokes and the pick together. */
+const addressSession = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/)
+
+export const numberRequestAddressSuggestions = defineAction({
+  name: 'numberRequest.addressSuggestions',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    'Addresses in `country` that start like `query`, from Google Places (when the install has business lookup), to fill the business address of a number request faster. Read only; typing the address by hand always works. `session`: one random id per address typed, passed again to numberRequest.addressDetails.',
+  input: z
+    .object({
+      query: z.string().trim().min(3).max(200),
+      country,
+      session: addressSession,
+      // The language the suggestions are written in (the person's UI language); else the workspace's.
+      language: z.string().trim().max(10).optional(),
+    })
+    .strict(),
+  permission: 'settings:write',
+  readOnly: true,
+})
+
+export const numberRequestAddressDetails = defineAction({
+  name: 'numberRequest.addressDetails',
+  // i18n-ignore: API and MCP docs for agents and developers, not shown in the app
+  description:
+    'The parts (street, floor or suite, postal code, city, region, country) of an address picked from numberRequest.addressSuggestions, for the form to fill. Read only.',
+  input: z
+    .object({ placeId: placeIdInput, session: addressSession, language: z.string().trim().max(10).optional() })
+    .strict(),
+  permission: 'settings:write',
+  readOnly: true,
 })
 
 export const numberRequestLetterOfIntent = defineAction({
