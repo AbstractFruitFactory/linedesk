@@ -8,7 +8,7 @@ import { auth } from './auth.ts'
 import { setReportedMember } from './errorReporting.ts'
 import { forgetOtherMembersQueries } from './cachedQuery.ts'
 import { endBrowserPush, stopPushOnSignOut } from './push.ts'
-import { forgetMe, type Session } from './session.ts'
+import { forgetMe, forgetSignInEmail, rememberSignInEmail, type Session } from './session.ts'
 import { stopAllStores } from './storeCache.ts'
 
 const DB_PREFIX = 'linedesk-'
@@ -103,8 +103,16 @@ export async function signOutAndForget() {
   forgetEnrolmentCode()
 }
 
-/** Ends this session and shows the sign-in screen; signing in comes back to the same page. */
+/**
+ * Ends this session and shows the sign-in screen with the account's email filled in; signing in comes back to the same
+ * page.
+ */
 export async function signInAgain() {
+  const email = await auth
+    .getSession()
+    .then(r => r.data?.user.email ?? null)
+    .catch(() => null)
+  rememberSignInEmail(email)
   await signOutAndForget()
   window.location.reload()
 }
@@ -115,6 +123,8 @@ export async function signInAgain() {
  * (removed from one, or someone else used this browser before). Offline nothing is known, so nothing goes.
  */
 export async function forgetBeyond(session: Session) {
+  // Signed in again: the email kept for the sign-in page (signInAgain) is not needed any more.
+  if (session.state === 'ready' && !session.offline) forgetSignInEmail()
   if (session.state === 'signedOut' || session.state === 'needsWorkspace') return forgetLocalData()
   if (session.state !== 'ready' || session.offline) return
   const { me } = session
