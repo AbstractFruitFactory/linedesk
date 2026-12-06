@@ -40,6 +40,8 @@ export const inputSchema = (def: ActionDef): JsonSchema => {
   return schema
 }
 
+const unauthorized = errorResponse('Missing, unknown or revoked API key.')
+
 function operation(def: ActionDef) {
   return {
     operationId: def.name,
@@ -52,7 +54,8 @@ function operation(def: ActionDef) {
     requestBody: { required: true, content: { 'application/json': { schema: inputSchema(def) } } },
     responses: {
       200: { description: 'Done.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Result' } } } },
-      401: errorResponse('Missing, unknown or revoked API key.'),
+      400: errorResponse('The request body is not valid JSON.'),
+      401: unauthorized,
       403: errorResponse("The key's role lacks the permission."),
       409: errorResponse('Refused, for example the call does not exist in this workspace.'),
       422: errorResponse('The input does not match the schema.'),
@@ -127,7 +130,7 @@ function webhooks() {
   }
 }
 
-const keyOnly = { 403: errorResponse('Not a workspace API key, or its role lacks call:read.'), 401: errorResponse('Missing, unknown or revoked API key.') }
+const keyOnly = { 403: errorResponse('Not a workspace API key, or its role lacks call:read.'), 401: unauthorized }
 
 /** The reads for integrations (apps/api/src/integration-routes.ts): API keys only. */
 function integrationPaths() {

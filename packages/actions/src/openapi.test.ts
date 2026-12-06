@@ -31,6 +31,7 @@ describe('OpenAPI document', () => {
       properties: { callId: { type: 'string' }, at: { type: 'string', format: 'date-time' } },
     })
     expect(doc.paths['/v1/actions/calendar.findSlots']!.post!.parameters).toEqual([])
+    expect(remind.responses).toHaveProperty('400')
     expect(doc.security).toEqual([{ apiKey: [] }])
     expect(doc.servers).toEqual([{ url: 'https://app.example.com' }])
   })

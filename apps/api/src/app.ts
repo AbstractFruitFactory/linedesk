@@ -1214,7 +1214,15 @@ app.post('/v1/actions/:name', async c => {
   // These pass the Server admin check, which also remembers this browser (authenticator-routes.ts).
   if (AUTHENTICATOR_ROUTE_ACTIONS.includes(c.req.param('name')))
     return c.json({ ok: false, error: 'use POST /v1/account/authenticator/confirm or /check' }, 400)
-  const input = await c.req.json().catch(() => ({}))
+  const raw = await c.req.text()
+  let input: unknown = {}
+  if (raw !== '') {
+    try {
+      input = JSON.parse(raw)
+    } catch {
+      return c.json({ ok: false, error: 'request body is not valid JSON', code: 'invalid_json' }, 400)
+    }
+  }
   const { status, body } = await runAction(c.req.param('name'), input, c.get('actor'), c.req.header('idempotency-key'))
   return c.json(body, status)
 })
