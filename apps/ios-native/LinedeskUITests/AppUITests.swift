@@ -2,8 +2,8 @@ import UIKit
 import XCTest
 
 /// Signs in against the demo server inside the app (`-stubServer`), opens a call, ticks a next step, opens More, steps to
-/// the next one, and takes the screenshots of inbox, call, its More menu, contacts and settings. With SCREENSHOT_DIR set
-/// (TEST_RUNNER_SCREENSHOT_DIR for xcodebuild) they are also written there as PNG files.
+/// the next one, and takes the screenshots of inbox, call, its More menu, contacts, settings and insights. With
+/// SCREENSHOT_DIR set (TEST_RUNNER_SCREENSHOT_DIR for xcodebuild) they are also written there as PNG files.
 final class AppUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -76,6 +76,26 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["profile"].waitForExistence(timeout: 10))
         sleep(1)
         shoot(app, "settings")
+
+        // The member's own notification choices, under the push switch.
+        let setupEmails = app.switches["setupEmails"]
+        XCTAssertTrue(setupEmails.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !setupEmails.isHittable { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
+        sleep(1)
+        shoot(app, "settings-notifications")
+        for _ in 0..<4 where !app.buttons["insights"].isHittable { app.collectionViews.firstMatch.swipeDown() }
+
+        // Insights: the demo business's last 30 days, then how calls ended and when people call.
+        app.buttons["insights"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["insightsSummary"].waitForExistence(timeout: 10))
+        sleep(1)
+        shoot(app, "insights")
+        app.swipeUp()
+        sleep(1)
+        shoot(app, "insights-more")
+        app.swipeUp()
+        sleep(1)
+        shoot(app, "insights-busy")
     }
 
     /// Back: the navigation bar's button, or on the closed iPhone Duo (its buttons sit in the strip at the side) a swipe.
@@ -163,6 +183,11 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["profile"].waitForExistence(timeout: 10))
         sleep(1)
         shoot(app, "ipad-settings")
+
+        app.buttons["insights"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["insightsSummary"].waitForExistence(timeout: 10))
+        sleep(1)
+        shoot(app, "ipad-insights")
     }
 
     @MainActor
