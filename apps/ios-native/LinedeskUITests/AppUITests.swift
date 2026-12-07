@@ -27,7 +27,7 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["takeOver"].firstMatch.exists)
         sleep(1)
         shoot(app, "live")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        goBack(app)
         XCTAssertTrue(sarah.waitForExistence(timeout: 5))
 
         sarah.tap()
@@ -43,9 +43,11 @@ final class AppUITests: XCTestCase {
         app.buttons["Next call"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["3 of 7"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Question about invoice #1042"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        goBack(app)
         XCTAssertTrue(sarah.waitForExistence(timeout: 5))
 
+        // On the closed iPhone Duo the tabs sit in the strip at the side, which UI tests cannot reach.
+        try XCTSkipUnless(app.tabBars.buttons["Contacts"].exists, "the tabs are in the iPhone Duo's side strip")
         app.tabBars.buttons["Contacts"].tap()
         XCTAssertTrue(app.staticTexts["David Chen"].waitForExistence(timeout: 10))
         sleep(1)
@@ -55,6 +57,19 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["profile"].waitForExistence(timeout: 10))
         sleep(1)
         shoot(app, "settings")
+    }
+
+    /// Back: the navigation bar's button, or on the closed iPhone Duo (its buttons sit in the strip at the side) a swipe.
+    @MainActor
+    private func goBack(_ app: XCUIApplication) {
+        let inBar = app.navigationBars.buttons.element(boundBy: 0)
+        if inBar.exists {
+            inBar.tap()
+        } else {
+            // The strip's buttons are not in the tree: the edge swipe goes back just the same.
+            let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+            edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+        }
     }
 
     /// Starts the app on the demo server and signs in with an email code.
@@ -78,6 +93,31 @@ final class AppUITests: XCTestCase {
         return app
     }
 
+    /// Sign-in: the providers with their marks, and the server choice (Linedesk Cloud or self-hosted).
+    @MainActor
+    func testSignInScreen() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-stubServer", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let device = UIDevice.current.userInterfaceIdiom == .pad ? "ipad-" : ""
+        XCTAssertTrue(app.buttons["provider-google"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["provider-apple"].exists)
+        sleep(1)
+        shoot(app, device + "signin")
+
+        app.buttons["server"].tap()
+        XCTAssertTrue(app.buttons["serverDone"].waitForExistence(timeout: 5))
+        app.buttons["Self-hosted"].firstMatch.tap()
+        let address = app.textFields["serverAddress"]
+        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        address.tap()
+        address.typeText("linedesk.example.com")
+        sleep(1)
+        shoot(app, device + "server")
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["provider-google"].waitForExistence(timeout: 5))
+    }
+
     /// A wide screen: the list on the left, the open call on the right, the tab bar kept.
     @MainActor
     func testWideScreen() throws {
@@ -91,6 +131,19 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(sarah.exists)
         sleep(1)
         shoot(app, "ipad")
+
+        // Contacts: the list on the left, the open contact on the right.
+        app.buttons["Contacts"].firstMatch.tap()
+        let david = app.staticTexts["David Chen"].firstMatch
+        XCTAssertTrue(david.waitForExistence(timeout: 10))
+        david.tap()
+        sleep(1)
+        shoot(app, "ipad-contacts")
+
+        app.buttons["Settings"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["profile"].waitForExistence(timeout: 10))
+        sleep(1)
+        shoot(app, "ipad-settings")
     }
 
     @MainActor

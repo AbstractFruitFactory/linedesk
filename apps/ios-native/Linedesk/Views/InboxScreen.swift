@@ -8,13 +8,16 @@ struct InboxScreen: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Binding var path: [String]
-    @State private var view: InboxView = .all
+    @Binding var view: InboxView
     @State private var reminding: Call?
 
     var body: some View {
         if sizeClass == .regular {
             NavigationSplitView {
-                list(selection: Binding(get: { path.last }, set: { path = $0.map { [$0] } ?? [] }))
+                // Likewise the split view's list clears its selection while it goes away (the Duo folds).
+                list(selection: Binding(get: { path.last }, set: { id in
+                    if sizeClass == .regular { path = id.map { [$0] } ?? [] }
+                }))
             } detail: {
                 if let id = path.last {
                     NavigationStack {
@@ -26,7 +29,9 @@ struct InboxScreen: View {
                 }
             }
         } else {
-            NavigationStack(path: $path) {
+            // The stack writes an empty path while it goes away (the Duo unfolds): only a change on one page counts,
+            // so the open call stays open across a fold.
+            NavigationStack(path: Binding(get: { path }, set: { if sizeClass != .regular { path = $0 } })) {
                 list(selection: nil)
                     .navigationDestination(for: String.self) { id in
                         CallPage(callId: id, view: view, path: $path)
@@ -38,6 +43,11 @@ struct InboxScreen: View {
     private func list(selection: Binding<String?>?) -> some View {
         let calls = Inbox.list(store.calls, view)
         return List(selection: selection) {
+                // The views side by side above the calls, with their counts, as on the web (InboxHead's tabs). A row
+                // of the list, so it scrolls away with it (a bar over the list stayed empty after the Duo unfolded).
+                ViewChips(view: $view)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
                 ForEach(calls) { call in
                     NavigationLink(value: call.id) {
                         CallRow(call: call, repeats: Inbox.repeats(of: call, in: store.calls))
@@ -181,4 +191,57 @@ struct RemindSheet: ViewModifier {
 
 extension View {
     func remindSheet(for call: Binding<Call?>) -> some View { modifier(RemindSheet(call: call)) }
+}
+
+/// All, Needs you, Handled by the assistant and Spam (only while there is spam) as chips with the number of calls in
+/// each; 1 to 4 on a keyboard. Reminders and Done stay in the title menu (apps/web/src/inbox-model.ts visibleSplits).
+struct ViewChips: View {
+    @Environment(Store.self) private var store
+    @Binding var view: InboxView
+
+    private var shown: [InboxView] {
+        [.all, .you, .ai, .spam].filter { $0 != .spam || view == .spam || !Inbox.list(store.calls, .spam).isEmpty }
+    }
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            GlassEffectContainer {
+                HStack(spacing: 8) {
+                    ForEach(Array(shown.enumerated()), id: \.element) { i, v in
+                        chip(v, key: Character(String(i + 1)))
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+        }
+        // Clipped to the list's width: on the closed iPhone Duo the strip at the side keeps the clock and the tabs.
+        .scrollClipDisabled(false)
+        .clipped()
+    }
+
+    private func chip(_ v: InboxView, key: Character) -> some View {
+        let count = Inbox.list(store.calls, v).count
+        let on = v == view
+        return Button {
+            view = v
+        } label: {
+            HStack(spacing: 5) {
+                Text(v.title(assistant: store.assistantName)).lineLimit(1)
+                if count > 0 {
+                    Text(count, format: .number).monospacedDigit().foregroundStyle(on ? Brand.onInk.opacity(0.7) : .secondary)
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(on ? Brand.onInk : .primary)
+            .padding(.horizontal, 14)
+            .frame(height: 34)
+            .background(on ? Brand.ink : .clear, in: .capsule)
+            .glassEffect(on ? .identity : .regular.interactive(), in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(KeyEquivalent(key), modifiers: [])
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("view-\(v.rawValue)")
+    }
 }
