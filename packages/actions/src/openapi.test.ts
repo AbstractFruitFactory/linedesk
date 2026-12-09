@@ -44,8 +44,8 @@ describe('OpenAPI document', () => {
       expect(item.post!.responses[404]).toMatchObject(rejection)
       expect(item.post!.responses[413]).toMatchObject(rejection)
     }
+    expect(doc.components.schemas.Rejection.required).toEqual(['ok', 'error'])
     expect(doc.components.schemas.Rejection).toMatchObject({
-      required: ['ok', 'error'],
       properties: { code: { type: 'string', description: expect.stringContaining('stable code') } },
     })
   })
